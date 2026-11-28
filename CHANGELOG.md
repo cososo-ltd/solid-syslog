@@ -2,6 +2,96 @@
 
 ## [0.5.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.4.0...v0.5.0) (2026-11-28)
 
+The 0.5.0 release lets the block store keep its blocks
+[directly on NOR flash](https://github.com/cososo-ltd/solid-syslog/blob/v0.5.0/docs/roles/flash-store-costs.md),
+with no filesystem beneath it, and adds an
+[SPI NOR flash pack](https://github.com/cososo-ltd/solid-syslog/blob/v0.5.0/docs/platforms/spinorflash/index.md)
+that fills the flash seam from the part's SFDP table. The logger asks the device
+[whether capture is on](https://github.com/cososo-ltd/solid-syslog/blob/v0.5.0/docs/cra.md),
+which is the user opt-out the Cyber Resilience Act asks for, and holds records in RAM
+until the device knows. It also holds delivery back until the device says it knows
+where its collector is. The FreeRTOS and CMSIS-RTOS2 BDD targets have been
+[run by hand on a NUCLEO-F767ZI](https://github.com/cososo-ltd/solid-syslog/blob/v0.5.0/docs/bdd.md#what-has-been-run-on-hardware),
+a Cortex-M7 board, over UDP and TCP, storing to a MicroSD card, to LittleFS on NOR
+flash and to NOR flash directly; TLS has not been run there yet. Every CI run records
+the compiler and upstream versions each pack was built against, and each pack's page
+is held to that record. Coverage is measured by llvm-cov and gated at 99% on lines,
+branches and MC/DC.
+
+Still 0.x: the label describes platform breadth and the absence of field
+integrations, not the maturity of the code. One change breaks source compatibility,
+and only for a block device of your own; it is under *Before you upgrade*.
+
+### Before you upgrade
+
+This breaks source compatibility with 0.4.0:
+
+- **A block device of your own fills `GetBlockCount`.** The `SolidSyslogBlockDevice`
+  vtable gains the entry, and `SolidSyslogBlockStore_Create` reads it without a NULL
+  check, so a device that leaves it unset crashes there. Answer the number of blocks
+  the device has. Fewer than four is refused: `BAD_CONFIG` with the new
+  `SOLIDSYSLOG_BLOCK_STORE_ERROR_TOO_FEW_BLOCKS`, and the Null store. `MaxBlocks` now
+  clamps to between 2 and that count less 2, where the upper bound was a fixed 98.
+  `SolidSyslogFileBlockDevice` answers 100, so a store on it is unchanged.
+
+These build unchanged but behave differently:
+
+- **`SolidSyslogConfig` has four new fields:** `IsDestinationKnown`,
+  `DestinationKnownContext`, `GetCaptureState` and `CaptureStateContext`. Zero keeps
+  what 0.4.0 did; a positional initialiser needs them.
+- **Block store error codes from `SOLIDSYSLOG_BLOCK_STORE_ERROR_THRESHOLD_CROSSED` on
+  move up by one**, the new code sitting ahead of them. A handler that matches the
+  enumerators is unaffected; one that matches their numbers is not.
+- **A block store created over `SolidSyslogNullBlockDevice_Get()` is the Null store**,
+  with nothing reported and no pool slot held. In 0.4.0 it was a store that froze as
+  it opened the device, and reported that.
+- **A LittleFS file is closed and opened again after every write.** It works round
+  [LittleFS issue 1247](https://github.com/littlefs-project/littlefs/issues/1247),
+  where a file left open could cost an erase for every write. The cost is reads:
+  each write ends with LittleFS finding the file by its path again, so a deeper path
+  or a fuller directory costs more.
+
+These floors are raised, or stated for the first time:
+
+- **Mbed TLS 3.6.3 or later**, where the page said 3.6. The AES-GCM policy decrypts a
+  stored record in place, which the GCM API permits from that release. An alternative
+  implementation under `MBEDTLS_GCM_ALT` must accept the same.
+- **FatFs R0.13, lwIP 2.1.0 and the CMSIS-RTOS2 API 2.1.0** are now stated as the
+  floors of their packs, each with the reason on its page.
+
+One correction to the documentation is worth acting on:
+
+- **The Mbed TLS wall clock is bound with `MBEDTLS_PLATFORM_TIME_MACRO`.** The page
+  gave `MBEDTLS_PLATFORM_TIME_ALT` and `mbedtls_platform_set_time`, which works but
+  leaves a newlib build with `nosys.specs` linking the `_gettimeofday` stub, with a
+  linker warning.
+
+### RFC compliance at this release
+
+| RFC | Total | Supported | Partial | Not Met | N/A |
+|---|---|---|---|---|---|
+| RFC 5424 | 40 | 33 | 0 | 0 | 7 |
+| RFC 5425 | 21 | 16 | 0 | 0 | 5 |
+| RFC 5426 | 16 | 7 | 0 | 0 | 9 |
+| RFC 6587 | 8 | 7 | 0 | 0 | 1 |
+
+No clause changed status since 0.4.0, and no row was added or removed.
+
+The maintainer's assessment, not a certification; each status assumes a conforming
+platform supplying the roles it needs. The full matrix:
+[`docs/rfc-compliance.md` at `v0.5.0`](https://github.com/cososo-ltd/solid-syslog/blob/v0.5.0/docs/rfc-compliance.md).
+
+### Known limitations
+
+No defect in the library is tracked at this release.
+
+### Verifying this release
+
+Six assets are attached: the CycloneDX SBOM, the content-tree SHA-256 and the offline
+documentation bundle, each with a cosign signature bundle. Signing is keyless via
+GitHub OIDC; there is no personal key. The bundle carries the test report and
+coverage of the tagged commit. Commands:
+[`docs/security/release-verification.md` at `v0.5.0`](https://github.com/cososo-ltd/solid-syslog/blob/v0.5.0/docs/security/release-verification.md).
 
 ### ⚠ BREAKING CHANGES
 
