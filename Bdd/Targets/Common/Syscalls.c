@@ -134,9 +134,12 @@ int _getpid(void)
     return 1;
 }
 
+/* Reached from exit(), abort() and a failed assert(), none of which a target
+ * calls to end its run. */
 void _exit(int status)
 {
     (void) status;
+    BddTargetBoard_Fault("exit", "through the C library");
     for (;;)
     {
     }

@@ -538,9 +538,10 @@ When something goes wrong:
   in the record too.
 - A target that stops says why first. A kernel assertion, a stack overrun, an
   exhausted kernel heap, an lwIP assertion, a FreeRTOS-Plus-TCP stack that will
-  not start and a hard fault each give one line beginning `[board] fault:`,
-  with the file and line, the task or the faulting address. The target then
-  halts with the red LED lit.
+  not start, an exit through the C library, a non-maskable interrupt and a
+  hard, memory management, bus or usage fault each give one line beginning
+  `[board] fault:`, with the file and line, the task, or the fault's name and
+  the address it happened at. The target then halts with the red LED lit.
 - A step that times out waiting for the prompt sends the target an empty line
   and reports the answer, which separates a stopped target from a prompt that
   did not arrive.
