@@ -405,6 +405,59 @@ services:
     # that use the store.
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls) and @store' Bdd/features/
 
+  # The Zephyr pair (S37.01). The same shape as the other QEMU pairs: its own
+  # syslog-ng on its own bridge network, and the runner sharing the netns so
+  # QEMU's slirp gateway 10.0.2.2 NATs to the pair's loopback. The runner is
+  # the Zephyr image, which carries QEMU and Behave beside the workspace the
+  # target was built against.
+  #
+  # The target is the bring-up application, with no SolidSyslog in it, so the
+  # runner's command is the check of that application and not Behave.
+  syslog-ng-zephyr:
+    image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
+    volumes:
+      - ../Bdd/syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf
+      - ../Bdd/syslog-ng/tls:/etc/syslog-ng/tls:ro
+      - bdd-output-zephyr:/var/log/syslog-ng
+      - syslog-ng-ctl-zephyr:/var/lib/syslog-ng
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        syslog-ng -F &
+        pid=$$!
+        deadline=$$((SECONDS + 30))
+        while [ ! -S /var/lib/syslog-ng/syslog-ng.ctl ]; do
+          kill -0 "$$pid" 2>/dev/null || { echo "syslog-ng exited unexpectedly"; exit 1; }
+          [ "$$SECONDS" -ge "$$deadline" ] && { echo "Timed out waiting for syslog-ng control socket"; kill "$$pid" 2>/dev/null; exit 1; }
+          sleep 0.1
+        done
+        chmod 0777 /var/lib/syslog-ng/syslog-ng.ctl
+        wait
+    networks:
+      zephyr:
+        aliases:
+          - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  behave-zephyr:
+    # The Zephyr image carries qemu-system-arm + python3 + behave.
+    image: ghcr.io/cososo-ltd/zephyr@sha256:c490ecbc3d93ce2b5cabd27315b727affffb5aa04304f2f23af87e64f595a53b # sha-705a965
+    user: "0"
+    volumes:
+      - ..:/workspaces/SolidSyslog
+      - bdd-output-zephyr:/workspaces/SolidSyslog/Bdd/output
+      - syslog-ng-ctl-zephyr:/var/lib/syslog-ng
+    working_dir: /workspaces/SolidSyslog
+    network_mode: service:syslog-ng-zephyr
+    depends_on:
+      syslog-ng-zephyr:
+        condition: service_healthy
+    command: python3 Bdd/Targets/Zephyr/bringup_check.py build/zephyr-mps2-an385/zephyr/zephyr.elf
+
 volumes:
   bdd-output-linux:
   bdd-output-freertos:
@@ -412,12 +465,14 @@ volumes:
   bdd-output-cmsis-lwip:
   bdd-output-cmsis-lwip-wolfssl:
   bdd-output-cmsis-lwip-norflash:
+  bdd-output-zephyr:
   syslog-ng-ctl-linux:
   syslog-ng-ctl-freertos:
   syslog-ng-ctl-freertos-lwip:
   syslog-ng-ctl-cmsis-lwip:
   syslog-ng-ctl-cmsis-lwip-wolfssl:
   syslog-ng-ctl-cmsis-lwip-norflash:
+  syslog-ng-ctl-zephyr:
 
 networks:
   linux:
@@ -426,3 +481,4 @@ networks:
   cmsis-lwip:
   cmsis-lwip-wolfssl:
   cmsis-lwip-norflash:
+  zephyr:

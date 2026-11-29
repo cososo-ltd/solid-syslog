@@ -291,6 +291,33 @@ builds each image in its `build-nucleo-*` lane and never runs it.
 `Bdd/Targets/Boards/NucleoF767zi/README.md` covers the address variables,
 flashing and the target checklist.
 
+## Zephyr - `west build`
+
+The Zephyr BDD target has no preset, because the repository's own CMake does
+not build it. `Bdd/Targets/Zephyr/` is a Zephyr application: Zephyr's build
+system configures it and supplies the toolchain, the kernel and the board. It
+builds in the `zephyr` image, against the west workspace that image carries:
+
+```bash
+docker compose -f .devcontainer/docker-compose.yml run --rm zephyr-target \
+    west build -b mps2/an385 -d build/zephyr-mps2-an385 Bdd/Targets/Zephyr
+```
+
+The ELF is `build/zephyr-mps2-an385/zephyr/zephyr.elf`. `-b` names the board,
+which here is QEMU's `mps2-an385` machine, the one the other cross targets run
+on. `Bdd/Targets/Zephyr/README.md` says what the application is and how it is
+configured.
+
+The target is at present a bring-up application with no SolidSyslog in it.
+`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs it under QEMU and
+checks it. The same check from the devcontainer's pair, which starts the
+target's own syslog-ng:
+
+```bash
+docker compose -f .devcontainer/docker-compose.yml run --rm zephyr-target \
+    python3 Bdd/Targets/Zephyr/bringup_check.py build/zephyr-mps2-an385/zephyr/zephyr.elf
+```
+
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`
 
 Both build against `Tests/Fixtures/TunableOverrides.h`, proving
