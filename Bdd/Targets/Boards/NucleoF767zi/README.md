@@ -378,6 +378,22 @@ the board needs.
 The board connects by the USB socket at the ST-LINK end, opposite the Ethernet
 socket. That cable also powers it.
 
+### ST-LINK firmware type
+
+The board comes with an ST-LINK that is a drive as well as a debug probe and a
+serial port. On Windows the drive has to go. A storage request that reaches it
+early in a flash is not answered, and twenty seconds later Windows resets the
+ST-LINK's USB device. That resets the board and leaves a serial port already
+open on it dead, so the run stops part-way with
+`The board showed no prompt within 30 seconds`. It has also once left the
+programmer failing every attempt until the USB device was reset again. The
+request need not come from the run: any program on the machine that queries
+its removable disks can send one.
+
+`STLinkUpgrade`, which STM32CubeCLT carries, removes the drive: open the probe
+in update mode, tick *Change Type*, choose *STM32 Debug+VCP* and upgrade. The
+debug probe and the serial port stay, and nothing here uses the drive.
+
 ## Flash
 
 The bring-up image is the one CI built for the commit. Fetch it, then write and
@@ -545,6 +561,11 @@ When something goes wrong:
 - A step that times out waiting for the prompt sends the target an empty line
   and reports the answer, which separates a stopped target from a prompt that
   did not arrive.
+- A run that stops with `The board showed no prompt within 30 seconds: ''`,
+  the target having shown nothing and no `[board] fault:` line before it, is
+  how a reset of the ST-LINK by Windows shows.
+  [ST-LINK firmware type](#st-link-firmware-type) says why, and what prevents
+  it.
 - `Bdd/output/nucleo-f767zi-console.log` holds every byte that crossed the
   serial port in either direction, and every reset, each with its time.
 
@@ -705,7 +726,8 @@ change to all of them.
 | FreeRTOS-Plus-TCP | `build-nucleo-freertos-plustcp` | `-Target plustcp` | FreeRTOS-Plus-FAT on the MicroSD card |
 
 The board is cabled to the test network, with a MicroSD card in its breakout
-and the flash breakout wired.
+and the flash breakout wired. Its ST-LINK has
+[no drive](#st-link-firmware-type).
 Steps 2 to 4 are one run of
 [`Run-NucleoF767ziBdd.ps1`](#running-the-bdd-scenarios), which stops at the
 first of them that fails.
