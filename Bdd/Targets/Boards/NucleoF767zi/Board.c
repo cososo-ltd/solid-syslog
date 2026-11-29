@@ -42,15 +42,25 @@ enum
      * the loop that waits for it. */
     FAULT_WAIT_LOOPS = 1000000,
 
-    /* Indices of LR and PC in the frame the core stacks, and the offset of
-     * each figure in the fault report's text. */
+    /* Indices of LR and PC in the frame the core stacks, and its length. */
     STACKED_LR = 5,
     STACKED_PC = 6,
-    FAULT_PC_AT = 5,
-    FAULT_LR_AT = 19,
-    FAULT_CFSR_AT = 35,
+    STACKED_WORDS = 8,
+
+    /* The part's RAM, from the DTCM to the end of SRAM2. */
+    RAM_START = 0x20000000,
+    RAM_END = 0x20080000,
     HEX_DIGITS = 8,
     BITS_PER_HEX_DIGIT = 4,
+
+    /* The exceptions that report through Board_ReportFault, as the core
+     * numbers them. */
+    EXCEPTION_NMI = 2,
+    EXCEPTION_HARD_FAULT = 3,
+    EXCEPTION_MEMORY_MANAGEMENT = 4,
+    EXCEPTION_BUS_FAULT = 5,
+    EXCEPTION_USAGE_FAULT = 6,
+    EXCEPTION_DEBUG_MONITOR = 12,
 
     /* The MPU's first region, and the only one used. */
     ETHERNET_DMA_REGION = MPU_REGION_NUMBER0,
@@ -87,13 +97,23 @@ static inline uint32_t Board_TickTimerClockHz(void);
 static inline void Board_ConfigureConsole(void);
 static inline uint16_t Board_LedPin(enum BoardLed led);
 static inline void Board_ConsoleRingPut(uint8_t received);
+static inline void Board_FaultBegin(const char* what);
 static void Board_FaultWrite(const char* text);
 static inline void Board_FaultWaitFor(uint32_t flag);
+static inline void Board_FaultEnd(void);
+static void Board_FaultWriteWord(const char* label, uint32_t value);
 static inline void Board_PutHex(char* eightDigits, uint32_t value);
+static inline const char* Board_FaultName(uint32_t exception);
+static inline bool Board_FrameIsReadable(const uint32_t* stacked);
 
-/* Called only from HardFault_Handler's assembler. */
-void Board_ReportHardFault(const uint32_t* stacked);
+/* Called only from the fault handlers' assembler. */
+void Board_ReportFault(const uint32_t* stacked);
 void HardFault_Handler(void);
+void NMI_Handler(void);
+void MemManage_Handler(void);
+void BusFault_Handler(void);
+void UsageFault_Handler(void);
+void DebugMon_Handler(void);
 
 void Board_Init(void)
 {
@@ -266,13 +286,17 @@ void Board_Halt(bool withRedLed)
 
 void Board_Fault(const char* what, const char* where)
 {
+    Board_FaultBegin(what);
+    Board_FaultWrite(" ");
+    Board_FaultWrite(where);
+    Board_FaultEnd();
+}
+
+static inline void Board_FaultBegin(const char* what)
+{
     __disable_irq();
     Board_FaultWrite("\r\n[board] fault: ");
     Board_FaultWrite(what);
-    Board_FaultWrite(" ");
-    Board_FaultWrite(where);
-    Board_FaultWrite("\r\n");
-    Board_Halt(true);
 }
 
 /* The HAL's transmit is not used: the fault may have interrupted one, and
@@ -296,15 +320,77 @@ static inline void Board_FaultWaitFor(uint32_t flag)
     }
 }
 
-/* Called by HardFault_Handler with the registers the core stacked as it took
- * the fault. */
-void Board_ReportHardFault(const uint32_t* stacked)
+static inline void Board_FaultEnd(void)
 {
-    char where[] = "pc=0x00000000 lr=0x00000000 cfsr=0x00000000";
-    Board_PutHex(&where[FAULT_PC_AT], stacked[STACKED_PC]);
-    Board_PutHex(&where[FAULT_LR_AT], stacked[STACKED_LR]);
-    Board_PutHex(&where[FAULT_CFSR_AT], SCB->CFSR);
-    Board_Fault("hard fault", where);
+    Board_FaultWrite("\r\n");
+    Board_Halt(true);
+}
+
+/* Called by a fault's handler with the registers the core stacked as it took
+ * the fault. A stack pointer that has left the RAM is reported and not read:
+ * reading it here would be a second fault, which stops the core with nothing
+ * said. */
+void Board_ReportFault(const uint32_t* stacked)
+{
+    uint32_t pc = 0U;
+    uint32_t lr = 0U;
+    if (Board_FrameIsReadable(stacked))
+    {
+        pc = stacked[STACKED_PC];
+        lr = stacked[STACKED_LR];
+    }
+    Board_FaultBegin(Board_FaultName(__get_IPSR()));
+    Board_FaultWriteWord(" pc=0x", pc);
+    Board_FaultWriteWord(" lr=0x", lr);
+    Board_FaultWriteWord(" sp=0x", (uint32_t) (uintptr_t) stacked);
+    Board_FaultWriteWord(" cfsr=0x", SCB->CFSR);
+    Board_FaultWriteWord(" mmfar=0x", SCB->MMFAR);
+    Board_FaultWriteWord(" bfar=0x", SCB->BFAR);
+    Board_FaultEnd();
+}
+
+static inline bool Board_FrameIsReadable(const uint32_t* stacked)
+{
+    uintptr_t first = (uintptr_t) stacked;
+    uintptr_t length = (uintptr_t) STACKED_WORDS * sizeof(uint32_t);
+    return (first >= (uintptr_t) RAM_START) && (first <= ((uintptr_t) RAM_END - length));
+}
+
+static inline const char* Board_FaultName(uint32_t exception)
+{
+    const char* name = "unexpected exception";
+    switch (exception)
+    {
+        case EXCEPTION_NMI:
+            name = "non-maskable interrupt";
+            break;
+        case EXCEPTION_HARD_FAULT:
+            name = "hard fault";
+            break;
+        case EXCEPTION_MEMORY_MANAGEMENT:
+            name = "memory management fault";
+            break;
+        case EXCEPTION_BUS_FAULT:
+            name = "bus fault";
+            break;
+        case EXCEPTION_USAGE_FAULT:
+            name = "usage fault";
+            break;
+        case EXCEPTION_DEBUG_MONITOR:
+            name = "debug monitor";
+            break;
+        default:
+            break;
+    }
+    return name;
+}
+
+static void Board_FaultWriteWord(const char* label, uint32_t value)
+{
+    char digits[HEX_DIGITS + 1] = {0};
+    Board_PutHex(digits, value);
+    Board_FaultWrite(label);
+    Board_FaultWrite(digits);
 }
 
 static inline void Board_PutHex(char* eightDigits, uint32_t value)
@@ -318,17 +404,25 @@ static inline void Board_PutHex(char* eightDigits, uint32_t value)
 }
 
 /* The core stacks the registers on whichever stack was in use, which bit 2 of
- * the link register names. No other fault is enabled, so a memory, bus or
- * usage fault arrives here as well. The handler names in this file are the
- * ones in ST's vector table. */
+ * the link register names. The handler names are the ones in ST's vector
+ * table, which sends any it is not given to a loop that says nothing. The HAL
+ * enables the memory management fault as it switches the MPU on, so a jump
+ * into address space the core will not execute arrives there and not as a
+ * hard fault. */
 __attribute__((naked)) void HardFault_Handler(void)
 {
     __asm volatile("tst lr, #4\n"
                    "ite eq\n"
                    "mrseq r0, msp\n"
                    "mrsne r0, psp\n"
-                   "b Board_ReportHardFault\n");
+                   "b Board_ReportFault\n");
 }
+
+void NMI_Handler(void) __attribute__((alias("HardFault_Handler")));
+void MemManage_Handler(void) __attribute__((alias("HardFault_Handler")));
+void BusFault_Handler(void) __attribute__((alias("HardFault_Handler")));
+void UsageFault_Handler(void) __attribute__((alias("HardFault_Handler")));
+void DebugMon_Handler(void) __attribute__((alias("HardFault_Handler")));
 
 void Board_LedToggle(enum BoardLed led)
 {

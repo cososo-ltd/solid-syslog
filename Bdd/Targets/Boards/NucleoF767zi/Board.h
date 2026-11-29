@@ -41,8 +41,8 @@ void Board_Halt(bool withRedLed);
 /* Writes one console line starting "[board] fault:" with what stopped the
  * part and where, then halts with the red LED lit. It turns interrupts off
  * and writes to the transmitter directly, so it can be called from anywhere,
- * including a fault handler. A hard fault ends here too, with the address it
- * happened at. Does not return. */
+ * including a fault handler. A fault the core raises gives the same line,
+ * with its name and the address it happened at. Does not return. */
 void Board_Fault(const char* what, const char* where);
 
 void Board_LedToggle(enum BoardLed led);
