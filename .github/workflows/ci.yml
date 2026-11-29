@@ -404,7 +404,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest-clang@sha256:594f5edee7600be9b41703746d4c5727132a65ef472e9e80c1c2a06cbbc1f485 # sha-7feb936
+      image: ghcr.io/cososo-ltd/cpputest-clang@sha256:69558eb5cda0a732f21d1249b249a491f60d25dda393580af3f59f9a3414cd91 # sha-4204f08
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -651,7 +651,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest-clang@sha256:594f5edee7600be9b41703746d4c5727132a65ef472e9e80c1c2a06cbbc1f485 # sha-7feb936
+      image: ghcr.io/cososo-ltd/cpputest-clang@sha256:69558eb5cda0a732f21d1249b249a491f60d25dda393580af3f59f9a3414cd91 # sha-4204f08
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -716,7 +716,7 @@ jobs:
   analyze-iwyu:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/cososo-ltd/cpputest-clang@sha256:594f5edee7600be9b41703746d4c5727132a65ef472e9e80c1c2a06cbbc1f485 # sha-7feb936
+      image: ghcr.io/cososo-ltd/cpputest-clang@sha256:69558eb5cda0a732f21d1249b249a491f60d25dda393580af3f59f9a3414cd91 # sha-4204f08
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
