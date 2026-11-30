@@ -27,8 +27,9 @@ def main(argv=None):
     faults = []
     for name, default in tunables.items():
         if name in NO_SYMBOL:
-            continue
-        if name not in symbols:
+            if name in symbols:
+                faults.append(f"{name} is listed as having no symbol, and {KCONFIG} has one")
+        elif name not in symbols:
             faults.append(f"{name} has no symbol in {KCONFIG}")
         elif symbols[name] != default:
             faults.append(f"{name} defaults to {default} in the header and {symbols[name]} in {KCONFIG}")
