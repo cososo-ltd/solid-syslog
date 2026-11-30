@@ -82,6 +82,15 @@ class ZephyrKconfigTest(unittest.TestCase):
             self.output.getvalue(),
         )
 
+    def test_fails_when_a_symbols_tunable_is_not_written_as_the_module_reads_it(self):
+        self.given_file(HEADER, "#ifndef SOLIDSYSLOG_POOL_SIZE\n#define SOLIDSYSLOG_POOL_SIZE 0x2U\n#endif\n")
+        self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_POOL_SIZE", 2))
+        self.assertEqual(1, self.run_main())
+        self.assertIn(
+            "SOLIDSYSLOG_POOL_SIZE is written 0x2U in the header, and the module reads only digits with a U suffix",
+            self.output.getvalue(),
+        )
+
     def test_fails_when_a_tunables_symbol_has_no_default(self):
         self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
         self.given_file(KCONFIG, 'config SOLIDSYSLOG_POOL_SIZE\n\tint "Loggers"\n')
