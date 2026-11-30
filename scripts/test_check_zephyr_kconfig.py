@@ -104,6 +104,14 @@ class ZephyrKconfigTest(unittest.TestCase):
             self.output.getvalue(),
         )
 
+    def test_a_symbol_that_is_not_a_number_is_not_held_to_the_header(self):
+        self.given_file(
+            KCONFIG,
+            'menuconfig SOLIDSYSLOG\n\tbool "SolidSyslog"\n\n'
+            'config SOLIDSYSLOG_ZEPHYR_STREAM\n\tbool "TCP stream"\n\tdefault y\n',
+        )
+        self.assertEqual(0, self.run_main())
+
 
 if __name__ == "__main__":
     unittest.main()
