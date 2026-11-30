@@ -1,11 +1,13 @@
 # Zephyr BDD target
 
-The BDD target for Zephyr. At present it is a bring-up application with no
-SolidSyslog in it: a banner, each line received echoed back, and the line
-`send` also sends one RFC 5424 message to the collector over UDP. It proves
-what the stories after it stand on: Zephyr builds for the board in the image
-CI uses, the console works in both directions, and a datagram from Zephyr's own
-network stack reaches the collector under QEMU's user-mode networking.
+The BDD target for Zephyr. At present it is a bring-up application: a banner,
+one message logged to the Null sender, each line received echoed back, and the
+line `send` also sends one RFC 5424 message to the collector over UDP, which
+the library has no part in. It proves what the stories after it stand on:
+Zephyr builds for the board in the image CI uses, the library builds and links
+as a Zephyr module with its tunables set from Kconfig, the console works in
+both directions, and a datagram from Zephyr's own network stack reaches the
+collector under QEMU's user-mode networking.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
@@ -21,8 +23,8 @@ a linker script or a driver source.
 
 | File | What it is |
 |---|---|
-| `CMakeLists.txt` | Finds Zephyr through `ZEPHYR_BASE` and adds this application's sources to the `app` target Zephyr defines |
-| `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets |
+| `CMakeLists.txt` | Names this repository as a Zephyr module, finds Zephyr through `ZEPHYR_BASE` and adds this application's sources to the `app` target Zephyr defines |
+| `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets, and the library with the tunables set for it |
 | `boards/mps2_an385.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
 | `main.c` | The application |
 | `bringup_check.py` | What the CI lane runs: the application under QEMU, checked at its console and at the collector |
@@ -30,6 +32,13 @@ a linker script or a driver source.
 The board is named when building, with `west build -b mps2/an385`, and what
 hardware it has comes from the devicetree Zephyr ships for it. The console's
 UART and the Ethernet controller are found there and not in this directory.
+
+The library reaches the application as a Zephyr module. `CMakeLists.txt` adds
+the repository's root to `EXTRA_ZEPHYR_MODULES`, Zephyr reads
+`zephyr/module.yml` there, and `CONFIG_SOLIDSYSLOG=y` in `prj.conf` builds Core
+and puts its headers on the include path.
+[Adding it to your build](../../../docs/build-integration.md#zephyr) describes
+the module.
 
 Zephyr itself is not in this repository. The `zephyr` image carries a west
 workspace at one pinned release, and
@@ -61,5 +70,5 @@ docker compose -f ci/docker-compose.bdd.yml \
 ```
 
 The run prints what the target showed at its console and ends with one line
-saying whether the banner, the echo and the message at the collector all
-passed.
+saying whether the banner, the logger, the tunable, the echo and the message
+at the collector all passed.
