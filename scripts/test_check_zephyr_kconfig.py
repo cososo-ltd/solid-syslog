@@ -78,6 +78,16 @@ class ZephyrKconfigTest(unittest.TestCase):
         self.given_no_symbol_for("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE")
         self.assertEqual(0, self.run_main())
 
+    def test_fails_when_a_tunable_listed_as_having_no_symbol_has_one(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE", 1))
+        self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE", 1))
+        self.given_no_symbol_for("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE")
+        self.assertEqual(1, self.run_main())
+        self.assertIn(
+            "SOLIDSYSLOG_TLS_STREAM_POOL_SIZE is listed as having no symbol, and zephyr/Kconfig has one",
+            self.output.getvalue(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
