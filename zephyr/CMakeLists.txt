@@ -4,7 +4,26 @@ if(CONFIG_SOLIDSYSLOG)
     include(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source/Sources.cmake)
     list(TRANSFORM SOLIDSYSLOG_CORE_SOURCES PREPEND ${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source/)
 
+    # The tunables Kconfig carries, written as the header the library reads
+    # its overrides from. A negative value is written without the suffix, so
+    # that the library's own floor check sees it as negative and refuses it.
+    file(STRINGS ${ZEPHYR_CURRENT_MODULE_DIR}/Core/Interface/SolidSyslogTunablesDefaults.h solidsyslog_tunable_names
+        REGEX "^#define SOLIDSYSLOG_[A-Z0-9_]+ [0-9]+U$")
+    list(TRANSFORM solidsyslog_tunable_names REPLACE "^#define (SOLIDSYSLOG_[A-Z0-9_]+) .*$" "\\1")
+    set(solidsyslog_tunables "/* Generated from Kconfig by the SolidSyslog Zephyr module. */\n")
+    foreach(name IN LISTS solidsyslog_tunable_names)
+        if(DEFINED CONFIG_${name})
+            string(REGEX REPLACE "^([0-9]+)$" "\\1U" value "${CONFIG_${name}}")
+            string(APPEND solidsyslog_tunables "#define ${name} ${value}\n")
+        endif()
+    endforeach()
+    set(solidsyslog_tunables_file ${CMAKE_CURRENT_BINARY_DIR}/SolidSyslogZephyrTunables.h)
+    file(CONFIGURE OUTPUT ${solidsyslog_tunables_file} CONTENT "${solidsyslog_tunables}" @ONLY)
+
+    # Every file in the build takes both, the application's included: a public
+    # header sizes the application's own storage from a tunable.
     zephyr_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Interface)
+    zephyr_compile_definitions(SOLIDSYSLOG_USER_TUNABLES_FILE="${solidsyslog_tunables_file}")
 
     zephyr_library_named(solidsyslog)
     zephyr_library_sources(${SOLIDSYSLOG_CORE_SOURCES})
