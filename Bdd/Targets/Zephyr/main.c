@@ -16,6 +16,7 @@
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogPassthroughBuffer.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTunables.h"
 
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
@@ -58,6 +59,7 @@ int main(void)
     BddTargetLineAssembler_Reset(&line);
     printk("SolidSyslog Zephyr bring-up, Zephyr %s on %s\n", KERNEL_VERSION_STRING, CONFIG_BOARD_TARGET);
     LogToNullSender();
+    printk("logger: maximum message size %u\n", (unsigned int) SOLIDSYSLOG_MAX_MESSAGE_SIZE);
     for (;;)
     {
         AnswerLinesReceived();
