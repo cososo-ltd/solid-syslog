@@ -88,6 +88,14 @@ class ZephyrKconfigTest(unittest.TestCase):
             self.output.getvalue(),
         )
 
+    def test_fails_when_the_list_names_something_the_header_does_not_define(self):
+        self.given_no_symbol_for("SOLIDSYSLOG_RETIRED_POOL_SIZE")
+        self.assertEqual(1, self.run_main())
+        self.assertIn(
+            "SOLIDSYSLOG_RETIRED_POOL_SIZE is listed as having no symbol, and the header does not define it",
+            self.output.getvalue(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
