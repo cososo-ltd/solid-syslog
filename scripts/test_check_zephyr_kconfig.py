@@ -20,7 +20,11 @@ KCONFIG = "zephyr/Kconfig"
 
 
 def a_tunable(name, default):
-    return f"#ifndef {name}\n#define {name} {default}U\n#endif\n\n"
+    return a_tunable_written(name, f"{default}U")
+
+
+def a_tunable_written(name, value):
+    return f"#ifndef {name}\n#define {name} {value}\n#endif\n\n"
 
 
 def a_symbol(name, default):
@@ -64,7 +68,7 @@ class ZephyrKconfigTest(unittest.TestCase):
         self.assertIn("SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig", self.output.getvalue())
 
     def test_fails_naming_a_tunable_with_no_symbol_however_its_value_is_written(self):
-        self.given_file(HEADER, "#ifndef SOLIDSYSLOG_POOL_SIZE\n#define SOLIDSYSLOG_POOL_SIZE 0x2U\n#endif\n")
+        self.given_file(HEADER, a_tunable_written("SOLIDSYSLOG_POOL_SIZE", "0x2U"))
         self.assertEqual(1, self.run_main())
         self.assertIn("SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig", self.output.getvalue())
 
@@ -83,7 +87,7 @@ class ZephyrKconfigTest(unittest.TestCase):
         )
 
     def test_fails_when_a_symbols_tunable_is_not_written_as_the_module_reads_it(self):
-        self.given_file(HEADER, "#ifndef SOLIDSYSLOG_POOL_SIZE\n#define SOLIDSYSLOG_POOL_SIZE 0x2U\n#endif\n")
+        self.given_file(HEADER, a_tunable_written("SOLIDSYSLOG_POOL_SIZE", "0x2U"))
         self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_POOL_SIZE", 2))
         self.assertEqual(1, self.run_main())
         self.assertIn(

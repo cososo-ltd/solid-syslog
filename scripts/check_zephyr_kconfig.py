@@ -3,15 +3,17 @@
 
 A Zephyr build sets the library's tunables from Kconfig, so zephyr/Kconfig
 repeats names and defaults that Core/Interface/SolidSyslogTunablesDefaults.h
-owns. This keeps the two from drifting. Every tunable the header defines is in
-exactly one of two places:
+owns. This keeps the two from drifting. Every tunable the header defines, which
+is every SOLIDSYSLOG_ macro it gives a value, is in exactly one of two places:
 
     zephyr/Kconfig   an int symbol of the tunable's name, with its default
     NO_SYMBOL below  a tunable nothing in a Zephyr build reads
 
 A tunable added to the header fails here until it is given one or the other,
-and so does a symbol or a listed name the header no longer defines. A symbol
-that is not an int is the module's own and is not looked at.
+and so does a symbol or a listed name the header no longer defines. The module
+takes a tunable from the header only where its value is digits with a U suffix,
+so a symbol's tunable written any other way fails too. A symbol that is not an
+int is the module's own and is not looked at.
 
 Run:  python3 scripts/check_zephyr_kconfig.py
       python3 scripts/check_zephyr_kconfig.py --root /path/to/checkout
@@ -68,6 +70,12 @@ def header_tunables(text):
     return dict(TUNABLE.findall(text))
 
 
+def decimal_default(value):
+    """The number in a value the module can read, or None."""
+    decimal = DECIMAL.fullmatch(value)
+    return decimal.group(1) if decimal else None
+
+
 def integer_symbols(text):
     """Each int symbol's default, or None where it has none."""
     symbols = {}
@@ -81,18 +89,18 @@ def integer_symbols(text):
 def disagreements(tunables, symbols, no_symbol):
     faults = []
     for name, value in tunables.items():
-        decimal = DECIMAL.fullmatch(value)
+        default = decimal_default(value)
         if name in no_symbol:
             if name in symbols:
                 faults.append(f"{name} is listed as having no symbol, and {KCONFIG} has one")
         elif name not in symbols:
             faults.append(f"{name} has no symbol in {KCONFIG}")
-        elif decimal is None:
+        elif default is None:
             faults.append(f"{name} is written {value} in the header, and the module reads only digits with a U suffix")
         elif symbols[name] is None:
-            faults.append(f"{name} defaults to {decimal.group(1)} in the header and has no default in {KCONFIG}")
-        elif symbols[name] != decimal.group(1):
-            faults.append(f"{name} defaults to {decimal.group(1)} in the header and {symbols[name]} in {KCONFIG}")
+            faults.append(f"{name} defaults to {default} in the header and has no default in {KCONFIG}")
+        elif symbols[name] != default:
+            faults.append(f"{name} defaults to {default} in the header and {symbols[name]} in {KCONFIG}")
     for name in symbols:
         if name not in tunables:
             faults.append(f"{name} is a symbol in {KCONFIG}, and the header does not define it")
