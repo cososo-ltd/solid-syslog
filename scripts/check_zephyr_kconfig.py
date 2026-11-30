@@ -1,5 +1,21 @@
 #!/usr/bin/env python3
-"""Hold the Zephyr module's Kconfig to the library's tunables header."""
+"""Hold the Zephyr module's Kconfig to the library's tunables header.
+
+A Zephyr build sets the library's tunables from Kconfig, so zephyr/Kconfig
+repeats names and defaults that Core/Interface/SolidSyslogTunablesDefaults.h
+owns. This keeps the two from drifting. Every tunable the header defines is in
+exactly one of two places:
+
+    zephyr/Kconfig   an int symbol of the tunable's name, with its default
+    NO_SYMBOL below  a tunable nothing in a Zephyr build reads
+
+A tunable added to the header fails here until it is given one or the other,
+and so does a symbol or a listed name the header no longer defines. A symbol
+that is not an int is the module's own and is not looked at.
+
+Run:  python3 scripts/check_zephyr_kconfig.py
+      python3 scripts/check_zephyr_kconfig.py --root /path/to/checkout
+"""
 
 import argparse
 import pathlib
@@ -19,7 +35,13 @@ INTEGER = re.compile(r"^\tint\b", re.MULTILINE)
 DEFAULT = re.compile(r"^\tdefault (\S+)$", re.MULTILINE)
 
 
+def header_tunables(text):
+    """Each tunable's default, as the header writes it without its suffix."""
+    return dict(TUNABLE.findall(text))
+
+
 def integer_symbols(text):
+    """Each int symbol's default, or None where it has none."""
     symbols = {}
     for name, body in SYMBOL.findall(text):
         if INTEGER.search(body):
@@ -28,16 +50,10 @@ def integer_symbols(text):
     return symbols
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=pathlib.Path, default=ROOT)
-    root = parser.parse_args(argv).root.resolve()
-
-    tunables = dict(TUNABLE.findall((root / HEADER).read_text(encoding="utf-8")))
-    symbols = integer_symbols((root / KCONFIG).read_text(encoding="utf-8"))
+def disagreements(tunables, symbols, no_symbol):
     faults = []
     for name, default in tunables.items():
-        if name in NO_SYMBOL:
+        if name in no_symbol:
             if name in symbols:
                 faults.append(f"{name} is listed as having no symbol, and {KCONFIG} has one")
         elif name not in symbols:
@@ -49,9 +65,21 @@ def main(argv=None):
     for name in symbols:
         if name not in tunables:
             faults.append(f"{name} is a symbol in {KCONFIG}, and the header does not define it")
-    for name in NO_SYMBOL:
+    for name in no_symbol:
         if name not in tunables:
             faults.append(f"{name} is listed as having no symbol, and the header does not define it")
+    return faults
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=pathlib.Path, default=ROOT)
+    root = parser.parse_args(argv).root.resolve()
+
+    tunables = header_tunables((root / HEADER).read_text(encoding="utf-8"))
+    symbols = integer_symbols((root / KCONFIG).read_text(encoding="utf-8"))
+    faults = disagreements(tunables, symbols, NO_SYMBOL)
+
     if not faults:
         listed = sum(1 for name in tunables if name in NO_SYMBOL)
         print(
