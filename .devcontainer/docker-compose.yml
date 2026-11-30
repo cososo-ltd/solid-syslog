@@ -208,6 +208,11 @@ services:
       zephyr:
         aliases:
           - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
 
   zephyr-target:
     image: ghcr.io/cososo-ltd/zephyr@sha256:c490ecbc3d93ce2b5cabd27315b727affffb5aa04304f2f23af87e64f595a53b # sha-705a965
@@ -227,7 +232,8 @@ services:
     user: developer
     working_dir: /workspaces/SolidSyslog
     depends_on:
-      - syslog-ng-zephyr
+      syslog-ng-zephyr:
+        condition: service_healthy
     command: sleep infinity
 
 volumes:
