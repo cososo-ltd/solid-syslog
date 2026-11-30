@@ -2762,8 +2762,9 @@ jobs:
         run: west build -b mps2/an385 -d build/zephyr-mps2-an385 Bdd/Targets/Zephyr
 
       # A workspace that carries the module and leaves it off pays nothing for
-      # it. Zephyr's own sample is built with the module present, and must
-      # compile no SolidSyslog source and generate no SolidSyslog file.
+      # it. Zephyr's own sample is built with the module present, and its build
+      # must hold no file named for SolidSyslog: the library's objects, its
+      # archive and the header the module writes all carry the name.
       - name: Build Zephyr's hello_world with the module present and off
         run: |
           west build -b mps2/an385 -d build/zephyr-module-off \
