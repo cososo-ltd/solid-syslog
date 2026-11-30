@@ -33,6 +33,9 @@ def main(argv=None):
             faults.append(f"{name} has no symbol in {KCONFIG}")
         elif symbols[name] != default:
             faults.append(f"{name} defaults to {default} in the header and {symbols[name]} in {KCONFIG}")
+    for name in NO_SYMBOL:
+        if name not in tunables:
+            faults.append(f"{name} is listed as having no symbol, and the header does not define it")
     for fault in faults:
         print(f"  {fault}")
     return 1 if faults else 0
