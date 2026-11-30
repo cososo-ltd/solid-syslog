@@ -106,5 +106,5 @@ set(SOLIDSYSLOG_CORE_SOURCES
 )
 # Every source above includes Core headers and nothing else. They stay
 # unconditional because an integrator reaching a role through its extension point
-# — their own Stream, Sender or AtomicCounter — needs the dispatchers and Null
+# - their own Stream, Sender or AtomicCounter - needs the dispatchers and Null
 # objects whether or not they also took one of our platform implementations.
