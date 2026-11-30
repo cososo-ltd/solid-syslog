@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_zephyr_kconfig  # noqa: E402
@@ -39,6 +40,11 @@ class ZephyrKconfigTest(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
 
+    def given_no_symbol_for(self, *names):
+        patch = mock.patch.object(check_zephyr_kconfig, "NO_SYMBOL", names)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def run_main(self):
         self.output = io.StringIO()
         with contextlib.redirect_stdout(self.output):
@@ -65,6 +71,11 @@ class ZephyrKconfigTest(unittest.TestCase):
             "SOLIDSYSLOG_MAX_MESSAGE_SIZE defaults to 480 in the header and 512 in zephyr/Kconfig",
             self.output.getvalue(),
         )
+
+    def test_passes_when_a_tunable_with_no_symbol_is_listed_as_having_none(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE", 1))
+        self.given_no_symbol_for("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE")
+        self.assertEqual(0, self.run_main())
 
 
 if __name__ == "__main__":
