@@ -54,6 +54,10 @@ class ZephyrKconfigTest(unittest.TestCase):
     def test_passes_when_there_are_no_tunables(self):
         self.assertEqual(0, self.run_main())
 
+    def test_the_headers_include_guard_is_not_a_tunable(self):
+        self.given_file(HEADER, "#ifndef SOLIDSYSLOG_TUNABLES_DEFAULTS_H\n#define SOLIDSYSLOG_TUNABLES_DEFAULTS_H\n#endif\n")
+        self.assertEqual(0, self.run_main())
+
     def test_fails_naming_a_tunable_with_no_symbol(self):
         self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
         self.assertEqual(1, self.run_main())
