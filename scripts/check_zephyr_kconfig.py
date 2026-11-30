@@ -14,7 +14,18 @@ KCONFIG = "zephyr/Kconfig"
 NO_SYMBOL = ()
 
 TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+) (\d+)U$", re.MULTILINE)
-SYMBOL = re.compile(r"^config (\w+)\n(?:\t.*\n)*?\tdefault (\d+)$", re.MULTILINE)
+SYMBOL = re.compile(r"^config (\w+)\n((?:\t.*\n?)*)", re.MULTILINE)
+INTEGER = re.compile(r"^\tint\b", re.MULTILINE)
+DEFAULT = re.compile(r"^\tdefault (\S+)$", re.MULTILINE)
+
+
+def integer_symbols(text):
+    symbols = {}
+    for name, body in SYMBOL.findall(text):
+        if INTEGER.search(body):
+            default = DEFAULT.search(body)
+            symbols[name] = default.group(1) if default else None
+    return symbols
 
 
 def main(argv=None):
@@ -23,7 +34,7 @@ def main(argv=None):
     root = parser.parse_args(argv).root.resolve()
 
     tunables = dict(TUNABLE.findall((root / HEADER).read_text(encoding="utf-8")))
-    symbols = dict(SYMBOL.findall((root / KCONFIG).read_text(encoding="utf-8")))
+    symbols = integer_symbols((root / KCONFIG).read_text(encoding="utf-8"))
     faults = []
     for name, default in tunables.items():
         if name in NO_SYMBOL:
@@ -31,6 +42,8 @@ def main(argv=None):
                 faults.append(f"{name} is listed as having no symbol, and {KCONFIG} has one")
         elif name not in symbols:
             faults.append(f"{name} has no symbol in {KCONFIG}")
+        elif symbols[name] is None:
+            faults.append(f"{name} defaults to {default} in the header and has no default in {KCONFIG}")
         elif symbols[name] != default:
             faults.append(f"{name} defaults to {default} in the header and {symbols[name]} in {KCONFIG}")
     for name in symbols:
