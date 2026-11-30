@@ -77,6 +77,12 @@ class ZephyrKconfigTest(unittest.TestCase):
             self.output.getvalue(),
         )
 
+    def test_fails_when_a_tunables_symbol_has_no_default(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
+        self.given_file(KCONFIG, 'config SOLIDSYSLOG_POOL_SIZE\n\tint "Loggers"\n')
+        self.assertEqual(1, self.run_main())
+        self.assertIn("SOLIDSYSLOG_POOL_SIZE defaults to 1 in the header and has no default in zephyr/Kconfig", self.output.getvalue())
+
     def test_passes_when_a_tunable_with_no_symbol_is_listed_as_having_none(self):
         self.given_file(HEADER, a_tunable("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE", 1))
         self.given_no_symbol_for("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE")
