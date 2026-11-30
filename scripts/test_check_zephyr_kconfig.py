@@ -122,6 +122,27 @@ class ZephyrKconfigTest(unittest.TestCase):
         )
         self.assertEqual(0, self.run_main())
 
+    def test_a_pass_says_how_many_tunables_are_in_each_place(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1) + a_tunable("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE", 1))
+        self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_POOL_SIZE", 1))
+        self.given_no_symbol_for("SOLIDSYSLOG_TLS_STREAM_POOL_SIZE")
+        self.assertEqual(0, self.run_main())
+        self.assertEqual(
+            "Zephyr Kconfig agrees with the tunables header: 1 with a symbol, 1 listed as having none.\n",
+            self.output.getvalue(),
+        )
+
+    def test_a_failure_lists_every_fault_under_a_count(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1) + a_tunable("SOLIDSYSLOG_MAX_PATH_SIZE", 128))
+        self.assertEqual(1, self.run_main())
+        self.assertEqual(
+            "Zephyr Kconfig disagrees with the tunables header: 2\n"
+            "  SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig\n"
+            "  SOLIDSYSLOG_MAX_PATH_SIZE has no symbol in zephyr/Kconfig\n"
+            "Give each tunable a symbol with the header's default, or a place in NO_SYMBOL in scripts/check_zephyr_kconfig.py.\n",
+            self.output.getvalue(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
