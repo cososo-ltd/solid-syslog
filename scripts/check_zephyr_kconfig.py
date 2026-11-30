@@ -64,12 +64,8 @@ DEFAULT = re.compile(r"^\tdefault (\S+)$", re.MULTILINE)
 
 
 def header_tunables(text):
-    """Each tunable's default: a decimal number without its suffix, anything else as written."""
-    tunables = {}
-    for name, value in TUNABLE.findall(text):
-        decimal = DECIMAL.fullmatch(value)
-        tunables[name] = decimal.group(1) if decimal else value
-    return tunables
+    """Each tunable's value, as the header writes it."""
+    return dict(TUNABLE.findall(text))
 
 
 def integer_symbols(text):
@@ -84,16 +80,19 @@ def integer_symbols(text):
 
 def disagreements(tunables, symbols, no_symbol):
     faults = []
-    for name, default in tunables.items():
+    for name, value in tunables.items():
+        decimal = DECIMAL.fullmatch(value)
         if name in no_symbol:
             if name in symbols:
                 faults.append(f"{name} is listed as having no symbol, and {KCONFIG} has one")
         elif name not in symbols:
             faults.append(f"{name} has no symbol in {KCONFIG}")
+        elif decimal is None:
+            faults.append(f"{name} is written {value} in the header, and the module reads only digits with a U suffix")
         elif symbols[name] is None:
-            faults.append(f"{name} defaults to {default} in the header and has no default in {KCONFIG}")
-        elif symbols[name] != default:
-            faults.append(f"{name} defaults to {default} in the header and {symbols[name]} in {KCONFIG}")
+            faults.append(f"{name} defaults to {decimal.group(1)} in the header and has no default in {KCONFIG}")
+        elif symbols[name] != decimal.group(1):
+            faults.append(f"{name} defaults to {decimal.group(1)} in the header and {symbols[name]} in {KCONFIG}")
     for name in symbols:
         if name not in tunables:
             faults.append(f"{name} is a symbol in {KCONFIG}, and the header does not define it")
