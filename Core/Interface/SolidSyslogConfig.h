@@ -60,7 +60,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         void* GetAppNameContext; /**< Passed back to the callback unchanged. */
         SolidSyslogHeaderFieldFunction GetProcessId; /**< RFC 5424 PROCID; NULL emits "-". */
         void* GetProcessIdContext; /**< Passed back to the callback unchanged. */
-        struct SolidSyslogStore* Store; /**< NULL (or SolidSyslogNullStore_Get()) means no store-and-forward. */
+        /** SolidSyslogNullStore_Get() means no store-and-forward. NULL does the
+         *  same, and Create reports it as an error. */
+        struct SolidSyslogStore* Store;
         struct SolidSyslogStructuredData** Sd; /**< @optional per-instance SD-ELEMENTs, before any per-message SD. */
         size_t SdCount;
         /** Asked, with DiscardPolicyContext, when Service has to decide what a
