@@ -1,0 +1,44 @@
+"""Tests for check_zephyr_kconfig.py, against a fake repository.
+
+Run:  python3 -m unittest discover -s scripts -p 'test_*.py'
+"""
+
+import contextlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_zephyr_kconfig  # noqa: E402
+
+HEADER = "Core/Interface/SolidSyslogTunablesDefaults.h"
+KCONFIG = "zephyr/Kconfig"
+
+
+class ZephyrKconfigTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.given_file(HEADER)
+        self.given_file(KCONFIG)
+
+    def given_file(self, path, text=""):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def run_main(self):
+        self.output = io.StringIO()
+        with contextlib.redirect_stdout(self.output):
+            return check_zephyr_kconfig.main(["--root", str(self.root)])
+
+    def test_passes_when_there_are_no_tunables(self):
+        self.assertEqual(0, self.run_main())
+
+
+if __name__ == "__main__":
+    unittest.main()
