@@ -18,6 +18,10 @@ HEADER = "Core/Interface/SolidSyslogTunablesDefaults.h"
 KCONFIG = "zephyr/Kconfig"
 
 
+def a_tunable(name, default):
+    return f"#ifndef {name}\n#define {name} {default}U\n#endif\n\n"
+
+
 class ZephyrKconfigTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -38,6 +42,11 @@ class ZephyrKconfigTest(unittest.TestCase):
 
     def test_passes_when_there_are_no_tunables(self):
         self.assertEqual(0, self.run_main())
+
+    def test_fails_naming_a_tunable_with_no_symbol(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
+        self.assertEqual(1, self.run_main())
+        self.assertIn("SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig", self.output.getvalue())
 
 
 if __name__ == "__main__":
