@@ -6,6 +6,9 @@
 # commands.
 cmake_minimum_required(VERSION 3.28.0)
 
+# SolidSyslog reaches this application as a Zephyr module, named by path.
+list(APPEND EXTRA_ZEPHYR_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../..)
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(SolidSyslogBddTargetZephyr LANGUAGES C)
 
@@ -14,12 +17,7 @@ target_sources(app PRIVATE
     ../Common/BddTargetLineAssembler.c
 )
 
-# SolidSyslogExternC.h, which the shared target sources include, is the one
-# header of the library this application reads.
-target_include_directories(app PRIVATE
-    ../Common
-    ../../../Core/Interface
-)
+target_include_directories(app PRIVATE ../Common)
 
 # The project's own sources are held to the warnings the other targets' are,
 # as errors. -Wpedantic is left out, because Zephyr's headers use GNU

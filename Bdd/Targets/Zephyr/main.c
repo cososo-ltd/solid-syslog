@@ -1,12 +1,20 @@
-/* Bring-up application for the Zephyr BDD target, with no SolidSyslog in it.
+/* Bring-up application for the Zephyr BDD target.
  *
  * It proves what every later story on this target stands on: Zephyr builds for
- * the board, the console works in both directions, and a datagram from
- * Zephyr's own network stack reaches the collector. It prints a banner and
+ * the board, the library builds and links as a Zephyr module, the console
+ * works in both directions, and a datagram from Zephyr's own network stack
+ * reaches the collector. It prints a banner, logs once to the Null sender and
  * echoes each line it receives; the line "send" is echoed like any other and
- * then sends one RFC 5424 message to the collector over UDP. */
+ * then sends one RFC 5424 message to the collector over UDP, which the
+ * library has no part in. */
 
 #include "BddTargetLineAssembler.h"
+#include "SolidSyslog.h"
+#include "SolidSyslogConfig.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogNullSender.h"
+#include "SolidSyslogPassthroughBuffer.h"
+#include "SolidSyslogPrival.h"
 
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
@@ -19,6 +27,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/types.h>
 
@@ -34,7 +43,10 @@ static const char SEND_COMMAND[] = "send";
 
 static const struct device* const console = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
 static struct BddTargetLineAssembler line;
+static uint32_t errorsReported;
 
+static inline void LogToNullSender(void);
+static void CountErrorReported(void* context, const struct SolidSyslogErrorEvent* event);
 static inline void AnswerLinesReceived(void);
 static inline void AnswerLine(void);
 static inline bool SendMessageToCollector(void);
@@ -44,12 +56,41 @@ int main(void)
 {
     BddTargetLineAssembler_Reset(&line);
     printk("SolidSyslog Zephyr bring-up, Zephyr %s on %s\n", KERNEL_VERSION_STRING, CONFIG_BOARD_TARGET);
+    LogToNullSender();
     for (;;)
     {
         AnswerLinesReceived();
         k_msleep(CONSOLE_POLL_MILLISECONDS);
     }
     return 0;
+}
+
+/* Whatever the library reports while the logger is made and used is counted,
+ * so the line printed says more than that the calls returned. */
+static inline void LogToNullSender(void)
+{
+    struct SolidSyslogConfig config = {0};
+    struct SolidSyslogMessage message = {
+        .Facility = SOLIDSYSLOG_FACILITY_LOCAL0,
+        .Severity = SOLIDSYSLOG_SEVERITY_INFORMATIONAL,
+        .MessageId = "BRINGUP",
+        .Msg = "logged from Zephyr",
+    };
+    struct SolidSyslog* logger = NULL;
+
+    SolidSyslog_SetErrorHandler(CountErrorReported, NULL);
+    config.Sender = SolidSyslogNullSender_Get();
+    config.Buffer = SolidSyslogPassthroughBuffer_Create(config.Sender);
+    logger = SolidSyslog_Create(&config);
+    SolidSyslog_Log(logger, &message);
+    printk("logger: logged to the Null sender, %u errors reported\n", (unsigned int) errorsReported);
+}
+
+static void CountErrorReported(void* context, const struct SolidSyslogErrorEvent* event)
+{
+    (void) context;
+    (void) event;
+    errorsReported++;
 }
 
 /* The console is polled, as the other QEMU targets' are. QEMU holds a byte

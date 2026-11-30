@@ -1,11 +1,12 @@
 """Runs the Zephyr bring-up application under QEMU and checks what it proves.
 
-The application has no SolidSyslog in it, so Behave's scenarios do not apply to
-it yet. This drives it the way they will: QEMU launched by the harness's own
-target driver, the console over the emulated UART, and the collector's output
-read from where the scenarios read it. It passes when the banner arrives, a
-line typed at the console is echoed back, and the message the application
-sends is in the collector's output.
+The application logs to the Null sender alone, so Behave's scenarios do not
+apply to it yet. This drives it the way they will: QEMU launched by the
+harness's own target driver, the console over the emulated UART, and the
+collector's output read from where the scenarios read it. It passes when the
+banner arrives, the logger has logged with no error reported, a line typed at
+the console is echoed back, and the message the application sends is in the
+collector's output.
 
 Usage, from the repository root, in the Zephyr BDD container:
 
@@ -26,6 +27,7 @@ sys.path.insert(
 import target_driver  # noqa: E402  (the path above has to be set first)
 
 BANNER = "SolidSyslog Zephyr bring-up"
+LOGGED = "logger: logged to the Null sender, 0 errors reported"
 ECHOED_LINE = "hello"
 SENT_MESSAGE = "reached the collector from Zephyr"
 BOOT_SECONDS = 30
@@ -91,6 +93,8 @@ def check(target, received_log):
     """The first thing that failed, or None."""
     if not target.shows(BANNER, BOOT_SECONDS):
         return f"no banner within {BOOT_SECONDS} seconds"
+    if not target.shows(LOGGED, ANSWER_SECONDS):
+        return "the logger did not log to the Null sender with no error reported"
     target.type(ECHOED_LINE)
     if not target.shows(f"echo: {ECHOED_LINE}", ANSWER_SECONDS):
         return "the console did not echo the line typed"
@@ -118,7 +122,7 @@ def main():
     if failure is not None:
         print(f"Zephyr bring-up: FAILED, {failure}", file=sys.stderr)
         return 1
-    print("Zephyr bring-up: the banner, the echo and the message at the collector all passed")
+    print("Zephyr bring-up: the banner, the logger, the echo and the message at the collector all passed")
     return 0
 
 
