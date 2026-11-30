@@ -2731,10 +2731,11 @@ jobs:
         if: failure()
         run: docker compose -f ci/docker-compose.bdd.yml logs --no-color
 
-  # The Zephyr BDD target (S37.01). It is not built by the repository's own
-  # CMake: it is a Zephyr application, built by Zephyr's build system against
-  # the west workspace the image carries. At this story it is the bring-up
-  # application, with no SolidSyslog in it.
+  # The Zephyr BDD target. It is not built by the repository's own CMake: it is
+  # a Zephyr application, built by Zephyr's build system against the west
+  # workspace the image carries, and it names this repository as a Zephyr
+  # module to get the library. It is still the bring-up application, which
+  # logs to the Null sender alone.
   build-zephyr:
     runs-on: ubuntu-latest
     permissions:
@@ -2752,8 +2753,29 @@ jobs:
         with:
           persist-credentials: false
 
+      # The module's Kconfig repeats the names and defaults of the tunables it
+      # sets, which the library's header owns.
+      - name: Check the module's Kconfig against the tunables header
+        run: python3 scripts/check_zephyr_kconfig.py
+
       - name: Build the Zephyr BDD target for mps2/an385
         run: west build -b mps2/an385 -d build/zephyr-mps2-an385 Bdd/Targets/Zephyr
+
+      # A workspace that carries the module and leaves it off pays nothing for
+      # it. Zephyr's own sample is built with the module present, and must
+      # compile no SolidSyslog source and generate no SolidSyslog file.
+      - name: Build Zephyr's hello_world with the module present and off
+        run: |
+          west build -b mps2/an385 -d build/zephyr-module-off \
+            "$ZEPHYR_BASE/samples/hello_world" -- -DEXTRA_ZEPHYR_MODULES="$PWD"
+          grep -q '^# CONFIG_SOLIDSYSLOG is not set$' build/zephyr-module-off/zephyr/.config \
+            || { echo "::error::the build did not see the module's Kconfig"; exit 1; }
+          built="$(find build/zephyr-module-off -iname '*solidsyslog*')"
+          if [ -n "$built" ]; then
+            echo "$built"
+            echo "::error::SolidSyslog was built with CONFIG_SOLIDSYSLOG off"
+            exit 1
+          fi
 
       - name: Upload Zephyr BDD target ELF
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2764,8 +2786,9 @@ jobs:
           compression-level: 0
 
   # Runs that ELF under QEMU on user-mode networking, beside its own syslog-ng,
-  # and fails unless the console answers and the message the application sends
-  # is in the collector's output.
+  # and fails unless the logger logs with no error reported, the library was
+  # built with the tunable prj.conf sets, the console answers and the message
+  # the application sends is in the collector's output.
   bdd-zephyr-syslogng:
     needs: build-zephyr
     runs-on: ubuntu-latest
