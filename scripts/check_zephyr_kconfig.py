@@ -11,8 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = "Core/Interface/SolidSyslogTunablesDefaults.h"
 KCONFIG = "zephyr/Kconfig"
 
-TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+)", re.MULTILINE)
-SYMBOL = re.compile(r"^config (\w+)", re.MULTILINE)
+TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+) (\d+)U$", re.MULTILINE)
+SYMBOL = re.compile(r"^config (\w+)\n(?:\t.*\n)*?\tdefault (\d+)$", re.MULTILINE)
 
 
 def main(argv=None):
@@ -20,12 +20,17 @@ def main(argv=None):
     parser.add_argument("--root", type=pathlib.Path, default=ROOT)
     root = parser.parse_args(argv).root.resolve()
 
-    tunables = TUNABLE.findall((root / HEADER).read_text(encoding="utf-8"))
-    symbols = SYMBOL.findall((root / KCONFIG).read_text(encoding="utf-8"))
-    missing = [name for name in tunables if name not in symbols]
-    for name in missing:
-        print(f"  {name} has no symbol in {KCONFIG}")
-    return 1 if missing else 0
+    tunables = dict(TUNABLE.findall((root / HEADER).read_text(encoding="utf-8")))
+    symbols = dict(SYMBOL.findall((root / KCONFIG).read_text(encoding="utf-8")))
+    faults = []
+    for name, default in tunables.items():
+        if name not in symbols:
+            faults.append(f"{name} has no symbol in {KCONFIG}")
+        elif symbols[name] != default:
+            faults.append(f"{name} defaults to {default} in the header and {symbols[name]} in {KCONFIG}")
+    for fault in faults:
+        print(f"  {fault}")
+    return 1 if faults else 0
 
 
 if __name__ == "__main__":
