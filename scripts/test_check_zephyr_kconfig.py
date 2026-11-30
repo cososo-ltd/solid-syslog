@@ -57,6 +57,15 @@ class ZephyrKconfigTest(unittest.TestCase):
         self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_POOL_SIZE", 1))
         self.assertEqual(0, self.run_main())
 
+    def test_fails_when_a_symbols_default_is_not_the_headers(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_MAX_MESSAGE_SIZE", 480))
+        self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_MAX_MESSAGE_SIZE", 512))
+        self.assertEqual(1, self.run_main())
+        self.assertIn(
+            "SOLIDSYSLOG_MAX_MESSAGE_SIZE defaults to 480 in the header and 512 in zephyr/Kconfig",
+            self.output.getvalue(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
