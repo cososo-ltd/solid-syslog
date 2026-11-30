@@ -1,6 +1,6 @@
 services:
   gcc:
-    image: ghcr.io/cososo-ltd/cpputest@sha256:0c876180a1bcbb864201739e8fac0bd31046b539d43fe78ccda13cc5153bac32 # sha-f62447d
+    image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
     volumes:
       - ..:/workspaces/SolidSyslog:cached
       - ${SSH_AUTH_SOCK:-/dev/null}:/ssh-agent
