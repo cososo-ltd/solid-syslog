@@ -12,6 +12,7 @@ HEADER = "Core/Interface/SolidSyslogTunablesDefaults.h"
 KCONFIG = "zephyr/Kconfig"
 
 TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+)", re.MULTILINE)
+SYMBOL = re.compile(r"^config (\w+)", re.MULTILINE)
 
 
 def main(argv=None):
@@ -20,9 +21,11 @@ def main(argv=None):
     root = parser.parse_args(argv).root.resolve()
 
     tunables = TUNABLE.findall((root / HEADER).read_text(encoding="utf-8"))
-    for name in tunables:
+    symbols = SYMBOL.findall((root / KCONFIG).read_text(encoding="utf-8"))
+    missing = [name for name in tunables if name not in symbols]
+    for name in missing:
         print(f"  {name} has no symbol in {KCONFIG}")
-    return 1 if tunables else 0
+    return 1 if missing else 0
 
 
 if __name__ == "__main__":
