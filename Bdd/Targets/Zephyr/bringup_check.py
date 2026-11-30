@@ -68,6 +68,13 @@ class Target:
 
     def shows(self, text, seconds):
         """True once a console line contains text, within seconds."""
+        return self._shows_a_line(lambda line: text in line, seconds)
+
+    def shows_line(self, text, seconds):
+        """True once a console line is text and nothing more, within seconds."""
+        return self._shows_a_line(lambda line: line == text, seconds)
+
+    def _shows_a_line(self, wanted, seconds):
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             try:
@@ -75,7 +82,7 @@ class Target:
             except queue.Empty:
                 continue
             self.seen.append(line)
-            if text in line:
+            if wanted(line):
                 return True
         return False
 
@@ -108,7 +115,7 @@ def check(target, received_log):
     if not target.shows(LOGGED, ANSWER_SECONDS):
         return "the logger did not log to the Null sender with no error reported"
     size = configured(MESSAGE_SIZE_SYMBOL)
-    if not target.shows(f"logger: maximum message size {size}", ANSWER_SECONDS):
+    if not target.shows_line(f"logger: maximum message size {size}", ANSWER_SECONDS):
         return f"the library was not built with the message size prj.conf sets, {size}"
     target.type(ECHOED_LINE)
     if not target.shows(f"echo: {ECHOED_LINE}", ANSWER_SECONDS):
