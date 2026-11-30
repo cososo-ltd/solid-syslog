@@ -22,6 +22,10 @@ def a_tunable(name, default):
     return f"#ifndef {name}\n#define {name} {default}U\n#endif\n\n"
 
 
+def a_symbol(name, default):
+    return f'config {name}\n\tint "{name}"\n\tdefault {default}\n\n'
+
+
 class ZephyrKconfigTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -47,6 +51,11 @@ class ZephyrKconfigTest(unittest.TestCase):
         self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
         self.assertEqual(1, self.run_main())
         self.assertIn("SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig", self.output.getvalue())
+
+    def test_passes_when_a_tunable_has_a_symbol_with_its_default(self):
+        self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
+        self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_POOL_SIZE", 1))
+        self.assertEqual(0, self.run_main())
 
 
 if __name__ == "__main__":
