@@ -34,6 +34,7 @@ class ZephyrKconfigTest(unittest.TestCase):
         self.root = Path(directory.name)
         self.given_file(HEADER)
         self.given_file(KCONFIG)
+        self.given_no_symbol_for()
 
     def given_file(self, path, text=""):
         target = self.root / path

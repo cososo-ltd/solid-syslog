@@ -11,6 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = "Core/Interface/SolidSyslogTunablesDefaults.h"
 KCONFIG = "zephyr/Kconfig"
 
+NO_SYMBOL = ()
+
 TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+) (\d+)U$", re.MULTILINE)
 SYMBOL = re.compile(r"^config (\w+)\n(?:\t.*\n)*?\tdefault (\d+)$", re.MULTILINE)
 
@@ -24,6 +26,8 @@ def main(argv=None):
     symbols = dict(SYMBOL.findall((root / KCONFIG).read_text(encoding="utf-8")))
     faults = []
     for name, default in tunables.items():
+        if name in NO_SYMBOL:
+            continue
         if name not in symbols:
             faults.append(f"{name} has no symbol in {KCONFIG}")
         elif symbols[name] != default:
