@@ -1,0 +1,7 @@
+# SolidSyslog as a Zephyr module.
+
+menuconfig SOLIDSYSLOG
+	bool "SolidSyslog RFC 5424 syslog client"
+	help
+	  Build the SolidSyslog core library and put its public headers on the
+	  include path.

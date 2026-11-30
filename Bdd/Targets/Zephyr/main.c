@@ -13,6 +13,7 @@
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullSender.h"
+#include "SolidSyslogNullStore.h"
 #include "SolidSyslogPassthroughBuffer.h"
 #include "SolidSyslogPrival.h"
 
@@ -81,6 +82,7 @@ static inline void LogToNullSender(void)
     SolidSyslog_SetErrorHandler(CountErrorReported, NULL);
     config.Sender = SolidSyslogNullSender_Get();
     config.Buffer = SolidSyslogPassthroughBuffer_Create(config.Sender);
+    config.Store = SolidSyslogNullStore_Get();
     logger = SolidSyslog_Create(&config);
     SolidSyslog_Log(logger, &message);
     printk("logger: logged to the Null sender, %u errors reported\n", (unsigned int) errorsReported);
