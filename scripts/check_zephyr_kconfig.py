@@ -52,9 +52,19 @@ def main(argv=None):
     for name in NO_SYMBOL:
         if name not in tunables:
             faults.append(f"{name} is listed as having no symbol, and the header does not define it")
+    if not faults:
+        listed = sum(1 for name in tunables if name in NO_SYMBOL)
+        print(
+            f"Zephyr Kconfig agrees with the tunables header: {len(tunables) - listed} with a symbol, "
+            f"{listed} listed as having none."
+        )
+        return 0
+
+    print(f"Zephyr Kconfig disagrees with the tunables header: {len(faults)}")
     for fault in faults:
         print(f"  {fault}")
-    return 1 if faults else 0
+    print("Give each tunable a symbol with the header's default, or a place in NO_SYMBOL in scripts/check_zephyr_kconfig.py.")
+    return 1
 
 
 if __name__ == "__main__":
