@@ -63,6 +63,11 @@ class ZephyrKconfigTest(unittest.TestCase):
         self.assertEqual(1, self.run_main())
         self.assertIn("SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig", self.output.getvalue())
 
+    def test_fails_naming_a_tunable_with_no_symbol_however_its_value_is_written(self):
+        self.given_file(HEADER, "#ifndef SOLIDSYSLOG_POOL_SIZE\n#define SOLIDSYSLOG_POOL_SIZE 0x2U\n#endif\n")
+        self.assertEqual(1, self.run_main())
+        self.assertIn("SOLIDSYSLOG_POOL_SIZE has no symbol in zephyr/Kconfig", self.output.getvalue())
+
     def test_passes_when_a_tunable_has_a_symbol_with_its_default(self):
         self.given_file(HEADER, a_tunable("SOLIDSYSLOG_POOL_SIZE", 1))
         self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_POOL_SIZE", 1))
