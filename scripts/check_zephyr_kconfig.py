@@ -56,15 +56,20 @@ NO_SYMBOL = (
     "SOLIDSYSLOG_LWIP_RAW_TCP_RX_QUEUE_SIZE",
 )
 
-TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+) (\d+)U$", re.MULTILINE)
+TUNABLE = re.compile(r"^#define (SOLIDSYSLOG_\w+) (\S.*)$", re.MULTILINE)
+DECIMAL = re.compile(r"(\d+)U")
 SYMBOL = re.compile(r"^config (\w+)\n((?:\t.*\n?)*)", re.MULTILINE)
 INTEGER = re.compile(r"^\tint\b", re.MULTILINE)
 DEFAULT = re.compile(r"^\tdefault (\S+)$", re.MULTILINE)
 
 
 def header_tunables(text):
-    """Each tunable's default, as the header writes it without its suffix."""
-    return dict(TUNABLE.findall(text))
+    """Each tunable's default: a decimal number without its suffix, anything else as written."""
+    tunables = {}
+    for name, value in TUNABLE.findall(text):
+        decimal = DECIMAL.fullmatch(value)
+        tunables[name] = decimal.group(1) if decimal else value
+    return tunables
 
 
 def integer_symbols(text):
