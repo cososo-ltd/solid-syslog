@@ -7,6 +7,7 @@
 
 #include "SolidSyslogCmsisRtosMutex.h"
 #include "SolidSyslogCmsisRtosSysUpTime.h"
+#include "SolidSyslogStdAtomicCounter.h"
 
 #include "cmsis_os2.h"
 
@@ -41,6 +42,16 @@ struct SolidSyslogMutex* BddTargetOsPrimitives_CreateMutex(unsigned slot)
 void BddTargetOsPrimitives_DestroyMutex(struct SolidSyslogMutex* mutex)
 {
     SolidSyslogCmsisRtosMutex_Destroy(mutex);
+}
+
+struct SolidSyslogAtomicCounter* BddTargetOsPrimitives_CreateAtomicCounter(void)
+{
+    return SolidSyslogStdAtomicCounter_Create();
+}
+
+void BddTargetOsPrimitives_DestroyAtomicCounter(struct SolidSyslogAtomicCounter* counter)
+{
+    SolidSyslogStdAtomicCounter_Destroy(counter);
 }
 
 uint32_t BddTargetOsPrimitives_GetSysUpTime(void)

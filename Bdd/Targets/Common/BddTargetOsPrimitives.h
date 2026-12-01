@@ -14,6 +14,7 @@
  * Everything here is in OS-neutral units, bytes and milliseconds, so a caller
  * never converts from some kernel's own tick period or stack word. */
 
+struct SolidSyslogAtomicCounter;
 struct SolidSyslogMutex;
 
 /* The mutexes the shared pipeline needs. An OS whose mutexes make the caller
@@ -31,6 +32,12 @@ enum
  * needs no NULL check. */
 struct SolidSyslogMutex* BddTargetOsPrimitives_CreateMutex(unsigned slot);
 void BddTargetOsPrimitives_DestroyMutex(struct SolidSyslogMutex* mutex);
+
+/* The counter behind the RFC 5424 sequenceId, from whichever pack supplies
+ * this target's atomics. Falls back to the shared Null counter, as CreateMutex
+ * does to the Null mutex. */
+struct SolidSyslogAtomicCounter* BddTargetOsPrimitives_CreateAtomicCounter(void);
+void BddTargetOsPrimitives_DestroyAtomicCounter(struct SolidSyslogAtomicCounter* counter);
 
 /* The SolidSyslogSysUpTimeFunction from this target's OS pack, for the MetaSd. */
 uint32_t BddTargetOsPrimitives_GetSysUpTime(void);
