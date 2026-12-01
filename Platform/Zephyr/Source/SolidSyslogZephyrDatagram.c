@@ -13,6 +13,7 @@
 
 #include "SolidSyslogDatagramDefinition.h"
 #include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullDatagram.h"
 #include "SolidSyslogUdpPayload.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
@@ -73,8 +74,22 @@ void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
 static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_DGRAM, NET_IPPROTO_UDP);
-    return ZephyrDatagram_IsSocketValid(self->Fd);
+    bool opened = false;
+    if (ZephyrDatagram_IsSocketValid(self->Fd))
+    {
+        /* Refused by contract, not reconnected: what is held stays as it is. */
+        ZephyrDatagram_Report(
+            SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+            SOLIDSYSLOG_DATAGRAM_ERROR_ALREADY_OPEN
+        );
+    }
+    else
+    {
+        self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_DGRAM, NET_IPPROTO_UDP);
+        opened = ZephyrDatagram_IsSocketValid(self->Fd);
+    }
+    return opened;
 }
 
 static inline bool ZephyrDatagram_IsSocketValid(int fd)
