@@ -370,3 +370,16 @@ TEST(SolidSyslogZephyrDatagramPool, DestroyOfStaleHandleReportsWarning)
         SOLIDSYSLOG_DATAGRAM_ERROR_UNKNOWN_DESTROY
     );
 }
+
+TEST(SolidSyslogZephyrDatagramPool, DestroyClosesASocketTheDatagramStillHoldsOpen)
+{
+    pooled[0] = SolidSyslogZephyrDatagram_Create(nullptr);
+    ZephyrSocketFake_Reset();
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    CHECK_TRUE(SolidSyslogDatagram_Open(pooled[0]));
+
+    SolidSyslogZephyrDatagram_Destroy(pooled[0]);
+    pooled[0] = nullptr;
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
