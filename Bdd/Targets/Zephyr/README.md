@@ -1,13 +1,9 @@
 # Zephyr BDD target
 
-The BDD target for Zephyr. At present it is a bring-up application: a banner,
-one message logged to the Null sender, each line received echoed back, and the
-line `send` also sends one RFC 5424 message to the collector over UDP, which
-the library has no part in. It proves what the stories after it stand on:
-Zephyr builds for the board in the image CI uses, the library builds and links
-as a Zephyr module with its tunables set from Kconfig, the console works in
-both directions, and a datagram from Zephyr's own network stack reaches the
-collector under QEMU's user-mode networking.
+The BDD target for Zephyr: the pipeline the other RTOS targets share, in
+`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP. It has no TCP
+or TLS sender, no clock and no store yet, so the harness runs the scenarios
+tagged `@udp` less those that need any of them.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
@@ -23,11 +19,16 @@ a linker script or a driver source.
 
 | File | What it is |
 |---|---|
-| `CMakeLists.txt` | Names this repository as a Zephyr module, finds Zephyr through `ZEPHYR_BASE` and adds this application's sources to the `app` target Zephyr defines |
+| `CMakeLists.txt` | Names this repository as a Zephyr module, finds Zephyr through `ZEPHYR_BASE` and adds the pipeline's sources and this directory's to the `app` target Zephyr defines. It also writes the harness's mirror of the message size, and the record of what the build compiled against |
 | `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets, and the library with the tunables set for it |
 | `boards/mps2_an385.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
-| `main.c` | The application |
-| `bringup_check.py` | What the CI lane runs: the application under QEMU, checked at its console and at the collector |
+| `main.c` | The sender over the Zephyr pack, and the hostname read from the network interface |
+| `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, the end of a run, and Zephyr's fatal error handler |
+| `BddTargetBoardClock.c` | The board seam's clock, which the target does not have yet |
+| `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
+
+The pipeline's OS seam for Zephyr is `Bdd/Targets/Common/BddTargetOsPrimitives_Zephyr.c`,
+beside the other kernels' implementations.
 
 The board is named when building, with `west build -b mps2/an385`, and what
 hardware it has comes from the devicetree Zephyr ships for it. The console's
@@ -36,7 +37,7 @@ UART and the Ethernet controller are found there and not in this directory.
 The library reaches the application as a Zephyr module. `CMakeLists.txt` adds
 the repository's root to `EXTRA_ZEPHYR_MODULES`, Zephyr reads
 `zephyr/module.yml` there, and `CONFIG_SOLIDSYSLOG=y` in `prj.conf` builds Core
-and puts its headers on the include path.
+and the Zephyr pack and puts their headers on the include path.
 [Adding it to your build](../../../docs/build-integration.md#zephyr) describes
 the module.
 
@@ -49,17 +50,23 @@ the same workspace outside a container.
 
 The board is QEMU's `mps2-an385` machine, the one the other cross targets run
 on, and the harness launches it with the same arguments, from
-`Bdd/features/steps/target_driver.py`.
+`Bdd/features/steps/target_driver.py`. To the harness it is one more
+cross-built ELF: the runner sets `BDD_TARGET=freertos`, the harness's name for
+one, and names this target's ELF.
 
 - The network is the machine's emulated LAN9118 on QEMU's user-mode network,
   which `CONFIG_NET_QEMU_USER` selects. The target has the address QEMU gives
   a guest, and reaches the collector at the gateway address, where QEMU
-  delivers what a guest sends to its host.
+  delivers what a guest sends to its host. It addresses the collector by that
+  number.
 - The machine has no entropy device, and Zephyr's network stack draws its port
   numbers from one, so the board's settings enable Zephyr's test generator.
   Zephyr warns at every build that it is not secure, which is true and is
   accepted for an emulated board.
 - The console is polled a byte at a time, as the other QEMU targets' are.
+- A run ends through semihosting, which `CONFIG_SEMIHOST` builds in and QEMU
+  turns into its own exit status. A fatal error Zephyr raises is written to
+  the console as `[board] fault:` and ends the run with status 3.
 
 ## Running it
 
@@ -69,6 +76,5 @@ docker compose -f ci/docker-compose.bdd.yml \
   behave-zephyr syslog-ng-zephyr
 ```
 
-The run prints what the target showed at its console and ends with one line
-saying whether the banner, the logger, the tunable, the echo and the message
-at the collector all passed.
+The run ends with Behave's summary of the scenarios passed, failed and
+skipped.
