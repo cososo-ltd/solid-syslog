@@ -47,7 +47,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->Config.PayloadLimitContext = NULL;
     if (config != NULL)
     {
-        self->Config.GetPayloadLimit = config->GetPayloadLimit;
+        self->Config = *config;
     }
     self->Base.Open = ZephyrDatagram_Open;
     self->Base.SendTo = ZephyrDatagram_SendTo;
