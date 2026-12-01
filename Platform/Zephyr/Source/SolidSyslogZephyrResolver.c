@@ -26,6 +26,11 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrResolverErrorSource = {
 
 struct SolidSyslogAddress;
 
+enum
+{
+    ZEPHYR_GETADDRINFO_SUCCESS = 0
+};
+
 static bool ZephyrResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -52,12 +57,16 @@ static bool ZephyrResolver_Resolve(
     struct zsock_addrinfo hints = {0};
     hints.ai_family = NET_AF_INET;
     struct zsock_addrinfo* info = NULL;
-    (void) zsock_getaddrinfo(host, NULL, &hints, &info);
-    struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
-    *sin = *net_sin(info->ai_addr);
-    sin->sin_port = net_htons(port);
-    zsock_freeaddrinfo(info);
-    return true;
+    bool resolved = false;
+    if (zsock_getaddrinfo(host, NULL, &hints, &info) == ZEPHYR_GETADDRINFO_SUCCESS)
+    {
+        struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
+        *sin = *net_sin(info->ai_addr);
+        sin->sin_port = net_htons(port);
+        resolved = true;
+        zsock_freeaddrinfo(info);
+    }
+    return resolved;
 }
 
 void SolidSyslogZephyrResolver_Cleanup(struct SolidSyslogResolver* base)
