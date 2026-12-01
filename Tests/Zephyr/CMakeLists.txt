@@ -70,3 +70,13 @@ zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
     INCLUDES
         ${CMAKE_SOURCE_DIR}/Tests
 )
+
+zephyr_add_test(SolidSyslogZephyrAddressTest
+    SOURCES
+        SolidSyslogZephyrAddressTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
