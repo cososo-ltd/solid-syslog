@@ -33,3 +33,10 @@ TEST(SolidSyslogZephyrAtomicCounter, FirstIncrementReturnsOne)
 {
     LONGS_EQUAL(1, SolidSyslogAtomicCounter_Increment(counter));
 }
+
+TEST(SolidSyslogZephyrAtomicCounter, SecondIncrementReturnsTwo)
+{
+    (void) SolidSyslogAtomicCounter_Increment(counter);
+
+    LONGS_EQUAL(2, SolidSyslogAtomicCounter_Increment(counter));
+}
