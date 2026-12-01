@@ -242,11 +242,17 @@ TEST(SolidSyslogZephyrDatagram, OpeningADatagramThatIsAlreadyOpenLeavesTheSocket
     CALLED_FAKE(ZephyrSocketFake_Close, NEVER);
 }
 
+TEST(SolidSyslogZephyrDatagram, TheErrorSourceNamesItsDetailsThroughDatagramErrors)
+{
+    CHECK(SolidSyslogDatagramErrors_Name == SolidSyslogZephyrDatagramErrorSource.DetailName);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
     struct SolidSyslogDatagram* pooled[SOLIDSYSLOG_DATAGRAM_POOL_SIZE] = {};
     struct SolidSyslogDatagram* overflow                               = nullptr;
+    struct SolidSyslogAddress*  address  = nullptr;
 
     void teardown() override
     {
@@ -256,6 +262,10 @@ TEST_GROUP(SolidSyslogZephyrDatagramPool)
             {
                 SolidSyslogZephyrDatagram_Destroy(handle);
             }
+        }
+        if (address != nullptr)
+        {
+            SolidSyslogZephyrAddress_Destroy(address);
         }
         ConfigLockFake_Uninstall();
     }
@@ -382,4 +392,18 @@ TEST(SolidSyslogZephyrDatagramPool, DestroyClosesASocketTheDatagramStillHoldsOpe
     pooled[0] = nullptr;
 
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
+TEST(SolidSyslogZephyrDatagramPool, SendingAfterDestroyIsASafeNoOp)
+{
+    struct SolidSyslogDatagram* stale = SolidSyslogZephyrDatagram_Create(nullptr);
+    address = SolidSyslogZephyrAddress_Create();
+    SolidSyslogZephyrDatagram_Destroy(stale);
+    ZephyrSocketFake_Reset();
+
+    enum SolidSyslogDatagramSendResult sent =
+        SolidSyslogDatagram_SendTo(stale, TEST_PAYLOAD, TEST_PAYLOAD_SIZE, address);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, sent);
+    LONGS_EQUAL(0U, ZephyrSocketFake_SendToCallCount());
 }
