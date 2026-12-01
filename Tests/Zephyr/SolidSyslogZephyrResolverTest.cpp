@@ -192,11 +192,17 @@ TEST(SolidSyslogZephyrResolver, AResolverThatWillNotServeTheIpv4HintIsReported)
     );
 }
 
+TEST(SolidSyslogZephyrResolver, TheErrorSourceNamesItsDetailsThroughResolverErrors)
+{
+    CHECK(SolidSyslogResolverErrors_Name == SolidSyslogZephyrResolverErrorSource.DetailName);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
     struct SolidSyslogResolver* pooled[SOLIDSYSLOG_RESOLVER_POOL_SIZE] = {};
     struct SolidSyslogResolver* overflow                              = nullptr;
+    struct SolidSyslogAddress*  address  = nullptr;
 
     void teardown() override
     {
@@ -206,6 +212,10 @@ TEST_GROUP(SolidSyslogZephyrResolverPool)
             {
                 SolidSyslogZephyrResolver_Destroy(handle);
             }
+        }
+        if (address != nullptr)
+        {
+            SolidSyslogZephyrAddress_Destroy(address);
         }
         ConfigLockFake_Uninstall();
     }
@@ -319,4 +329,17 @@ TEST(SolidSyslogZephyrResolverPool, DestroyOfStaleHandleReportsWarning)
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_RESOLVER_ERROR_UNKNOWN_DESTROY
     );
+}
+
+TEST(SolidSyslogZephyrResolverPool, ResolvingAfterDestroyIsASafeNoOp)
+{
+    struct SolidSyslogResolver* stale = SolidSyslogZephyrResolver_Create();
+    address = SolidSyslogZephyrAddress_Create();
+    SolidSyslogZephyrResolver_Destroy(stale);
+    ZephyrSocketFake_Reset();
+
+    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, address);
+
+    CHECK_FALSE(resolved);
+    LONGS_EQUAL(0U, ZephyrSocketFake_GetAddrInfoCallCount());
 }
