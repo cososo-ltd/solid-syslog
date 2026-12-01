@@ -49,7 +49,12 @@ void SolidSyslogZephyrAtomicCounter_Cleanup(struct SolidSyslogAtomicCounter* bas
 static uint32_t ZephyrAtomicCounter_Increment(struct SolidSyslogAtomicCounter* base)
 {
     struct SolidSyslogZephyrAtomicCounter* self = ZephyrAtomicCounter_SelfFromBase(base);
-    atomic_val_t next = atomic_get(&self->Value) + 1;
-    (void) atomic_set(&self->Value, next);
+    atomic_val_t current = 0;
+    atomic_val_t next = 0;
+    do
+    {
+        current = atomic_get(&self->Value);
+        next = current + 1;
+    } while (!atomic_cas(&self->Value, current, next));
     return (uint32_t) next;
 }
