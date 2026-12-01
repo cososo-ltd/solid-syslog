@@ -141,13 +141,14 @@ in its sequenceId.
 Install a handler before you start, and expect several answers rather than
 one. [Error severity](../../error-severity.md) covers what each level means.
 
-- **A host that does not resolve raises nothing.** A name Zephyr cannot
-  resolve, or an IPv6 address given as the host, fails the resolve and reports
-  no event. What you see is the delivery failure the sender raises once
-  records stop getting through.
+- **A name Zephyr cannot resolve raises nothing.** The resolve fails and
+  reports no event. What you see is the delivery failure the sender raises
+  once records stop getting through.
 - **A lookup Zephyr's DNS resolver refuses for its address family raises
-  `ERROR`**, as does an answer in another family. The destination cannot be
-  served as asked, and retrying will not change that.
+  `ERROR`**, as does an answer in another family. An IPv6 address given as the
+  host is refused that way in a build with both IPv6 and the DNS resolver, and
+  fails as a name does in any other. The destination cannot be served as
+  asked, and retrying will not change that.
 - **A second Open of a datagram that is already open is refused and
   reported.** The socket it holds is left as it was.
 - **A `CRITICAL` at create time** means a pool ran out. A mutex, resolver or
