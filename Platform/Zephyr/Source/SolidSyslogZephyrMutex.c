@@ -18,6 +18,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrMutexErrorSource = {
 };
 
 static void ZephyrMutex_Lock(struct SolidSyslogMutex* base);
+static void ZephyrMutex_Unlock(struct SolidSyslogMutex* base);
 
 static inline struct SolidSyslogZephyrMutex* ZephyrMutex_SelfFromBase(struct SolidSyslogMutex* base);
 
@@ -25,8 +26,8 @@ void SolidSyslogZephyrMutex_Initialise(struct SolidSyslogMutex* base)
 {
     struct SolidSyslogZephyrMutex* self = ZephyrMutex_SelfFromBase(base);
     (void) k_mutex_init(&self->Mutex);
-    *base = *SolidSyslogNullMutex_Get();
     self->Base.Lock = ZephyrMutex_Lock;
+    self->Base.Unlock = ZephyrMutex_Unlock;
 }
 
 static inline struct SolidSyslogZephyrMutex* ZephyrMutex_SelfFromBase(struct SolidSyslogMutex* base)
@@ -44,4 +45,9 @@ void SolidSyslogZephyrMutex_Cleanup(struct SolidSyslogMutex* base)
 static void ZephyrMutex_Lock(struct SolidSyslogMutex* base)
 {
     (void) k_mutex_lock(&ZephyrMutex_SelfFromBase(base)->Mutex, K_FOREVER);
+}
+
+static void ZephyrMutex_Unlock(struct SolidSyslogMutex* base)
+{
+    (void) k_mutex_unlock(&ZephyrMutex_SelfFromBase(base)->Mutex);
 }
