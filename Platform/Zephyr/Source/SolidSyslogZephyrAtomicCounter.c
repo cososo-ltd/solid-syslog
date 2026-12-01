@@ -6,6 +6,8 @@
 
 #include <stdint.h>
 
+#include <zephyr/sys/atomic.h>
+
 #include "SolidSyslogAtomicCounterDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullAtomicCounter.h"
@@ -19,9 +21,22 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrAtomicCounterErrorSource = 
 
 static uint32_t ZephyrAtomicCounter_Increment(struct SolidSyslogAtomicCounter* base);
 
+static inline struct SolidSyslogZephyrAtomicCounter* ZephyrAtomicCounter_SelfFromBase(
+    struct SolidSyslogAtomicCounter* base
+);
+
 void SolidSyslogZephyrAtomicCounter_Initialise(struct SolidSyslogAtomicCounter* base)
 {
-    base->Increment = ZephyrAtomicCounter_Increment;
+    struct SolidSyslogZephyrAtomicCounter* self = ZephyrAtomicCounter_SelfFromBase(base);
+    self->Base.Increment = ZephyrAtomicCounter_Increment;
+    (void) atomic_set(&self->Value, 0);
+}
+
+static inline struct SolidSyslogZephyrAtomicCounter* ZephyrAtomicCounter_SelfFromBase(
+    struct SolidSyslogAtomicCounter* base
+)
+{
+    return (struct SolidSyslogZephyrAtomicCounter*) base;
 }
 
 void SolidSyslogZephyrAtomicCounter_Cleanup(struct SolidSyslogAtomicCounter* base)
@@ -33,6 +48,8 @@ void SolidSyslogZephyrAtomicCounter_Cleanup(struct SolidSyslogAtomicCounter* bas
 
 static uint32_t ZephyrAtomicCounter_Increment(struct SolidSyslogAtomicCounter* base)
 {
-    (void) base;
-    return 1U;
+    struct SolidSyslogZephyrAtomicCounter* self = ZephyrAtomicCounter_SelfFromBase(base);
+    atomic_val_t next = atomic_get(&self->Value) + 1;
+    (void) atomic_set(&self->Value, next);
+    return (uint32_t) next;
 }
