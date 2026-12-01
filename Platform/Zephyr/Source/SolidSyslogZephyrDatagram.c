@@ -13,6 +13,7 @@
 #include "SolidSyslogDatagramDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullDatagram.h"
+#include "SolidSyslogUdpPayload.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrDatagramErrors.h"
 #include "SolidSyslogZephyrDatagramPrivate.h"
@@ -31,6 +32,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     size_t size,
     const struct SolidSyslogAddress* addr
 );
+static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base);
 static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
@@ -40,11 +42,17 @@ void SolidSyslogZephyrDatagram_Initialise(
     const struct SolidSyslogZephyrDatagramConfig* config
 )
 {
-    (void) config;
-    *base = *SolidSyslogNullDatagram_Get();
-    base->Open = ZephyrDatagram_Open;
-    base->SendTo = ZephyrDatagram_SendTo;
-    base->Close = ZephyrDatagram_Close;
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    self->Config.GetPayloadLimit = NULL;
+    self->Config.PayloadLimitContext = NULL;
+    if (config != NULL)
+    {
+        self->Config.GetPayloadLimit = config->GetPayloadLimit;
+    }
+    self->Base.Open = ZephyrDatagram_Open;
+    self->Base.SendTo = ZephyrDatagram_SendTo;
+    self->Base.MaxPayload = ZephyrDatagram_MaxPayload;
+    self->Base.Close = ZephyrDatagram_Close;
 }
 
 void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
@@ -77,6 +85,12 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
     (void) zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, sizeof(*sin));
     return SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
+}
+
+static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
+{
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    return SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
 }
 
 static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
