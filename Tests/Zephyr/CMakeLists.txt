@@ -57,6 +57,7 @@ zephyr_add_test(SolidSyslogZephyrMutexTest
 zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
     SOURCES
         SolidSyslogZephyrAtomicCounterTest.cpp
+        SolidSyslogZephyrAtomicCounterPoolTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
