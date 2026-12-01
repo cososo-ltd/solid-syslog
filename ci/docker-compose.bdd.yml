@@ -405,14 +405,14 @@ services:
     # that use the store.
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls) and @store' Bdd/features/
 
-  # The Zephyr pair (S37.01). The same shape as the other QEMU pairs: its own
+  # The Zephyr pair. The same shape as the other QEMU pairs: its own
   # syslog-ng on its own bridge network, and the runner sharing the netns so
   # QEMU's slirp gateway 10.0.2.2 NATs to the pair's loopback. The runner is
   # the Zephyr image, which carries QEMU and Behave beside the workspace the
   # target was built against.
   #
-  # The target is the bring-up application, with no SolidSyslog in it, so the
-  # runner's command is the check of that application and not Behave.
+  # The target sends over UDP alone and has no clock and no store, so the
+  # runner takes the @udp scenarios less those that need more.
   syslog-ng-zephyr:
     image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
     volumes:

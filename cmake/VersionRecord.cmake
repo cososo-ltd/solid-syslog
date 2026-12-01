@@ -184,6 +184,13 @@ function(solidsyslog_write_version_record bdd_target)
             list(APPEND upstream_members "\"${pack}\": [${joined}]")
         endif()
     endforeach()
+    solidsyslog_write_version_record_of("${packs}" "${upstream_members}" "${bdd_target}")
+endfunction()
+
+# Writes the record from packs and upstream entries the caller names, for a
+# build the platform registry does not describe: a Zephyr application is
+# configured by Zephyr's build, not by the root CMakeLists.txt.
+function(solidsyslog_write_version_record_of packs upstream_members bdd_target)
     string(JOIN ",\n    " upstreams ${upstream_members})
 
     solidsyslog_json_string(compiler_id "${CMAKE_C_COMPILER_ID}")
