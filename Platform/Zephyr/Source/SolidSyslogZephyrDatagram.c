@@ -36,6 +36,7 @@ static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base);
 static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
+static inline bool ZephyrDatagram_IsSocketValid(int fd);
 
 void SolidSyslogZephyrDatagram_Initialise(
     struct SolidSyslogDatagram* base,
@@ -66,7 +67,12 @@ static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_DGRAM, NET_IPPROTO_UDP);
-    return true;
+    return ZephyrDatagram_IsSocketValid(self->Fd);
+}
+
+static inline bool ZephyrDatagram_IsSocketValid(int fd)
+{
+    return fd >= 0;
 }
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
