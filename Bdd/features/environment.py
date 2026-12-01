@@ -17,7 +17,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "steps"))
 from solidsyslog_tunables import SOLIDSYSLOG_MAX_MESSAGE_SIZE  # noqa: E402
 from wait_budgets import CONDITION_TIMEOUT_SECONDS  # noqa: E402
 from target_driver import (  # noqa: E402
+    MPS2_AN385,
     NUCLEO_F767ZI,
+    STACK_MARK_TARGETS,
     prepare_nucleo_f767zi_board,
     prepare_vxworks64_target,
     reset_vxworks64_store,
@@ -177,10 +179,12 @@ def before_all(context):
     default_binaries = {
         "linux": "build/tunable-override-debug/Bdd/Targets/SolidSyslogBddTarget",
         "windows": "build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe",
-        "freertos": (
+        MPS2_AN385: (
             "build/freertos-cross/Bdd/Targets/FreeRtos/"
             "SolidSyslogBddTarget.elf"
         ),
+        # Already flashed. The run checks that the board holds the image under test.
+        NUCLEO_F767ZI: None,
         # Built and run on the build machine, through the VxWorks 6.4 runner.
         "vxworks64": None,
     }
@@ -201,16 +205,8 @@ def before_all(context):
     # that logs. Every spawn passes it on, and a step that must know which
     # wiring it is running over reads it from here.
     context.buffer_wiring = os.environ.get("BDD_BUFFER", "queue").lower()
-    # BDD_BOARD runs the target on a board instead of an emulator. The steps
-    # then drive it over the board's serial port and start it with a reset.
-    context.board = os.environ.get("BDD_BOARD", "").lower()
-    if context.board not in ("", NUCLEO_F767ZI):
-        raise ValueError(f"Unsupported BDD_BOARD={context.board!r}. Expected {NUCLEO_F767ZI!r} or none.")
-    # The board runs the FreeRTOS target only. A run of another target with
-    # BDD_BOARD left set would otherwise reset a board it does not use.
-    if context.board and (context.target != "freertos"):
-        raise ValueError(f"BDD_BOARD={context.board!r} goes with BDD_TARGET=freertos, not {context.target!r}.")
-    if context.board == NUCLEO_F767ZI:
+    # The steps drive this board over its serial port and start it with a reset.
+    if context.target == NUCLEO_F767ZI:
         context.board_address = prepare_nucleo_f767zi_board()
     if context.target == "vxworks64":
         prepare_vxworks64_target()
@@ -260,7 +256,7 @@ def before_scenario(context, scenario):
     remove_freertos_images()
     if context.target == "vxworks64" and "store" in scenario.effective_tags:
         reset_vxworks64_store()
-    if context.board == NUCLEO_F767ZI and "store" in scenario.effective_tags and not scenario.should_skip:
+    if context.target == NUCLEO_F767ZI and "store" in scenario.effective_tags and not scenario.should_skip:
         wipe_nucleo_f767zi_disk()
 
 
@@ -304,7 +300,7 @@ def _record_stack_marks(context, scenario, process):
     catching up with it when the process has gone; a target that printed
     none - one shut down or killed by a step, to stand in for a power cut -
     costs the wait once its output has stopped growing."""
-    if context.target != "freertos":
+    if context.target not in STACK_MARK_TARGETS:
         return
     log = getattr(process, "_solidsyslog_stdout_log", None)
     if log is None:

@@ -168,7 +168,7 @@ services:
     environment:
       - SSH_AUTH_SOCK=/ssh-agent
       - BUILD_PRESET=freertos-cross
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/freertos-cross/Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf
     user: developer
     working_dir: /workspaces/SolidSyslog

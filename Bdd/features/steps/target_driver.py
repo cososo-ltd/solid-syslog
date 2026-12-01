@@ -30,16 +30,24 @@ import time
 
 from stack_marks import stack_marks_in
 
+# An RTOS image is named by the board it runs on, whatever its RTOS: every
+# image for a board is driven the same way. QEMU emulates the MPS2-AN385, and
+# the NUCLEO-F767ZI is driven over its serial port.
+MPS2_AN385 = "mps2-an385"
+NUCLEO_F767ZI = "nucleo-f767zi"
+BOARD_TARGETS = (MPS2_AN385, NUCLEO_F767ZI)
+
 # Targets that run where Behave runs, from a binary built here. A remote target
-# is built and run on another machine, through the VxWorks 6.4 runner.
-_LOCAL_TARGETS = ("linux", "windows", "freertos")
+# is built and run on another machine, through the VxWorks 6.4 runner, and the
+# NUCLEO-F767ZI's image is already flashed.
+_LOCAL_TARGETS = ("linux", "windows", MPS2_AN385)
 
 # Targets configured by `set NAME VALUE` lines after the prompt, rather than by
 # argv.
-_SET_LINE_TARGETS = ("freertos", "vxworks64")
+_SET_LINE_TARGETS = BOARD_TARGETS + ("vxworks64",)
 
 # The targets whose interactive task prints its stack high-water marks as `quit` ends it.
-_STACK_MARK_TARGETS = ("freertos",)
+STACK_MARK_TARGETS = BOARD_TARGETS
 
 _VXWORKS64_RUNNER_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "..", "Targets", "VxWorks64", "Runner"
@@ -58,9 +66,6 @@ _VXWORKS64_CONSOLE_BAUD = 9600
 _VXWORKS64_PROMPT = b"SolidSyslog> "
 _VXWORKS64_BUILD_TIMEOUT_SECONDS = 1800
 
-# BDD_BOARD names a board for the target to run on instead of an emulator.
-# BDD_TARGET still names the target.
-NUCLEO_F767ZI = "nucleo-f767zi"
 _NUCLEO_F767ZI_RUNNER_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "..", "Targets", "Boards", "NucleoF767zi", "Runner"
 )
@@ -160,9 +165,9 @@ _QEMU_BASE_ARGS = [
 
 def assert_binary_present(context):
     """A local target's binary must be built before the run. A remote target
-    is built on its own machine, and a board's image is already flashed."""
-    on_a_board = bool(getattr(context, "board", ""))
-    if (getattr(context, "target", "linux") in _LOCAL_TARGETS) and not on_a_board:
+    is built on its own machine, and the NUCLEO-F767ZI's image is already
+    flashed."""
+    if getattr(context, "target", "linux") in _LOCAL_TARGETS:
         binary = context.example_binary
         assert os.path.exists(binary), (
             f"BDD target binary not found at {binary} — build with cmake first"
@@ -302,12 +307,12 @@ def spawn_example_process(context, extra_args=None, binary=None):
     target = getattr(context, "target", "linux")
     if target == "vxworks64":
         return _spawn_vxworks64()
-    if getattr(context, "board", "") == NUCLEO_F767ZI:
+    if target == NUCLEO_F767ZI:
         return _open_nucleo_f767zi()
     if binary is None:
         binary = context.example_binary
 
-    if target == "freertos":
+    if target == MPS2_AN385:
         cmd = list(_QEMU_BASE_ARGS) + ["-kernel", os.path.abspath(binary)]
     else:
         cmd = [os.path.abspath(binary)]
@@ -442,7 +447,7 @@ def stop_example_process(process, target, timeout=10):
             process.stdin.flush()
         except (BrokenPipeError, OSError):
             pass
-        if target in _STACK_MARK_TARGETS:
+        if target in STACK_MARK_TARGETS:
             log = getattr(process, "_solidsyslog_stdout_log", None)
             deadline = time.monotonic() + 2
             while (log is not None) and (stack_marks_in(log) is None) and (time.monotonic() < deadline):

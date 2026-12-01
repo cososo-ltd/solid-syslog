@@ -24,7 +24,15 @@ from environment import (
     otel_kill_oracle,
     otel_start_oracle,
 )
-from target_driver import apply_extra_args, assert_binary_present, spawn_example_process, stop_example_process
+from target_driver import (
+    BOARD_TARGETS,
+    MPS2_AN385,
+    NUCLEO_F767ZI,
+    apply_extra_args,
+    assert_binary_present,
+    spawn_example_process,
+    stop_example_process,
+)
 from tls_collectors import fingerprint_of, listener
 from syslog_severities import severity_value
 from store_files import corrupt_first_unsent_record
@@ -99,13 +107,13 @@ VXWORKS64_HOSTNAME = "SolidSyslogVxWorks64"
 
 # Targets with no process model, which send PROCID as NILVALUE (RFC 5424
 # section 6.2.6): FreeRTOS tasks, and the VxWorks 6.4 target's kernel tasks.
-NO_PROCESS_MODEL_TARGETS = ("freertos", "vxworks64")
+NO_PROCESS_MODEL_TARGETS = BOARD_TARGETS + ("vxworks64",)
 
 # Targets whose store is not on the file system behave runs on, so their
 # block files are read over the console rather than from STORE_PATH_PREFIX:
 # FreeRTOS on a FAT volume inside the semihosting disk image, and the
 # VxWorks 6.4 target on a disk image attached to QEMU on the build machine.
-REMOTE_STORE_TARGETS = ("freertos", "vxworks64")
+REMOTE_STORE_TARGETS = BOARD_TARGETS + ("vxworks64",)
 
 
 def line_count(path):
@@ -333,9 +341,9 @@ def parse_otel_jsonl_line(line):
     return fields
 
 
-# The FreeRTOS targets have no clock under an emulator. A board has one.
+# The emulated board has no clock. The NUCLEO-F767ZI has one.
 def _target_has_no_clock():
-    return (os.environ.get("BDD_TARGET", "linux").lower() == "freertos") and not os.environ.get("BDD_BOARD")
+    return os.environ.get("BDD_TARGET", "linux").lower() == MPS2_AN385
 
 
 def parse_oracle_line(line, oracle_format):
@@ -1170,12 +1178,12 @@ def step_check_system_hostname(context):
     hostname → dynamic IP → NILVALUE; each runner emits the highest-
     preference value it can supply. Linux/Windows: gethostname() (rung 3,
     "hostname"). FreeRTOS reference: the configured static IPv4 (rung 2)
-    because no FQDN, no integrator hostname, no DHCP - on a board, the
-    address its image was built with. VxWorks 6.4: the name the target sets
+    because no FQDN, no integrator hostname, no DHCP - on the NUCLEO-F767ZI,
+    the address its image was built with. VxWorks 6.4: the name the target sets
     for itself (rung 3)."""
-    if getattr(context, "board", ""):
+    if context.target == NUCLEO_F767ZI:
         expected = context.board_address
-    elif context.target == "freertos":
+    elif context.target == MPS2_AN385:
         expected = EXAMPLE_FREERTOS_STATIC_IP
     elif context.target == "vxworks64":
         expected = VXWORKS64_HOSTNAME
@@ -1584,7 +1592,7 @@ def step_client_attempts_send_exits(context, code):
 @when("the client is killed")
 def step_client_is_killed(context):
     process = context.interactive_process
-    if getattr(context, "target", "linux") == "freertos":
+    if getattr(context, "target", "linux") in BOARD_TARGETS:
         # FreeRTOS QEMU runs entirely in RAM; FatFs caches FAT and directory
         # entries in-RAM until f_sync / f_close / f_unmount touches them.
         # SIGKILL on QEMU drops those caches mid-flight and the next session's

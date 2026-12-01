@@ -104,9 +104,9 @@ $image = "$buildDirectory/$($images[$Target].Directory)/$buildTarget.elf"
 # The tree's path inside the build container, which the CMake cache records.
 $mount = '/workspaces/solid-syslog'
 # Environment the run sets for the steps, restored when it ends. Left set,
-# BDD_BOARD would send a later run of another target to this board, and the
-# serial port would override detection after the board has moved ports.
-$runEnvironment = @('BDD_TARGET', 'BDD_BOARD', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
+# BDD_TARGET would send a later run that names no target to this board, and
+# the serial port would override detection after the board has moved ports.
+$runEnvironment = @('BDD_TARGET', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
     'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
     'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_TCP_PORTS')
 
@@ -253,8 +253,7 @@ try
     (Get-Content -Raw -LiteralPath 'Bdd\features\steps\solidsyslog_tunables.py.in').Replace('@SOLIDSYSLOG_BDD_MAX_MESSAGE_SIZE@', $maxMessageSize) |
         Set-Content -NoNewline -Encoding utf8 -LiteralPath 'Bdd\features\steps\solidsyslog_tunables.py'
 
-    $env:BDD_TARGET = 'freertos'
-    $env:BDD_BOARD = 'nucleo-f767zi'
+    $env:BDD_TARGET = 'nucleo-f767zi'
     $env:NUCLEO_F767ZI_SERIAL_PORT = $SerialPort
     $env:NUCLEO_F767ZI_BUILD_DIR = $buildDirectory
     $env:NUCLEO_F767ZI_IMAGE = $images[$Target].Banner
