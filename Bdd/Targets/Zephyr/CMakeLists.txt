@@ -53,12 +53,12 @@ target_compile_options(app PRIVATE -Wall -Wextra -Werror)
 
 # What this build compiled against, in the record every lane uploads beside its
 # results. The root build writes it for the other targets. Zephyr's version is
-# read from the tree's own VERSION file.
+# read from the VERSION file of the tree the build resolved.
 include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/VersionRecord.cmake)
 find_package(Git QUIET)
-file(STRINGS $ENV{ZEPHYR_BASE}/VERSION zephyr_version_lines REGEX "^(VERSION_MAJOR|VERSION_MINOR|PATCHLEVEL) = [0-9]+$")
+file(STRINGS ${ZEPHYR_BASE}/VERSION zephyr_version_lines REGEX "^(VERSION_MAJOR|VERSION_MINOR|PATCHLEVEL) = [0-9]+$")
 list(TRANSFORM zephyr_version_lines REPLACE "^.* = " "")
 list(JOIN zephyr_version_lines "." zephyr_version)
-solidsyslog_tree_revision(zephyr_tag zephyr_commit $ENV{ZEPHYR_BASE})
-solidsyslog_json_upstream(zephyr_upstream "ZEPHYR_BASE" "$ENV{ZEPHYR_BASE}" "${zephyr_version}" "${zephyr_tag}" "${zephyr_commit}")
+solidsyslog_tree_revision(zephyr_tag zephyr_commit ${ZEPHYR_BASE})
+solidsyslog_json_upstream(zephyr_upstream "ZEPHYR_BASE" "${ZEPHYR_BASE}" "${zephyr_version}" "${zephyr_tag}" "${zephyr_commit}")
 solidsyslog_write_version_record_of("Zephyr" "\"Zephyr\": [${zephyr_upstream}]" "ZEPHYR")
