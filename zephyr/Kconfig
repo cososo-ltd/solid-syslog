@@ -16,6 +16,7 @@ menu "Zephyr adapters"
 config SOLIDSYSLOG_ZEPHYR_MUTEX
 	bool "Mutex over k_mutex"
 	default y
+	depends on MULTITHREADING
 	help
 	  Build SolidSyslogZephyrMutex, which fills the Mutex role.
 
@@ -28,6 +29,7 @@ config SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
 config SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME
 	bool "Uptime callback over k_uptime_get"
 	default y
+	depends on SYS_CLOCK_EXISTS
 	help
 	  Build SolidSyslogZephyr_GetSysUpTime, the uptime callback.
 
