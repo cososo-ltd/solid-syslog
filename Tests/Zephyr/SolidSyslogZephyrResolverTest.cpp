@@ -176,6 +176,22 @@ TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintFreesNothing)
     LONGS_EQUAL(0U, ZephyrSocketFake_FreeAddrInfoCallCount());
 }
 
+// Zephyr has two codes for a family it will not serve: its DNS resolver
+// answers this one, and its socket layer the one above.
+TEST(SolidSyslogZephyrResolver, AResolverThatWillNotServeTheIpv4HintIsReported)
+{
+    ZephyrSocketFake_SetLookupReturn(DNS_EAI_FAMILY);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrResolverErrorSource,
+        SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+        SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
