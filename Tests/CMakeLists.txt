@@ -50,6 +50,13 @@ if(SOLIDSYSLOG_VXWORKS64)
     add_subdirectory(VxWorks64)
 endif()
 
+# Zephyr is fake-backed as well: the fakes supply Zephyr's headers, so these
+# build wherever the rest of the suite does.
+if(SOLIDSYSLOG_ZEPHYR)
+    add_subdirectory(Support/ZephyrFakes)
+    add_subdirectory(Zephyr)
+endif()
+
 if(SOLIDSYSLOG_FATFS)
     add_subdirectory(Support/FatFsFakes)
     add_subdirectory(FatFs)

@@ -1,0 +1,10 @@
+# The Zephyr pack's sources, named relative to this directory and grouped by
+# the class they build. Every build of the pack includes this file, so there is
+# one list.
+set(SOLIDSYSLOG_ZEPHYR_CLASSES
+    SYS_UP_TIME
+)
+
+set(SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME_SOURCES
+    SolidSyslogZephyrSysUpTime.c
+)
