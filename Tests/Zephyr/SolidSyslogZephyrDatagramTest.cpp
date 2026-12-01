@@ -120,10 +120,18 @@ TEST(SolidSyslogZephyrDatagram, SendToWritesThePayloadToTheAddressOnTheOpenSocke
     LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSendToSocket());
     MEMCMP_EQUAL(TEST_PAYLOAD, ZephyrSocketFake_LastSendToPayload(), TEST_PAYLOAD_SIZE);
     LONGS_EQUAL(TEST_PAYLOAD_SIZE, ZephyrSocketFake_LastSendToSize());
-    LONGS_EQUAL(0, ZephyrSocketFake_LastSendToFlags());
     LONGS_EQUAL(net_htons(TEST_PORT), ZephyrSocketFake_LastSendToAddress()->sin_port);
     LONGS_EQUAL(net_htonl(TEST_IPV4), ZephyrSocketFake_LastSendToAddress()->sin_addr.s_addr);
     LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastSendToAddressLength());
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToAsksTheStackNotToWait)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
+
+    LONGS_EQUAL(ZSOCK_MSG_DONTWAIT, ZephyrSocketFake_LastSendToFlags());
 }
 
 TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)

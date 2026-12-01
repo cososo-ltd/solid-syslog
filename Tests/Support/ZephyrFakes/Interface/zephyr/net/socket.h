@@ -26,6 +26,8 @@ extern "C"
 {
 #endif
 
+#define ZSOCK_MSG_DONTWAIT 0x40
+
     /* Upstream the structure also carries the storage its pointers refer to.
      * The adapters read only the members below. */
     struct zsock_addrinfo
