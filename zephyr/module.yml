@@ -1,0 +1,4 @@
+name: solid-syslog
+build:
+  cmake: zephyr
+  kconfig: zephyr/Kconfig

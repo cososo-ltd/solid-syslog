@@ -308,10 +308,14 @@ which here is QEMU's `mps2-an385` machine, the one the other cross targets run
 on. `Bdd/Targets/Zephyr/README.md` says what the application is and how it is
 configured.
 
-The target is at present a bring-up application with no SolidSyslog in it.
-`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs it under QEMU and
-checks it. The same check from the devcontainer's pair, which starts the
-target's own syslog-ng:
+The application names this repository as a Zephyr module, by path, and
+`CONFIG_SOLIDSYSLOG` in its `prj.conf` builds Core into it.
+[Adding it to your build](build-integration.md#zephyr) describes the module.
+
+The target is at present a bring-up application, which logs to the Null
+sender alone. `build-zephyr` builds it, and `bdd-zephyr-syslogng` runs it
+under QEMU and checks it. The same check from the devcontainer's pair, which
+starts the target's own syslog-ng:
 
 ```bash
 docker compose -f .devcontainer/docker-compose.yml run --rm zephyr-target \

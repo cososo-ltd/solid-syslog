@@ -1,8 +1,8 @@
 # Adding it to your build
 
-This page gets SolidSyslog compiling in your project. It covers the three ways to
-consume it - CMake, Make, and a source manifest for an IDE project - along with the
-adapters available for each role and the compile-time tunables.
+This page gets SolidSyslog compiling in your project. It covers the ways to consume
+it - CMake, Make, a Zephyr module, and a source manifest for an IDE project - along
+with the adapters available for each role and the compile-time tunables.
 
 For what to wire and why, in the order an integration is usually built up, see
 [building up the protection you need](hardening-path.md). This page is the build
@@ -324,6 +324,56 @@ a worked consumer of this shape, cross-building FreeRTOS, lwIP, Mbed TLS and Fat
 
 ---
 
+## Zephyr
+
+The repository is a [Zephyr module](https://docs.zephyrproject.org/latest/develop/modules.html):
+it carries a `zephyr/module.yml`, and Zephyr's build compiles Core with the application's
+own toolchain, C standard and warnings. The repository's root `CMakeLists.txt` takes no
+part, and nothing in the CMake section above applies.
+
+Name the module before the application's `CMakeLists.txt` finds Zephyr:
+
+```cmake
+list(APPEND EXTRA_ZEPHYR_MODULES /abs/path/to/solid-syslog)
+
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+```
+
+Then enable it in `prj.conf`:
+
+```text
+CONFIG_SOLIDSYSLOG=y
+```
+
+With the symbol on, Core is built as a library, linked into the application, and
+`Core/Interface` is on the include path of every file in the build. With it off the
+module adds nothing: no source is compiled and no include path is set.
+
+The module builds Core alone. It ships no Zephyr adapter yet, so a role Core does not
+fill by itself - the network, a mutex, a file - is one you implement through its
+[extension point](porting.md), or leave to its Null object. The Zephyr adapters are the
+work of [#694](https://github.com/cososo-ltd/solid-syslog/issues/694).
+
+### Tunables from Kconfig
+
+A Zephyr build sets the [tunables](#tunables) from Kconfig. Each one a Zephyr build reads
+has a symbol of its own name under `CONFIG_`, with the same default:
+
+```text
+CONFIG_SOLIDSYSLOG_MAX_MESSAGE_SIZE=1024
+```
+
+The module writes the values to a header in the build directory and passes it as
+`SOLIDSYSLOG_USER_TUNABLES_FILE` to every file in the build, the application's included,
+which is what [the override must reach every translation unit](#the-override-must-reach-every-translation-unit)
+asks for.
+
+Kconfig does not repeat a tunable's limits. A value outside them fails the compile, with
+the message `SolidSyslogTunablesDefaults.h` gives for that limit. A tunable that only an
+adapter reads has no symbol, since no Zephyr adapter is shipped to read it.
+
+---
+
 ## IDE and manifest builds
 
 For an IAR / Keil / MPLAB / CCS native project, a SolidSyslog integration is three
@@ -467,7 +517,9 @@ that platform's own setup guide, reached from its page in
 
 All compile-time limits live in
 [`Core/Interface/SolidSyslogTunablesDefaults.h`](api/SolidSyslogTunablesDefaults_8h.md),
-every one `#ifndef`-guarded so you override without editing the library. Two equivalent mechanisms (works the same for CMake and non-CMake):
+every one `#ifndef`-guarded so you override without editing the library. A Zephyr build
+sets them from Kconfig, as [Tunables from Kconfig](#tunables-from-kconfig) describes.
+Every other build has two equivalent mechanisms, the same for CMake and non-CMake:
 
 - A whole file of overrides:
 

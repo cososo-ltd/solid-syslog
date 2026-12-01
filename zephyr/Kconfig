@@ -1,0 +1,126 @@
+# SolidSyslog as a Zephyr module.
+
+menuconfig SOLIDSYSLOG
+	bool "SolidSyslog RFC 5424 syslog client"
+	help
+	  Build the SolidSyslog core library and put its public headers on the
+	  include path.
+
+if SOLIDSYSLOG
+
+# One symbol for each of the library's tunables that a Zephyr build reads.
+# SolidSyslogTunablesDefaults.h describes each and holds its limits, which
+# fail the compile for a value outside them. scripts/check_zephyr_kconfig.py
+# holds the names and defaults here to that header.
+
+menu "Sizes and limits"
+
+config SOLIDSYSLOG_MAX_MESSAGE_SIZE
+	int "Maximum message size, in bytes"
+	default 480
+	help
+	  Sets SOLIDSYSLOG_MAX_MESSAGE_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_MAX_PATH_SIZE
+	int "Maximum store file path, in bytes"
+	default 128
+	help
+	  Sets SOLIDSYSLOG_MAX_PATH_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_MAX_INTEGRITY_SIZE
+	int "Integrity tag reserved per stored record, in bytes"
+	default 32
+	help
+	  Sets SOLIDSYSLOG_MAX_INTEGRITY_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_FILE_DEFAULT_BLOCK_SIZE
+	int "Default block size of a file block device, in bytes"
+	default 8192
+	help
+	  Sets SOLIDSYSLOG_FILE_DEFAULT_BLOCK_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
+	int "IPv4 UDP payload limit where the path MTU is not known, in bytes"
+	default 480
+	help
+	  Sets SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, which SolidSyslogTunablesDefaults.h describes.
+
+endmenu
+
+menu "Instances each pool holds"
+
+config SOLIDSYSLOG_POOL_SIZE
+	int "Loggers"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_CIRCULAR_BUFFER_POOL_SIZE
+	int "Circular buffers"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_CIRCULAR_BUFFER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE
+	int "Passthrough buffers"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_UDP_SENDER_POOL_SIZE
+	int "UDP senders"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_UDP_SENDER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_SWITCHING_SENDER_POOL_SIZE
+	int "Switching senders"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_SWITCHING_SENDER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_STREAM_SENDER_POOL_SIZE
+	int "Stream senders"
+	default 2
+	help
+	  Sets SOLIDSYSLOG_STREAM_SENDER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_BLOCK_STORE_POOL_SIZE
+	int "Block stores"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_BLOCK_STORE_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_FILE_BLOCK_DEVICE_POOL_SIZE
+	int "File block devices"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_FILE_BLOCK_DEVICE_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_NOR_FLASH_BLOCK_DEVICE_POOL_SIZE
+	int "NOR flash block devices"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_NOR_FLASH_BLOCK_DEVICE_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_META_SD_POOL_SIZE
+	int "meta structured data elements"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_META_SD_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_TIME_QUALITY_SD_POOL_SIZE
+	int "timeQuality structured data elements"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_TIME_QUALITY_SD_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_ORIGIN_SD_POOL_SIZE
+	int "origin structured data elements"
+	default 1
+	help
+	  Sets SOLIDSYSLOG_ORIGIN_SD_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+endmenu
+
+endif # SOLIDSYSLOG
