@@ -17,6 +17,8 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrMutexErrorSource = {
     SolidSyslogMutexErrors_Name
 };
 
+static void ZephyrMutex_Lock(struct SolidSyslogMutex* base);
+
 static inline struct SolidSyslogZephyrMutex* ZephyrMutex_SelfFromBase(struct SolidSyslogMutex* base);
 
 void SolidSyslogZephyrMutex_Initialise(struct SolidSyslogMutex* base)
@@ -24,6 +26,7 @@ void SolidSyslogZephyrMutex_Initialise(struct SolidSyslogMutex* base)
     struct SolidSyslogZephyrMutex* self = ZephyrMutex_SelfFromBase(base);
     (void) k_mutex_init(&self->Mutex);
     *base = *SolidSyslogNullMutex_Get();
+    self->Base.Lock = ZephyrMutex_Lock;
 }
 
 static inline struct SolidSyslogZephyrMutex* ZephyrMutex_SelfFromBase(struct SolidSyslogMutex* base)
@@ -36,4 +39,10 @@ void SolidSyslogZephyrMutex_Cleanup(struct SolidSyslogMutex* base)
     /* Overwrite the abstract base with the shared NullMutex vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullMutex_Get();
+}
+
+static void ZephyrMutex_Lock(struct SolidSyslogMutex* base)
+{
+    k_timeout_t noWait = {0};
+    (void) k_mutex_lock(&ZephyrMutex_SelfFromBase(base)->Mutex, noWait);
 }
