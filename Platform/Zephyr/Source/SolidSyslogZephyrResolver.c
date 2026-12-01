@@ -1,0 +1,65 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#include "SolidSyslogZephyrResolver.h"
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <zephyr/net/net_ip.h>
+#include <zephyr/net/socket.h>
+
+#include "SolidSyslogError.h"
+#include "SolidSyslogNullResolver.h"
+#include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogTransport.h"
+#include "SolidSyslogZephyrAddressPrivate.h"
+#include "SolidSyslogZephyrResolverErrors.h"
+#include "SolidSyslogZephyrResolverPrivate.h"
+
+const struct SolidSyslogErrorSource SolidSyslogZephyrResolverErrorSource = {
+    "ZephyrResolver",
+    SolidSyslogResolverErrors_Name
+};
+
+struct SolidSyslogAddress;
+
+static bool ZephyrResolver_Resolve(
+    struct SolidSyslogResolver* base,
+    enum SolidSyslogTransport transport,
+    const char* host,
+    uint16_t port,
+    struct SolidSyslogAddress* result
+);
+
+void SolidSyslogZephyrResolver_Initialise(struct SolidSyslogResolver* base)
+{
+    base->Resolve = ZephyrResolver_Resolve;
+}
+
+static bool ZephyrResolver_Resolve(
+    struct SolidSyslogResolver* base,
+    enum SolidSyslogTransport transport,
+    const char* host,
+    uint16_t port,
+    struct SolidSyslogAddress* result
+)
+{
+    (void) base;
+    (void) transport;
+    struct zsock_addrinfo* info = NULL;
+    (void) zsock_getaddrinfo(host, NULL, NULL, &info);
+    struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
+    *sin = *net_sin(info->ai_addr);
+    sin->sin_port = net_htons(port);
+    return true;
+}
+
+void SolidSyslogZephyrResolver_Cleanup(struct SolidSyslogResolver* base)
+{
+    /* Overwrite the abstract base with the shared NullResolver vtable so
+     * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
+    *base = *SolidSyslogNullResolver_Get();
+}

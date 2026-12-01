@@ -80,3 +80,132 @@ TEST(SolidSyslogZephyrResolver, ResolveWritesTheResolvedIpv4Endpoint)
     LONGS_EQUAL(net_htons(TEST_PORT), Result()->sin_port);
     LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
 }
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrResolverPool)
+{
+    struct SolidSyslogResolver* pooled[SOLIDSYSLOG_RESOLVER_POOL_SIZE] = {};
+    struct SolidSyslogResolver* overflow                              = nullptr;
+
+    void teardown() override
+    {
+        for (auto* handle : pooled)
+        {
+            if (handle != nullptr)
+            {
+                SolidSyslogZephyrResolver_Destroy(handle);
+            }
+        }
+        ConfigLockFake_Uninstall();
+    }
+
+    void FillPool()
+    {
+        for (auto*& slot : pooled)
+        {
+            slot = SolidSyslogZephyrResolver_Create();
+        }
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrResolverPool, FillingPoolThenOverflowReturnsTheNullResolver)
+{
+    FillPool();
+
+    overflow = SolidSyslogZephyrResolver_Create();
+
+    POINTERS_EQUAL(SolidSyslogNullResolver_Get(), overflow);
+}
+
+TEST(SolidSyslogZephyrResolverPool, ExhaustedCreateReportsError)
+{
+    ErrorHandlerFake_Install(nullptr);
+    FillPool();
+
+    overflow = SolidSyslogZephyrResolver_Create();
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrResolverErrorSource,
+        SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+        SOLIDSYSLOG_RESOLVER_ERROR_POOL_EXHAUSTED
+    );
+}
+
+TEST(SolidSyslogZephyrResolverPool, CreateAcquiresAndReleasesConfigLockOnFirstFreeSlot)
+{
+    ConfigLockFake_Install();
+
+    pooled[0] = SolidSyslogZephyrResolver_Create();
+
+    CALLED_FAKE(ConfigLockFake_Lock, ONCE);
+    CALLED_FAKE(ConfigLockFake_Unlock, ONCE);
+}
+
+TEST(SolidSyslogZephyrResolverPool, CreateLocksOncePerSlotProbedWhenPoolIsFull)
+{
+    FillPool();
+    ConfigLockFake_Install();
+
+    overflow = SolidSyslogZephyrResolver_Create();
+
+    LONGS_EQUAL(SOLIDSYSLOG_RESOLVER_POOL_SIZE, ConfigLockFake_LockCallCount());
+    LONGS_EQUAL(SOLIDSYSLOG_RESOLVER_POOL_SIZE, ConfigLockFake_UnlockCallCount());
+}
+
+TEST(SolidSyslogZephyrResolverPool, DestroyOfPooledHandleLocksOnce)
+{
+    pooled[0] = SolidSyslogZephyrResolver_Create();
+    ConfigLockFake_Install();
+
+    SolidSyslogZephyrResolver_Destroy(pooled[0]);
+    pooled[0] = nullptr;
+
+    CALLED_FAKE(ConfigLockFake_Lock, ONCE);
+    CALLED_FAKE(ConfigLockFake_Unlock, ONCE);
+}
+
+TEST(SolidSyslogZephyrResolverPool, DestroyOfUnknownHandleDoesNotLock)
+{
+    ConfigLockFake_Install();
+    char stranger = 0;
+
+    SolidSyslogZephyrResolver_Destroy((struct SolidSyslogResolver*) &stranger);
+
+    CALLED_FAKE(ConfigLockFake_Lock, NEVER);
+    CALLED_FAKE(ConfigLockFake_Unlock, NEVER);
+}
+
+TEST(SolidSyslogZephyrResolverPool, DestroyOfUnknownHandleReportsWarning)
+{
+    ErrorHandlerFake_Install(nullptr);
+    char stranger = 0;
+
+    SolidSyslogZephyrResolver_Destroy((struct SolidSyslogResolver*) &stranger);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrResolverErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_RESOLVER_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogZephyrResolverPool, DestroyOfStaleHandleReportsWarning)
+{
+    pooled[0] = SolidSyslogZephyrResolver_Create();
+    SolidSyslogZephyrResolver_Destroy(pooled[0]);
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrResolver_Destroy(pooled[0]);
+    pooled[0] = nullptr;
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrResolverErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_RESOLVER_ERROR_UNKNOWN_DESTROY
+    );
+}
