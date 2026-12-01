@@ -34,7 +34,6 @@ TEST_GROUP(SolidSyslogZephyrAddress)
 
 // clang-format on
 
-
 TEST(SolidSyslogZephyrAddress, AsSockaddrInRoundTripsBytes)
 {
     struct net_sockaddr_in expected = {};

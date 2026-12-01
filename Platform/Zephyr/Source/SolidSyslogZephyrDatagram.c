@@ -64,6 +64,11 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
 }
 
+static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
+{
+    return (struct SolidSyslogZephyrDatagram*) base;
+}
+
 void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
 {
     ZephyrDatagram_Close(base);
@@ -96,11 +101,6 @@ static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
 static inline bool ZephyrDatagram_IsSocketValid(int fd)
 {
     return fd >= 0;
-}
-
-static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
-{
-    return (struct SolidSyslogZephyrDatagram*) base;
 }
 
 static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(

@@ -201,8 +201,8 @@ TEST(SolidSyslogZephyrResolver, TheErrorSourceNamesItsDetailsThroughResolverErro
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
     struct SolidSyslogResolver* pooled[SOLIDSYSLOG_RESOLVER_POOL_SIZE] = {};
-    struct SolidSyslogResolver* overflow                              = nullptr;
-    struct SolidSyslogAddress*  address  = nullptr;
+    struct SolidSyslogResolver* overflow                               = nullptr;
+    struct SolidSyslogAddress*  address                                = nullptr;
 
     void teardown() override
     {

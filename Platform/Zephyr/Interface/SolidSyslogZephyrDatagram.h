@@ -3,7 +3,18 @@
  */
 
 /** @file
- *  UDP transport over a Zephyr socket, for a UdpSender. */
+ *  UDP transport over a Zephyr socket, for a UdpSender.
+ *
+ *  What the datagram does through its vtable is the substance:
+ *
+ *  - Open takes an IPv4 UDP socket from the stack, and answers false if the
+ *    stack will not give one.
+ *  - SendTo writes the whole payload to the address it is handed, and reports
+ *    SENT, OVERSIZE where the stack answers EMSGSIZE, or FAILED for every
+ *    other refusal.
+ *  - MaxPayload answers the limit the config states, or the
+ *    SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable.
+ *  - Close releases the socket, and Destroy closes one still open. */
 #ifndef SOLIDSYSLOGZEPHYRDATAGRAM_H
 #define SOLIDSYSLOGZEPHYRDATAGRAM_H
 
@@ -27,7 +38,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  falls back to the shared NullDatagram, whose SendTo reports SENT so
      *  undeliverables are dropped rather than backing up the Store. */
     struct SolidSyslogDatagram* SolidSyslogZephyrDatagram_Create(const struct SolidSyslogZephyrDatagramConfig* config);
-    /** Release the pool slot. */
+    /** Release the pool slot and close the socket. */
     void SolidSyslogZephyrDatagram_Destroy(struct SolidSyslogDatagram * base);
 
 SOLIDSYSLOG_EXTERN_C_END

@@ -29,9 +29,7 @@ static struct SolidSyslogPoolAllocator ZephyrDatagram_Allocator = {
     SOLIDSYSLOG_DATAGRAM_POOL_SIZE
 };
 
-struct SolidSyslogDatagram* SolidSyslogZephyrDatagram_Create(
-    const struct SolidSyslogZephyrDatagramConfig* config
-)
+struct SolidSyslogDatagram* SolidSyslogZephyrDatagram_Create(const struct SolidSyslogZephyrDatagramConfig* config)
 {
     size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrDatagram_Allocator);
     struct SolidSyslogDatagram* handle = SolidSyslogNullDatagram_Get();
@@ -54,13 +52,9 @@ struct SolidSyslogDatagram* SolidSyslogZephyrDatagram_Create(
 void SolidSyslogZephyrDatagram_Destroy(struct SolidSyslogDatagram* base)
 {
     size_t index = ZephyrDatagram_IndexFromHandle(base);
-    bool released = SolidSyslogPoolAllocator_IndexIsValid(&ZephyrDatagram_Allocator, index) &&
-                    SolidSyslogPoolAllocator_FreeIfInUse(
-                        &ZephyrDatagram_Allocator,
-                        index,
-                        ZephyrDatagram_CleanupAtIndex,
-                        NULL
-                    );
+    bool released =
+        SolidSyslogPoolAllocator_IndexIsValid(&ZephyrDatagram_Allocator, index) &&
+        SolidSyslogPoolAllocator_FreeIfInUse(&ZephyrDatagram_Allocator, index, ZephyrDatagram_CleanupAtIndex, NULL);
     if (!released)
     {
         ZephyrDatagram_Report(

@@ -3,7 +3,11 @@
  */
 
 /** @file
- *  An AtomicCounter over Zephyr's atomic_t, backing the RFC 5424 sequenceId. */
+ *  An AtomicCounter over Zephyr's atomic_t, backing the RFC 5424 sequenceId.
+ *
+ *  Increment is a compare-and-swap loop through atomic_cas, which Zephyr
+ *  supplies on every core it supports. The sequence runs over [1, 2^31 - 1]
+ *  and returns to 1, so a returned value is never 0. */
 #ifndef SOLIDSYSLOGZEPHYRATOMICCOUNTER_H
 #define SOLIDSYSLOGZEPHYRATOMICCOUNTER_H
 

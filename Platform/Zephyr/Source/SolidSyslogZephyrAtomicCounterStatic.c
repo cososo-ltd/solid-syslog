@@ -52,9 +52,13 @@ struct SolidSyslogAtomicCounter* SolidSyslogZephyrAtomicCounter_Create(void)
 void SolidSyslogZephyrAtomicCounter_Destroy(struct SolidSyslogAtomicCounter* base)
 {
     size_t index = ZephyrAtomicCounter_IndexFromHandle(base);
-    bool released =
-        SolidSyslogPoolAllocator_IndexIsValid(&ZephyrAtomicCounter_Allocator, index) &&
-        SolidSyslogPoolAllocator_FreeIfInUse(&ZephyrAtomicCounter_Allocator, index, ZephyrAtomicCounter_CleanupAtIndex, NULL);
+    bool released = SolidSyslogPoolAllocator_IndexIsValid(&ZephyrAtomicCounter_Allocator, index) &&
+                    SolidSyslogPoolAllocator_FreeIfInUse(
+                        &ZephyrAtomicCounter_Allocator,
+                        index,
+                        ZephyrAtomicCounter_CleanupAtIndex,
+                        NULL
+                    );
     if (!released)
     {
         ZephyrAtomicCounter_Report(

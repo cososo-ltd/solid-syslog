@@ -49,6 +49,13 @@ void SolidSyslogZephyrResolver_Initialise(struct SolidSyslogResolver* base)
     base->Resolve = ZephyrResolver_Resolve;
 }
 
+void SolidSyslogZephyrResolver_Cleanup(struct SolidSyslogResolver* base)
+{
+    /* Overwrite the abstract base with the shared NullResolver vtable so
+     * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
+    *base = *SolidSyslogNullResolver_Get();
+}
+
 static bool ZephyrResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -58,7 +65,10 @@ static bool ZephyrResolver_Resolve(
 )
 {
     (void) base;
+    /* The answer's socket type is not read, so the transport has nothing to
+     * tell the lookup. */
     (void) transport;
+    /* IPv4 only, which is what the address the transports send to can carry. */
     struct zsock_addrinfo hints = {0};
     hints.ai_family = NET_AF_INET;
     struct zsock_addrinfo* info = NULL;
@@ -78,6 +88,7 @@ static bool ZephyrResolver_Resolve(
         {
             isFamilyUnsupported = true;
         }
+        /* Freed on both paths: the answer is the kernel heap's. */
         zsock_freeaddrinfo(info);
     }
     if (isFamilyUnsupported == true)
@@ -101,11 +112,4 @@ static inline bool ZephyrResolver_IsFamilyRefusal(int lookup)
 static inline bool ZephyrResolver_IsIpv4(const struct zsock_addrinfo* info)
 {
     return (info->ai_family == NET_AF_INET);
-}
-
-void SolidSyslogZephyrResolver_Cleanup(struct SolidSyslogResolver* base)
-{
-    /* Overwrite the abstract base with the shared NullResolver vtable so
-     * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
-    *base = *SolidSyslogNullResolver_Get();
 }

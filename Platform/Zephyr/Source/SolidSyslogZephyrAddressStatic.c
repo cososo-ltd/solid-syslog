@@ -23,10 +23,7 @@ static inline size_t ZephyrAddress_IndexFromHandle(const struct SolidSyslogAddre
 static inline void ZephyrAddress_CleanupAtIndex(size_t index, void* context);
 
 static bool ZephyrAddress_InUse[SOLIDSYSLOG_ADDRESS_POOL_SIZE];
-static struct SolidSyslogPoolAllocator ZephyrAddress_Allocator = {
-    ZephyrAddress_InUse,
-    SOLIDSYSLOG_ADDRESS_POOL_SIZE
-};
+static struct SolidSyslogPoolAllocator ZephyrAddress_Allocator = {ZephyrAddress_InUse, SOLIDSYSLOG_ADDRESS_POOL_SIZE};
 
 struct SolidSyslogAddress* SolidSyslogZephyrAddress_Create(void)
 {
@@ -62,13 +59,9 @@ static inline struct SolidSyslogAddress* ZephyrAddress_HandleFromIndex(size_t in
 void SolidSyslogZephyrAddress_Destroy(struct SolidSyslogAddress* base)
 {
     size_t index = ZephyrAddress_IndexFromHandle(base);
-    bool released = SolidSyslogPoolAllocator_IndexIsValid(&ZephyrAddress_Allocator, index) &&
-                    SolidSyslogPoolAllocator_FreeIfInUse(
-                        &ZephyrAddress_Allocator,
-                        index,
-                        ZephyrAddress_CleanupAtIndex,
-                        NULL
-                    );
+    bool released =
+        SolidSyslogPoolAllocator_IndexIsValid(&ZephyrAddress_Allocator, index) &&
+        SolidSyslogPoolAllocator_FreeIfInUse(&ZephyrAddress_Allocator, index, ZephyrAddress_CleanupAtIndex, NULL);
     if (!released)
     {
         ZephyrAddress_Report(

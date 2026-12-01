@@ -12,10 +12,7 @@
 #include "SolidSyslogZephyrMutexErrors.h"
 #include "SolidSyslogZephyrMutexPrivate.h"
 
-const struct SolidSyslogErrorSource SolidSyslogZephyrMutexErrorSource = {
-    "ZephyrMutex",
-    SolidSyslogMutexErrors_Name
-};
+const struct SolidSyslogErrorSource SolidSyslogZephyrMutexErrorSource = {"ZephyrMutex", SolidSyslogMutexErrors_Name};
 
 static void ZephyrMutex_Lock(struct SolidSyslogMutex* base);
 static void ZephyrMutex_Unlock(struct SolidSyslogMutex* base);
@@ -35,6 +32,7 @@ static inline struct SolidSyslogZephyrMutex* ZephyrMutex_SelfFromBase(struct Sol
     return (struct SolidSyslogZephyrMutex*) base;
 }
 
+/* Nothing goes back to the kernel: Zephyr has no call that deletes a mutex. */
 void SolidSyslogZephyrMutex_Cleanup(struct SolidSyslogMutex* base)
 {
     /* Overwrite the abstract base with the shared NullMutex vtable so

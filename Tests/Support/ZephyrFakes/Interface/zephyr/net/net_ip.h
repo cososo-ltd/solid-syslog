@@ -22,6 +22,7 @@ extern "C"
 #define NET_PF_INET 1
 #define NET_AF_UNSPEC NET_PF_UNSPEC
 #define NET_AF_INET NET_PF_INET
+
     /* NOLINTEND(cppcoreguidelines-macro-to-enum,modernize-macro-to-enum) */
 
     enum net_ip_protocol

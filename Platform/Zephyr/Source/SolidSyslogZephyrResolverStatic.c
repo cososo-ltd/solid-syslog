@@ -52,13 +52,9 @@ struct SolidSyslogResolver* SolidSyslogZephyrResolver_Create(void)
 void SolidSyslogZephyrResolver_Destroy(struct SolidSyslogResolver* base)
 {
     size_t index = ZephyrResolver_IndexFromHandle(base);
-    bool released = SolidSyslogPoolAllocator_IndexIsValid(&ZephyrResolver_Allocator, index) &&
-                    SolidSyslogPoolAllocator_FreeIfInUse(
-                        &ZephyrResolver_Allocator,
-                        index,
-                        ZephyrResolver_CleanupAtIndex,
-                        NULL
-                    );
+    bool released =
+        SolidSyslogPoolAllocator_IndexIsValid(&ZephyrResolver_Allocator, index) &&
+        SolidSyslogPoolAllocator_FreeIfInUse(&ZephyrResolver_Allocator, index, ZephyrResolver_CleanupAtIndex, NULL);
     if (!released)
     {
         ZephyrResolver_Report(

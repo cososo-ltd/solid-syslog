@@ -14,7 +14,8 @@
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /** Hundredths of a second of uptime from k_uptime_get, for the meta-SD
-     *  sysUpTime field. */
+     *  sysUpTime field. The kernel counts uptime in 64 bits, so the answer
+     *  wraps only where the field does, modulo 2^32 as RFC 3418 TimeTicks. */
     uint32_t SolidSyslogZephyr_GetSysUpTime(void);
 
 SOLIDSYSLOG_EXTERN_C_END

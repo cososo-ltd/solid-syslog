@@ -252,7 +252,7 @@ TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
     struct SolidSyslogDatagram* pooled[SOLIDSYSLOG_DATAGRAM_POOL_SIZE] = {};
     struct SolidSyslogDatagram* overflow                               = nullptr;
-    struct SolidSyslogAddress*  address  = nullptr;
+    struct SolidSyslogAddress*  address                                = nullptr;
 
     void teardown() override
     {
