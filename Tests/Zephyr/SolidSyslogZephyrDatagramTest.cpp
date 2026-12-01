@@ -108,3 +108,132 @@ TEST(SolidSyslogZephyrDatagram, OpenCreatesAnIpv4UdpSocket)
     LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastSocketType());
     LONGS_EQUAL(NET_IPPROTO_UDP, ZephyrSocketFake_LastSocketProtocol());
 }
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrDatagramPool)
+{
+    struct SolidSyslogDatagram* pooled[SOLIDSYSLOG_DATAGRAM_POOL_SIZE] = {};
+    struct SolidSyslogDatagram* overflow                               = nullptr;
+
+    void teardown() override
+    {
+        for (auto* handle : pooled)
+        {
+            if (handle != nullptr)
+            {
+                SolidSyslogZephyrDatagram_Destroy(handle);
+            }
+        }
+        ConfigLockFake_Uninstall();
+    }
+
+    void FillPool()
+    {
+        for (auto*& slot : pooled)
+        {
+            slot = SolidSyslogZephyrDatagram_Create(nullptr);
+        }
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrDatagramPool, FillingPoolThenOverflowReturnsTheNullDatagram)
+{
+    FillPool();
+
+    overflow = SolidSyslogZephyrDatagram_Create(nullptr);
+
+    POINTERS_EQUAL(SolidSyslogNullDatagram_Get(), overflow);
+}
+
+TEST(SolidSyslogZephyrDatagramPool, ExhaustedCreateReportsError)
+{
+    ErrorHandlerFake_Install(nullptr);
+    FillPool();
+
+    overflow = SolidSyslogZephyrDatagram_Create(nullptr);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrDatagramErrorSource,
+        SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+        SOLIDSYSLOG_DATAGRAM_ERROR_POOL_EXHAUSTED
+    );
+}
+
+TEST(SolidSyslogZephyrDatagramPool, CreateAcquiresAndReleasesConfigLockOnFirstFreeSlot)
+{
+    ConfigLockFake_Install();
+
+    pooled[0] = SolidSyslogZephyrDatagram_Create(nullptr);
+
+    CALLED_FAKE(ConfigLockFake_Lock, ONCE);
+    CALLED_FAKE(ConfigLockFake_Unlock, ONCE);
+}
+
+TEST(SolidSyslogZephyrDatagramPool, CreateLocksOncePerSlotProbedWhenPoolIsFull)
+{
+    FillPool();
+    ConfigLockFake_Install();
+
+    overflow = SolidSyslogZephyrDatagram_Create(nullptr);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_POOL_SIZE, ConfigLockFake_LockCallCount());
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_POOL_SIZE, ConfigLockFake_UnlockCallCount());
+}
+
+TEST(SolidSyslogZephyrDatagramPool, DestroyOfPooledHandleLocksOnce)
+{
+    pooled[0] = SolidSyslogZephyrDatagram_Create(nullptr);
+    ConfigLockFake_Install();
+
+    SolidSyslogZephyrDatagram_Destroy(pooled[0]);
+    pooled[0] = nullptr;
+
+    CALLED_FAKE(ConfigLockFake_Lock, ONCE);
+    CALLED_FAKE(ConfigLockFake_Unlock, ONCE);
+}
+
+TEST(SolidSyslogZephyrDatagramPool, DestroyOfUnknownHandleDoesNotLock)
+{
+    ConfigLockFake_Install();
+    char stranger = 0;
+
+    SolidSyslogZephyrDatagram_Destroy((struct SolidSyslogDatagram*) &stranger);
+
+    CALLED_FAKE(ConfigLockFake_Lock, NEVER);
+    CALLED_FAKE(ConfigLockFake_Unlock, NEVER);
+}
+
+TEST(SolidSyslogZephyrDatagramPool, DestroyOfUnknownHandleReportsWarning)
+{
+    ErrorHandlerFake_Install(nullptr);
+    char stranger = 0;
+
+    SolidSyslogZephyrDatagram_Destroy((struct SolidSyslogDatagram*) &stranger);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrDatagramErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_DATAGRAM_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogZephyrDatagramPool, DestroyOfStaleHandleReportsWarning)
+{
+    pooled[0] = SolidSyslogZephyrDatagram_Create(nullptr);
+    SolidSyslogZephyrDatagram_Destroy(pooled[0]);
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrDatagram_Destroy(pooled[0]);
+    pooled[0] = nullptr;
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrDatagramErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_DATAGRAM_ERROR_UNKNOWN_DESTROY
+    );
+}

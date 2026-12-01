@@ -4,6 +4,7 @@
 set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ADDRESS
     ATOMIC_COUNTER
+    DATAGRAM
     MUTEX
     RESOLVER
     SYS_UP_TIME
@@ -17,6 +18,11 @@ set(SOLIDSYSLOG_ZEPHYR_ADDRESS_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
     SolidSyslogZephyrAtomicCounter.c
     SolidSyslogZephyrAtomicCounterStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_DATAGRAM_SOURCES
+    SolidSyslogZephyrDatagram.c
+    SolidSyslogZephyrDatagramStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES
