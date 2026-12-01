@@ -8,8 +8,14 @@
 
 #include <zephyr/kernel.h>
 
+enum
+{
+    ZEPHYR_MILLISECONDS_PER_HUNDREDTH = 10
+};
+
 uint32_t SolidSyslogZephyr_GetSysUpTime(void)
 {
     uint64_t milliseconds = (uint64_t) k_uptime_get();
-    return (uint32_t) (milliseconds / 10U);
+    uint64_t hundredths = milliseconds / (uint64_t) ZEPHYR_MILLISECONDS_PER_HUNDREDTH;
+    return (uint32_t) hundredths;
 }

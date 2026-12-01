@@ -36,3 +36,17 @@ TEST(SolidSyslogZephyrSysUpTime, KeepsCountingPastThirtyTwoBitsOfMilliseconds)
 
     UNSIGNED_LONGS_EQUAL(429496729U, SolidSyslogZephyr_GetSysUpTime());
 }
+
+TEST(SolidSyslogZephyrSysUpTime, DropsAPartHundredth)
+{
+    ZephyrKernelFake_SetUptimeMilliseconds(19);
+
+    UNSIGNED_LONGS_EQUAL(1U, SolidSyslogZephyr_GetSysUpTime());
+}
+
+TEST(SolidSyslogZephyrSysUpTime, WrapsWhereTheFieldDoes)
+{
+    ZephyrKernelFake_SetUptimeMilliseconds(INT64_C(42949672960));
+
+    UNSIGNED_LONGS_EQUAL(0U, SolidSyslogZephyr_GetSysUpTime());
+}
