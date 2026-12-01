@@ -25,3 +25,29 @@ target_include_directories(SolidSyslogZephyrSysUpTimeTest PRIVATE
 )
 
 solidsyslog_add_test(SolidSyslogZephyrSysUpTimeTest)
+
+add_executable(SolidSyslogZephyrMutexTest
+    SolidSyslogZephyrMutexTest.cpp
+    main.cpp
+    ${CMAKE_SOURCE_DIR}/Platform/Zephyr/Source/SolidSyslogZephyrMutex.c
+    ${CMAKE_SOURCE_DIR}/Platform/Zephyr/Source/SolidSyslogZephyrMutexStatic.c
+    ${CMAKE_SOURCE_DIR}/Tests/Support/ZephyrFakes/Source/ZephyrMutexFake.c
+)
+
+target_link_libraries(SolidSyslogZephyrMutexTest PRIVATE
+    ${PROJECT_NAME}
+    ConfigLockFake
+    ErrorHandlerFake
+    CppUTest
+    CppUTestExt
+)
+
+target_include_directories(SolidSyslogZephyrMutexTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Platform/Zephyr/Interface
+    ${CMAKE_SOURCE_DIR}/Core/Interface
+    ${CMAKE_SOURCE_DIR}/Core/Source
+    ${CMAKE_SOURCE_DIR}/Tests/Support
+    ${CMAKE_SOURCE_DIR}/Tests/Support/ZephyrFakes/Interface
+)
+
+solidsyslog_add_test(SolidSyslogZephyrMutexTest)
