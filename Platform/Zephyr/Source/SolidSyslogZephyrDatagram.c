@@ -66,6 +66,7 @@ void SolidSyslogZephyrDatagram_Initialise(
 
 void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
 {
+    ZephyrDatagram_Close(base);
     /* Overwrite the abstract base with the shared NullDatagram vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullDatagram_Get();
