@@ -41,6 +41,7 @@ static bool ZephyrResolver_Resolve(
     struct SolidSyslogAddress* result
 );
 
+static inline bool ZephyrResolver_IsFamilyRefusal(int lookup);
 static inline bool ZephyrResolver_IsIpv4(const struct zsock_addrinfo* info);
 
 void SolidSyslogZephyrResolver_Initialise(struct SolidSyslogResolver* base)
@@ -63,7 +64,7 @@ static bool ZephyrResolver_Resolve(
     struct zsock_addrinfo* info = NULL;
     bool resolved = false;
     int lookup = zsock_getaddrinfo(host, NULL, &hints, &info);
-    bool isFamilyUnsupported = (lookup == DNS_EAI_ADDRFAMILY);
+    bool isFamilyUnsupported = ZephyrResolver_IsFamilyRefusal(lookup);
     if (lookup == ZEPHYR_GETADDRINFO_SUCCESS)
     {
         if (ZephyrResolver_IsIpv4(info) == true)
@@ -88,6 +89,13 @@ static bool ZephyrResolver_Resolve(
         );
     }
     return resolved;
+}
+
+/* Zephyr's socket layer and its DNS resolver each have a code for a family
+ * they will not serve. */
+static inline bool ZephyrResolver_IsFamilyRefusal(int lookup)
+{
+    return (lookup == DNS_EAI_ADDRFAMILY) || (lookup == DNS_EAI_FAMILY);
 }
 
 static inline bool ZephyrResolver_IsIpv4(const struct zsock_addrinfo* info)
