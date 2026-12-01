@@ -126,6 +126,16 @@ TEST(SolidSyslogZephyrDatagram, SendToWritesThePayloadToTheAddressOnTheOpenSocke
     LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastSendToAddressLength());
 }
 
+TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    SolidSyslogDatagram_Close(datagram);
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
