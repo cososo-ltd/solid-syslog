@@ -62,7 +62,9 @@ static bool ZephyrResolver_Resolve(
     hints.ai_family = NET_AF_INET;
     struct zsock_addrinfo* info = NULL;
     bool resolved = false;
-    if (zsock_getaddrinfo(host, NULL, &hints, &info) == ZEPHYR_GETADDRINFO_SUCCESS)
+    int lookup = zsock_getaddrinfo(host, NULL, &hints, &info);
+    bool isFamilyUnsupported = (lookup == DNS_EAI_ADDRFAMILY);
+    if (lookup == ZEPHYR_GETADDRINFO_SUCCESS)
     {
         if (ZephyrResolver_IsIpv4(info) == true)
         {
@@ -73,13 +75,17 @@ static bool ZephyrResolver_Resolve(
         }
         else
         {
-            ZephyrResolver_Report(
-                SOLIDSYSLOG_SEVERITY_ERROR,
-                SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-                SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-            );
+            isFamilyUnsupported = true;
         }
         zsock_freeaddrinfo(info);
+    }
+    if (isFamilyUnsupported == true)
+    {
+        ZephyrResolver_Report(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+        );
     }
     return resolved;
 }
