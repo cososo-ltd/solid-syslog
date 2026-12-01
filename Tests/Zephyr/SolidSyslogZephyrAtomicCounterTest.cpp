@@ -59,3 +59,10 @@ TEST(SolidSyslogZephyrAtomicCounter, IncrementStartsAgainWhenTheValueChangesUnde
 
     LONGS_EQUAL(42, SolidSyslogAtomicCounter_Increment(counter));
 }
+
+TEST(SolidSyslogZephyrAtomicCounter, IncrementAtTheLargestSequenceIdReturnsToOne)
+{
+    TestAtomicCounter_Init(counter, SOLIDSYSLOG_SEQUENCE_ID_MAX);
+
+    LONGS_EQUAL(1, SolidSyslogAtomicCounter_Increment(counter));
+}
