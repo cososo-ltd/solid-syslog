@@ -66,3 +66,8 @@ TEST(SolidSyslogZephyrAtomicCounter, IncrementAtTheLargestSequenceIdReturnsToOne
 
     LONGS_EQUAL(1, SolidSyslogAtomicCounter_Increment(counter));
 }
+
+TEST(SolidSyslogZephyrAtomicCounter, TheErrorSourceNamesItsDetailsThroughAtomicCounterErrors)
+{
+    CHECK(SolidSyslogAtomicCounterErrors_Name == SolidSyslogZephyrAtomicCounterErrorSource.DetailName);
+}

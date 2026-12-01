@@ -54,8 +54,10 @@ zephyr_add_test(SolidSyslogZephyrMutexTest
         ErrorHandlerFake
 )
 
+# The counter's own tests beside the shared AtomicCounter contract suite.
 zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
     SOURCES
+        ${CMAKE_SOURCE_DIR}/Tests/SolidSyslogAtomicCounterContractTest.cpp
         SolidSyslogZephyrAtomicCounterTest.cpp
         SolidSyslogZephyrAtomicCounterPoolTest.cpp
         SolidSyslogZephyrAtomicCounterTestHelper.c
