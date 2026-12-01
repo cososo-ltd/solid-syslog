@@ -120,6 +120,39 @@ TEST(SolidSyslogZephyrResolver, AFailedLookupLeavesTheCallersAddressAlone)
     LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
 }
 
+TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyIsRefusedAndReported)
+{
+    ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrResolverErrorSource,
+        SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+        SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+    );
+}
+
+TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyIsStillFreed)
+{
+    ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_FreeAddrInfoCallCount());
+}
+
+TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyLeavesTheCallersAddressAlone)
+{
+    ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(0U, Result()->sin_port);
+    LONGS_EQUAL(0U, Result()->sin_addr.s_addr);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
