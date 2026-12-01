@@ -26,6 +26,11 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrDatagramErrorSource = {
 
 struct SolidSyslogAddress;
 
+enum
+{
+    ZEPHYR_DATAGRAM_NO_SOCKET = -1
+};
+
 static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base);
 static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     struct SolidSyslogDatagram* base,
@@ -55,6 +60,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->Base.SendTo = ZephyrDatagram_SendTo;
     self->Base.MaxPayload = ZephyrDatagram_MaxPayload;
     self->Base.Close = ZephyrDatagram_Close;
+    self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
 }
 
 void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
@@ -112,5 +118,9 @@ static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    (void) zsock_close(self->Fd);
+    if (ZephyrDatagram_IsSocketValid(self->Fd))
+    {
+        (void) zsock_close(self->Fd);
+        self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
+    }
 }
