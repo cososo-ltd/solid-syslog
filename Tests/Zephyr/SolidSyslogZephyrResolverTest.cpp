@@ -153,6 +153,29 @@ TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyLeavesTheCallersAddressAl
     LONGS_EQUAL(0U, Result()->sin_addr.s_addr);
 }
 
+TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintIsReported)
+{
+    ZephyrSocketFake_SetLookupReturn(DNS_EAI_ADDRFAMILY);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrResolverErrorSource,
+        SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+        SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+    );
+}
+
+TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintFreesNothing)
+{
+    ZephyrSocketFake_SetLookupReturn(DNS_EAI_ADDRFAMILY);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_FreeAddrInfoCallCount());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
