@@ -43,6 +43,5 @@ void SolidSyslogZephyrMutex_Cleanup(struct SolidSyslogMutex* base)
 
 static void ZephyrMutex_Lock(struct SolidSyslogMutex* base)
 {
-    k_timeout_t noWait = {0};
-    (void) k_mutex_lock(&ZephyrMutex_SelfFromBase(base)->Mutex, noWait);
+    (void) k_mutex_lock(&ZephyrMutex_SelfFromBase(base)->Mutex, K_FOREVER);
 }
