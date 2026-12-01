@@ -13,6 +13,7 @@
 #include "SolidSyslogDatagramDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullDatagram.h"
+#include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrDatagramErrors.h"
 #include "SolidSyslogZephyrDatagramPrivate.h"
 
@@ -21,7 +22,15 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrDatagramErrorSource = {
     SolidSyslogDatagramErrors_Name
 };
 
+struct SolidSyslogAddress;
+
 static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base);
+static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
+    struct SolidSyslogDatagram* base,
+    const void* buffer,
+    size_t size,
+    const struct SolidSyslogAddress* addr
+);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 
@@ -33,6 +42,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     (void) config;
     *base = *SolidSyslogNullDatagram_Get();
     base->Open = ZephyrDatagram_Open;
+    base->SendTo = ZephyrDatagram_SendTo;
 }
 
 void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
@@ -52,4 +62,17 @@ static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
 {
     return (struct SolidSyslogZephyrDatagram*) base;
+}
+
+static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
+    struct SolidSyslogDatagram* base,
+    const void* buffer,
+    size_t size,
+    const struct SolidSyslogAddress* addr
+)
+{
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
+    (void) zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, sizeof(*sin));
+    return SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
 }
