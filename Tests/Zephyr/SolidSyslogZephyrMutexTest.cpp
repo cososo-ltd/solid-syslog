@@ -64,6 +64,18 @@ TEST(SolidSyslogZephyrMutex, UnlockUnlocksTheKernelMutexCreateInitialised)
     POINTERS_EQUAL(ZephyrMutexFake_LastInitialised(), ZephyrMutexFake_LastUnlocked());
 }
 
+TEST(SolidSyslogZephyrMutex, ADestroyedMutexNoLongerReachesTheKernel)
+{
+    SolidSyslogZephyrMutex_Destroy(mutex);
+
+    SolidSyslogMutex_Lock(mutex);
+    SolidSyslogMutex_Unlock(mutex);
+    mutex = SolidSyslogZephyrMutex_Create();
+
+    CALLED_FAKE(ZephyrMutexFake_Lock, NEVER);
+    CALLED_FAKE(ZephyrMutexFake_Unlock, NEVER);
+}
+
 TEST(SolidSyslogZephyrMutex, TheErrorSourceNamesItsDetailsThroughMutexErrors)
 {
     CHECK(SolidSyslogMutexErrors_Name == SolidSyslogZephyrMutexErrorSource.DetailName);
