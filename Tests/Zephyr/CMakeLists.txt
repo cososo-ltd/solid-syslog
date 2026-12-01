@@ -53,3 +53,14 @@ zephyr_add_test(SolidSyslogZephyrMutexTest
         ConfigLockFake
         ErrorHandlerFake
 )
+
+zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
+    SOURCES
+        SolidSyslogZephyrAtomicCounterTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+        ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
