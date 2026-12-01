@@ -27,3 +27,12 @@ TEST(SolidSyslogZephyrSysUpTime, ReturnsOneHundredthAfterTenMilliseconds)
 
     UNSIGNED_LONGS_EQUAL(1U, SolidSyslogZephyr_GetSysUpTime());
 }
+
+// A guard on which kernel call is read. k_uptime_get_32 is the same count
+// truncated to 32 bits, and an adapter over it would answer zero here.
+TEST(SolidSyslogZephyrSysUpTime, KeepsCountingPastThirtyTwoBitsOfMilliseconds)
+{
+    ZephyrKernelFake_SetUptimeMilliseconds(INT64_C(4294967296));
+
+    UNSIGNED_LONGS_EQUAL(429496729U, SolidSyslogZephyr_GetSysUpTime());
+}
