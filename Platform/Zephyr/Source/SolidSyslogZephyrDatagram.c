@@ -112,8 +112,14 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 {
     const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
-    ssize_t sent =
-        zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+    ssize_t sent = zsock_sendto(
+        self->Fd,
+        buffer,
+        size,
+        ZSOCK_MSG_DONTWAIT,
+        (const struct net_sockaddr*) sin,
+        (net_socklen_t) sizeof(*sin)
+    );
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int sendErrno = (sent < 0) ? errno : 0;
