@@ -149,6 +149,16 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsWhatTheGetterStates)
     LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadPassesTheContextToTheGetter)
+{
+    int context = 0;
+    recreateWithGetter(&context);
+    FakeGetPayloadLimit_ReturnValue = 1472U;
+
+    (void) SolidSyslogDatagram_MaxPayload(datagram);
+    POINTERS_EQUAL(&context, FakeGetPayloadLimit_LastContext);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
