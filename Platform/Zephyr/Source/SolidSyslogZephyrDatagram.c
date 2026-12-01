@@ -31,6 +31,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     size_t size,
     const struct SolidSyslogAddress* addr
 );
+static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 
@@ -43,6 +44,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     *base = *SolidSyslogNullDatagram_Get();
     base->Open = ZephyrDatagram_Open;
     base->SendTo = ZephyrDatagram_SendTo;
+    base->Close = ZephyrDatagram_Close;
 }
 
 void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
@@ -75,4 +77,10 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
     (void) zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, sizeof(*sin));
     return SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
+}
+
+static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
+{
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    (void) zsock_close(self->Fd);
 }
