@@ -4,6 +4,7 @@
 
 #include "SolidSyslogZephyrDatagram.h"
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -89,8 +90,17 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
-    (void) zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, sizeof(*sin));
-    return SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
+    ssize_t sent = zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, sizeof(*sin));
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int sendErrno = (sent < 0) ? errno : 0;
+    enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
+    if (sent < 0)
+    {
+        result = (sendErrno == EMSGSIZE) ? SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE
+                                         : SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
+    }
+    return result;
 }
 
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
