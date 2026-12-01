@@ -9,9 +9,9 @@
  *
  *  - Open takes an IPv4 UDP socket from the stack, and answers false if the
  *    stack will not give one.
- *  - SendTo writes the whole payload to the address it is handed, and reports
- *    SENT, OVERSIZE where the stack answers EMSGSIZE, or FAILED for every
- *    other refusal.
+ *  - SendTo writes the whole payload to the address it is handed, without
+ *    waiting on the socket, and reports SENT, OVERSIZE where the stack
+ *    answers EMSGSIZE, or FAILED for every other refusal.
  *  - MaxPayload answers the limit the config states, or the
  *    SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable.
  *  - Close releases the socket, and Destroy closes one still open. */

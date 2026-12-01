@@ -24,9 +24,9 @@ own, which is on wherever what the class needs is on:
 
 | Symbol | Builds | Needs |
 |---|---|---|
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_MUTEX` | the mutex | nothing more |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_MUTEX` | the mutex | `MULTITHREADING` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER` | the atomic counter | nothing more |
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | nothing more |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | `SYS_CLOCK_EXISTS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` | the address handle | `NET_IPV4` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
@@ -77,14 +77,17 @@ Zephyr takes the lookup's answer from the kernel heap, and the resolver gives
 it back before it returns. Zephyr sizes the heap for one lookup by itself
 unless you set `HEAP_MEM_POOL_IGNORE_MIN`.
 
-## A send can wait for the stack's buffers
+## A send does not wait on the socket
 
-The datagram leaves its socket as Zephyr makes it, which is blocking. A UDP
-send has no peer to wait for, but Zephyr waits for one of its own packet
-buffers when it has none free, for up to `CONFIG_NET_SOCKET_MAX_SEND_WAIT`
-milliseconds, and then refuses the send. The thread that calls
-`SolidSyslog_Service` waits with it, so size that setting to what the thread
-can afford.
+The datagram sends with `ZSOCK_MSG_DONTWAIT`, so `CONFIG_NET_SOCKET_MAX_SEND_WAIT`
+does not apply to it. One wait remains, inside Zephyr: when it has no packet
+buffer free it waits up to a second for one before it refuses the send, and
+nothing in your configuration changes that figure. The thread that calls
+`SolidSyslog_Service` waits with it.
+
+A refused send costs no record. The logger keeps it and offers it again on
+the next pass, and the sender reports the first of a run of failures as
+`SOLIDSYSLOG_CAT_SENDER_DELIVERY_FAILED`.
 
 ## Beside Zephyr's own log backend
 
@@ -97,8 +100,10 @@ can run in one image.
 
 ## Limits
 
-The pack is IPv4. The resolver refuses an answer in any other family rather
-than storing a destination the datagram cannot send to, and reports it.
+The pack is IPv4. The resolver asks Zephyr for an IPv4 address and nothing
+else, so an IPv6 address given as the host does not resolve. An answer in any
+other family is refused rather than stored as a destination the datagram
+cannot send to, and reported.
 
 The datagram does not read the path MTU from the stack. `MaxPayload` answers
 the limit you state through its config's payload-limit callback, or
@@ -110,28 +115,39 @@ build fragments IPv4. It answers `ENOMEM` for one, and `EMSGSIZE` only on a
 socket set not to fragment, so the datagram reports the refusal as a failure.
 The sender reads a failed send of a record longer than the payload limit as
 oversize, and retries it trimmed to that limit. A limit stated above what the
-interface carries defeats that: the trimmed record is refused again, and the
-sender discards it and reports the loss as
-`SOLIDSYSLOG_CAT_SENDER_RECORDS_LOST`.
+interface carries defeats that: the trimmed record is refused again, as a
+failure, so the logger keeps it and offers it on every pass, and nothing
+behind it is sent until the limit is corrected.
 
 While Zephyr resolves the link address of a next hop it holds the datagrams
 sent to it, and `zsock_sendto` has already answered success for each. It asks
 once, and if no answer comes within two seconds it drops what it held with
-nothing reported. Records sent to a next hop that does not answer, typically
-the first after boot, are lost that way. The datagram does not check the
-cache itself.
+nothing reported. Records sent to a next hop that does not answer are lost
+that way; one that answers in that time costs none. The datagram does not
+check the cache itself.
+
+A build with two or more transmit traffic classes, or with one and
+`CONFIG_NET_TC_TX_SKIP_FOR_HIGH_PRIO`, has a second such loss. Each class
+queues a share of Zephyr's transmit packets, and a datagram sent without
+waiting to a class whose queue is full is dropped, again with `zsock_sendto`
+answering success. Zephyr's defaults set neither, and a build without them
+cannot lose a datagram this way.
+
+Where the meta element is in use, either loss shows at the collector as a gap
+in its sequenceId.
 
 ## When it does not work
 
 Install a handler before you start, and expect several answers rather than
 one. [Error severity](../../error-severity.md) covers what each level means.
 
-- **A lookup that does not answer raises nothing.** A host Zephyr cannot
-  resolve fails the resolve and reports no event. What you see is the delivery
-  failure the sender raises once records stop getting through.
-- **A lookup refused for its address family raises `ERROR`**, as does an
-  answer in another family. The destination cannot be served as asked, and
-  retrying will not change that.
+- **A host that does not resolve raises nothing.** A name Zephyr cannot
+  resolve, or an IPv6 address given as the host, fails the resolve and reports
+  no event. What you see is the delivery failure the sender raises once
+  records stop getting through.
+- **A lookup Zephyr's DNS resolver refuses for its address family raises
+  `ERROR`**, as does an answer in another family. The destination cannot be
+  served as asked, and retrying will not change that.
 - **A second Open of a datagram that is already open is refused and
   reported.** The socket it holds is left as it was.
 - **A `CRITICAL` at create time** means a pool ran out. A mutex, resolver or
