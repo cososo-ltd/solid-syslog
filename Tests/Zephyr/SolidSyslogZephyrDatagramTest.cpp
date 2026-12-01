@@ -177,6 +177,13 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableWhenTheGetterAnswersZ
     LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, OpenIsRefusedWhenTheStackWillNotGiveASocket)
+{
+    ZephyrSocketFake_SetSocketResult(-1);
+
+    CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
