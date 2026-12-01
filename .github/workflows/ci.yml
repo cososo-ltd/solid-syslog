@@ -16,7 +16,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -134,7 +134,7 @@ jobs:
     # cpputest-freertos image carries /opt/littlefs (and exports LITTLEFS_PATH);
     # Tests/LittleFsIntegration/CMakeLists.txt requires that env var.
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -184,7 +184,7 @@ jobs:
     # cpputest-freertos image carries /opt/mbedtls (and exports MBEDTLS_DIR);
     # Tests/MbedTlsIntegration/CMakeLists.txt requires that env var.
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -457,7 +457,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -590,7 +590,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       # Docker's default seccomp profile refuses the personality call
       # setarch -R makes below.
       options: --user root --security-opt seccomp=unconfined
@@ -757,7 +757,7 @@ jobs:
   analyze-tidy-embedded:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -1905,7 +1905,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -1953,7 +1953,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2012,7 +2012,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2071,7 +2071,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2133,7 +2133,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2198,7 +2198,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2250,7 +2250,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2294,7 +2294,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2338,7 +2338,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2383,7 +2383,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2822,7 +2822,7 @@ jobs:
   analyze-manifest:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:39627ce829583c095777cd0ef5daa40f47691669a60b8af3ba716b1c9a835bef # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:c335fa9c793207ce322f8eb72889c0590be351e40dd4fe66b81c92f715af22a2 # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2929,7 +2929,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:726829fee2e4065408cf52a9c5e5d3ee09f732ebae1a8f8705bc475879325c8f # sha-0cdd7dd
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
