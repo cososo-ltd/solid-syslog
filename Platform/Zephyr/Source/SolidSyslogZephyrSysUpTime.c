@@ -6,7 +6,9 @@
 
 #include <stdint.h>
 
+#include <zephyr/kernel.h>
+
 uint32_t SolidSyslogZephyr_GetSysUpTime(void)
 {
-    return 0U;
+    return (uint32_t) k_uptime_get() / 10U;
 }
