@@ -48,6 +48,21 @@ TEST(SolidSyslogZephyrAddress, AsSockaddrInRoundTripsBytes)
     MEMCMP_EQUAL(&expected, actual, sizeof(expected));
 }
 
+TEST(SolidSyslogZephyrAddress, CreateZeroesTheSockaddrFromAnyPriorSlotContents)
+{
+    struct net_sockaddr_in dirty = {};
+    dirty.sin_family = NET_AF_INET;
+    dirty.sin_port = net_htons(9999U);
+    dirty.sin_addr.s_addr = net_htonl(0xDEADBEEFU);
+    *SolidSyslogZephyrAddress_AsSockaddrIn(address) = dirty;
+    SolidSyslogZephyrAddress_Destroy(address);
+
+    address = SolidSyslogZephyrAddress_Create();
+
+    struct net_sockaddr_in zeroes = {};
+    MEMCMP_EQUAL(&zeroes, SolidSyslogZephyrAddress_AsConstSockaddrIn(address), sizeof(zeroes));
+}
+
 TEST(SolidSyslogZephyrAddress, TheErrorSourceNamesItsDetailsThroughAddressErrors)
 {
     CHECK(SolidSyslogAddressErrors_Name == SolidSyslogZephyrAddressErrorSource.DetailName);
