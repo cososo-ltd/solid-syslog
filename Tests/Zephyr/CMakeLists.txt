@@ -80,3 +80,16 @@ zephyr_add_test(SolidSyslogZephyrAddressTest
         ConfigLockFake
         ErrorHandlerFake
 )
+
+zephyr_add_test(SolidSyslogZephyrResolverTest
+    SOURCES
+        SolidSyslogZephyrResolverTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)

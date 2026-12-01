@@ -60,6 +60,11 @@ extern "C"
         char data[sizeof(struct net_sockaddr_in) - sizeof(net_sa_family_t)];
     };
 
+    static inline struct net_sockaddr_in* net_sin(const struct net_sockaddr* addr)
+    {
+        return (struct net_sockaddr_in*) addr;
+    }
+
     /* Byte-order macros upstream. Functions here, written so that they answer
      * the same on a host of either byte order. */
     static inline uint16_t net_htons(uint16_t host)
