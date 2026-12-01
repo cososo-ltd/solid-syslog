@@ -13,6 +13,8 @@
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullResolver.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
 #include "SolidSyslogTransport.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
@@ -39,6 +41,8 @@ static bool ZephyrResolver_Resolve(
     struct SolidSyslogAddress* result
 );
 
+static inline bool ZephyrResolver_IsIpv4(const struct zsock_addrinfo* info);
+
 void SolidSyslogZephyrResolver_Initialise(struct SolidSyslogResolver* base)
 {
     base->Resolve = ZephyrResolver_Resolve;
@@ -60,13 +64,29 @@ static bool ZephyrResolver_Resolve(
     bool resolved = false;
     if (zsock_getaddrinfo(host, NULL, &hints, &info) == ZEPHYR_GETADDRINFO_SUCCESS)
     {
-        struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
-        *sin = *net_sin(info->ai_addr);
-        sin->sin_port = net_htons(port);
-        resolved = true;
+        if (ZephyrResolver_IsIpv4(info) == true)
+        {
+            struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
+            *sin = *net_sin(info->ai_addr);
+            sin->sin_port = net_htons(port);
+            resolved = true;
+        }
+        else
+        {
+            ZephyrResolver_Report(
+                SOLIDSYSLOG_SEVERITY_ERROR,
+                SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+                SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+            );
+        }
         zsock_freeaddrinfo(info);
     }
     return resolved;
+}
+
+static inline bool ZephyrResolver_IsIpv4(const struct zsock_addrinfo* info)
+{
+    return (info->ai_family == NET_AF_INET);
 }
 
 void SolidSyslogZephyrResolver_Cleanup(struct SolidSyslogResolver* base)
