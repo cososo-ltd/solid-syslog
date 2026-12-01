@@ -456,7 +456,12 @@ services:
     depends_on:
       syslog-ng-zephyr:
         condition: service_healthy
-    command: python3 Bdd/Targets/Zephyr/bringup_check.py build/zephyr-mps2-an385/zephyr/zephyr.elf
+    environment:
+      # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
+      # rides the existing freertos driver too - only the binary path differs.
+      - BDD_TARGET=freertos
+      - EXAMPLE_BINARY=build/zephyr-mps2-an385/zephyr/zephyr.elf
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @tcp and not @tls and not @mtls and @udp' Bdd/features/
 
 volumes:
   bdd-output-linux:

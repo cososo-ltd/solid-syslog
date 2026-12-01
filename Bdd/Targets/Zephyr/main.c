@@ -1,147 +1,145 @@
-/* Bring-up application for the Zephyr BDD target.
+/* The Zephyr BDD target.
  *
- * It proves what every later story on this target stands on: Zephyr builds for
- * the board, the library builds and links as a Zephyr module, the console
- * works in both directions, and a datagram from Zephyr's own network stack
- * reaches the collector. It prints a banner, logs once to the Null sender and
- * echoes each line it receives; the line "send" is echoed like any other and
- * then sends one RFC 5424 message to the collector over UDP, which the
- * library has no part in. */
+ * The platform-independent pipeline - the SolidSyslog lifecycle, the SD set,
+ * the interactive `set` handler, the Service thread and the console glue -
+ * lives in Bdd/Targets/Common/BddTargetFreeRtosPipeline, which the RTOS
+ * targets share. This file keeps what is Zephyr's: the sender over the Zephyr
+ * pack, and the RFC 5424 HOSTNAME read from the network interface.
+ *
+ * Zephyr's network configuration library gives the interface its static
+ * address before main() runs (prj.conf, and boards/ for the addresses), so
+ * there is no network to bring up here.
+ *
+ * The sender is UDP. The TCP slot holds the Null sender, the TLS slot the
+ * sender that says TLS is not built in, and the target has no store. */
+#include "BddTargetBoard.h"
+#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetOsPrimitives.h"
+#include "BddTargetSwitchConfig.h"
+#include "BddTargetTlsSender.h"
 
-#include "BddTargetLineAssembler.h"
-#include "SolidSyslog.h"
-#include "SolidSyslogConfig.h"
-#include "SolidSyslogError.h"
+#include "SolidSyslogHeaderField.h"
 #include "SolidSyslogNullSender.h"
-#include "SolidSyslogNullStore.h"
-#include "SolidSyslogPassthroughBuffer.h"
-#include "SolidSyslogPrival.h"
-#include "SolidSyslogTunables.h"
+#include "SolidSyslogSwitchingSender.h"
+#include "SolidSyslogUdpSender.h"
+#include "SolidSyslogZephyrAddress.h"
+#include "SolidSyslogZephyrDatagram.h"
+#include "SolidSyslogZephyrResolver.h"
 
-#include <zephyr/device.h>
-#include <zephyr/devicetree.h>
-#include <zephyr/drivers/uart.h>
-#include <zephyr/kernel.h>
+#include <zephyr/net/net_if.h>
 #include <zephyr/net/net_ip.h>
-#include <zephyr/net/socket.h>
-#include <zephyr/sys/printk.h>
-#include <zephyr/version.h>
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdint.h>
 #include <string.h>
-#include <sys/types.h>
 
 enum
 {
-    COLLECTOR_PORT = 5514,
-    CONSOLE_POLL_MILLISECONDS = 1
+    IPV4_TEXT_BYTES = sizeof("255.255.255.255")
 };
 
-/* TIMESTAMP, PROCID, MSGID and STRUCTURED-DATA are all NILVALUE. */
-static const char MESSAGE[] = "<134>1 - zephyr-bringup SolidSyslogBddTarget - - - reached the collector from Zephyr";
-static const char SEND_COMMAND[] = "send";
+static struct SolidSyslogResolver* resolver = NULL;
+static struct SolidSyslogDatagram* datagram = NULL;
+static struct SolidSyslogAddress* udpAddress = NULL;
+static struct SolidSyslogSender* udpSender = NULL;
+static struct SolidSyslogSender* switchingSender = NULL;
 
-static const struct device* const console = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
-static struct BddTargetLineAssembler line;
-static uint32_t errorsReported;
+static struct SolidSyslogSender* BuildSender(void);
+static void GetHostname(struct SolidSyslogHeaderField* field, void* context);
+static void TeardownNetwork(void);
+static bool HasNoStore(void);
+static void UnmountNothing(void);
 
-static inline void LogToNullSender(void);
-static void CountErrorReported(void* context, const struct SolidSyslogErrorEvent* event);
-static inline void AnswerLinesReceived(void);
-static inline void AnswerLine(void);
-static inline bool SendMessageToCollector(void);
-static inline bool SendMessageFrom(int udpSocket);
+/* The collector is addressed by its number, the peer address the board's
+ * settings give, until the target resolves a name. */
+static const struct BddTargetFreeRtosPipelineConfig pipelineConfig = {
+    .DefaultHost = CONFIG_NET_CONFIG_PEER_IPV4_ADDR,
+    .BuildSender = BuildSender,
+    .GetHostname = GetHostname,
+    .TeardownNetwork = TeardownNetwork,
+    .MountStore = HasNoStore,
+    .UnmountStore = UnmountNothing,
+    .WipeStore = HasNoStore,
+};
 
 int main(void)
 {
-    BddTargetLineAssembler_Reset(&line);
-    printk("SolidSyslog Zephyr bring-up, Zephyr %s on %s\n", KERNEL_VERSION_STRING, CONFIG_BOARD_TARGET);
-    LogToNullSender();
-    printk("logger: maximum message size %u\n", (unsigned int) SOLIDSYSLOG_MAX_MESSAGE_SIZE);
-    for (;;)
+    BddTargetBoard_Init();
+    BddTargetFreeRtosPipeline_SetConfig(&pipelineConfig);
+    BddTargetOsPrimitives_InitialiseOs();
+    if (!BddTargetOsPrimitives_Spawn(
+            BddTargetFreeRtosPipeline_InteractiveTask,
+            "interactive",
+            BDD_TARGET_INTERACTIVE_STACK_BYTES
+        ))
     {
-        AnswerLinesReceived();
-        k_msleep(CONSOLE_POLL_MILLISECONDS);
+        BddTargetBoard_Exit(1);
     }
+    if (!BddTargetOsPrimitives_Spawn(BddTargetFreeRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
+    {
+        BddTargetBoard_Exit(1);
+    }
+    BddTargetOsPrimitives_StartScheduler();
     return 0;
 }
 
-/* Whatever the library reports while the logger is made and used is counted,
- * so the line printed says more than that the calls returned. */
-static inline void LogToNullSender(void)
+/* The Zephyr SwitchingSender: UDP, with the other two slots filled so that the
+ * selector always has a sender to name. Default transport UDP. */
+static struct SolidSyslogSender* BuildSender(void)
 {
-    struct SolidSyslogConfig config = {0};
-    struct SolidSyslogMessage message = {
-        .Facility = SOLIDSYSLOG_FACILITY_LOCAL0,
-        .Severity = SOLIDSYSLOG_SEVERITY_INFORMATIONAL,
-        .MessageId = "BRINGUP",
-        .Msg = "logged from Zephyr",
+    resolver = SolidSyslogZephyrResolver_Create();
+    datagram = SolidSyslogZephyrDatagram_Create(NULL);
+    udpAddress = SolidSyslogZephyrAddress_Create();
+    struct SolidSyslogUdpSenderConfig udpConfig = {
+        .Resolver = resolver,
+        .Datagram = datagram,
+        .Address = udpAddress,
+        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
     };
-    struct SolidSyslog* logger = NULL;
+    udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
-    SolidSyslog_SetErrorHandler(CountErrorReported, NULL);
-    config.Sender = SolidSyslogNullSender_Get();
-    config.Buffer = SolidSyslogPassthroughBuffer_Create(config.Sender);
-    config.Store = SolidSyslogNullStore_Get();
-    logger = SolidSyslog_Create(&config);
-    SolidSyslog_Log(logger, &message);
-    printk("logger: logged to the Null sender, %u errors reported\n", (unsigned int) errorsReported);
+    static struct SolidSyslogSender* inners[BDD_TARGET_SWITCH_COUNT];
+    inners[BDD_TARGET_SWITCH_UDP] = udpSender;
+    inners[BDD_TARGET_SWITCH_TCP] = SolidSyslogNullSender_Get();
+    inners[BDD_TARGET_SWITCH_TLS] = BddTargetTlsSender_Create(resolver, false);
+    struct SolidSyslogSwitchingSenderConfig switchConfig = {
+        .Senders = inners,
+        .SenderCount = BDD_TARGET_SWITCH_COUNT,
+        .Selector = BddTargetSwitchConfig_Selector,
+    };
+    BddTargetSwitchConfig_SetByName("udp");
+    switchingSender = SolidSyslogSwitchingSender_Create(&switchConfig);
+    return switchingSender;
 }
 
-static void CountErrorReported(void* context, const struct SolidSyslogErrorEvent* event)
+static void GetHostname(struct SolidSyslogHeaderField* field, void* context)
 {
+    /* RFC 5424 section 6.2.4 rung 2 (static IP), read back from the interface. */
+    char text[IPV4_TEXT_BYTES];
+    const struct net_in_addr* address = net_if_ipv4_get_global_addr(net_if_get_default(), NET_ADDR_PREFERRED);
     (void) context;
-    (void) event;
-    errorsReported++;
-}
-
-/* The console is polled, as the other QEMU targets' are. QEMU holds a byte
- * back until the one before it has been read, so none is lost between polls. */
-static inline void AnswerLinesReceived(void)
-{
-    unsigned char received = 0U;
-    while (uart_poll_in(console, &received) == 0)
+    if ((address != NULL) && (net_addr_ntop(NET_AF_INET, address, text, sizeof(text)) != NULL))
     {
-        if (BddTargetLineAssembler_Accept(&line, (char) received))
-        {
-            AnswerLine();
-        }
+        SolidSyslogHeaderField_PrintUsAscii(field, text, strlen(text));
     }
 }
 
-static inline void AnswerLine(void)
+static void TeardownNetwork(void)
 {
-    printk("echo: %s\n", line.Text);
-    if (strcmp(line.Text, SEND_COMMAND) == 0)
-    {
-        printk("send: %s\n", SendMessageToCollector() ? "sent" : "failed");
-    }
+    SolidSyslogSwitchingSender_Destroy(switchingSender);
+    BddTargetTlsSender_Destroy();
+    SolidSyslogUdpSender_Destroy(udpSender);
+    SolidSyslogZephyrAddress_Destroy(udpAddress);
+    SolidSyslogZephyrDatagram_Destroy(datagram);
+    SolidSyslogZephyrResolver_Destroy(resolver);
 }
 
-static inline bool SendMessageToCollector(void)
+static bool HasNoStore(void)
 {
-    bool sent = false;
-    int udpSocket = zsock_socket(NET_AF_INET, NET_SOCK_DGRAM, NET_IPPROTO_UDP);
-    if (udpSocket >= 0)
-    {
-        sent = SendMessageFrom(udpSocket);
-        (void) zsock_close(udpSocket);
-    }
-    return sent;
+    return false;
 }
 
-static inline bool SendMessageFrom(int udpSocket)
+static void UnmountNothing(void)
 {
-    bool sent = false;
-    struct net_sockaddr_in collector = {.sin_family = NET_AF_INET, .sin_port = net_htons(COLLECTOR_PORT)};
-    if (net_addr_pton(NET_AF_INET, CONFIG_NET_CONFIG_PEER_IPV4_ADDR, &collector.sin_addr) == 0)
-    {
-        size_t length = sizeof(MESSAGE) - 1U;
-        ssize_t written =
-            zsock_sendto(udpSocket, MESSAGE, length, 0, (const struct net_sockaddr*) &collector, sizeof(collector));
-        sent = (written == (ssize_t) length);
-    }
-    return sent;
 }
