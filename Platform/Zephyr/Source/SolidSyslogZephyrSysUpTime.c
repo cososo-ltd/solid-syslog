@@ -10,5 +10,6 @@
 
 uint32_t SolidSyslogZephyr_GetSysUpTime(void)
 {
-    return (uint32_t) k_uptime_get() / 10U;
+    uint64_t milliseconds = (uint64_t) k_uptime_get();
+    return (uint32_t) (milliseconds / 10U);
 }
