@@ -56,6 +56,7 @@ static bool ZephyrResolver_Resolve(
     struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
     *sin = *net_sin(info->ai_addr);
     sin->sin_port = net_htons(port);
+    zsock_freeaddrinfo(info);
     return true;
 }
 
