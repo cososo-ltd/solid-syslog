@@ -5,10 +5,18 @@ using namespace CososoTesting;
 
 #include "SolidSyslogAtomicCounter.h"
 #include "SolidSyslogAtomicCounterErrors.h"
+#include "SolidSyslogAtomicCounterTestHelper.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogZephyrAtomicCounter.h"
 #include "SolidSyslogZephyrAtomicCounterErrors.h"
 #include "ZephyrAtomicFake.h"
+
+static struct SolidSyslogAtomicCounter* hookedCounter = nullptr;
+
+static void AnotherThreadSetsTheCounterTo41(void)
+{
+    TestAtomicCounter_Init(hookedCounter, 41U);
+}
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrAtomicCounter)
@@ -19,6 +27,7 @@ TEST_GROUP(SolidSyslogZephyrAtomicCounter)
     {
         ZephyrAtomicFake_Reset();
         counter = SolidSyslogZephyrAtomicCounter_Create();
+        hookedCounter = counter;
     }
 
     void teardown() override
@@ -39,4 +48,14 @@ TEST(SolidSyslogZephyrAtomicCounter, SecondIncrementReturnsTwo)
     (void) SolidSyslogAtomicCounter_Increment(counter);
 
     LONGS_EQUAL(2, SolidSyslogAtomicCounter_Increment(counter));
+}
+
+// The value moves between the adapter's read and its swap, as it does when
+// another thread logs at the same moment. The swap is refused and the adapter
+// reads again, so no two callers are handed the same number.
+TEST(SolidSyslogZephyrAtomicCounter, IncrementStartsAgainWhenTheValueChangesUnderIt)
+{
+    ZephyrAtomicFake_SetCasHook(AnotherThreadSetsTheCounterTo41);
+
+    LONGS_EQUAL(42, SolidSyslogAtomicCounter_Increment(counter));
 }

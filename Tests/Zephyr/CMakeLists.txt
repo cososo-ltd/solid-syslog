@@ -58,10 +58,13 @@ zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
     SOURCES
         SolidSyslogZephyrAtomicCounterTest.cpp
         SolidSyslogZephyrAtomicCounterPoolTest.cpp
+        SolidSyslogZephyrAtomicCounterTestHelper.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Tests
 )
