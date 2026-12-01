@@ -8,6 +8,7 @@
 
 #include <zephyr/sys/atomic.h>
 
+#include "SolidSyslogAtomicCounter.h"
 #include "SolidSyslogAtomicCounterDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullAtomicCounter.h"
@@ -54,7 +55,7 @@ static uint32_t ZephyrAtomicCounter_Increment(struct SolidSyslogAtomicCounter* b
     do
     {
         current = atomic_get(&self->Value);
-        next = current + 1;
+        next = (current >= (atomic_val_t) SOLIDSYSLOG_SEQUENCE_ID_MAX) ? 1 : (current + 1);
     } while (!atomic_cas(&self->Value, current, next));
     return (uint32_t) next;
 }
