@@ -343,7 +343,7 @@ TEST(SolidSyslogZephyrDatagramPool, DestroyOfUnknownHandleDoesNotLock)
     ConfigLockFake_Install();
     char stranger = 0;
 
-    SolidSyslogZephyrDatagram_Destroy((struct SolidSyslogDatagram*) &stranger);
+    SolidSyslogZephyrDatagram_Destroy(reinterpret_cast<struct SolidSyslogDatagram*>(&stranger));
 
     CALLED_FAKE(ConfigLockFake_Lock, NEVER);
     CALLED_FAKE(ConfigLockFake_Unlock, NEVER);
@@ -354,7 +354,7 @@ TEST(SolidSyslogZephyrDatagramPool, DestroyOfUnknownHandleReportsWarning)
     ErrorHandlerFake_Install(nullptr);
     char stranger = 0;
 
-    SolidSyslogZephyrDatagram_Destroy((struct SolidSyslogDatagram*) &stranger);
+    SolidSyslogZephyrDatagram_Destroy(reinterpret_cast<struct SolidSyslogDatagram*>(&stranger));
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,

@@ -110,7 +110,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     const struct SolidSyslogAddress* addr
 )
 {
-    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
     ssize_t sent = zsock_sendto(self->Fd, buffer, size, 0, (const struct net_sockaddr*) sin, sizeof(*sin));
     /* Read at once: MISRA 22.10 allows no library call between the function
@@ -127,7 +127,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
-    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     return SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
 }
 

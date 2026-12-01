@@ -293,7 +293,7 @@ TEST(SolidSyslogZephyrResolverPool, DestroyOfUnknownHandleDoesNotLock)
     ConfigLockFake_Install();
     char stranger = 0;
 
-    SolidSyslogZephyrResolver_Destroy((struct SolidSyslogResolver*) &stranger);
+    SolidSyslogZephyrResolver_Destroy(reinterpret_cast<struct SolidSyslogResolver*>(&stranger));
 
     CALLED_FAKE(ConfigLockFake_Lock, NEVER);
     CALLED_FAKE(ConfigLockFake_Unlock, NEVER);
@@ -304,7 +304,7 @@ TEST(SolidSyslogZephyrResolverPool, DestroyOfUnknownHandleReportsWarning)
     ErrorHandlerFake_Install(nullptr);
     char stranger = 0;
 
-    SolidSyslogZephyrResolver_Destroy((struct SolidSyslogResolver*) &stranger);
+    SolidSyslogZephyrResolver_Destroy(reinterpret_cast<struct SolidSyslogResolver*>(&stranger));
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
