@@ -200,6 +200,23 @@ TEST(SolidSyslogZephyrDatagram, SendToReportsFailureWhenTheStackHasNoBufferForIt
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo());
 }
 
+TEST(SolidSyslogZephyrDatagram, CloseWithNothingOpenClosesNoDescriptor)
+{
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
+}
+
+TEST(SolidSyslogZephyrDatagram, ASecondCloseDoesNotCloseTheDescriptorAgain)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    SolidSyslogDatagram_Close(datagram);
+
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_CloseCallCount());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
