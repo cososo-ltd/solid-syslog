@@ -8,8 +8,18 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_NET_SOCKET_H_
 #define ZEPHYR_FAKES_ZEPHYR_NET_SOCKET_H_
 
+#include <stddef.h>
+
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/net_ip.h>
+
+/* Zephyr takes ssize_t from the C library, and one host compiler has none. */
+#if defined(_MSC_VER)
+#include <stdint.h>
+typedef intptr_t ssize_t;
+#else
+#include <sys/types.h>
+#endif
 
 #ifdef __cplusplus
 extern "C"
@@ -30,6 +40,17 @@ extern "C"
         struct net_sockaddr* ai_addr;
         char* ai_canonname;
     };
+
+    int zsock_socket(int family, int type, int proto);
+    int zsock_close(int sock);
+    ssize_t zsock_sendto(
+        int sock,
+        const void* buf,
+        size_t len,
+        int flags,
+        const struct net_sockaddr* dest_addr,
+        net_socklen_t addrlen
+    );
 
     int zsock_getaddrinfo(
         const char* host,
