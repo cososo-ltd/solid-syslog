@@ -1,0 +1,47 @@
+/* A test stand-in for Zephyr's <zephyr/kernel.h>.
+ *
+ * It supplies what the adapters under Platform/Zephyr/ call, spelt as Zephyr
+ * 4.5 spells it, and depends on no SolidSyslog header. The subset can drift
+ * from the real header; the Zephyr build of the BDD target compiles the same
+ * adapters against the real one.
+ */
+#ifndef ZEPHYR_FAKES_ZEPHYR_KERNEL_H_
+#define ZEPHYR_FAKES_ZEPHYR_KERNEL_H_
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    typedef int64_t k_ticks_t;
+
+    typedef struct
+    {
+        k_ticks_t ticks;
+    } k_timeout_t;
+
+/* A macro because it is one upstream, and a compound literal because that is
+ * what the adapters are handed there. */
+#define K_TICKS_FOREVER ((k_ticks_t) (-1))
+#define K_FOREVER ((k_timeout_t) {K_TICKS_FOREVER})
+
+    /* Zephyr's members are internal to the kernel. The stand-in needs only a
+     * complete type of some size. */
+    struct k_mutex
+    {
+        uint32_t lock_count;
+    };
+
+    int64_t k_uptime_get(void);
+
+    int k_mutex_init(struct k_mutex* mutex);
+    int k_mutex_lock(struct k_mutex* mutex, k_timeout_t timeout);
+    int k_mutex_unlock(struct k_mutex* mutex);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ZEPHYR_FAKES_ZEPHYR_KERNEL_H_ */

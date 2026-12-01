@@ -100,6 +100,8 @@ ALIASES = {
     "VxWorks64": ["VxWorks", "VxWorks 6.4"],
     "Posix": ["POSIX"],
     "Windows": ["Winsock", "Win32"],
+    # Prose and token agree.
+    "Zephyr": [],
 }
 
 # A pack wrapping a genuinely distinct second upstream prefixes those classes

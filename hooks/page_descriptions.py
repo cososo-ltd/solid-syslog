@@ -93,6 +93,14 @@ DESCRIPTIONS = {
         "Wire the CMSIS-RTOS2 mutex: what to link, sizing the control block, "
         "and putting the mutex under a buffer shared across tasks."
     ),
+    "platforms/zephyr/index.md": (
+        "The Zephyr adapter pack, built by the repository's Zephyr module: the "
+        "Mutex, AtomicCounter, Resolver and Datagram roles and an uptime callback."
+    ),
+    "platforms/zephyr/setup.md": (
+        "Wire the Zephyr pack: what prj.conf must say, drawing the pieces, and "
+        "a service thread that waits instead of polling."
+    ),
     "platforms/vxworks64/index.md": (
         "The VxWorks 6.4 adapter pack for kernel (VIP) builds, filling the "
         "Resolver, Datagram, Stream, File, Mutex and AtomicCounter roles."

@@ -309,18 +309,13 @@ on. `Bdd/Targets/Zephyr/README.md` says what the application is and how it is
 configured.
 
 The application names this repository as a Zephyr module, by path, and
-`CONFIG_SOLIDSYSLOG` in its `prj.conf` builds Core into it.
+`CONFIG_SOLIDSYSLOG` in its `prj.conf` builds Core and the Zephyr pack into it.
 [Adding it to your build](build-integration.md#zephyr) describes the module.
 
-The target is at present a bring-up application, which logs to the Null
-sender alone. `build-zephyr` builds it, and `bdd-zephyr-syslogng` runs it
-under QEMU and checks it. The same check from the devcontainer's pair, which
-starts the target's own syslog-ng:
-
-```bash
-docker compose -f .devcontainer/docker-compose.yml run --rm zephyr-target \
-    python3 Bdd/Targets/Zephyr/bringup_check.py build/zephyr-mps2-an385/zephyr/zephyr.elf
-```
+The target is the pipeline the other RTOS targets share, over the Zephyr pack.
+`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs the UDP scenarios
+against it under QEMU. `Bdd/Targets/Zephyr/README.md` has the command that
+runs the pair.
 
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`
 

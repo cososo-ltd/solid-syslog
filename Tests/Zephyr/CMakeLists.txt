@@ -1,0 +1,108 @@
+# Tests/Zephyr - host-side unit tests for the Zephyr adapters under
+# Platform/Zephyr/Source/. Each test executable recompiles the adapter source
+# under test against Tests/Support/ZephyrFakes and links against the fakes.
+#
+# There is no upstream guard: the fakes supply Zephyr's headers themselves, so
+# there is no tree to be missing.
+
+set(ZEPHYR_SOURCE ${CMAKE_SOURCE_DIR}/Platform/Zephyr/Source)
+set(ZEPHYR_FAKES ${CMAKE_SOURCE_DIR}/Tests/Support/ZephyrFakes/Source)
+
+function(zephyr_add_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 TEST "" "" "SOURCES;LIBRARIES;INCLUDES")
+
+    add_executable(${name}
+        ${TEST_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+    )
+
+    target_link_libraries(${name} PRIVATE
+        ${PROJECT_NAME}
+        ${TEST_LIBRARIES}
+        CppUTest
+        CppUTestExt
+    )
+
+    target_include_directories(${name} PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests/Support/ZephyrFakes/Interface
+        ${CMAKE_SOURCE_DIR}/Platform/Zephyr/Interface
+        ${ZEPHYR_SOURCE}
+        ${CMAKE_SOURCE_DIR}/Core/Interface
+        ${CMAKE_SOURCE_DIR}/Core/Source
+        ${CMAKE_SOURCE_DIR}/Tests/Support
+        ${TEST_INCLUDES}
+    )
+
+    solidsyslog_add_test(${name})
+endfunction()
+
+zephyr_add_test(SolidSyslogZephyrSysUpTimeTest
+    SOURCES
+        SolidSyslogZephyrSysUpTimeTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+        ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+)
+
+zephyr_add_test(SolidSyslogZephyrMutexTest
+    SOURCES
+        SolidSyslogZephyrMutexTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+        ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
+# The counter's own tests beside the shared AtomicCounter contract suite.
+zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
+    SOURCES
+        ${CMAKE_SOURCE_DIR}/Tests/SolidSyslogAtomicCounterContractTest.cpp
+        SolidSyslogZephyrAtomicCounterTest.cpp
+        SolidSyslogZephyrAtomicCounterPoolTest.cpp
+        SolidSyslogZephyrAtomicCounterTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+        ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Tests
+)
+
+zephyr_add_test(SolidSyslogZephyrAddressTest
+    SOURCES
+        SolidSyslogZephyrAddressTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
+zephyr_add_test(SolidSyslogZephyrResolverTest
+    SOURCES
+        SolidSyslogZephyrResolverTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
+zephyr_add_test(SolidSyslogZephyrDatagramTest
+    SOURCES
+        SolidSyslogZephyrDatagramTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagramStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)

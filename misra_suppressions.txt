@@ -28,6 +28,9 @@ misra-c2012-11.2:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:27
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:34
+misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
+misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
+misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
 misra-c2012-11.3:Core/Source/SolidSyslogFormatter.h:38
 misra-c2012-11.3:Core/Source/SolidSyslogBlockStore.c:87
 misra-c2012-11.3:Core/Source/SolidSyslogCircularBuffer.c:190
@@ -100,6 +103,14 @@ misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressStatic.c:5
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c:118
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:124
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64File.c:79
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:36
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:56
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c:40
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:69
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMessageQueueBuffer.c:370
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55

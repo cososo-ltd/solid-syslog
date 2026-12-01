@@ -100,6 +100,7 @@ command line. Each platform also has its own switch (`-DSOLIDSYSLOG_LWIPRAW=ON`,
 | `FreeRtos` | mutex, uptime | FreeRTOS kernel |
 | `CmsisRtos` | mutex, uptime | CMSIS-RTOS2 API |
 | `VxWorks64` | network, file, mutex, clock, uptime, atomics | VxWorks 6.4 kernel API |
+| `Zephyr` | network, mutex, uptime, atomics | Zephyr kernel and sockets API |
 | `FatFs` | file | ChaN FatFs |
 | `PlusFat` | file | FreeRTOS-Plus-FAT |
 | `LittleFs` | file | LittleFS |
@@ -140,8 +141,8 @@ The variable takes three kinds of answer:
 <!-- platforms: kind=upstream -->
 
 `MbedTls`, `WolfSsl`, `LwipRaw`, `LwipSocket`, `PlusTcp`, `FreeRtos`,
-`CmsisRtos`, `VxWorks64`, `FatFs`, `PlusFat` and `LittleFs` are never selected
-for you: you name them or you do not get them. Setting `LWIP_PATH` or `FREERTOS_KERNEL_PATH`
+`CmsisRtos`, `VxWorks64`, `Zephyr`, `FatFs`, `PlusFat` and `LittleFs` are never
+selected for you: you name them or you do not get them. Setting `LWIP_PATH` or `FREERTOS_KERNEL_PATH`
 in your environment does not change what your build contains.
 
 <!-- /platforms -->
@@ -157,10 +158,11 @@ Header-configured upstreams cannot be precompiled, because `lwipopts.h`,
 `FreeRTOSConfig.h`, `mbedtls_config.h`, `wolfssl/options.h`, `ffconf.h` and
 their siblings change layout and behaviour and we cannot see your copy. These
 are lwIP's Raw API and its Sockets API, FreeRTOS-Plus-TCP, the FreeRTOS kernel,
-CMSIS-RTOS2, VxWorks 6.4, Mbed TLS, wolfSSL, ChaN FatFs, FreeRTOS-Plus-FAT and
-LittleFS. Each is a
+CMSIS-RTOS2, VxWorks 6.4, Zephyr, Mbed TLS, wolfSSL, ChaN FatFs,
+FreeRTOS-Plus-FAT and LittleFS. Each is a
 `SolidSyslog::<Platform>` target carrying its adapter sources, which compile
-into *your* target against *your* config.
+into *your* target against *your* config. A Zephyr application takes the Zephyr
+pack through the [module](#zephyr) instead, which does the same from Kconfig.
 
 <!-- /platforms -->
 
@@ -349,10 +351,12 @@ With the symbol on, Core is built as a library, linked into the application, and
 `Core/Interface` is on the include path of every file in the build. With it off the
 module adds nothing: no source is compiled and no include path is set.
 
-The module builds Core alone. It ships no Zephyr adapter yet, so a role Core does not
-fill by itself - the network, a mutex, a file - is one you implement through its
-[extension point](porting.md), or leave to its Null object. The Zephyr adapters are the
-work of [#694](https://github.com/cososo-ltd/solid-syslog/issues/694).
+The module builds the [Zephyr pack](platforms/zephyr/index.md) with Core. Each class
+of the pack has a Kconfig symbol, on wherever what the class needs is on, and the
+pack's headers join Core's on the include path. A role the pack does not fill yet - a
+stream, a file - is one you implement through its [extension point](porting.md), or
+leave to its Null object. The rest of the pack is the work of
+[#694](https://github.com/cososo-ltd/solid-syslog/issues/694).
 
 ### Tunables from Kconfig
 
@@ -369,8 +373,9 @@ which is what [the override must reach every translation unit](#the-override-mus
 asks for.
 
 Kconfig does not repeat a tunable's limits. A value outside them fails the compile, with
-the message `SolidSyslogTunablesDefaults.h` gives for that limit. A tunable that only an
-adapter reads has no symbol, since no Zephyr adapter is shipped to read it.
+the message `SolidSyslogTunablesDefaults.h` gives for that limit. A tunable has a symbol
+once a class in a Zephyr build reads it, so one that only an adapter not yet shipped for
+Zephyr reads has none.
 
 ---
 

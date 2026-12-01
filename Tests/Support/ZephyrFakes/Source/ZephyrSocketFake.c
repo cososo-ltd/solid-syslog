@@ -1,0 +1,279 @@
+#include "ZephyrSocketFake.h"
+
+#include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <zephyr/net/net_ip.h>
+#include <zephyr/net/socket.h>
+
+enum
+{
+    SOCKET_FAKE_NO_HINTS = -1,
+    SOCKET_FAKE_DEFAULT_DESCRIPTOR = 3,
+    SOCKET_FAKE_NO_DESCRIPTOR = -1,
+    SOCKET_FAKE_PAYLOAD_CAPACITY = 2048
+};
+
+static int socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
+static unsigned socketFakeSocketCount;
+static int socketFakeSocketFamily;
+static int socketFakeSocketType;
+static int socketFakeSocketProtocol;
+
+static int socketFakeSendToErrno;
+static unsigned socketFakeSendToCount;
+static int socketFakeSendToSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static uint8_t socketFakeSendToPayload[SOCKET_FAKE_PAYLOAD_CAPACITY];
+static size_t socketFakeSendToSize;
+static int socketFakeSendToFlags;
+static struct net_sockaddr_in socketFakeSendToAddress;
+static net_socklen_t socketFakeSendToAddressLength;
+
+static unsigned socketFakeCloseCount;
+static int socketFakeClosedSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+
+static struct net_sockaddr_in socketFakeAnswerAddress;
+static struct zsock_addrinfo socketFakeAnswer;
+static uint32_t socketFakeLookupResult;
+static int socketFakeLookupFamily = NET_AF_INET;
+static int socketFakeLookupReturn;
+
+static unsigned socketFakeGetAddrInfoCount;
+static const char* socketFakeHost;
+static const char* socketFakeService;
+static int socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
+static unsigned socketFakeFreeAddrInfoCount;
+static const struct zsock_addrinfo* socketFakeFreed;
+
+void ZephyrSocketFake_Reset(void)
+{
+    socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
+    socketFakeSocketCount = 0;
+    socketFakeSocketFamily = 0;
+    socketFakeSocketType = 0;
+    socketFakeSocketProtocol = 0;
+    socketFakeSendToErrno = 0;
+    socketFakeSendToCount = 0;
+    socketFakeSendToSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    (void) memset(socketFakeSendToPayload, 0, sizeof(socketFakeSendToPayload));
+    socketFakeSendToSize = 0;
+    socketFakeSendToFlags = 0;
+    (void) memset(&socketFakeSendToAddress, 0, sizeof(socketFakeSendToAddress));
+    socketFakeSendToAddressLength = 0;
+    socketFakeCloseCount = 0;
+    socketFakeClosedSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeLookupResult = 0;
+    socketFakeLookupFamily = NET_AF_INET;
+    socketFakeLookupReturn = 0;
+    socketFakeGetAddrInfoCount = 0;
+    socketFakeHost = NULL;
+    socketFakeService = NULL;
+    socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
+    socketFakeFreeAddrInfoCount = 0;
+    socketFakeFreed = NULL;
+}
+
+void ZephyrSocketFake_SetLookupResult(uint32_t address)
+{
+    socketFakeLookupResult = address;
+}
+
+void ZephyrSocketFake_SetLookupFamily(int family)
+{
+    socketFakeLookupFamily = family;
+}
+
+void ZephyrSocketFake_SetLookupReturn(int value)
+{
+    socketFakeLookupReturn = value;
+}
+
+unsigned ZephyrSocketFake_GetAddrInfoCallCount(void)
+{
+    return socketFakeGetAddrInfoCount;
+}
+
+const char* ZephyrSocketFake_LastHost(void)
+{
+    return socketFakeHost;
+}
+
+const char* ZephyrSocketFake_LastService(void)
+{
+    return socketFakeService;
+}
+
+int ZephyrSocketFake_LastHintsFamily(void)
+{
+    return socketFakeHintsFamily;
+}
+
+unsigned ZephyrSocketFake_FreeAddrInfoCallCount(void)
+{
+    return socketFakeFreeAddrInfoCount;
+}
+
+const struct zsock_addrinfo* ZephyrSocketFake_LastFreed(void)
+{
+    return socketFakeFreed;
+}
+
+int zsock_getaddrinfo(
+    const char* host,
+    const char* service,
+    const struct zsock_addrinfo* hints,
+    struct zsock_addrinfo** res
+)
+{
+    socketFakeGetAddrInfoCount++;
+    socketFakeHost = host;
+    socketFakeService = service;
+    socketFakeHintsFamily = (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
+    *res = NULL;
+    if (socketFakeLookupReturn == 0)
+    {
+        socketFakeAnswerAddress.sin_family = (net_sa_family_t) socketFakeLookupFamily;
+        socketFakeAnswerAddress.sin_port = 0;
+        socketFakeAnswerAddress.sin_addr.s_addr = net_htonl(socketFakeLookupResult);
+        socketFakeAnswer.ai_next = NULL;
+        socketFakeAnswer.ai_family = socketFakeLookupFamily;
+        socketFakeAnswer.ai_addrlen = sizeof(socketFakeAnswerAddress);
+        socketFakeAnswer.ai_addr = (struct net_sockaddr*) &socketFakeAnswerAddress;
+        *res = &socketFakeAnswer;
+    }
+    return socketFakeLookupReturn;
+}
+
+void zsock_freeaddrinfo(struct zsock_addrinfo* ai)
+{
+    socketFakeFreeAddrInfoCount++;
+    socketFakeFreed = ai;
+}
+
+void ZephyrSocketFake_SetSocketResult(int result)
+{
+    socketFakeSocketResult = result;
+}
+
+unsigned ZephyrSocketFake_SocketCallCount(void)
+{
+    return socketFakeSocketCount;
+}
+
+int ZephyrSocketFake_LastSocketFamily(void)
+{
+    return socketFakeSocketFamily;
+}
+
+int ZephyrSocketFake_LastSocketType(void)
+{
+    return socketFakeSocketType;
+}
+
+int ZephyrSocketFake_LastSocketProtocol(void)
+{
+    return socketFakeSocketProtocol;
+}
+
+void ZephyrSocketFake_SetSendToFailure(int err)
+{
+    socketFakeSendToErrno = err;
+}
+
+unsigned ZephyrSocketFake_SendToCallCount(void)
+{
+    return socketFakeSendToCount;
+}
+
+int ZephyrSocketFake_LastSendToSocket(void)
+{
+    return socketFakeSendToSocket;
+}
+
+const void* ZephyrSocketFake_LastSendToPayload(void)
+{
+    return socketFakeSendToPayload;
+}
+
+size_t ZephyrSocketFake_LastSendToSize(void)
+{
+    return socketFakeSendToSize;
+}
+
+int ZephyrSocketFake_LastSendToFlags(void)
+{
+    return socketFakeSendToFlags;
+}
+
+const struct net_sockaddr_in* ZephyrSocketFake_LastSendToAddress(void)
+{
+    return &socketFakeSendToAddress;
+}
+
+uint32_t ZephyrSocketFake_LastSendToAddressLength(void)
+{
+    return socketFakeSendToAddressLength;
+}
+
+unsigned ZephyrSocketFake_CloseCallCount(void)
+{
+    return socketFakeCloseCount;
+}
+
+int ZephyrSocketFake_LastClosedSocket(void)
+{
+    return socketFakeClosedSocket;
+}
+
+int zsock_socket(int family, int type, int proto)
+{
+    socketFakeSocketCount++;
+    socketFakeSocketFamily = family;
+    socketFakeSocketType = type;
+    socketFakeSocketProtocol = proto;
+    if (socketFakeSocketResult < 0)
+    {
+        errno = ENFILE;
+    }
+    return socketFakeSocketResult;
+}
+
+ssize_t zsock_sendto(
+    int sock,
+    const void* buf,
+    size_t len,
+    int flags,
+    const struct net_sockaddr* dest_addr,
+    net_socklen_t addrlen
+)
+{
+    socketFakeSendToCount++;
+    socketFakeSendToSocket = sock;
+    socketFakeSendToSize = len;
+    socketFakeSendToFlags = flags;
+    socketFakeSendToAddressLength = addrlen;
+    if (len <= sizeof(socketFakeSendToPayload))
+    {
+        (void) memcpy(socketFakeSendToPayload, buf, len);
+    }
+    if (dest_addr != NULL)
+    {
+        (void) memcpy(&socketFakeSendToAddress, dest_addr, sizeof(socketFakeSendToAddress));
+    }
+    ssize_t result = (ssize_t) len;
+    if (socketFakeSendToErrno != 0)
+    {
+        errno = socketFakeSendToErrno;
+        result = -1;
+    }
+    return result;
+}
+
+int zsock_close(int sock)
+{
+    socketFakeCloseCount++;
+    socketFakeClosedSocket = sock;
+    return 0;
+}

@@ -5,6 +5,7 @@
 
 #include "SolidSyslogFreeRtosMutex.h"
 #include "SolidSyslogFreeRtosSysUpTime.h"
+#include "SolidSyslogStdAtomicCounter.h"
 
 #include <FreeRTOS.h>
 #include <semphr.h>
@@ -33,6 +34,16 @@ struct SolidSyslogMutex* BddTargetOsPrimitives_CreateMutex(unsigned slot)
 void BddTargetOsPrimitives_DestroyMutex(struct SolidSyslogMutex* mutex)
 {
     SolidSyslogFreeRtosMutex_Destroy(mutex);
+}
+
+struct SolidSyslogAtomicCounter* BddTargetOsPrimitives_CreateAtomicCounter(void)
+{
+    return SolidSyslogStdAtomicCounter_Create();
+}
+
+void BddTargetOsPrimitives_DestroyAtomicCounter(struct SolidSyslogAtomicCounter* counter)
+{
+    SolidSyslogStdAtomicCounter_Destroy(counter);
 }
 
 uint32_t BddTargetOsPrimitives_GetSysUpTime(void)

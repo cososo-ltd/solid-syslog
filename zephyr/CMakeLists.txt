@@ -4,6 +4,17 @@ if(CONFIG_SOLIDSYSLOG)
     include(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source/Sources.cmake)
     list(TRANSFORM SOLIDSYSLOG_CORE_SOURCES PREPEND ${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source/)
 
+    # The classes of the Zephyr pack that Kconfig selects.
+    include(${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source/Sources.cmake)
+    set(solidsyslog_pack_sources "")
+    foreach(class IN LISTS SOLIDSYSLOG_ZEPHYR_CLASSES)
+        if(CONFIG_SOLIDSYSLOG_ZEPHYR_${class})
+            foreach(source IN LISTS SOLIDSYSLOG_ZEPHYR_${class}_SOURCES)
+                list(APPEND solidsyslog_pack_sources ${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source/${source})
+            endforeach()
+        endif()
+    endforeach()
+
     # The tunables Kconfig carries, written as the header the library reads
     # its overrides from. A negative value is written without the suffix, so
     # that the library's own floor check sees it as negative and refuses it.
@@ -22,9 +33,14 @@ if(CONFIG_SOLIDSYSLOG)
 
     # Every file in the build takes both, the application's included: a public
     # header sizes the application's own storage from a tunable.
-    zephyr_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Interface)
+    zephyr_include_directories(
+        ${ZEPHYR_CURRENT_MODULE_DIR}/Core/Interface
+        ${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Interface
+    )
     zephyr_compile_definitions(SOLIDSYSLOG_USER_TUNABLES_FILE="${solidsyslog_tunables_file}")
 
+    # The pack's sources reach Core's pool allocator, which is not public.
     zephyr_library_named(solidsyslog)
-    zephyr_library_sources(${SOLIDSYSLOG_CORE_SOURCES})
+    zephyr_library_sources(${SOLIDSYSLOG_CORE_SOURCES} ${solidsyslog_pack_sources})
+    zephyr_library_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source)
 endif()

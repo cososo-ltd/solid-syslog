@@ -1,0 +1,69 @@
+/* A test stand-in for Zephyr's <zephyr/net/socket.h>.
+ *
+ * It supplies what the adapters under Platform/Zephyr/ call, spelt as Zephyr
+ * 4.5 spells it, and depends on no SolidSyslog header. The subset can drift
+ * from the real header; the Zephyr build of the BDD target compiles the same
+ * adapters against the real one.
+ */
+#ifndef ZEPHYR_FAKES_ZEPHYR_NET_SOCKET_H_
+#define ZEPHYR_FAKES_ZEPHYR_NET_SOCKET_H_
+
+#include <stddef.h>
+
+#include <zephyr/net/dns_resolve.h>
+#include <zephyr/net/net_ip.h>
+
+/* Zephyr takes ssize_t from the C library, and one host compiler has none. */
+#if defined(_MSC_VER)
+#include <stdint.h>
+typedef intptr_t ssize_t;
+#else
+#include <sys/types.h>
+#endif
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#define ZSOCK_MSG_DONTWAIT 0x40
+
+    /* Upstream the structure also carries the storage its pointers refer to.
+     * The adapters read only the members below. */
+    struct zsock_addrinfo
+    {
+        struct zsock_addrinfo* ai_next;
+        int ai_flags;
+        int ai_family;
+        int ai_socktype;
+        int ai_protocol;
+        int ai_eflags;
+        net_socklen_t ai_addrlen;
+        struct net_sockaddr* ai_addr;
+        char* ai_canonname;
+    };
+
+    int zsock_socket(int family, int type, int proto);
+    int zsock_close(int sock);
+    ssize_t zsock_sendto(
+        int sock,
+        const void* buf,
+        size_t len,
+        int flags,
+        const struct net_sockaddr* dest_addr,
+        net_socklen_t addrlen
+    );
+
+    int zsock_getaddrinfo(
+        const char* host,
+        const char* service,
+        const struct zsock_addrinfo* hints,
+        struct zsock_addrinfo** res
+    );
+    void zsock_freeaddrinfo(struct zsock_addrinfo* ai);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ZEPHYR_FAKES_ZEPHYR_NET_SOCKET_H_ */

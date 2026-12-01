@@ -1,0 +1,124 @@
+# Zephyr setup
+
+Wiring the pack into a Zephyr application so that a logger can send over UDP.
+[Zephyr](index.md) covers what the pack fills and what your build must enable;
+the config fields are documented on the structs themselves. This page is the
+wiring.
+
+## What to name
+
+A Zephyr application links no library target of ours. It names the repository
+as a Zephyr module and turns the library on in Kconfig;
+[Adding it to your build](../../build-integration.md#zephyr) has both steps.
+The module then builds the pack's classes beside Core, and puts their headers
+on the include path with Core's.
+
+## What your prj.conf must say
+
+```text
+CONFIG_SOLIDSYSLOG=y
+
+CONFIG_NETWORKING=y
+CONFIG_NET_IPV4=y
+CONFIG_NET_UDP=y
+CONFIG_NET_SOCKETS=y
+```
+
+With those on, every class of the pack is built.
+[What your build must enable](index.md#what-your-build-must-enable) has the
+symbol for each class and what it needs, for a build that wants fewer.
+
+## Drawing the pieces
+
+```c
+#include "SolidSyslogZephyrAddress.h"
+#include "SolidSyslogZephyrAtomicCounter.h"
+#include "SolidSyslogZephyrDatagram.h"
+#include "SolidSyslogZephyrMutex.h"
+#include "SolidSyslogZephyrResolver.h"
+#include "SolidSyslogZephyrSysUpTime.h"
+
+struct SolidSyslogMutex*         mutex    = SolidSyslogZephyrMutex_Create();
+struct SolidSyslogAtomicCounter* counter  = SolidSyslogZephyrAtomicCounter_Create();
+struct SolidSyslogAddress*       address  = SolidSyslogZephyrAddress_Create();
+struct SolidSyslogResolver*      resolver = SolidSyslogZephyrResolver_Create();
+
+/* NULL leaves the IPv4 payload limit at the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
+   tunable; supply a getter where you know what the path carries. */
+struct SolidSyslogDatagram* datagram = SolidSyslogZephyrDatagram_Create(NULL);
+```
+
+Each goes where its role is asked for:
+
+- The mutex goes under a buffer shared between the threads that log and the
+  thread that calls `SolidSyslog_Service`.
+- The counter and `SolidSyslogZephyr_GetSysUpTime` go into the meta
+  structured-data element's config, for its sequenceId and sysUpTime.
+- The resolver, the datagram and the address go into a UDP sender's config.
+  One of each serves one sender.
+
+The pool sizes that bound how many you may draw are Kconfig symbols, listed in
+[Adding it to your build](../../build-integration.md#tunables-from-kconfig);
+drawing past one reports `CRITICAL`.
+
+## A service thread that waits
+
+`SolidSyslog_Service` says through its return value what the thread calling it
+should do next, so that thread need not poll. Give a semaphore after each log,
+and wait on it when Service has nothing left to do:
+
+```c
+K_SEM_DEFINE(logged, 0, 1);
+
+void LogAndWake(struct SolidSyslog* logger, const struct SolidSyslogMessage* message)
+{
+    SolidSyslog_Log(logger, message);
+    k_sem_give(&logged);
+}
+
+void ServiceThread(void* logger, void* unused1, void* unused2)
+{
+    ARG_UNUSED(unused1);
+    ARG_UNUSED(unused2);
+    for (;;)
+    {
+        switch (SolidSyslog_Service(logger))
+        {
+            case SOLIDSYSLOG_SERVICE_READY:
+                break;
+            case SOLIDSYSLOG_SERVICE_IDLE:
+                (void) k_sem_take(&logged, K_FOREVER);
+                break;
+            default:
+                (void) k_sem_take(&logged, K_SECONDS(1));
+                break;
+        }
+    }
+}
+```
+
+`READY` means there is more to do at once. `IDLE` means nothing is left, and
+the next log gives the semaphore. Anything else is a record waiting on the
+sender, or a logger that has halted, so the thread tries again after a pause,
+or sooner if something is logged. The semaphore counts to one, so a log that
+lands between Service returning and the wait is not missed.
+
+## Resolving the collector
+
+The resolver takes the destination host as you give it and applies your port
+to the answer. A numeric host resolves on the device, with nothing more built
+in. A name goes to Zephyr's DNS resolver, which needs `CONFIG_DNS_RESOLVER`
+and a server your device can reach.
+
+## The one thing that will catch you out
+
+`SolidSyslog_Log` takes the buffer's mutex, and a `k_mutex` may not be locked
+in an interrupt handler. Log from threads. Where an interrupt has something to
+say, hand it to a thread to log.
+
+## When it does not work
+
+Install an error handler before you start; [error severity](../../error-severity.md)
+says what each level is telling you.
+[When it does not work](index.md#when-it-does-not-work) lists what this pack
+reports and what it cannot.

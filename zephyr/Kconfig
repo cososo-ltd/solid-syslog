@@ -8,6 +8,56 @@ menuconfig SOLIDSYSLOG
 
 if SOLIDSYSLOG
 
+# One symbol for each class of the Zephyr pack, on wherever what it needs is.
+# The linker drops a class the application does not create.
+
+menu "Zephyr adapters"
+
+config SOLIDSYSLOG_ZEPHYR_MUTEX
+	bool "Mutex over k_mutex"
+	default y
+	depends on MULTITHREADING
+	help
+	  Build SolidSyslogZephyrMutex, which fills the Mutex role.
+
+config SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
+	bool "Atomic counter over atomic_t"
+	default y
+	help
+	  Build SolidSyslogZephyrAtomicCounter, which fills the AtomicCounter role.
+
+config SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME
+	bool "Uptime callback over k_uptime_get"
+	default y
+	depends on SYS_CLOCK_EXISTS
+	help
+	  Build SolidSyslogZephyr_GetSysUpTime, the uptime callback.
+
+config SOLIDSYSLOG_ZEPHYR_ADDRESS
+	bool "IPv4 destination address"
+	default y
+	depends on NET_IPV4
+	help
+	  Build SolidSyslogZephyrAddress, the destination a resolver writes and a
+	  transport sends to.
+
+config SOLIDSYSLOG_ZEPHYR_RESOLVER
+	bool "Resolver over zsock_getaddrinfo"
+	default y
+	depends on SOLIDSYSLOG_ZEPHYR_ADDRESS && NET_SOCKETS
+	help
+	  Build SolidSyslogZephyrResolver, which fills the Resolver role. A
+	  numeric host needs nothing more. A name needs DNS_RESOLVER.
+
+config SOLIDSYSLOG_ZEPHYR_DATAGRAM
+	bool "UDP datagram over a socket"
+	default y
+	depends on SOLIDSYSLOG_ZEPHYR_ADDRESS && NET_SOCKETS && NET_UDP
+	help
+	  Build SolidSyslogZephyrDatagram, which fills the Datagram role.
+
+endmenu
+
 # One symbol for each of the library's tunables that a Zephyr build reads.
 # SolidSyslogTunablesDefaults.h describes each and holds its limits, which
 # fail the compile for a value outside them. scripts/check_zephyr_kconfig.py
@@ -120,6 +170,41 @@ config SOLIDSYSLOG_ORIGIN_SD_POOL_SIZE
 	default 1
 	help
 	  Sets SOLIDSYSLOG_ORIGIN_SD_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_MUTEX_POOL_SIZE
+	int "mutexes"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_MUTEX
+	help
+	  Sets SOLIDSYSLOG_MUTEX_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_ATOMIC_COUNTER_POOL_SIZE
+	int "atomic counters"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
+	help
+	  Sets SOLIDSYSLOG_ATOMIC_COUNTER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_ADDRESS_POOL_SIZE
+	int "destination addresses"
+	default 3
+	depends on SOLIDSYSLOG_ZEPHYR_ADDRESS
+	help
+	  Sets SOLIDSYSLOG_ADDRESS_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_RESOLVER_POOL_SIZE
+	int "resolvers"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_RESOLVER
+	help
+	  Sets SOLIDSYSLOG_RESOLVER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_DATAGRAM_POOL_SIZE
+	int "datagrams"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_DATAGRAM
+	help
+	  Sets SOLIDSYSLOG_DATAGRAM_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 endmenu
 

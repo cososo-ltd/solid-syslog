@@ -1,0 +1,40 @@
+# The Zephyr pack's sources, named relative to this directory and grouped by
+# the class they build. Every build of the pack includes this file, so there is
+# one list.
+set(SOLIDSYSLOG_ZEPHYR_CLASSES
+    ADDRESS
+    ATOMIC_COUNTER
+    DATAGRAM
+    MUTEX
+    RESOLVER
+    SYS_UP_TIME
+)
+
+set(SOLIDSYSLOG_ZEPHYR_ADDRESS_SOURCES
+    SolidSyslogZephyrAddress.c
+    SolidSyslogZephyrAddressStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
+    SolidSyslogZephyrAtomicCounter.c
+    SolidSyslogZephyrAtomicCounterStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_DATAGRAM_SOURCES
+    SolidSyslogZephyrDatagram.c
+    SolidSyslogZephyrDatagramStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES
+    SolidSyslogZephyrMutex.c
+    SolidSyslogZephyrMutexStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_RESOLVER_SOURCES
+    SolidSyslogZephyrResolver.c
+    SolidSyslogZephyrResolverStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME_SOURCES
+    SolidSyslogZephyrSysUpTime.c
+)

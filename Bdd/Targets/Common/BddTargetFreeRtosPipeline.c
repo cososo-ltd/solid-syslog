@@ -39,7 +39,6 @@
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogOriginSd.h"
 #include "SolidSyslogPrival.h"
-#include "SolidSyslogStdAtomicCounter.h"
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTimeQualitySd.h"
 #include "SolidSyslogTunables.h"
@@ -473,7 +472,7 @@ static void TeardownAll(void)
     SolidSyslogOriginSd_Destroy(originSd);
     SolidSyslogTimeQualitySd_Destroy(timeQualitySd);
     SolidSyslogMetaSd_Destroy(metaSd);
-    SolidSyslogStdAtomicCounter_Destroy(atomicCounter);
+    BddTargetOsPrimitives_DestroyAtomicCounter(atomicCounter);
     DestroyCurrentStore();
     g_config->UnmountStore();
     SolidSyslogMutex_Unlock(lifecycleMutex);
@@ -545,7 +544,7 @@ void BddTargetFreeRtosPipeline_InteractiveTask(void* argument)
     currentStore = SolidSyslogNullStore_Get();
     currentStoreIsFile = false;
 
-    atomicCounter = SolidSyslogStdAtomicCounter_Create();
+    atomicCounter = BddTargetOsPrimitives_CreateAtomicCounter();
     struct SolidSyslogMetaSdConfig metaConfig = {
         .Counter = atomicCounter,
         .GetSysUpTime = BddTargetOsPrimitives_GetSysUpTime,

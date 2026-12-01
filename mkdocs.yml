@@ -234,6 +234,7 @@ nav:
       - SPI NOR flash: platforms/spinorflash/index.md
       - Windows: platforms/windows/index.md
       - VxWorks 6.4: platforms/vxworks64/index.md
+      - Zephyr: platforms/zephyr/index.md
   - Compliance:
       # The one-screen orientation on both frameworks, so it leads the section
       # the frameworks are in rather than sitting alone under a tab called

@@ -1,0 +1,67 @@
+#ifndef ZEPHYRSOCKETFAKE_H
+#define ZEPHYRSOCKETFAKE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "SolidSyslogExternC.h"
+
+SOLIDSYSLOG_EXTERN_C_BEGIN
+
+    struct net_sockaddr_in;
+    struct zsock_addrinfo;
+
+    void ZephyrSocketFake_Reset(void);
+
+    /* The descriptor zsock_socket answers with. Defaults to a valid one; a
+     * negative value makes the stack refuse the socket, with errno ENFILE. */
+    void ZephyrSocketFake_SetSocketResult(int result);
+
+    unsigned ZephyrSocketFake_SocketCallCount(void);
+    int ZephyrSocketFake_LastSocketFamily(void);
+    int ZephyrSocketFake_LastSocketType(void);
+    int ZephyrSocketFake_LastSocketProtocol(void);
+
+    /* Makes zsock_sendto fail, returning -1 with this errno. It stays failing
+     * until the next Reset. */
+    void ZephyrSocketFake_SetSendToFailure(int err);
+
+    /* zsock_sendto spy. The payload is copied, so a test reads what was sent
+     * rather than the caller's buffer. */
+    unsigned ZephyrSocketFake_SendToCallCount(void);
+    int ZephyrSocketFake_LastSendToSocket(void);
+    const void* ZephyrSocketFake_LastSendToPayload(void);
+    size_t ZephyrSocketFake_LastSendToSize(void);
+    int ZephyrSocketFake_LastSendToFlags(void);
+    const struct net_sockaddr_in* ZephyrSocketFake_LastSendToAddress(void);
+    uint32_t ZephyrSocketFake_LastSendToAddressLength(void);
+
+    unsigned ZephyrSocketFake_CloseCallCount(void);
+    int ZephyrSocketFake_LastClosedSocket(void);
+
+    /* The IPv4 address a successful lookup answers with, in host byte order.
+     * Defaults to 0.0.0.0. */
+    void ZephyrSocketFake_SetLookupResult(uint32_t address);
+
+    /* The family stamped on the answer, in both ai_family and the socket
+     * address. Defaults to NET_AF_INET. Any other value hands back an answer
+     * the hint did not ask for. */
+    void ZephyrSocketFake_SetLookupFamily(int family);
+
+    /* The value zsock_getaddrinfo returns. Default 0, a successful lookup; any
+     * other value is returned with no answer, as Zephyr does. */
+    void ZephyrSocketFake_SetLookupReturn(int value);
+
+    unsigned ZephyrSocketFake_GetAddrInfoCallCount(void);
+    const char* ZephyrSocketFake_LastHost(void);
+    const char* ZephyrSocketFake_LastService(void);
+    int ZephyrSocketFake_LastHintsFamily(void);
+
+    /* Zephyr takes the answer from the kernel heap, so the count is what
+     * shows the adapter gave it back. */
+    unsigned ZephyrSocketFake_FreeAddrInfoCallCount(void);
+    const struct zsock_addrinfo* ZephyrSocketFake_LastFreed(void);
+
+SOLIDSYSLOG_EXTERN_C_END
+
+#endif /* ZEPHYRSOCKETFAKE_H */

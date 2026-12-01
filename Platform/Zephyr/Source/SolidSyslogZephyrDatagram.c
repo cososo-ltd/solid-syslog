@@ -1,0 +1,149 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#include "SolidSyslogZephyrDatagram.h"
+
+#include <errno.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+#include <zephyr/net/net_ip.h>
+#include <zephyr/net/socket.h>
+
+#include "SolidSyslogDatagramDefinition.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogNullDatagram.h"
+#include "SolidSyslogUdpPayload.h"
+#include "SolidSyslogZephyrAddressPrivate.h"
+#include "SolidSyslogZephyrDatagramErrors.h"
+#include "SolidSyslogZephyrDatagramPrivate.h"
+
+const struct SolidSyslogErrorSource SolidSyslogZephyrDatagramErrorSource = {
+    "ZephyrDatagram",
+    SolidSyslogDatagramErrors_Name
+};
+
+struct SolidSyslogAddress;
+
+enum
+{
+    ZEPHYR_DATAGRAM_NO_SOCKET = -1
+};
+
+static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base);
+static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
+    struct SolidSyslogDatagram* base,
+    const void* buffer,
+    size_t size,
+    const struct SolidSyslogAddress* addr
+);
+static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base);
+static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
+
+static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
+static inline bool ZephyrDatagram_IsSocketValid(int fd);
+
+void SolidSyslogZephyrDatagram_Initialise(
+    struct SolidSyslogDatagram* base,
+    const struct SolidSyslogZephyrDatagramConfig* config
+)
+{
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    self->Config.GetPayloadLimit = NULL;
+    self->Config.PayloadLimitContext = NULL;
+    if (config != NULL)
+    {
+        self->Config = *config;
+    }
+    self->Base.Open = ZephyrDatagram_Open;
+    self->Base.SendTo = ZephyrDatagram_SendTo;
+    self->Base.MaxPayload = ZephyrDatagram_MaxPayload;
+    self->Base.Close = ZephyrDatagram_Close;
+    self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
+}
+
+static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
+{
+    return (struct SolidSyslogZephyrDatagram*) base;
+}
+
+void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
+{
+    ZephyrDatagram_Close(base);
+    /* Overwrite the abstract base with the shared NullDatagram vtable so
+     * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
+    *base = *SolidSyslogNullDatagram_Get();
+}
+
+static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
+{
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    bool opened = false;
+    if (ZephyrDatagram_IsSocketValid(self->Fd))
+    {
+        /* Refused by contract, not reconnected: what is held stays as it is. */
+        ZephyrDatagram_Report(
+            SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+            SOLIDSYSLOG_DATAGRAM_ERROR_ALREADY_OPEN
+        );
+    }
+    else
+    {
+        self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_DGRAM, NET_IPPROTO_UDP);
+        opened = ZephyrDatagram_IsSocketValid(self->Fd);
+    }
+    return opened;
+}
+
+static inline bool ZephyrDatagram_IsSocketValid(int fd)
+{
+    return fd >= 0;
+}
+
+static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
+    struct SolidSyslogDatagram* base,
+    const void* buffer,
+    size_t size,
+    const struct SolidSyslogAddress* addr
+)
+{
+    const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
+    ssize_t sent = zsock_sendto(
+        self->Fd,
+        buffer,
+        size,
+        ZSOCK_MSG_DONTWAIT,
+        (const struct net_sockaddr*) sin,
+        (net_socklen_t) sizeof(*sin)
+    );
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int sendErrno = (sent < 0) ? errno : 0;
+    enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
+    if (sent < 0)
+    {
+        result = (sendErrno == EMSGSIZE) ? SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE
+                                         : SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
+    }
+    return result;
+}
+
+static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
+{
+    const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    return SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
+}
+
+static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
+{
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    if (ZephyrDatagram_IsSocketValid(self->Fd))
+    {
+        (void) zsock_close(self->Fd);
+        self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
+    }
+}
