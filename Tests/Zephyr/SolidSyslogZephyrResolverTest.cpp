@@ -91,6 +91,13 @@ TEST(SolidSyslogZephyrResolver, ResolveAsksForIpv4ByNameWithNoServiceName)
     LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastHintsFamily());
 }
 
+TEST(SolidSyslogZephyrResolver, ResolveFreesTheAnswerItWasGiven)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_FreeAddrInfoCallCount());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
