@@ -217,6 +217,31 @@ TEST(SolidSyslogZephyrDatagram, ASecondCloseDoesNotCloseTheDescriptorAgain)
     LONGS_EQUAL(1U, ZephyrSocketFake_CloseCallCount());
 }
 
+TEST(SolidSyslogZephyrDatagram, OpeningADatagramThatIsAlreadyOpenIsRefusedAndReported)
+{
+    SolidSyslogDatagram_Open(datagram);
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+        &SolidSyslogZephyrDatagramErrorSource,
+        SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+        SOLIDSYSLOG_DATAGRAM_ERROR_ALREADY_OPEN
+    );
+}
+
+TEST(SolidSyslogZephyrDatagram, OpeningADatagramThatIsAlreadyOpenLeavesTheSocketItHoldsUntouched)
+{
+    SolidSyslogDatagram_Open(datagram);
+
+    SolidSyslogDatagram_Open(datagram);
+
+    CALLED_FAKE(ZephyrSocketFake_Socket, ONCE);
+    CALLED_FAKE(ZephyrSocketFake_Close, NEVER);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
