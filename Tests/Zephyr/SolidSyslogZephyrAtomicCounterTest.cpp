@@ -71,3 +71,13 @@ TEST(SolidSyslogZephyrAtomicCounter, TheErrorSourceNamesItsDetailsThroughAtomicC
 {
     CHECK(SolidSyslogAtomicCounterErrors_Name == SolidSyslogZephyrAtomicCounterErrorSource.DetailName);
 }
+
+TEST(SolidSyslogZephyrAtomicCounter, ACounterInAReusedSlotStartsAgain)
+{
+    (void) SolidSyslogAtomicCounter_Increment(counter);
+    SolidSyslogZephyrAtomicCounter_Destroy(counter);
+
+    counter = SolidSyslogZephyrAtomicCounter_Create();
+
+    LONGS_EQUAL(1, SolidSyslogAtomicCounter_Increment(counter));
+}
