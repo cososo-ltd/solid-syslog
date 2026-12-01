@@ -2,9 +2,15 @@
 # the class they build. Every build of the pack includes this file, so there is
 # one list.
 set(SOLIDSYSLOG_ZEPHYR_CLASSES
+    ADDRESS
     ATOMIC_COUNTER
     MUTEX
     SYS_UP_TIME
+)
+
+set(SOLIDSYSLOG_ZEPHYR_ADDRESS_SOURCES
+    SolidSyslogZephyrAddress.c
+    SolidSyslogZephyrAddressStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
