@@ -98,6 +98,28 @@ TEST(SolidSyslogZephyrResolver, ResolveFreesTheAnswerItWasGiven)
     LONGS_EQUAL(1U, ZephyrSocketFake_FreeAddrInfoCallCount());
 }
 
+TEST(SolidSyslogZephyrResolver, AFailedLookupIsRefusedWithoutAnEvent)
+{
+    ZephyrSocketFake_SetLookupReturn(DNS_EAI_FAIL);
+
+    CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+    LONGS_EQUAL(0U, ZephyrSocketFake_FreeAddrInfoCallCount());
+}
+
+TEST(SolidSyslogZephyrResolver, AFailedLookupLeavesTheCallersAddressAlone)
+{
+    ZephyrSocketFake_SetLookupResult(TEST_IPV4_HOST_ORDER);
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+    ZephyrSocketFake_SetLookupReturn(DNS_EAI_FAIL);
+
+    CHECK_FALSE(Resolve(TEST_ALTERNATE_HOST, TEST_ALTERNATE_PORT));
+
+    LONGS_EQUAL(net_htons(TEST_PORT), Result()->sin_port);
+    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
