@@ -34,10 +34,10 @@ implementation of that API rather than any one kernel.
 Its unit tests run against a fake that supplies the API outright, which is what
 lets them build in an ordinary host preset with no vendor tree present. Beyond
 that, a BDD target exercises it for real in CI: Arm's CMSIS-FreeRTOS wrapper, at
-v11.3.0, on a Cortex-M3 under QEMU, carrying UDP, TCP, TLS and mutual TLS traffic plus the
+v11.3.3, on a Cortex-M3 under QEMU, carrying UDP, TCP, TLS and mutual TLS traffic plus the
 store suite, with the mutex guarding a buffer shared between two threads and the
 uptime callback reached on every message formatted.
-<!-- tested-against: 11.3.0 -->
+<!-- tested-against: 11.3.3 -->
 
 The same target, on the same wrapper, has been run by hand on a Cortex-M7
 board, without TLS:
