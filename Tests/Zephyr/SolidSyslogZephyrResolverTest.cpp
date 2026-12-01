@@ -81,6 +81,16 @@ TEST(SolidSyslogZephyrResolver, ResolveWritesTheResolvedIpv4Endpoint)
     LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
 }
 
+TEST(SolidSyslogZephyrResolver, ResolveAsksForIpv4ByNameWithNoServiceName)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_GetAddrInfoCallCount());
+    STRCMP_EQUAL(TEST_HOST, ZephyrSocketFake_LastHost());
+    POINTERS_EQUAL(nullptr, ZephyrSocketFake_LastService());
+    LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastHintsFamily());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrResolverPool)
 {
