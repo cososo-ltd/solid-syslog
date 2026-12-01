@@ -136,6 +136,19 @@ TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheTunableWhenTheIntegratorInstallsNoGetter)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsWhatTheGetterStates)
+{
+    recreateWithGetter(nullptr);
+    FakeGetPayloadLimit_ReturnValue = 1472U;
+
+    LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrDatagramPool)
 {
