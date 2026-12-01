@@ -49,8 +49,10 @@ static bool ZephyrResolver_Resolve(
 {
     (void) base;
     (void) transport;
+    struct zsock_addrinfo hints = {0};
+    hints.ai_family = NET_AF_INET;
     struct zsock_addrinfo* info = NULL;
-    (void) zsock_getaddrinfo(host, NULL, NULL, &info);
+    (void) zsock_getaddrinfo(host, NULL, &hints, &info);
     struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
     *sin = *net_sin(info->ai_addr);
     sin->sin_port = net_htons(port);
