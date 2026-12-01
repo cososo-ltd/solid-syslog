@@ -41,6 +41,14 @@ TEST(SolidSyslogZephyrMutex, CreateInitialisesAKernelMutexOnce)
     CALLED_FAKE(ZephyrMutexFake_Init, ONCE);
 }
 
+TEST(SolidSyslogZephyrMutex, LockLocksTheKernelMutexCreateInitialised)
+{
+    SolidSyslogMutex_Lock(mutex);
+
+    CALLED_FAKE(ZephyrMutexFake_Lock, ONCE);
+    POINTERS_EQUAL(ZephyrMutexFake_LastInitialised(), ZephyrMutexFake_LastLocked());
+}
+
 TEST(SolidSyslogZephyrMutex, TheErrorSourceNamesItsDetailsThroughMutexErrors)
 {
     CHECK(SolidSyslogMutexErrors_Name == SolidSyslogZephyrMutexErrorSource.DetailName);
