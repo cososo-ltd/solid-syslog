@@ -219,6 +219,21 @@ TEST(SolidSyslogZephyrStream, AConnectThatFailedAfterTheSynIsRefusedAndReported)
     );
 }
 
+TEST(SolidSyslogZephyrStream, AConnectBudgetThatExpiresIsReportedAsATimeout)
+{
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+    ZephyrSocketFake_SetPollResult(0, 0);
+
+    CHECK_FALSE(Open());
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_TIMED_OUT
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
