@@ -138,7 +138,22 @@ static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
     }
     else
     {
-        (void) zsock_fcntl(self->Fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
+        /* A socket the stack will not make non-blocking is no use to us: the
+         * bounded connect, and Send and Read never blocking the service thread,
+         * all rest on it. Give it back rather than proceed with a blocking one. */
+        int rc = zsock_fcntl(self->Fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
+        int fcntlErrno = (rc != 0) ? errno : 0;
+        if (rc != 0)
+        {
+            ZephyrStream_ReportConnectFailureWithErrno(
+                self,
+                SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+                SOLIDSYSLOG_TCP_STREAM_ERROR_ENDPOINT_UNAVAILABLE,
+                fcntlErrno
+            );
+            (void) zsock_close(self->Fd);
+            self->Fd = ZEPHYR_STREAM_NO_SOCKET;
+        }
     }
 }
 
