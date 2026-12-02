@@ -314,6 +314,21 @@ TEST(SolidSyslogZephyrStream, ADestinationThatRefusesImmediatelyIsReportedAsRefu
     );
 }
 
+TEST(SolidSyslogZephyrStream, AStackThatWillNotStartTheAttemptIsALocalFailure)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ENOBUFS);
+
+    CHECK_FALSE(Open());
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED,
+        ENOBUFS
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
