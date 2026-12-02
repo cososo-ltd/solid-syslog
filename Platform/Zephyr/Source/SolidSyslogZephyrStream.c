@@ -37,49 +37,48 @@ enum
     ZEPHYR_STREAM_NO_SOCKET = -1
 };
 
+static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
+static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsSocketValid(int fd);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self);
-static inline bool ZephyrStream_IsSocketValid(int fd);
-static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
-static bool ZephyrStream_ConnectOrCloseOnFailure(
-    struct SolidSyslogZephyrStream* self,
-    const struct net_sockaddr_in* sin
-);
-static void ZephyrStream_ApplySocketOptions(int fd);
-static bool ZephyrStream_ApplyKeepalive(int fd);
-static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
-static bool ZephyrStream_SetTcpOption(int fd, int name, int value);
-static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
-static void ZephyrStream_ReportOptionRefused(void);
-static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
-static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
-static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
-static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
-static inline bool ZephyrStream_WaitTimedOut(int pollResult);
-static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
-static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
-static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
-static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected);
-static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
-static void ZephyrStream_Close(struct SolidSyslogStream* base);
-static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base);
-static int ZephyrStream_PendingSocketError(int fd);
-static void ZephyrStream_ReportConnectFailure(
-    struct SolidSyslogZephyrStream* self,
-    enum SolidSyslogSeverity severity,
-    enum SolidSyslogTcpStreamErrors detail
-);
 static void ZephyrStream_ReportConnectFailureWithErrno(
     struct SolidSyslogZephyrStream* self,
     enum SolidSyslogSeverity severity,
     enum SolidSyslogTcpStreamErrors detail,
     int nativeErrno
 );
-
-static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
+static void ZephyrStream_ReportConnectFailure(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail
+);
+static bool ZephyrStream_ConnectOrCloseOnFailure(
+    struct SolidSyslogZephyrStream* self,
+    const struct net_sockaddr_in* sin
+);
+static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
+static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
+static inline bool ZephyrStream_WaitTimedOut(int pollResult);
+static int ZephyrStream_PendingSocketError(int fd);
+static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
+static void ZephyrStream_ApplySocketOptions(int fd);
+static bool ZephyrStream_SetTcpOption(int fd, int name, int value);
+static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
+static bool ZephyrStream_ApplyKeepalive(int fd);
+static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
+static void ZephyrStream_ReportOptionRefused(void);
+static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
+static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected);
+static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
+static void ZephyrStream_Close(struct SolidSyslogStream* base);
+static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base);
 
 void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogStream* base,
@@ -102,11 +101,6 @@ void SolidSyslogZephyrStream_Initialise(
     }
 }
 
-static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config)
-{
-    return (config != NULL) && (config->GetConnectTimeoutMs != NULL);
-}
-
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base)
 {
     return (struct SolidSyslogZephyrStream*) base;
@@ -120,12 +114,31 @@ static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context)
     return (uint32_t) SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS;
 }
 
+static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config)
+{
+    return (config != NULL) && (config->GetConnectTimeoutMs != NULL);
+}
+
 void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
 {
     ZephyrStream_CloseSocket(ZephyrStream_SelfFromBase(base));
     /* Overwrite the abstract base with the shared NullStream vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullStream_Get();
+}
+
+static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self)
+{
+    if (ZephyrStream_IsSocketValid(self->Fd))
+    {
+        (void) zsock_close(self->Fd);
+        self->Fd = ZEPHYR_STREAM_NO_SOCKET;
+    }
+}
+
+static inline bool ZephyrStream_IsSocketValid(int fd)
+{
+    return fd >= 0;
 }
 
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
@@ -200,18 +213,48 @@ static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
     }
 }
 
-static inline bool ZephyrStream_IsSocketValid(int fd)
+/* The fault, with the errno behind it when the call left one. */
+static void ZephyrStream_ReportConnectFailureWithErrno(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail,
+    int nativeErrno
+)
 {
-    return fd >= 0;
+    if (nativeErrno != 0)
+    {
+        SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
+            &self->OpenHealth,
+            &SolidSyslogZephyrStreamErrorSource,
+            severity,
+            SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+            (int32_t) detail,
+            (int32_t) nativeErrno
+        );
+    }
+    else
+    {
+        ZephyrStream_ReportConnectFailure(self, severity, detail);
+    }
 }
 
-static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self)
+/* Every connect failure is one category with the detail naming which step
+ * failed, so a portable handler reacts to "no connection" without knowing
+ * Zephyr. Reported once per run of the same detail, as the Open contract
+ * requires: the sender retries every service pass. */
+static void ZephyrStream_ReportConnectFailure(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail
+)
 {
-    if (ZephyrStream_IsSocketValid(self->Fd))
-    {
-        (void) zsock_close(self->Fd);
-        self->Fd = ZEPHYR_STREAM_NO_SOCKET;
-    }
+    SolidSyslogStreamOpenHealth_ReportFailure(
+        &self->OpenHealth,
+        &SolidSyslogZephyrStreamErrorSource,
+        severity,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        (int32_t) detail
+    );
 }
 
 /* A socket the connect did not finish with is of no use to anyone, and a pool
@@ -231,68 +274,6 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
         ZephyrStream_CloseSocket(self);
     }
     return connected;
-}
-
-/* Latency first: a syslog record is small and waiting to coalesce it with the
- * next one only delays delivery. Keepalive then surfaces a peer that went away
- * during an idle period, rather than on the next record. */
-static void ZephyrStream_ApplySocketOptions(int fd)
-{
-    bool coalescingOff = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_NODELAY, 1);
-    bool keepaliveOn = ZephyrStream_ApplyKeepalive(fd);
-    if (!(coalescingOff && keepaliveOn))
-    {
-        ZephyrStream_ReportOptionRefused();
-    }
-}
-
-/* A build without CONFIG_NET_TCP_KEEPALIVE answers that it has no such option.
- * That is the build's choice, so nothing more is asked for and nothing is
- * reported. Any other refusal is one. */
-static bool ZephyrStream_ApplyKeepalive(int fd)
-{
-    int switchErrno = ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
-    bool accepted = (switchErrno == 0) || (switchErrno == ENOPROTOOPT);
-    if (switchErrno == 0)
-    {
-        accepted = ZephyrStream_ApplyKeepaliveTimings(fd);
-    }
-    return accepted;
-}
-
-/* Zephyr's own defaults wait two hours before the first probe, so the switch
- * alone would find a dead peer no sooner than the next record does. */
-static bool ZephyrStream_ApplyKeepaliveTimings(int fd)
-{
-    bool idleTaken = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS);
-    bool intervalTaken =
-        ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPINTVL, (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS);
-    bool countTaken = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT);
-    return idleTaken && intervalTaken && countTaken;
-}
-
-static bool ZephyrStream_SetTcpOption(int fd, int name, int value)
-{
-    return ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, name, value) == 0;
-}
-
-/* Zero when the stack took the option, and otherwise the errno it left. */
-static int ZephyrStream_TrySetOption(int fd, int level, int name, int value)
-{
-    int rc = zsock_setsockopt(fd, level, name, &value, (net_socklen_t) sizeof(value));
-    return (rc == 0) ? 0 : errno;
-}
-
-/* One event per attempt however many options the stack declined: the
- * connection stands either way, and the engineer's next step is the same
- * whichever one it was. */
-static void ZephyrStream_ReportOptionRefused(void)
-{
-    ZephyrStream_Report(
-        SOLIDSYSLOG_SEVERITY_WARNING,
-        SOLIDSYSLOG_CAT_STREAM_OPTION_REFUSED,
-        SOLIDSYSLOG_TCP_STREAM_ERROR_SOCKET_OPTION_REFUSED
-    );
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
@@ -331,15 +312,6 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     return connected;
 }
 
-/* Remote means the destination or the network answered, or failed to. Every
- * other immediate failure is local - the stack would not accept the socket, or
- * had no route or memory to start the attempt - and nothing left this device,
- * which is what CONNECT_NOT_STARTED says. */
-static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno)
-{
-    return (connectErrno == ECONNREFUSED) || (connectErrno == ETIMEDOUT);
-}
-
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
 {
     struct zsock_pollfd waited = {.fd = self->Fd, .events = ZSOCK_POLLOUT, .revents = 0};
@@ -375,6 +347,15 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
     return ready;
 }
 
+/* Read on every attempt, so a runtime-tunable value takes effect on the next
+ * reconnect. */
+static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self)
+{
+    uint32_t ms = self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext);
+    uint32_t boundedMs = (ms > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX) ? SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX : ms;
+    return (int) boundedMs;
+}
+
 static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited)
 {
     return (waited->revents & ZSOCK_POLLOUT) != 0;
@@ -388,13 +369,16 @@ static inline bool ZephyrStream_WaitTimedOut(int pollResult)
     return pollResult == 0;
 }
 
-/* Read on every attempt, so a runtime-tunable value takes effect on the next
- * reconnect. */
-static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self)
+/* The error the socket holds or, when it cannot be asked, the lookup's own. */
+static int ZephyrStream_PendingSocketError(int fd)
 {
-    uint32_t ms = self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext);
-    uint32_t boundedMs = (ms > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX) ? SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX : ms;
-    return (int) boundedMs;
+    int code = 0;
+    net_socklen_t codeSize = (net_socklen_t) sizeof(code);
+    int rc = zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int lookupErrno = (rc != 0) ? errno : 0;
+    return (rc == 0) ? code : lookupErrno;
 }
 
 /* Writability alone does not mean connected: a non-blocking connect reports
@@ -415,60 +399,75 @@ static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream
     return connected;
 }
 
-/* The error the socket holds or, when it cannot be asked, the lookup's own. */
-static int ZephyrStream_PendingSocketError(int fd)
+/* Remote means the destination or the network answered, or failed to. Every
+ * other immediate failure is local - the stack would not accept the socket, or
+ * had no route or memory to start the attempt - and nothing left this device,
+ * which is what CONNECT_NOT_STARTED says. */
+static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno)
 {
-    int code = 0;
-    net_socklen_t codeSize = (net_socklen_t) sizeof(code);
-    int rc = zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
-    /* Read at once: MISRA 22.10 allows no library call between the function
-     * that sets errno and the test of it. */
-    int lookupErrno = (rc != 0) ? errno : 0;
-    return (rc == 0) ? code : lookupErrno;
+    return (connectErrno == ECONNREFUSED) || (connectErrno == ETIMEDOUT);
 }
 
-/* Every connect failure is one category with the detail naming which step
- * failed, so a portable handler reacts to "no connection" without knowing
- * Zephyr. Reported once per run of the same detail, as the Open contract
- * requires: the sender retries every service pass. */
-static void ZephyrStream_ReportConnectFailure(
-    struct SolidSyslogZephyrStream* self,
-    enum SolidSyslogSeverity severity,
-    enum SolidSyslogTcpStreamErrors detail
-)
+/* Latency first: a syslog record is small and waiting to coalesce it with the
+ * next one only delays delivery. Keepalive then surfaces a peer that went away
+ * during an idle period, rather than on the next record. */
+static void ZephyrStream_ApplySocketOptions(int fd)
 {
-    SolidSyslogStreamOpenHealth_ReportFailure(
-        &self->OpenHealth,
-        &SolidSyslogZephyrStreamErrorSource,
-        severity,
-        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
-        (int32_t) detail
+    bool coalescingOff = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_NODELAY, 1);
+    bool keepaliveOn = ZephyrStream_ApplyKeepalive(fd);
+    if (!(coalescingOff && keepaliveOn))
+    {
+        ZephyrStream_ReportOptionRefused();
+    }
+}
+
+static bool ZephyrStream_SetTcpOption(int fd, int name, int value)
+{
+    return ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, name, value) == 0;
+}
+
+/* Zero when the stack took the option, and otherwise the errno it left. */
+static int ZephyrStream_TrySetOption(int fd, int level, int name, int value)
+{
+    int rc = zsock_setsockopt(fd, level, name, &value, (net_socklen_t) sizeof(value));
+    return (rc == 0) ? 0 : errno;
+}
+
+/* A build without CONFIG_NET_TCP_KEEPALIVE answers that it has no such option.
+ * That is the build's choice, so nothing more is asked for and nothing is
+ * reported. Any other refusal is one. */
+static bool ZephyrStream_ApplyKeepalive(int fd)
+{
+    int switchErrno = ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
+    bool accepted = (switchErrno == 0) || (switchErrno == ENOPROTOOPT);
+    if (switchErrno == 0)
+    {
+        accepted = ZephyrStream_ApplyKeepaliveTimings(fd);
+    }
+    return accepted;
+}
+
+/* Zephyr's own defaults wait two hours before the first probe, so the switch
+ * alone would find a dead peer no sooner than the next record does. */
+static bool ZephyrStream_ApplyKeepaliveTimings(int fd)
+{
+    bool idleTaken = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS);
+    bool intervalTaken =
+        ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPINTVL, (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS);
+    bool countTaken = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT);
+    return idleTaken && intervalTaken && countTaken;
+}
+
+/* One event per attempt however many options the stack declined: the
+ * connection stands either way, and the engineer's next step is the same
+ * whichever one it was. */
+static void ZephyrStream_ReportOptionRefused(void)
+{
+    ZephyrStream_Report(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        SOLIDSYSLOG_CAT_STREAM_OPTION_REFUSED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_SOCKET_OPTION_REFUSED
     );
-}
-
-/* The fault, with the errno behind it when the call left one. */
-static void ZephyrStream_ReportConnectFailureWithErrno(
-    struct SolidSyslogZephyrStream* self,
-    enum SolidSyslogSeverity severity,
-    enum SolidSyslogTcpStreamErrors detail,
-    int nativeErrno
-)
-{
-    if (nativeErrno != 0)
-    {
-        SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
-            &self->OpenHealth,
-            &SolidSyslogZephyrStreamErrorSource,
-            severity,
-            SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
-            (int32_t) detail,
-            (int32_t) nativeErrno
-        );
-    }
-    else
-    {
-        ZephyrStream_ReportConnectFailure(self, severity, detail);
-    }
 }
 
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
