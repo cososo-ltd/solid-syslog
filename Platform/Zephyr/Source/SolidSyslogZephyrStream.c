@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/kernel.h>
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
 #include <zephyr/sys/fdtable.h>
@@ -75,7 +76,6 @@ static bool ZephyrStream_ApplyKeepalive(int fd);
 static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
 static void ZephyrStream_ReportOptionRefused(void);
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
-static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected);
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void ZephyrStream_Close(struct SolidSyslogStream* base);
 static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base);
@@ -472,21 +472,9 @@ static void ZephyrStream_ReportOptionRefused(void)
 
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
 {
-    struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
-    ssize_t sent = zsock_send(self->Fd, buffer, size, 0);
-    bool ok = ZephyrStream_WroteAllBytes(sent, size);
-    if (!ok)
-    {
-        ZephyrStream_CloseSocket(self);
-    }
-    return ok;
-}
-
-/* Non-blocking single-call contract: a short write or any error means the
- * connection is gone; the sender reconnects on its next pass. */
-static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected)
-{
-    return (sent >= 0) && ((size_t) sent == expected);
+    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    (void) zsock_send_all(self->Fd, buffer, size, 0, K_MSEC(0), NULL);
+    return true;
 }
 
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)

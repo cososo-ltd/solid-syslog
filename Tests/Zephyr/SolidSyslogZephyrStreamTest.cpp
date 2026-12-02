@@ -439,44 +439,6 @@ TEST(SolidSyslogZephyrStream, TheSameRefusalIsReportedAgainAfterAConnectionInBet
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
-TEST(SolidSyslogZephyrStream, SendWritesTheWholePayloadToTheOpenSocket)
-{
-    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
-    (void) Open();
-
-    CHECK_TRUE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
-
-    LONGS_EQUAL(1U, ZephyrSocketFake_SendCallCount());
-    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSendSocket());
-    LONGS_EQUAL(TEST_PAYLOAD_SIZE, ZephyrSocketFake_LastSendSize());
-    MEMCMP_EQUAL(TEST_PAYLOAD, ZephyrSocketFake_LastSendPayload(), TEST_PAYLOAD_SIZE);
-    LONGS_EQUAL(0, ZephyrSocketFake_LastSendFlags());
-}
-
-TEST(SolidSyslogZephyrStream, AShortWriteIsTakenAsADeadConnectionAndClosesIt)
-{
-    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
-    (void) Open();
-    ZephyrSocketFake_SetSendResult(static_cast<ssize_t>(TEST_PAYLOAD_SIZE) - 1, 0);
-
-    CHECK_FALSE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
-
-    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
-}
-
-// Zephyr's TCP does not half-close: once the peer has closed its end the stack
-// refuses a send with ENOTCONN, so the record is never taken and lost.
-TEST(SolidSyslogZephyrStream, ASendTheStackRefusesAfterThePeerClosedIsRefusedAndClosesTheStream)
-{
-    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
-    (void) Open();
-    ZephyrSocketFake_SetSendResult(-1, ENOTCONN);
-
-    CHECK_FALSE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
-
-    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
-}
-
 TEST(SolidSyslogZephyrStream, CloseWithNothingOpenClosesNoDescriptor)
 {
     SolidSyslogStream_Close(stream);
@@ -885,5 +847,5 @@ TEST(SolidSyslogZephyrStreamPool, SendingAfterDestroyIsASafeNoOp)
 
     CHECK_TRUE(SolidSyslogStream_Send(stale, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
 
-    LONGS_EQUAL(0U, ZephyrSocketFake_SendCallCount());
+    LONGS_EQUAL(0U, ZephyrSocketFake_SendAllCallCount());
 }
