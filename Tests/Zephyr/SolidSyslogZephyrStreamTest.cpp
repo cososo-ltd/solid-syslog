@@ -552,6 +552,18 @@ TEST(SolidSyslogZephyrStream, ReadAnswersZeroWhenThereIsNothingToReadAndKeepsThe
     LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
 }
 
+TEST(SolidSyslogZephyrStream, ReadTearsTheConnectionDownWhenThePeerClosedIt)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetRecvResult(0, 0);
+    char received[sizeof(TEST_PAYLOAD)] = {};
+
+    CHECK_TRUE(SolidSyslogStream_Read(stream, received, sizeof(received)) < 0);
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
