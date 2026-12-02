@@ -8,6 +8,7 @@
 
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
+#include <zephyr/sys/fdtable.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullStream.h"
@@ -48,6 +49,7 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     (void) base;
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
     int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    (void) zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
     (void) zsock_connect(fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
     return true;
 }
