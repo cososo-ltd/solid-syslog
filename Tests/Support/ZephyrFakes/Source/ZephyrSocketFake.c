@@ -73,6 +73,14 @@ static short socketFakePollEvents;
 static int socketFakePollTimeoutMs;
 
 
+static int socketFakeSocketError;
+static int socketFakeGetSockOptErrno;
+static unsigned socketFakeGetSockOptCount;
+static int socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static int socketFakeGetSockOptLevel;
+static int socketFakeGetSockOptName;
+
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -99,6 +107,12 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    socketFakeSocketError = 0;
+    socketFakeGetSockOptErrno = 0;
+    socketFakeGetSockOptCount = 0;
+    socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeGetSockOptLevel = 0;
+    socketFakeGetSockOptName = 0;
     socketFakePollResult = 1;
     socketFakePollErrno = 0;
     socketFakePollRevents = ZSOCK_POLLOUT;
@@ -464,4 +478,58 @@ int zsock_poll(struct zsock_pollfd* fds, int nfds, int timeout)
         errno = socketFakePollErrno;
     }
     return socketFakePollResult;
+}
+
+void ZephyrSocketFake_SetSocketError(int err)
+{
+    socketFakeSocketError = err;
+}
+
+void ZephyrSocketFake_SetGetSockOptFailure(int err)
+{
+    socketFakeGetSockOptErrno = err;
+}
+
+unsigned ZephyrSocketFake_GetSockOptCallCount(void)
+{
+    return socketFakeGetSockOptCount;
+}
+
+int ZephyrSocketFake_LastGetSockOptSocket(void)
+{
+    return socketFakeGetSockOptSocket;
+}
+
+int ZephyrSocketFake_LastGetSockOptLevel(void)
+{
+    return socketFakeGetSockOptLevel;
+}
+
+int ZephyrSocketFake_LastGetSockOptName(void)
+{
+    return socketFakeGetSockOptName;
+}
+
+int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen_t* optlen)
+{
+    socketFakeGetSockOptCount++;
+    socketFakeGetSockOptSocket = sock;
+    socketFakeGetSockOptLevel = level;
+    socketFakeGetSockOptName = optname;
+    int result = 0;
+    if (socketFakeGetSockOptErrno != 0)
+    {
+        errno = socketFakeGetSockOptErrno;
+        result = -1;
+    }
+    else if (*optlen == sizeof(int))
+    {
+        (void) memcpy(optval, &socketFakeSocketError, sizeof(int));
+    }
+    else
+    {
+        errno = EINVAL;
+        result = -1;
+    }
+    return result;
 }

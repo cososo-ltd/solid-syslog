@@ -95,6 +95,16 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     short ZephyrSocketFake_LastPollEvents(void);
     int ZephyrSocketFake_LastPollTimeoutMs(void);
 
+    /* The error ZSOCK_SO_ERROR holds for the socket. Defaults to 0, none. */
+    void ZephyrSocketFake_SetSocketError(int err);
+    /* Makes zsock_getsockopt fail, returning -1 with this errno. */
+    void ZephyrSocketFake_SetGetSockOptFailure(int err);
+
+    unsigned ZephyrSocketFake_GetSockOptCallCount(void);
+    int ZephyrSocketFake_LastGetSockOptSocket(void);
+    int ZephyrSocketFake_LastGetSockOptLevel(void);
+    int ZephyrSocketFake_LastGetSockOptName(void);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* ZEPHYRSOCKETFAKE_H */

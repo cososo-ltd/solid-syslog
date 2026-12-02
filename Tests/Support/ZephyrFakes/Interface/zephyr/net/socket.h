@@ -83,6 +83,11 @@ extern "C"
 
     int zsock_poll(struct zsock_pollfd* fds, int nfds, int timeout);
 
+#define ZSOCK_SOL_SOCKET 1
+#define ZSOCK_SO_ERROR 4
+
+    int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen_t* optlen);
+
 #ifdef __cplusplus
 }
 #endif

@@ -189,6 +189,19 @@ TEST(SolidSyslogZephyrStream, ADeadlineLongerThanTheMaximumIsBoundedToIt)
     LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX, ZephyrSocketFake_LastPollTimeoutMs());
 }
 
+TEST(SolidSyslogZephyrStream, AWritableSocketIsConfirmedByReadingTheDeferredError)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_GetSockOptCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastGetSockOptSocket());
+    LONGS_EQUAL(ZSOCK_SOL_SOCKET, ZephyrSocketFake_LastGetSockOptLevel());
+    LONGS_EQUAL(ZSOCK_SO_ERROR, ZephyrSocketFake_LastGetSockOptName());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
