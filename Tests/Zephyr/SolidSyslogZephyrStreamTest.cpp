@@ -542,6 +542,16 @@ TEST(SolidSyslogZephyrStream, ReadAnswersTheBytesThePeerSent)
     LONGS_EQUAL(0, ZephyrSocketFake_LastRecvFlags());
 }
 
+TEST(SolidSyslogZephyrStream, ReadAnswersZeroWhenThereIsNothingToReadAndKeepsTheConnection)
+{
+    (void) Open();
+    char received[sizeof(TEST_PAYLOAD)] = {};
+
+    LONGS_EQUAL(0, SolidSyslogStream_Read(stream, received, sizeof(received)));
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
