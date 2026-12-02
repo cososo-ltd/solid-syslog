@@ -54,6 +54,7 @@ static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
 static inline bool ZephyrStream_WaitTimedOut(int pollResult);
 static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
+static void ZephyrStream_Close(struct SolidSyslogStream* base);
 static int ZephyrStream_PendingSocketError(int fd);
 static void ZephyrStream_ReportConnectFailure(
     struct SolidSyslogZephyrStream* self,
@@ -77,6 +78,7 @@ void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     *base = *SolidSyslogNullStream_Get();
     base->Open = ZephyrStream_Open;
+    base->Close = ZephyrStream_Close;
     self->Fd = ZEPHYR_STREAM_NO_SOCKET;
     self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
@@ -364,4 +366,9 @@ static void ZephyrStream_ReportConnectFailureWithErrno(
     {
         ZephyrStream_ReportConnectFailure(self, severity, detail);
     }
+}
+
+static void ZephyrStream_Close(struct SolidSyslogStream* base)
+{
+    ZephyrStream_CloseSocket(ZephyrStream_SelfFromBase(base));
 }
