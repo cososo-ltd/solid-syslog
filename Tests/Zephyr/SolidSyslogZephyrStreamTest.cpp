@@ -576,6 +576,18 @@ TEST(SolidSyslogZephyrStream, ReadTearsTheConnectionDownWhenTheStackReportsAFaul
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+TEST(SolidSyslogZephyrStream, OpenTurnsOffCoalescingOnTheConnectedSocket)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+
+    CHECK_TRUE(Open());
+
+    CHECK_TRUE(ZephyrSocketFake_SetSockOptWasCalled(NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY));
+    LONGS_EQUAL(1, ZephyrSocketFake_SetSockOptValue(NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY));
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSetSockOptSocket());
+    LONGS_EQUAL(1U, ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {

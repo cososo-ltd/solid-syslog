@@ -92,6 +92,15 @@ extern "C"
 
     ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags);
 
+#define ZSOCK_SO_KEEPALIVE 9
+
+#define ZSOCK_TCP_NODELAY 1
+#define ZSOCK_TCP_KEEPIDLE 2
+#define ZSOCK_TCP_KEEPINTVL 3
+#define ZSOCK_TCP_KEEPCNT 4
+
+    int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_socklen_t optlen);
+
 #ifdef __cplusplus
 }
 #endif

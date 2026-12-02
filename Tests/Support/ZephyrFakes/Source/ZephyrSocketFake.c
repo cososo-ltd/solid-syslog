@@ -14,7 +14,8 @@ enum
     SOCKET_FAKE_NO_HINTS = -1,
     SOCKET_FAKE_DEFAULT_DESCRIPTOR = 3,
     SOCKET_FAKE_NO_DESCRIPTOR = -1,
-    SOCKET_FAKE_PAYLOAD_CAPACITY = 2048
+    SOCKET_FAKE_PAYLOAD_CAPACITY = 2048,
+    SOCKET_FAKE_OPTION_CAPACITY = 16
 };
 
 static int socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -102,6 +103,21 @@ static size_t socketFakeRecvSize;
 static int socketFakeRecvFlags;
 
 
+struct SocketFakeOption
+{
+    int Level;
+    int Name;
+    int Value;
+};
+
+static struct SocketFakeOption socketFakeOptionsSet[SOCKET_FAKE_OPTION_CAPACITY];
+static unsigned socketFakeSetSockOptCount;
+static int socketFakeSetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static unsigned socketFakeConnectCountAtFirstSetSockOpt;
+static struct SocketFakeOption socketFakeOptionsRefused[SOCKET_FAKE_OPTION_CAPACITY];
+static unsigned socketFakeOptionsRefusedCount;
+
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -128,6 +144,12 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    (void) memset(socketFakeOptionsSet, 0, sizeof(socketFakeOptionsSet));
+    socketFakeSetSockOptCount = 0;
+    socketFakeSetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeConnectCountAtFirstSetSockOpt = 0;
+    (void) memset(socketFakeOptionsRefused, 0, sizeof(socketFakeOptionsRefused));
+    socketFakeOptionsRefusedCount = 0;
     (void) memset(socketFakeRecvData, 0, sizeof(socketFakeRecvData));
     socketFakeRecvDataSize = 0;
     socketFakeRecvResult = -1;
@@ -677,6 +699,98 @@ ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags)
     else
     {
         /* a peer that has closed */
+    }
+    return result;
+}
+
+void ZephyrSocketFake_SetSetSockOptFailure(int level, int optname, int err)
+{
+    if (socketFakeOptionsRefusedCount < SOCKET_FAKE_OPTION_CAPACITY)
+    {
+        socketFakeOptionsRefused[socketFakeOptionsRefusedCount].Level = level;
+        socketFakeOptionsRefused[socketFakeOptionsRefusedCount].Name = optname;
+        socketFakeOptionsRefused[socketFakeOptionsRefusedCount].Value = err;
+        socketFakeOptionsRefusedCount++;
+    }
+}
+
+unsigned ZephyrSocketFake_SetSockOptCallCount(void)
+{
+    return socketFakeSetSockOptCount;
+}
+
+int ZephyrSocketFake_LastSetSockOptSocket(void)
+{
+    return socketFakeSetSockOptSocket;
+}
+
+static const struct SocketFakeOption* SocketFake_FindOption(
+    const struct SocketFakeOption* options,
+    unsigned count,
+    int level,
+    int optname
+)
+{
+    const struct SocketFakeOption* found = NULL;
+    for (unsigned index = 0; index < count; index++)
+    {
+        if ((options[index].Level == level) && (options[index].Name == optname))
+        {
+            found = &options[index];
+        }
+    }
+    return found;
+}
+
+static unsigned SocketFake_OptionsRecorded(void)
+{
+    return (socketFakeSetSockOptCount < SOCKET_FAKE_OPTION_CAPACITY) ? socketFakeSetSockOptCount
+                                                                     : SOCKET_FAKE_OPTION_CAPACITY;
+}
+
+bool ZephyrSocketFake_SetSockOptWasCalled(int level, int optname)
+{
+    return SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname) != NULL;
+}
+
+int ZephyrSocketFake_SetSockOptValue(int level, int optname)
+{
+    const struct SocketFakeOption* found =
+        SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname);
+    return (found != NULL) ? found->Value : -1;
+}
+
+unsigned ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt(void)
+{
+    return socketFakeConnectCountAtFirstSetSockOpt;
+}
+
+int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_socklen_t optlen)
+{
+    if (socketFakeSetSockOptCount == 0U)
+    {
+        socketFakeConnectCountAtFirstSetSockOpt = socketFakeConnectCount;
+    }
+    if (socketFakeSetSockOptCount < SOCKET_FAKE_OPTION_CAPACITY)
+    {
+        struct SocketFakeOption* slot = &socketFakeOptionsSet[socketFakeSetSockOptCount];
+        slot->Level = level;
+        slot->Name = optname;
+        slot->Value = -1;
+        if (optlen == sizeof(int))
+        {
+            (void) memcpy(&slot->Value, optval, sizeof(int));
+        }
+    }
+    socketFakeSetSockOptCount++;
+    socketFakeSetSockOptSocket = sock;
+    int result = 0;
+    const struct SocketFakeOption* refused =
+        SocketFake_FindOption(socketFakeOptionsRefused, socketFakeOptionsRefusedCount, level, optname);
+    if (refused != NULL)
+    {
+        errno = refused->Value;
+        result = -1;
     }
     return result;
 }

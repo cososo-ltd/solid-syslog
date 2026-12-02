@@ -1,6 +1,7 @@
 #ifndef ZEPHYRSOCKETFAKE_H
 #define ZEPHYRSOCKETFAKE_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -130,6 +131,19 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     int ZephyrSocketFake_LastRecvSocket(void);
     size_t ZephyrSocketFake_LastRecvSize(void);
     int ZephyrSocketFake_LastRecvFlags(void);
+
+    /* Makes zsock_setsockopt refuse one option, returning -1 with this errno.
+     * Several may be set, each until the next Reset. */
+    void ZephyrSocketFake_SetSetSockOptFailure(int level, int optname, int err);
+
+    /* zsock_setsockopt spy. Each call's level, name and int value are kept. */
+    unsigned ZephyrSocketFake_SetSockOptCallCount(void);
+    int ZephyrSocketFake_LastSetSockOptSocket(void);
+    bool ZephyrSocketFake_SetSockOptWasCalled(int level, int optname);
+    /* The value the option was last set to, or -1 if it never was. */
+    int ZephyrSocketFake_SetSockOptValue(int level, int optname);
+    /* How many zsock_connect calls came before the first zsock_setsockopt. */
+    unsigned ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt(void);
 
 SOLIDSYSLOG_EXTERN_C_END
 
