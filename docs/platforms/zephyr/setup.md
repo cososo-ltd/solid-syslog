@@ -1,6 +1,7 @@
 # Zephyr setup
 
-Wiring the pack into a Zephyr application so that a logger can send over UDP.
+Wiring the pack into a Zephyr application so that a logger can send over UDP
+or TCP.
 [Zephyr](index.md) covers what the pack fills and what your build must enable;
 the config fields are documented on the structs themselves. This page is the
 wiring.
@@ -21,10 +22,13 @@ CONFIG_SOLIDSYSLOG=y
 CONFIG_NETWORKING=y
 CONFIG_NET_IPV4=y
 CONFIG_NET_UDP=y
+CONFIG_NET_TCP=y
 CONFIG_NET_SOCKETS=y
 ```
 
-With those on, every class of the pack is built.
+With those on, every class of the pack is built. The stream brings Zephyr's
+TCP keepalive into the build with it, which
+[you may turn off](index.md#keepalive-is-your-builds-choice).
 [What your build must enable](index.md#what-your-build-must-enable) has the
 symbol for each class and what it needs, for a build that wants fewer.
 
@@ -36,6 +40,7 @@ symbol for each class and what it needs, for a build that wants fewer.
 #include "SolidSyslogZephyrDatagram.h"
 #include "SolidSyslogZephyrMutex.h"
 #include "SolidSyslogZephyrResolver.h"
+#include "SolidSyslogZephyrStream.h"
 #include "SolidSyslogZephyrSysUpTime.h"
 
 struct SolidSyslogMutex*         mutex    = SolidSyslogZephyrMutex_Create();
@@ -46,6 +51,11 @@ struct SolidSyslogResolver*      resolver = SolidSyslogZephyrResolver_Create();
 /* NULL leaves the IPv4 payload limit at the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
    tunable; supply a getter where you know what the path carries. */
 struct SolidSyslogDatagram* datagram = SolidSyslogZephyrDatagram_Create(NULL);
+
+/* NULL leaves the stream's deadline, for a connect and for a send that waits
+   for room, at the SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS tunable; supply a
+   getter to set it at run time. */
+struct SolidSyslogStream* stream = SolidSyslogZephyrStream_Create(NULL);
 ```
 
 Each goes where its role is asked for:
@@ -54,8 +64,11 @@ Each goes where its role is asked for:
   thread that calls `SolidSyslog_Service`.
 - The counter and `SolidSyslogZephyr_GetSysUpTime` go into the meta
   structured-data element's config, for its sequenceId and sysUpTime.
-- The resolver, the datagram and the address go into a UDP sender's config.
-  One of each serves one sender.
+- The resolver, the datagram and an address go into a UDP sender's config.
+- The resolver, the stream and an address go into a stream sender's config.
+
+A datagram, a stream and an address each serve one sender. The resolver holds
+nothing between lookups, so one serves every sender.
 
 The pool sizes that bound how many you may draw are Kconfig symbols, listed in
 [Adding it to your build](../../build-integration.md#tunables-from-kconfig);

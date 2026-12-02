@@ -23,6 +23,8 @@ Platform/Zephyr/Source/SolidSyslogZephyrMutex.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutexStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrResolver.c
 Platform/Zephyr/Source/SolidSyslogZephyrResolverStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrStream.c
+Platform/Zephyr/Source/SolidSyslogZephyrStreamStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrSysUpTime.c
 
 ## Include directories

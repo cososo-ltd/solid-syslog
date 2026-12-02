@@ -54,7 +54,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API) | `behave-cmsis-lwip` | `syslog-ng-cmsis-lwip`, same shape |
 | CMSIS-RTOS2 (lwIP Sockets API), wolfSSL | `behave-cmsis-lwip-wolfssl` | `syslog-ng-cmsis-lwip-wolfssl`, same shape |
 | CMSIS-RTOS2 (lwIP Sockets API), with its store on raw flash | `behave-cmsis-lwip-norflash` - the target built by the `cmsis-cross-lwip-norflash` preset, running the `@store` scenarios and no others | `syslog-ng-cmsis-lwip-norflash`, same shape |
-| Zephyr | `behave-zephyr` (the Zephyr image carries QEMU + Behave), running the `@udp` scenarios the target's roles can meet | `syslog-ng-zephyr`, same shape |
+| Zephyr | `behave-zephyr` (the Zephyr image carries QEMU + Behave), running the `@udp` and `@tcp` scenarios the target's roles can meet | `syslog-ng-zephyr`, same shape |
 | Windows | `behave` on the runner | `otelcol-contrib` (no compose; runner-direct) |
 | VxWorks 6.4 | `behave` natively on the development machine, driving QEMU on a build machine through the VxWorks 6.4 runner (`Bdd/Targets/VxWorks64/Run-VxWorks64Bdd.ps1`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | FreeRTOS (lwIP Raw API) on the NUCLEO-F767ZI | `behave` natively on the development machine, driving the board over its serial port and resetting it through its debug probe (`Bdd/Targets/Boards/NucleoF767zi/Run-NucleoF767ziBdd.ps1 -Target lwip`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
@@ -182,7 +182,7 @@ Rollout markers are also used (temporary; remove once the scenario passes):
 | --- | --- |
 | `@wip` | Skip everywhere - work in progress. Not currently in use on any scenario. |
 | `@windows_wip` | Skip on Windows only - should work but not yet verified. Currently on one scenario in `udp_mtu.feature`. |
-| `@freertoswip` | Skip on the QEMU targets only - scenario currently fails or errors on them and is gated until the relevant capability lands. Each tagged scenario is a follow-up tied to a specific gap; the tag is removed scenario-by-scenario as the gap closes. Not currently in use on any scenario. |
+| `@freertoswip` | Skip wherever a board image runs, under QEMU or on the NUCLEO-F767ZI - scenario currently fails or errors on them and is gated until the relevant capability lands. Each tagged scenario is a follow-up tied to a specific gap; the tag is removed scenario-by-scenario as the gap closes. Not currently in use on any scenario. |
 | `@vxworks64wip` | Skip on the VxWorks 6.4 target only - the scenario needs a capability that target does not have yet, and loses the tag when the story that adds it lands. |
 | `@nucleof767ziwip` | Skip on the NUCLEO-F767ZI only - the scenario needs a capability the board does not have yet, and loses the tag when the story that adds it lands. Not currently in use on any scenario. |
 

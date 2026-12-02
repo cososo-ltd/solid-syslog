@@ -313,7 +313,7 @@ The application names this repository as a Zephyr module, by path, and
 [Adding it to your build](build-integration.md#zephyr) describes the module.
 
 The target is the pipeline the other RTOS targets share, over the Zephyr pack.
-`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs the UDP scenarios
+`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs the UDP and TCP scenarios
 against it under QEMU. `Bdd/Targets/Zephyr/README.md` has the command that
 runs the pair.
 

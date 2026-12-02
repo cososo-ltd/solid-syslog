@@ -10,7 +10,7 @@
  * address before main() runs (prj.conf, and boards/ for the addresses), so
  * there is no network to bring up here.
  *
- * The sender is UDP. The TCP slot holds the Null sender, the TLS slot the
+ * The sender is UDP or TCP, chosen at the prompt. The TLS slot holds the
  * sender that says TLS is not built in, and the target has no store. */
 #include "BddTargetBoard.h"
 #include "BddTargetFreeRtosPipeline.h"
@@ -19,12 +19,13 @@
 #include "BddTargetTlsSender.h"
 
 #include "SolidSyslogHeaderField.h"
-#include "SolidSyslogNullSender.h"
+#include "SolidSyslogStreamSender.h"
 #include "SolidSyslogSwitchingSender.h"
 #include "SolidSyslogUdpSender.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrDatagram.h"
 #include "SolidSyslogZephyrResolver.h"
+#include "SolidSyslogZephyrStream.h"
 
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/net_ip.h>
@@ -40,8 +41,11 @@ enum
 
 static struct SolidSyslogResolver* resolver = NULL;
 static struct SolidSyslogDatagram* datagram = NULL;
+static struct SolidSyslogStream* tcpStream = NULL;
 static struct SolidSyslogAddress* udpAddress = NULL;
+static struct SolidSyslogAddress* tcpAddress = NULL;
 static struct SolidSyslogSender* udpSender = NULL;
+static struct SolidSyslogSender* tcpSender = NULL;
 static struct SolidSyslogSender* switchingSender = NULL;
 
 static struct SolidSyslogSender* BuildSender(void);
@@ -83,8 +87,8 @@ int main(void)
     return 0;
 }
 
-/* The Zephyr SwitchingSender: UDP, with the other two slots filled so that the
- * selector always has a sender to name. Default transport UDP. */
+/* The Zephyr SwitchingSender: UDP, octet-framed TCP, and a TLS slot filled so
+ * that the selector always has a sender to name. Default transport UDP. */
 static struct SolidSyslogSender* BuildSender(void)
 {
     resolver = SolidSyslogZephyrResolver_Create();
@@ -99,9 +103,22 @@ static struct SolidSyslogSender* BuildSender(void)
     };
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
+    /* A NULL config leaves the stream's deadline at the
+     * SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS tunable. */
+    tcpStream = SolidSyslogZephyrStream_Create(NULL);
+    tcpAddress = SolidSyslogZephyrAddress_Create();
+    struct SolidSyslogStreamSenderConfig tcpConfig = {
+        .Resolver = resolver,
+        .Stream = tcpStream,
+        .Address = tcpAddress,
+        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+    };
+    tcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
+
     static struct SolidSyslogSender* inners[BDD_TARGET_SWITCH_COUNT];
     inners[BDD_TARGET_SWITCH_UDP] = udpSender;
-    inners[BDD_TARGET_SWITCH_TCP] = SolidSyslogNullSender_Get();
+    inners[BDD_TARGET_SWITCH_TCP] = tcpSender;
     inners[BDD_TARGET_SWITCH_TLS] = BddTargetTlsSender_Create(resolver, false);
     struct SolidSyslogSwitchingSenderConfig switchConfig = {
         .Senders = inners,
@@ -130,7 +147,10 @@ static void TeardownNetwork(void)
     SolidSyslogSwitchingSender_Destroy(switchingSender);
     BddTargetTlsSender_Destroy();
     SolidSyslogUdpSender_Destroy(udpSender);
+    SolidSyslogStreamSender_Destroy(tcpSender);
+    SolidSyslogZephyrStream_Destroy(tcpStream);
     SolidSyslogZephyrAddress_Destroy(udpAddress);
+    SolidSyslogZephyrAddress_Destroy(tcpAddress);
     SolidSyslogZephyrDatagram_Destroy(datagram);
     SolidSyslogZephyrResolver_Destroy(resolver);
 }

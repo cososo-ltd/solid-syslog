@@ -10,8 +10,10 @@
 
 #include <stddef.h>
 
+#include <zephyr/kernel.h>
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/net_ip.h>
+#include <zephyr/sys/fdtable.h>
 
 /* Zephyr takes ssize_t from the C library, and one host compiler has none. */
 #if defined(_MSC_VER)
@@ -61,6 +63,44 @@ extern "C"
         struct zsock_addrinfo** res
     );
     void zsock_freeaddrinfo(struct zsock_addrinfo* ai);
+
+    int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrlen);
+
+    /* Upstream this is a macro over a variadic wrapper, called with one int. */
+    int zsock_fcntl(int sock, int cmd, int flags);
+
+#define ZSOCK_POLLIN 1
+#define ZSOCK_POLLOUT 4
+#define ZSOCK_POLLERR 8
+#define ZSOCK_POLLHUP 0x10
+#define ZSOCK_POLLNVAL 0x20
+
+    struct zsock_pollfd
+    {
+        int fd;
+        short events;
+        short revents;
+    };
+
+    int zsock_poll(struct zsock_pollfd* fds, int nfds, int timeout);
+
+#define ZSOCK_SOL_SOCKET 1
+#define ZSOCK_SO_ERROR 4
+
+    int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen_t* optlen);
+
+    ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags);
+
+#define ZSOCK_SO_KEEPALIVE 9
+
+#define ZSOCK_TCP_NODELAY 1
+#define ZSOCK_TCP_KEEPIDLE 2
+#define ZSOCK_TCP_KEEPINTVL 3
+#define ZSOCK_TCP_KEEPCNT 4
+
+    int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_socklen_t optlen);
+
+    int zsock_send_all(int sock, const void* buf, size_t len, int flags, k_timeout_t timeout, size_t* sent_len);
 
 #ifdef __cplusplus
 }

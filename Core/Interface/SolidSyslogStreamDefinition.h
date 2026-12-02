@@ -58,6 +58,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  buffer cannot go, close internally and return false; the caller
          *  reopens and store-and-forward replays.
          *
+         *  Bound it. One servicing pass drives every sender, so a send that
+         *  blocks stalls the whole drain, as a connect that blocks does. Either
+         *  fail a send the stack cannot take at once, or wait for room no
+         *  longer than a bound your header states.
+         *
          *  A peer that has closed its end is the case to watch: a transport
          *  that stays writable after one will take a record nothing can
          *  deliver, and returning true there loses it. Establish that the

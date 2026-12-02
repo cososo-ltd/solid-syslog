@@ -6,17 +6,19 @@ application takes it through the repository's Zephyr module, which compiles
 each class your Kconfig selects in your own build, against your Zephyr
 workspace and its configuration.
 
-Fills the Mutex, AtomicCounter, Resolver and Datagram
+Fills the Mutex, AtomicCounter, Resolver, Datagram and Stream
 [roles](../../roles/index.md), plus the address handle a transport reads back
-to send and a sysUpTime callback. It ships no stream, no clock and no hostname
+to send and a sysUpTime callback. It ships no TLS, no clock and no hostname
 callback. The [capability matrix](../index.md) shows which platform fills what.
 
 ## What it ships
 
 ## What your build must enable
 
-The pack is built and tested in CI against Zephyr 4.5.0. No other release is
-tested.
+Zephyr 4.4 or later: that release gave the socket constants the `ZSOCK_` and
+`NET_` prefixes the pack is written to, and added `zsock_send_all`, which the
+stream calls. The pack is built and tested in CI against Zephyr 4.5.0. No
+other release is tested.
 <!-- tested-against: 4.5.0 -->
 
 `CONFIG_SOLIDSYSLOG=y` builds Core. Each class of the pack has a symbol of its
@@ -30,6 +32,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` | the address handle | `NET_IPV4` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the TCP stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
 
 A class whose needs are off is not built, so asking for it is a link error
 rather than a silent no-op. A class that is built and never created costs
@@ -77,7 +80,7 @@ Zephyr takes the lookup's answer from the kernel heap, and the resolver gives
 it back before it returns. Zephyr sizes the heap for one lookup by itself
 unless you set `HEAP_MEM_POOL_IGNORE_MIN`.
 
-## A send does not wait on the socket
+## A datagram send does not wait on the socket
 
 The datagram sends with `ZSOCK_MSG_DONTWAIT`, so `CONFIG_NET_SOCKET_MAX_SEND_WAIT`
 does not apply to it. One wait remains, inside Zephyr: when it has no packet
@@ -88,6 +91,63 @@ nothing in your configuration changes that figure. The thread that calls
 A refused send costs no record. The logger keeps it and offers it again on
 the next pass, and the sender reports the first of a run of failures as
 `SOLIDSYSLOG_CAT_SENDER_DELIVERY_FAILED`.
+
+## A connect is bounded by the stream
+
+The stream takes a non-blocking socket, and gives back one Zephyr will not
+make non-blocking rather than proceed with it. Its connect waits no longer
+than the deadline its config supplies, or `SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS`
+where the config supplies none, so `CONFIG_NET_SOCKETS_CONNECT_TIMEOUT` does
+not apply to it. The thread that calls `SolidSyslog_Service` waits that long
+on each attempt while the collector does not answer. A collector that refuses
+the connection ends the wait at once.
+
+## A stream send waits for room, within a bound
+
+The stream hands each send to `zsock_send_all`, which sends all of it or says
+why not. Where the send window has no room, because the collector has not yet
+acknowledged what went before, Zephyr waits for room and carries on. Each send
+waits for room no longer than the deadline that bounds the connect, so one
+deadline says how long the stream may wait on the collector. The thread that
+calls `SolidSyslog_Service` waits with it. Zephyr sizes the window from its
+transmit buffers unless `CONFIG_NET_TCP_MAX_SEND_WINDOW_SIZE` states it, so a
+burst of records can fill it while the acknowledgements are on their way.
+
+A send that finds no room in that time, or that Zephyr refuses for any other
+reason, is taken as a dead connection: the stream closes itself, the sender
+reconnects on its next pass, and the record is offered again. Want of a packet
+buffer is such a refusal. Before Zephyr makes it, it waits for a buffer for
+the time `CONFIG_NET_TCP_PKT_ALLOC_TIMEOUT` sets. The deadline does not bound
+that wait, which comes on top of it.
+
+## A send after the collector closes is refused
+
+Zephyr's TCP does not keep a connection half open. When the collector closes
+its end, Zephyr closes its own, and refuses a send after that. The refusal
+reaches the stream as any other does, so the record is kept and offered again
+on the next connection, and the stream makes no check of its own before a
+send. A collector that closes while a record is on its way to it can still
+cost that record: syslog over TCP has no acknowledgement to say it arrived.
+
+This is Zephyr's own TCP stack. A build that offloads its sockets to a driver
+has that driver's behaviour, which CI does not exercise.
+
+## Keepalive is your build's choice
+
+The stream turns coalescing off on its connection, and turns keepalive on
+where your build has `CONFIG_NET_TCP_KEEPALIVE`. Building the stream turns
+that symbol on, unless your configuration turns it off. The stream sets the
+idle period, the probe interval and the probe count from the
+`SOLIDSYSLOG_TCP_KEEPALIVE_*` tunables, for this connection and no other,
+because Zephyr's own defaults leave an idle connection unprobed for two hours.
+A collector that vanishes while the connection is idle is then found by the
+probes, and a record sent once they have given up is refused rather than lost.
+
+A build without `CONFIG_NET_TCP_KEEPALIVE` has no keepalive, and the stream
+reports nothing about it: it is asked for nothing more. Such a build learns
+that a collector has vanished only by sending to it. Zephyr takes those
+records and retransmits them until `CONFIG_NET_TCP_RETRY_COUNT` is spent, and
+what it took in that time is lost.
 
 ## Beside Zephyr's own log backend
 
@@ -149,10 +209,20 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   host is refused that way in a build with both IPv6 and the DNS resolver, and
   fails as a name does in any other. The destination cannot be served as
   asked, and retrying will not change that.
-- **A second Open of a datagram that is already open is refused and
-  reported.** The socket it holds is left as it was.
-- **A `CRITICAL` at create time** means a pool ran out. A mutex, resolver or
-  datagram then falls back to its Null object: the mutex guards nothing, and
-  nothing is resolved or sent. An atomic counter falls back to one that always
-  answers 1, and an address to a shared slot. Raise the pool size that
-  reported it.
+- **A connect that fails raises one event per run of the same failure**,
+  `ERROR` where this device could not obtain or start the connection and
+  `WARNING` where the collector answered with something other than a
+  connection, or did not answer inside the deadline. The detail code names
+  which step gave up, and the event carries Zephyr's errno where the step left
+  one. A run ends when a connect succeeds, and a different step giving up in
+  the same run is reported too.
+- **A socket option Zephyr declines raises `WARNING`**, once per connection
+  attempt however many were declined. The connection carries records. A build
+  without `CONFIG_NET_TCP_KEEPALIVE` is not such a case, and raises nothing.
+- **A second Open of a datagram or a stream that is already open is refused
+  and reported.** The socket it holds is left as it was.
+- **A `CRITICAL` at create time** means a pool ran out. A mutex, resolver,
+  datagram or stream then falls back to its Null object: the mutex guards
+  nothing, and nothing is resolved or sent. An atomic counter falls back to
+  one that always answers 1, and an address to a shared slot. Raise the pool
+  size that reported it.

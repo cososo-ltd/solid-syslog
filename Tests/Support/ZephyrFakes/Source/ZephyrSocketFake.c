@@ -1,6 +1,7 @@
 #include "ZephyrSocketFake.h"
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -13,7 +14,8 @@ enum
     SOCKET_FAKE_NO_HINTS = -1,
     SOCKET_FAKE_DEFAULT_DESCRIPTOR = 3,
     SOCKET_FAKE_NO_DESCRIPTOR = -1,
-    SOCKET_FAKE_PAYLOAD_CAPACITY = 2048
+    SOCKET_FAKE_PAYLOAD_CAPACITY = 2048,
+    SOCKET_FAKE_OPTION_CAPACITY = 16
 };
 
 static int socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -47,6 +49,69 @@ static int socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
 static unsigned socketFakeFreeAddrInfoCount;
 static const struct zsock_addrinfo* socketFakeFreed;
 
+static int socketFakeConnectResult;
+static int socketFakeConnectErrno;
+static unsigned socketFakeConnectCount;
+static int socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static struct net_sockaddr_in socketFakeConnectAddress;
+static net_socklen_t socketFakeConnectAddressLength;
+
+static int socketFakeFcntlResult;
+static int socketFakeFcntlErrno;
+static unsigned socketFakeFcntlCount;
+static int socketFakeFcntlSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static int socketFakeFcntlCommand;
+static int socketFakeFcntlFlags;
+static unsigned socketFakeFcntlCountBeforeConnect;
+
+static int socketFakePollResult = 1;
+static int socketFakePollErrno;
+static short socketFakePollRevents = ZSOCK_POLLOUT;
+static unsigned socketFakePollCount;
+static int socketFakePollDescriptorCount;
+static int socketFakePollSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static short socketFakePollEvents;
+static int socketFakePollTimeoutMs;
+
+static int socketFakeSocketError;
+static int socketFakeGetSockOptErrno;
+static unsigned socketFakeGetSockOptCount;
+static int socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static int socketFakeGetSockOptLevel;
+static int socketFakeGetSockOptName;
+
+static uint8_t socketFakeRecvData[SOCKET_FAKE_PAYLOAD_CAPACITY];
+static size_t socketFakeRecvDataSize;
+static ssize_t socketFakeRecvResult = -1;
+static int socketFakeRecvErrno = EAGAIN;
+static unsigned socketFakeRecvCount;
+static int socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static size_t socketFakeRecvSize;
+static int socketFakeRecvFlags;
+
+struct SocketFakeOption
+{
+    int Level;
+    int Name;
+    int Value;
+};
+
+static struct SocketFakeOption socketFakeOptionsSet[SOCKET_FAKE_OPTION_CAPACITY];
+static unsigned socketFakeSetSockOptCount;
+static int socketFakeSetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static unsigned socketFakeConnectCountAtFirstSetSockOpt;
+static struct SocketFakeOption socketFakeOptionsRefused[SOCKET_FAKE_OPTION_CAPACITY];
+static unsigned socketFakeOptionsRefusedCount;
+
+static int socketFakeSendAllResult;
+static unsigned socketFakeSendAllCount;
+static int socketFakeSendAllSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static uint8_t socketFakeSendAllPayload[SOCKET_FAKE_PAYLOAD_CAPACITY];
+static size_t socketFakeSendAllSize;
+static int socketFakeSendAllFlags;
+static int64_t socketFakeSendAllTimeoutMs;
+static bool socketFakeSendAllAskedHowMuchWasSent;
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -73,6 +138,55 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    socketFakeSendAllResult = 0;
+    socketFakeSendAllCount = 0;
+    socketFakeSendAllSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    (void) memset(socketFakeSendAllPayload, 0, sizeof(socketFakeSendAllPayload));
+    socketFakeSendAllSize = 0;
+    socketFakeSendAllFlags = 0;
+    socketFakeSendAllTimeoutMs = 0;
+    socketFakeSendAllAskedHowMuchWasSent = false;
+    (void) memset(socketFakeOptionsSet, 0, sizeof(socketFakeOptionsSet));
+    socketFakeSetSockOptCount = 0;
+    socketFakeSetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeConnectCountAtFirstSetSockOpt = 0;
+    (void) memset(socketFakeOptionsRefused, 0, sizeof(socketFakeOptionsRefused));
+    socketFakeOptionsRefusedCount = 0;
+    (void) memset(socketFakeRecvData, 0, sizeof(socketFakeRecvData));
+    socketFakeRecvDataSize = 0;
+    socketFakeRecvResult = -1;
+    socketFakeRecvErrno = EAGAIN;
+    socketFakeRecvCount = 0;
+    socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeRecvSize = 0;
+    socketFakeRecvFlags = 0;
+    socketFakeSocketError = 0;
+    socketFakeGetSockOptErrno = 0;
+    socketFakeGetSockOptCount = 0;
+    socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeGetSockOptLevel = 0;
+    socketFakeGetSockOptName = 0;
+    socketFakePollResult = 1;
+    socketFakePollErrno = 0;
+    socketFakePollRevents = ZSOCK_POLLOUT;
+    socketFakePollCount = 0;
+    socketFakePollDescriptorCount = 0;
+    socketFakePollSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakePollEvents = 0;
+    socketFakePollTimeoutMs = 0;
+    socketFakeFcntlResult = 0;
+    socketFakeFcntlErrno = 0;
+    socketFakeFcntlCount = 0;
+    socketFakeFcntlSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeFcntlCommand = 0;
+    socketFakeFcntlFlags = 0;
+    socketFakeFcntlCountBeforeConnect = 0;
+    socketFakeConnectResult = 0;
+    socketFakeConnectErrno = 0;
+    socketFakeConnectCount = 0;
+    socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    (void) memset(&socketFakeConnectAddress, 0, sizeof(socketFakeConnectAddress));
+    socketFakeConnectAddressLength = 0;
 }
 
 void ZephyrSocketFake_SetLookupResult(uint32_t address)
@@ -276,4 +390,412 @@ int zsock_close(int sock)
     socketFakeCloseCount++;
     socketFakeClosedSocket = sock;
     return 0;
+}
+
+void ZephyrSocketFake_SetConnectResult(int result, int err)
+{
+    socketFakeConnectResult = result;
+    socketFakeConnectErrno = err;
+}
+
+unsigned ZephyrSocketFake_ConnectCallCount(void)
+{
+    return socketFakeConnectCount;
+}
+
+int ZephyrSocketFake_LastConnectSocket(void)
+{
+    return socketFakeConnectSocket;
+}
+
+const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void)
+{
+    return &socketFakeConnectAddress;
+}
+
+uint32_t ZephyrSocketFake_LastConnectAddressLength(void)
+{
+    return socketFakeConnectAddressLength;
+}
+
+int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrlen)
+{
+    socketFakeConnectCount++;
+    socketFakeConnectSocket = sock;
+    socketFakeConnectAddressLength = addrlen;
+    (void) memcpy(&socketFakeConnectAddress, addr, sizeof(socketFakeConnectAddress));
+    if (socketFakeConnectResult < 0)
+    {
+        errno = socketFakeConnectErrno;
+    }
+    return socketFakeConnectResult;
+}
+
+void ZephyrSocketFake_SetFcntlResult(int result, int err)
+{
+    socketFakeFcntlResult = result;
+    socketFakeFcntlErrno = err;
+}
+
+unsigned ZephyrSocketFake_FcntlCallCount(void)
+{
+    return socketFakeFcntlCount;
+}
+
+int ZephyrSocketFake_LastFcntlSocket(void)
+{
+    return socketFakeFcntlSocket;
+}
+
+int ZephyrSocketFake_LastFcntlCommand(void)
+{
+    return socketFakeFcntlCommand;
+}
+
+int ZephyrSocketFake_LastFcntlFlags(void)
+{
+    return socketFakeFcntlFlags;
+}
+
+unsigned ZephyrSocketFake_FcntlCallsBeforeConnect(void)
+{
+    return socketFakeFcntlCountBeforeConnect;
+}
+
+int zsock_fcntl(int sock, int cmd, int flags)
+{
+    socketFakeFcntlCount++;
+    if (socketFakeConnectCount == 0U)
+    {
+        socketFakeFcntlCountBeforeConnect++;
+    }
+    socketFakeFcntlSocket = sock;
+    socketFakeFcntlCommand = cmd;
+    socketFakeFcntlFlags = flags;
+    if (socketFakeFcntlResult < 0)
+    {
+        errno = socketFakeFcntlErrno;
+    }
+    return socketFakeFcntlResult;
+}
+
+void ZephyrSocketFake_SetPollResult(int result, int err)
+{
+    socketFakePollResult = result;
+    socketFakePollErrno = err;
+}
+
+void ZephyrSocketFake_SetPollRevents(short revents)
+{
+    socketFakePollRevents = revents;
+}
+
+unsigned ZephyrSocketFake_PollCallCount(void)
+{
+    return socketFakePollCount;
+}
+
+int ZephyrSocketFake_LastPollCount(void)
+{
+    return socketFakePollDescriptorCount;
+}
+
+int ZephyrSocketFake_LastPollSocket(void)
+{
+    return socketFakePollSocket;
+}
+
+short ZephyrSocketFake_LastPollEvents(void)
+{
+    return socketFakePollEvents;
+}
+
+int ZephyrSocketFake_LastPollTimeoutMs(void)
+{
+    return socketFakePollTimeoutMs;
+}
+
+int zsock_poll(struct zsock_pollfd* fds, int nfds, int timeout)
+{
+    socketFakePollCount++;
+    socketFakePollDescriptorCount = nfds;
+    socketFakePollSocket = fds[0].fd;
+    socketFakePollEvents = fds[0].events;
+    socketFakePollTimeoutMs = timeout;
+    if (socketFakePollResult > 0)
+    {
+        fds[0].revents = socketFakePollRevents;
+    }
+    if (socketFakePollResult < 0)
+    {
+        errno = socketFakePollErrno;
+    }
+    return socketFakePollResult;
+}
+
+void ZephyrSocketFake_SetSocketError(int err)
+{
+    socketFakeSocketError = err;
+}
+
+void ZephyrSocketFake_SetGetSockOptFailure(int err)
+{
+    socketFakeGetSockOptErrno = err;
+}
+
+unsigned ZephyrSocketFake_GetSockOptCallCount(void)
+{
+    return socketFakeGetSockOptCount;
+}
+
+int ZephyrSocketFake_LastGetSockOptSocket(void)
+{
+    return socketFakeGetSockOptSocket;
+}
+
+int ZephyrSocketFake_LastGetSockOptLevel(void)
+{
+    return socketFakeGetSockOptLevel;
+}
+
+int ZephyrSocketFake_LastGetSockOptName(void)
+{
+    return socketFakeGetSockOptName;
+}
+
+int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen_t* optlen)
+{
+    socketFakeGetSockOptCount++;
+    socketFakeGetSockOptSocket = sock;
+    socketFakeGetSockOptLevel = level;
+    socketFakeGetSockOptName = optname;
+    int result = 0;
+    if (socketFakeGetSockOptErrno != 0)
+    {
+        errno = socketFakeGetSockOptErrno;
+        result = -1;
+    }
+    else if (*optlen >= sizeof(int))
+    {
+        (void) memcpy(optval, &socketFakeSocketError, sizeof(int));
+        *optlen = sizeof(int);
+    }
+    else
+    {
+        errno = EINVAL;
+        result = -1;
+    }
+    return result;
+}
+
+void ZephyrSocketFake_SetRecvData(const void* data, size_t size)
+{
+    socketFakeRecvDataSize = (size <= sizeof(socketFakeRecvData)) ? size : sizeof(socketFakeRecvData);
+    (void) memcpy(socketFakeRecvData, data, socketFakeRecvDataSize);
+}
+
+void ZephyrSocketFake_SetRecvResult(ssize_t result, int err)
+{
+    socketFakeRecvResult = result;
+    socketFakeRecvErrno = err;
+}
+
+unsigned ZephyrSocketFake_RecvCallCount(void)
+{
+    return socketFakeRecvCount;
+}
+
+int ZephyrSocketFake_LastRecvSocket(void)
+{
+    return socketFakeRecvSocket;
+}
+
+size_t ZephyrSocketFake_LastRecvSize(void)
+{
+    return socketFakeRecvSize;
+}
+
+int ZephyrSocketFake_LastRecvFlags(void)
+{
+    return socketFakeRecvFlags;
+}
+
+ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags)
+{
+    socketFakeRecvCount++;
+    socketFakeRecvSocket = sock;
+    socketFakeRecvSize = max_len;
+    socketFakeRecvFlags = flags;
+    ssize_t result = socketFakeRecvResult;
+    if (max_len == 0U)
+    {
+        /* As Zephyr does: no bytes requested, so none are read. */
+        result = 0;
+    }
+    else if (socketFakeRecvDataSize > 0U)
+    {
+        size_t handed = (socketFakeRecvDataSize <= max_len) ? socketFakeRecvDataSize : max_len;
+        (void) memcpy(buf, socketFakeRecvData, handed);
+        result = (ssize_t) handed;
+    }
+    else if (result < 0)
+    {
+        errno = socketFakeRecvErrno;
+    }
+    else
+    {
+        /* a peer that has closed */
+    }
+    return result;
+}
+
+void ZephyrSocketFake_SetSetSockOptFailure(int level, int optname, int err)
+{
+    if (socketFakeOptionsRefusedCount < SOCKET_FAKE_OPTION_CAPACITY)
+    {
+        socketFakeOptionsRefused[socketFakeOptionsRefusedCount].Level = level;
+        socketFakeOptionsRefused[socketFakeOptionsRefusedCount].Name = optname;
+        socketFakeOptionsRefused[socketFakeOptionsRefusedCount].Value = err;
+        socketFakeOptionsRefusedCount++;
+    }
+}
+
+unsigned ZephyrSocketFake_SetSockOptCallCount(void)
+{
+    return socketFakeSetSockOptCount;
+}
+
+int ZephyrSocketFake_LastSetSockOptSocket(void)
+{
+    return socketFakeSetSockOptSocket;
+}
+
+static const struct SocketFakeOption* SocketFake_FindOption(
+    const struct SocketFakeOption* options,
+    unsigned count,
+    int level,
+    int optname
+)
+{
+    const struct SocketFakeOption* found = NULL;
+    for (unsigned index = 0; index < count; index++)
+    {
+        if ((options[index].Level == level) && (options[index].Name == optname))
+        {
+            found = &options[index];
+        }
+    }
+    return found;
+}
+
+static unsigned SocketFake_OptionsRecorded(void)
+{
+    return (socketFakeSetSockOptCount < SOCKET_FAKE_OPTION_CAPACITY) ? socketFakeSetSockOptCount
+                                                                     : SOCKET_FAKE_OPTION_CAPACITY;
+}
+
+bool ZephyrSocketFake_SetSockOptWasCalled(int level, int optname)
+{
+    return SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname) != NULL;
+}
+
+int ZephyrSocketFake_SetSockOptValue(int level, int optname)
+{
+    const struct SocketFakeOption* found =
+        SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname);
+    return (found != NULL) ? found->Value : -1;
+}
+
+unsigned ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt(void)
+{
+    return socketFakeConnectCountAtFirstSetSockOpt;
+}
+
+int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_socklen_t optlen)
+{
+    if (socketFakeSetSockOptCount == 0U)
+    {
+        socketFakeConnectCountAtFirstSetSockOpt = socketFakeConnectCount;
+    }
+    if (socketFakeSetSockOptCount < SOCKET_FAKE_OPTION_CAPACITY)
+    {
+        struct SocketFakeOption* slot = &socketFakeOptionsSet[socketFakeSetSockOptCount];
+        slot->Level = level;
+        slot->Name = optname;
+        slot->Value = -1;
+        if (optlen == sizeof(int))
+        {
+            (void) memcpy(&slot->Value, optval, sizeof(int));
+        }
+    }
+    socketFakeSetSockOptCount++;
+    socketFakeSetSockOptSocket = sock;
+    int result = 0;
+    const struct SocketFakeOption* refused =
+        SocketFake_FindOption(socketFakeOptionsRefused, socketFakeOptionsRefusedCount, level, optname);
+    if (refused != NULL)
+    {
+        errno = refused->Value;
+        result = -1;
+    }
+    return result;
+}
+
+void ZephyrSocketFake_SetSendAllResult(int result)
+{
+    socketFakeSendAllResult = result;
+}
+
+unsigned ZephyrSocketFake_SendAllCallCount(void)
+{
+    return socketFakeSendAllCount;
+}
+
+int ZephyrSocketFake_LastSendAllSocket(void)
+{
+    return socketFakeSendAllSocket;
+}
+
+const void* ZephyrSocketFake_LastSendAllPayload(void)
+{
+    return socketFakeSendAllPayload;
+}
+
+size_t ZephyrSocketFake_LastSendAllSize(void)
+{
+    return socketFakeSendAllSize;
+}
+
+int ZephyrSocketFake_LastSendAllFlags(void)
+{
+    return socketFakeSendAllFlags;
+}
+
+int64_t ZephyrSocketFake_LastSendAllTimeoutMs(void)
+{
+    return socketFakeSendAllTimeoutMs;
+}
+
+bool ZephyrSocketFake_LastSendAllAskedHowMuchWasSent(void)
+{
+    return socketFakeSendAllAskedHowMuchWasSent;
+}
+
+int zsock_send_all(int sock, const void* buf, size_t len, int flags, k_timeout_t timeout, size_t* sent_len)
+{
+    socketFakeSendAllCount++;
+    socketFakeSendAllSocket = sock;
+    socketFakeSendAllSize = len;
+    socketFakeSendAllFlags = flags;
+    socketFakeSendAllTimeoutMs = timeout.ticks;
+    socketFakeSendAllAskedHowMuchWasSent = (sent_len != NULL);
+    if (len <= sizeof(socketFakeSendAllPayload))
+    {
+        (void) memcpy(socketFakeSendAllPayload, buf, len);
+    }
+    if (sent_len != NULL)
+    {
+        *sent_len = (socketFakeSendAllResult == 0) ? len : 0U;
+    }
+    return socketFakeSendAllResult;
 }

@@ -1,9 +1,9 @@
 # Zephyr BDD target
 
 The BDD target for Zephyr: the pipeline the other RTOS targets share, in
-`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP. It has no TCP
-or TLS sender, no clock and no store yet, so the harness runs the scenarios
-tagged `@udp` less those that need any of them.
+`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP and TCP. It has
+no TLS sender, no clock and no store yet, so the harness runs the scenarios
+tagged `@udp` or `@tcp` less those that need any of them.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
