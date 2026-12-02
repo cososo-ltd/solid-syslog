@@ -473,9 +473,10 @@ static void ZephyrStream_ReportOptionRefused(void)
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
-    /* Zephyr sends all of it or says why not. Anything but all of it is taken
-     * as a dead connection; the sender reconnects on its next pass. */
-    int rc = zsock_send_all(self->Fd, buffer, size, 0, K_MSEC(0), NULL);
+    /* Zephyr sends all of it, waiting for room in the send window within the
+     * bound, or says why not. Anything but all of it is taken as a dead
+     * connection; the sender reconnects on its next pass. */
+    int rc = zsock_send_all(self->Fd, buffer, size, 0, K_MSEC(SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS), NULL);
     bool ok = (rc == 0);
     if (!ok)
     {

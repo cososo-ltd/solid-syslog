@@ -781,6 +781,21 @@
 #endif
 
 /**
+ * How long a TCP stream waits for its stack to take a send the window has no
+ * room for, in milliseconds, before it gives the connection up. The servicing
+ * task waits with it, so a destination that has stopped acknowledging can
+ * cost a servicing pass this long for each send, as well as the connect
+ * deadline above. 0 never waits.
+ *
+ * Read by a Stream backend whose stack can wait for room within a bound, and
+ * named on that backend's platform page. A backend whose page does not name
+ * it does not wait in a send.
+ */
+#ifndef SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS
+#define SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS 200U
+#endif
+
+/**
  * How long a Datagram waits for the next hop's link address to resolve before
  * it hands a record to a stack that would otherwise hold or drop it. Used by
  * the Datagram backends that confirm the next hop before sending; each says so
