@@ -49,6 +49,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 );
 static void ZephyrStream_ApplySocketOptions(int fd);
+static bool ZephyrStream_ApplyKeepalive(int fd);
 static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
 static void ZephyrStream_ReportOptionRefused(void);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
@@ -234,29 +235,42 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 static void ZephyrStream_ApplySocketOptions(int fd)
 {
     bool allAccepted = (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, 1) == 0);
-    allAccepted = (ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1) == 0) && allAccepted;
-    (void) ZephyrStream_TrySetOption(
-        fd,
-        NET_IPPROTO_TCP,
-        ZSOCK_TCP_KEEPIDLE,
-        (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS
-    );
-    (void) ZephyrStream_TrySetOption(
-        fd,
-        NET_IPPROTO_TCP,
-        ZSOCK_TCP_KEEPINTVL,
-        (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
-    );
-    (void) ZephyrStream_TrySetOption(
-        fd,
-        NET_IPPROTO_TCP,
-        ZSOCK_TCP_KEEPCNT,
-        (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT
-    );
+    allAccepted = ZephyrStream_ApplyKeepalive(fd) && allAccepted;
     if (!allAccepted)
     {
         ZephyrStream_ReportOptionRefused();
     }
+}
+
+/* A build without CONFIG_NET_TCP_KEEPALIVE answers that it has no such option.
+ * That is the build's choice, so nothing more is asked for and nothing is
+ * reported. Any other refusal is one. */
+static bool ZephyrStream_ApplyKeepalive(int fd)
+{
+    int switchErrno = ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
+    bool accepted = (switchErrno == 0) || (switchErrno == ENOPROTOOPT);
+    if (switchErrno == 0)
+    {
+        (void) ZephyrStream_TrySetOption(
+            fd,
+            NET_IPPROTO_TCP,
+            ZSOCK_TCP_KEEPIDLE,
+            (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS
+        );
+        (void) ZephyrStream_TrySetOption(
+            fd,
+            NET_IPPROTO_TCP,
+            ZSOCK_TCP_KEEPINTVL,
+            (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
+        );
+        (void) ZephyrStream_TrySetOption(
+            fd,
+            NET_IPPROTO_TCP,
+            ZSOCK_TCP_KEEPCNT,
+            (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT
+        );
+    }
+    return accepted;
 }
 
 /* Zero when the stack took the option, and otherwise the errno it left. */
