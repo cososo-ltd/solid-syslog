@@ -42,6 +42,11 @@ static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZep
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsSocketValid(int fd);
+static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ConnectOrCloseOnFailure(
+    struct SolidSyslogZephyrStream* self,
+    const struct net_sockaddr_in* sin
+);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
@@ -114,7 +119,7 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     ZephyrStream_TakeSocket(self);
     if (ZephyrStream_IsSocketValid(self->Fd))
     {
-        connected = ZephyrStream_Connect(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+        connected = ZephyrStream_ConnectOrCloseOnFailure(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
     }
     return connected;
 }
@@ -151,8 +156,7 @@ static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
                 SOLIDSYSLOG_TCP_STREAM_ERROR_ENDPOINT_UNAVAILABLE,
                 fcntlErrno
             );
-            (void) zsock_close(self->Fd);
-            self->Fd = ZEPHYR_STREAM_NO_SOCKET;
+            ZephyrStream_CloseSocket(self);
         }
     }
 }
@@ -160,6 +164,30 @@ static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
 static inline bool ZephyrStream_IsSocketValid(int fd)
 {
     return fd >= 0;
+}
+
+static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self)
+{
+    if (ZephyrStream_IsSocketValid(self->Fd))
+    {
+        (void) zsock_close(self->Fd);
+        self->Fd = ZEPHYR_STREAM_NO_SOCKET;
+    }
+}
+
+/* A socket the connect did not finish with is of no use to anyone, and a pool
+ * class that keeps one leaks it until Destroy. */
+static bool ZephyrStream_ConnectOrCloseOnFailure(
+    struct SolidSyslogZephyrStream* self,
+    const struct net_sockaddr_in* sin
+)
+{
+    bool connected = ZephyrStream_Connect(self, sin);
+    if (!connected)
+    {
+        ZephyrStream_CloseSocket(self);
+    }
+    return connected;
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
