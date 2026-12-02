@@ -6,6 +6,8 @@
 
 #include <errno.h>
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
@@ -27,16 +29,38 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
 
 struct SolidSyslogAddress;
 
+static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+
+static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 
 void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogStream* base,
     const struct SolidSyslogZephyrStreamConfig* config
 )
 {
-    (void) config;
+    struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     *base = *SolidSyslogNullStream_Get();
     base->Open = ZephyrStream_Open;
+    self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
+    self->Config.ConnectTimeoutContext = NULL;
+    if (config != NULL)
+    {
+        self->Config = *config;
+    }
+}
+
+static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base)
+{
+    return (struct SolidSyslogZephyrStream*) base;
+}
+
+/* Null Object substituted when the integrator installs no getter - the bounded
+ * wait then has one code path whether or not runtime tuning was wired. */
+static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context)
+{
+    (void) context;
+    return (uint32_t) SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS;
 }
 
 void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
@@ -48,7 +72,7 @@ void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
 
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
 {
-    (void) base;
+    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
     int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
     (void) zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
@@ -59,7 +83,7 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     if (connectErrno == EINPROGRESS)
     {
         struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
-        (void) zsock_poll(&waited, 1, (int) SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS);
+        (void) zsock_poll(&waited, 1, (int) self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext));
     }
     return true;
 }

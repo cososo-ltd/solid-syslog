@@ -16,6 +16,7 @@
 struct SolidSyslogZephyrStream
 {
     struct SolidSyslogStream Base;
+    struct SolidSyslogZephyrStreamConfig Config;
 };
 
 void SolidSyslogZephyrStream_Initialise(
