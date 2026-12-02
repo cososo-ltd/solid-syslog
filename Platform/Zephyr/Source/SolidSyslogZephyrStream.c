@@ -42,6 +42,8 @@ static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZep
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
+static inline bool ZephyrStream_WaitTimedOut(int pollResult);
 static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
 static void ZephyrStream_ReportConnectFailure(
@@ -130,8 +132,8 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int pollErrno = (rc < 0) ? errno : 0;
-    bool ready = (rc > 0);
-    if (rc == 0)
+    bool ready = (rc > 0) && ZephyrStream_IsWritable(&waited);
+    if (ZephyrStream_WaitTimedOut(rc))
     {
         ZephyrStream_ReportConnectFailure(
             self,
@@ -139,7 +141,7 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
             SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_TIMED_OUT
         );
     }
-    else if (rc < 0)
+    else if (!ready)
     {
         ZephyrStream_ReportConnectFailureWithErrno(
             self,
@@ -150,9 +152,22 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
     }
     else
     {
-        /* the stack answered for the socket */
+        /* writable - the deferred error says whether it connected */
     }
     return ready;
+}
+
+static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited)
+{
+    return (waited->revents & ZSOCK_POLLOUT) != 0;
+}
+
+/* zsock_poll answering zero is the budget expiring with nothing to report.
+ * Any other unready outcome means the destination answered, just not with a
+ * connection. */
+static inline bool ZephyrStream_WaitTimedOut(int pollResult)
+{
+    return pollResult == 0;
 }
 
 /* Read on every attempt, so a runtime-tunable value takes effect on the next
@@ -203,7 +218,7 @@ static void ZephyrStream_ReportConnectFailure(
     );
 }
 
-/* The fault, with the errno behind it. */
+/* The fault, with the errno behind it when the call left one. */
 static void ZephyrStream_ReportConnectFailureWithErrno(
     struct SolidSyslogZephyrStream* self,
     enum SolidSyslogSeverity severity,
@@ -211,12 +226,19 @@ static void ZephyrStream_ReportConnectFailureWithErrno(
     int nativeErrno
 )
 {
-    SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
-        &self->OpenHealth,
-        &SolidSyslogZephyrStreamErrorSource,
-        severity,
-        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
-        (int32_t) detail,
-        (int32_t) nativeErrno
-    );
+    if (nativeErrno != 0)
+    {
+        SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
+            &self->OpenHealth,
+            &SolidSyslogZephyrStreamErrorSource,
+            severity,
+            SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+            (int32_t) detail,
+            (int32_t) nativeErrno
+        );
+    }
+    else
+    {
+        ZephyrStream_ReportConnectFailure(self, severity, detail);
+    }
 }
