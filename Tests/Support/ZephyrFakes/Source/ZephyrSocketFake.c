@@ -64,7 +64,6 @@ static int socketFakeFcntlCommand;
 static int socketFakeFcntlFlags;
 static unsigned socketFakeFcntlCountBeforeConnect;
 
-
 static int socketFakePollResult = 1;
 static int socketFakePollErrno;
 static short socketFakePollRevents = ZSOCK_POLLOUT;
@@ -74,14 +73,12 @@ static int socketFakePollSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static short socketFakePollEvents;
 static int socketFakePollTimeoutMs;
 
-
 static int socketFakeSocketError;
 static int socketFakeGetSockOptErrno;
 static unsigned socketFakeGetSockOptCount;
 static int socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static int socketFakeGetSockOptLevel;
 static int socketFakeGetSockOptName;
-
 
 static bool socketFakeSendResultIsSet;
 static ssize_t socketFakeSendResult;
@@ -92,7 +89,6 @@ static uint8_t socketFakeSendPayload[SOCKET_FAKE_PAYLOAD_CAPACITY];
 static size_t socketFakeSendSize;
 static int socketFakeSendFlags;
 
-
 static uint8_t socketFakeRecvData[SOCKET_FAKE_PAYLOAD_CAPACITY];
 static size_t socketFakeRecvDataSize;
 static ssize_t socketFakeRecvResult = -1;
@@ -101,7 +97,6 @@ static unsigned socketFakeRecvCount;
 static int socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static size_t socketFakeRecvSize;
 static int socketFakeRecvFlags;
-
 
 struct SocketFakeOption
 {
@@ -116,7 +111,6 @@ static int socketFakeSetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static unsigned socketFakeConnectCountAtFirstSetSockOpt;
 static struct SocketFakeOption socketFakeOptionsRefused[SOCKET_FAKE_OPTION_CAPACITY];
 static unsigned socketFakeOptionsRefusedCount;
-
 
 void ZephyrSocketFake_Reset(void)
 {
@@ -581,9 +575,10 @@ int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen
         errno = socketFakeGetSockOptErrno;
         result = -1;
     }
-    else if (*optlen == sizeof(int))
+    else if (*optlen >= sizeof(int))
     {
         (void) memcpy(optval, &socketFakeSocketError, sizeof(int));
+        *optlen = sizeof(int);
     }
     else
     {

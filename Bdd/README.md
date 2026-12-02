@@ -134,7 +134,7 @@ is in
 | `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng` | `syslog-ng-cmsis-lwip` + `behave-cmsis-lwip` |
 | `bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng` | `syslog-ng-cmsis-lwip-wolfssl` + `behave-cmsis-lwip-wolfssl` |
 | `bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng` | `syslog-ng-cmsis-lwip-norflash` + `behave-cmsis-lwip-norflash` (the `@store` scenarios only) |
-| `bdd-zephyr-syslogng` | `syslog-ng-zephyr` + `behave-zephyr` (the Zephyr image; the `@udp` scenarios) |
+| `bdd-zephyr-syslogng` | `syslog-ng-zephyr` + `behave-zephyr` (the Zephyr image; the `@udp` and `@tcp` scenarios) |
 | `bdd-windows-openssl-otel` | runner-direct (no compose); spawns `otelcol-contrib.exe` directly |
 
 Each QEMU job depends on its cross-build job (`build-freertos-plustcp-mbedtls-plusfat`,
