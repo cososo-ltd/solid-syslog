@@ -108,18 +108,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     int ZephyrSocketFake_LastGetSockOptLevel(void);
     int ZephyrSocketFake_LastGetSockOptName(void);
 
-    /* What zsock_send answers in place of the full length: a short count, or
-     * -1 with this errno. Stays set until the next Reset. */
-    void ZephyrSocketFake_SetSendResult(ssize_t result, int err);
-
-    /* zsock_send spy. The payload is copied, so a test reads what was sent
-     * rather than the caller's buffer. */
-    unsigned ZephyrSocketFake_SendCallCount(void);
-    int ZephyrSocketFake_LastSendSocket(void);
-    const void* ZephyrSocketFake_LastSendPayload(void);
-    size_t ZephyrSocketFake_LastSendSize(void);
-    int ZephyrSocketFake_LastSendFlags(void);
-
     /* The bytes the next zsock_recv hands over, up to the caller's buffer. */
     void ZephyrSocketFake_SetRecvData(const void* data, size_t size);
     /* What zsock_recv answers in place of data: 0 for a peer that has closed,

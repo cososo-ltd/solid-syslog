@@ -80,15 +80,6 @@ static int socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static int socketFakeGetSockOptLevel;
 static int socketFakeGetSockOptName;
 
-static bool socketFakeSendResultIsSet;
-static ssize_t socketFakeSendResult;
-static int socketFakeSendErrno;
-static unsigned socketFakeSendCount;
-static int socketFakeSendSocket = SOCKET_FAKE_NO_DESCRIPTOR;
-static uint8_t socketFakeSendPayload[SOCKET_FAKE_PAYLOAD_CAPACITY];
-static size_t socketFakeSendSize;
-static int socketFakeSendFlags;
-
 static uint8_t socketFakeRecvData[SOCKET_FAKE_PAYLOAD_CAPACITY];
 static size_t socketFakeRecvDataSize;
 static ssize_t socketFakeRecvResult = -1;
@@ -120,7 +111,6 @@ static size_t socketFakeSendAllSize;
 static int socketFakeSendAllFlags;
 static int64_t socketFakeSendAllTimeoutMs;
 static bool socketFakeSendAllAskedHowMuchWasSent;
-
 
 void ZephyrSocketFake_Reset(void)
 {
@@ -170,14 +160,6 @@ void ZephyrSocketFake_Reset(void)
     socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
     socketFakeRecvSize = 0;
     socketFakeRecvFlags = 0;
-    socketFakeSendResultIsSet = false;
-    socketFakeSendResult = 0;
-    socketFakeSendErrno = 0;
-    socketFakeSendCount = 0;
-    socketFakeSendSocket = SOCKET_FAKE_NO_DESCRIPTOR;
-    (void) memset(socketFakeSendPayload, 0, sizeof(socketFakeSendPayload));
-    socketFakeSendSize = 0;
-    socketFakeSendFlags = 0;
     socketFakeSocketError = 0;
     socketFakeGetSockOptErrno = 0;
     socketFakeGetSockOptCount = 0;
@@ -602,60 +584,6 @@ int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen
     {
         errno = EINVAL;
         result = -1;
-    }
-    return result;
-}
-
-void ZephyrSocketFake_SetSendResult(ssize_t result, int err)
-{
-    socketFakeSendResultIsSet = true;
-    socketFakeSendResult = result;
-    socketFakeSendErrno = err;
-}
-
-unsigned ZephyrSocketFake_SendCallCount(void)
-{
-    return socketFakeSendCount;
-}
-
-int ZephyrSocketFake_LastSendSocket(void)
-{
-    return socketFakeSendSocket;
-}
-
-const void* ZephyrSocketFake_LastSendPayload(void)
-{
-    return socketFakeSendPayload;
-}
-
-size_t ZephyrSocketFake_LastSendSize(void)
-{
-    return socketFakeSendSize;
-}
-
-int ZephyrSocketFake_LastSendFlags(void)
-{
-    return socketFakeSendFlags;
-}
-
-ssize_t zsock_send(int sock, const void* buf, size_t len, int flags)
-{
-    socketFakeSendCount++;
-    socketFakeSendSocket = sock;
-    socketFakeSendSize = len;
-    socketFakeSendFlags = flags;
-    if (len <= sizeof(socketFakeSendPayload))
-    {
-        (void) memcpy(socketFakeSendPayload, buf, len);
-    }
-    ssize_t result = (ssize_t) len;
-    if (socketFakeSendResultIsSet)
-    {
-        result = socketFakeSendResult;
-        if (result < 0)
-        {
-            errno = socketFakeSendErrno;
-        }
     }
     return result;
 }

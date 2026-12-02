@@ -713,6 +713,17 @@ TEST(SolidSyslogZephyrStream, ASendWaitsForRoomInTheWindowNoLongerThanTheTunable
     LONGS_EQUAL(SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS, ZephyrSocketFake_LastSendAllTimeoutMs());
 }
 
+TEST(SolidSyslogZephyrStream, ASendTheWindowHasNoRoomForInTimeIsTakenAsADeadConnectionAndClosesIt)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetSendAllResult(-ETIMEDOUT);
+
+    CHECK_FALSE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
