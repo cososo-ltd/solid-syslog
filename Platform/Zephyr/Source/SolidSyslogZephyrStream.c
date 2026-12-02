@@ -32,6 +32,7 @@ struct SolidSyslogAddress;
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 
@@ -89,7 +90,16 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     if (connectErrno == EINPROGRESS)
     {
         struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
-        (void) zsock_poll(&waited, 1, (int) self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext));
+        (void) zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
     }
     return true;
+}
+
+/* Read on every attempt, so a runtime-tunable value takes effect on the next
+ * reconnect. */
+static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self)
+{
+    uint32_t ms = self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext);
+    uint32_t boundedMs = (ms > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX) ? SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX : ms;
+    return (int) boundedMs;
 }
