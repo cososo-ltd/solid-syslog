@@ -5,6 +5,7 @@ using namespace CososoTesting;
 
 #include <zephyr/net/socket.h>
 
+#include <cerrno>
 #include <cstdint>
 
 #include "ConfigLockFake.h"
@@ -97,6 +98,19 @@ TEST(SolidSyslogZephyrStream, OpenMakesTheSocketNonBlockingBeforeItConnects)
     LONGS_EQUAL(ZVFS_F_SETFL, ZephyrSocketFake_LastFcntlCommand());
     LONGS_EQUAL(ZVFS_O_NONBLOCK, ZephyrSocketFake_LastFcntlFlags());
     LONGS_EQUAL(1U, ZephyrSocketFake_FcntlCallsBeforeConnect());
+}
+
+TEST(SolidSyslogZephyrStream, AConnectStillInProgressWaitsForTheSocketToBecomeWritable)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_PollCallCount());
+    LONGS_EQUAL(1, ZephyrSocketFake_LastPollCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastPollSocket());
+    LONGS_EQUAL(ZSOCK_POLLOUT, ZephyrSocketFake_LastPollEvents());
 }
 
 // clang-format off

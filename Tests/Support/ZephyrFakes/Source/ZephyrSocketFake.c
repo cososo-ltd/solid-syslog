@@ -63,6 +63,16 @@ static int socketFakeFcntlFlags;
 static unsigned socketFakeFcntlCountBeforeConnect;
 
 
+static int socketFakePollResult = 1;
+static int socketFakePollErrno;
+static short socketFakePollRevents = ZSOCK_POLLOUT;
+static unsigned socketFakePollCount;
+static int socketFakePollDescriptorCount;
+static int socketFakePollSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static short socketFakePollEvents;
+static int socketFakePollTimeoutMs;
+
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -89,6 +99,14 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    socketFakePollResult = 1;
+    socketFakePollErrno = 0;
+    socketFakePollRevents = ZSOCK_POLLOUT;
+    socketFakePollCount = 0;
+    socketFakePollDescriptorCount = 0;
+    socketFakePollSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakePollEvents = 0;
+    socketFakePollTimeoutMs = 0;
     socketFakeFcntlResult = 0;
     socketFakeFcntlErrno = 0;
     socketFakeFcntlCount = 0;
@@ -392,4 +410,58 @@ int zsock_fcntl(int sock, int cmd, int flags)
         errno = socketFakeFcntlErrno;
     }
     return socketFakeFcntlResult;
+}
+
+void ZephyrSocketFake_SetPollResult(int result, int err)
+{
+    socketFakePollResult = result;
+    socketFakePollErrno = err;
+}
+
+void ZephyrSocketFake_SetPollRevents(short revents)
+{
+    socketFakePollRevents = revents;
+}
+
+unsigned ZephyrSocketFake_PollCallCount(void)
+{
+    return socketFakePollCount;
+}
+
+int ZephyrSocketFake_LastPollCount(void)
+{
+    return socketFakePollDescriptorCount;
+}
+
+int ZephyrSocketFake_LastPollSocket(void)
+{
+    return socketFakePollSocket;
+}
+
+short ZephyrSocketFake_LastPollEvents(void)
+{
+    return socketFakePollEvents;
+}
+
+int ZephyrSocketFake_LastPollTimeoutMs(void)
+{
+    return socketFakePollTimeoutMs;
+}
+
+int zsock_poll(struct zsock_pollfd* fds, int nfds, int timeout)
+{
+    socketFakePollCount++;
+    socketFakePollDescriptorCount = nfds;
+    socketFakePollSocket = fds[0].fd;
+    socketFakePollEvents = fds[0].events;
+    socketFakePollTimeoutMs = timeout;
+    if (socketFakePollResult > 0)
+    {
+        fds[0].revents = socketFakePollRevents;
+    }
+    if (socketFakePollResult < 0)
+    {
+        errno = socketFakePollErrno;
+    }
+    return socketFakePollResult;
 }

@@ -82,6 +82,19 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /* How many of those calls came before the first zsock_connect. */
     unsigned ZephyrSocketFake_FcntlCallsBeforeConnect(void);
 
+    /* What zsock_poll answers: its return value and, where that is negative,
+     * the errno it leaves. Defaults to 1, one descriptor ready. */
+    void ZephyrSocketFake_SetPollResult(int result, int err);
+    /* The events zsock_poll reports for the descriptor. Defaults to
+     * ZSOCK_POLLOUT, a connect that completed. */
+    void ZephyrSocketFake_SetPollRevents(short revents);
+
+    unsigned ZephyrSocketFake_PollCallCount(void);
+    int ZephyrSocketFake_LastPollCount(void);
+    int ZephyrSocketFake_LastPollSocket(void);
+    short ZephyrSocketFake_LastPollEvents(void);
+    int ZephyrSocketFake_LastPollTimeoutMs(void);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* ZEPHYRSOCKETFAKE_H */

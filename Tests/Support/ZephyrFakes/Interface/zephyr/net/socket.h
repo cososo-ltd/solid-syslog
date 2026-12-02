@@ -68,6 +68,21 @@ extern "C"
     /* Upstream this is a macro over a variadic wrapper, called with one int. */
     int zsock_fcntl(int sock, int cmd, int flags);
 
+#define ZSOCK_POLLIN 1
+#define ZSOCK_POLLOUT 4
+#define ZSOCK_POLLERR 8
+#define ZSOCK_POLLHUP 0x10
+#define ZSOCK_POLLNVAL 0x20
+
+    struct zsock_pollfd
+    {
+        int fd;
+        short events;
+        short revents;
+    };
+
+    int zsock_poll(struct zsock_pollfd* fds, int nfds, int timeout);
+
 #ifdef __cplusplus
 }
 #endif
