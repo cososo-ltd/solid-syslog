@@ -149,27 +149,15 @@ services:
     environment:
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/freertos-cross/Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf
-    # S08.09 admits @tcp scenarios so tcp_transport.feature runs alongside the
-    # existing @udp ones. S08.10 split the earlier @buffered exclusion: @store
-    # marked features that need a file-backed store, @buffered alone meant
-    # "uses the long-lived interactive process." S08.05 lights up the
-    # FatFs-backed store on FreeRTOS, so the @store exclusion is lifted —
-    # store_and_forward, power_cycle_replay, and store_capacity now run.
-    # capacity_threshold stays out via per-feature @freertoswip until the
-    # threshold-marker plumbing has a semihosting equivalent.
-    # S08.11 tags the non-@tls switching_transport scenario @udp @tcp so the
-    # existing (@udp or @tcp) clause admits it. S08.07 slice 6b lights up
-    # TLS on FreeRTOS, and S08.07 slice 6c lights up mTLS via the dual-port
-    # dispatcher on the same Switching slot — admit both @tls and @mtls
-    # now. S08.07 slice 6c also wires the capacity_threshold marker over
-    # UART so capacity_threshold.feature runs here unmodified — the
-    # @freertoswip exclusion that used to gate it has been dropped.
-    # @windows_wip excludes the Windows-only TCP singletask variant.
+    # The filter takes the scenarios for every transport the target has: UDP,
+    # TCP, TLS and mutual TLS, with its file-backed store. It leaves out what
+    # needs a clock (@rtc), a host's store or buffer, or the passthrough
+    # wiring. @windows_wip excludes the Windows-only TCP singletask variant.
     # Tunable-driven gates like @requires_message_size_1500 are not listed
     # here — Bdd/features/environment.py skips them at runtime based on the
     # build's SOLIDSYSLOG_MAX_MESSAGE_SIZE so the exclusion auto-tracks
     # solidsyslog_user_tunables.h changes.
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
   # FreeRTOS + lwIP pair (S28.09 UDP, S28.10 TCP, S28.11 TLS/mTLS). Same shape as
   # the freertos (+TCP) pair — its own syslog-ng on its own bridge network, behave
@@ -228,7 +216,7 @@ services:
       # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/freertos-cross-lwip/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
   # The CmsisLwip pair (S40.01). Same shape as the freertos-lwip pair above -
   # its own syslog-ng on its own bridge network, behave sharing the netns so
@@ -288,7 +276,7 @@ services:
       # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
 
   # The CmsisLwip pair over the wolfSSL pack, with wolfSSL built from source
@@ -343,7 +331,7 @@ services:
       # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip-wolfssl/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
 
   # The CmsisLwip pair with the target's store directly on a NOR flash and no
@@ -403,7 +391,7 @@ services:
       - EXAMPLE_BINARY=build/cmsis-cross-lwip-norflash/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     # The other QEMU lanes' filter, and of what that leaves only the scenarios
     # that use the store.
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls) and @store' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls) and @store' Bdd/features/
 
   # The Zephyr pair. The same shape as the other QEMU pairs: its own
   # syslog-ng on its own bridge network, and the runner sharing the netns so
@@ -461,7 +449,7 @@ services:
       # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/zephyr-mps2-an385/zephyr/zephyr.elf
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @tls and not @mtls and not @store and (@udp or @tcp)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @tls and not @mtls and not @store and (@udp or @tcp)' Bdd/features/
 
 volumes:
   bdd-output-linux:
