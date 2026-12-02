@@ -113,6 +113,13 @@ TEST(SolidSyslogZephyrStream, AConnectStillInProgressWaitsForTheSocketToBecomeWr
     LONGS_EQUAL(ZSOCK_POLLOUT, ZephyrSocketFake_LastPollEvents());
 }
 
+TEST(SolidSyslogZephyrStream, AConnectThatCompletesAtOnceDoesNotWait)
+{
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_PollCallCount());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
