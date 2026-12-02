@@ -149,13 +149,13 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     return connected;
 }
 
-/* Remote means the destination answered. Every other immediate failure is
- * local - the stack would not accept the socket, or had no route or memory to
- * start the attempt - and nothing left this device, which is what
- * CONNECT_NOT_STARTED says. */
+/* Remote means the destination or the network answered, or failed to. Every
+ * other immediate failure is local - the stack would not accept the socket, or
+ * had no route or memory to start the attempt - and nothing left this device,
+ * which is what CONNECT_NOT_STARTED says. */
 static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno)
 {
-    return connectErrno == ECONNREFUSED;
+    return (connectErrno == ECONNREFUSED) || (connectErrno == ETIMEDOUT);
 }
 
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
