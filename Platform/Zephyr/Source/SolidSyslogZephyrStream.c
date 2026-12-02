@@ -91,6 +91,9 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     {
         struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
         (void) zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
+        int deferred = 0;
+        net_socklen_t deferredSize = (net_socklen_t) sizeof(deferred);
+        (void) zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &deferred, &deferredSize);
     }
     return true;
 }

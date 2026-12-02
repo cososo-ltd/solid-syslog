@@ -16,6 +16,7 @@ using namespace CososoTesting;
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogStream.h"
+#include "SolidSyslogStreamCategories.h"
 #include "SolidSyslogTcpStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAddress.h"
