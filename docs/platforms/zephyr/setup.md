@@ -23,13 +23,12 @@ CONFIG_NETWORKING=y
 CONFIG_NET_IPV4=y
 CONFIG_NET_UDP=y
 CONFIG_NET_TCP=y
-CONFIG_NET_TCP_KEEPALIVE=y
 CONFIG_NET_SOCKETS=y
 ```
 
-With those on, every class of the pack is built. `CONFIG_NET_TCP_KEEPALIVE`
-builds nothing of ours: the stream asks Zephyr for keepalive, and
-[gets it only where Zephyr has it](index.md#keepalive-is-your-builds-choice).
+With those on, every class of the pack is built. The stream brings Zephyr's
+TCP keepalive into the build with it, which
+[you may turn off](index.md#keepalive-is-your-builds-choice).
 [What your build must enable](index.md#what-your-build-must-enable) has the
 symbol for each class and what it needs, for a build that wants fewer.
 

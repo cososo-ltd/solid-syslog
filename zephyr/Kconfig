@@ -60,10 +60,11 @@ config SOLIDSYSLOG_ZEPHYR_STREAM
 	bool "TCP stream over a socket"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_ADDRESS && NET_SOCKETS && NET_TCP
+	imply NET_TCP_KEEPALIVE
 	help
-	  Build SolidSyslogZephyrStream, which fills the Stream role. It asks
-	  for TCP keepalive where NET_TCP_KEEPALIVE is on, and for nothing
-	  where it is off.
+	  Build SolidSyslogZephyrStream, which fills the Stream role. It turns
+	  NET_TCP_KEEPALIVE on unless your configuration turns it off, and
+	  asks for keepalive only where that is on.
 
 endmenu
 

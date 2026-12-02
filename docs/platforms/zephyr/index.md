@@ -125,12 +125,13 @@ has that driver's behaviour, which CI does not exercise.
 ## Keepalive is your build's choice
 
 The stream turns coalescing off on its connection, and turns keepalive on
-where your build has `CONFIG_NET_TCP_KEEPALIVE`. It sets the idle period, the
-probe interval and the probe count from the `SOLIDSYSLOG_TCP_KEEPALIVE_*`
-tunables, for this connection and no other, because Zephyr's own defaults
-leave an idle connection unprobed for two hours. A collector that vanishes
-while the connection is idle is then found by the probes, and a record sent
-once they have given up is refused rather than lost.
+where your build has `CONFIG_NET_TCP_KEEPALIVE`. Building the stream turns
+that symbol on, unless your configuration turns it off. The stream sets the
+idle period, the probe interval and the probe count from the
+`SOLIDSYSLOG_TCP_KEEPALIVE_*` tunables, for this connection and no other,
+because Zephyr's own defaults leave an idle connection unprobed for two hours.
+A collector that vanishes while the connection is idle is then found by the
+probes, and a record sent once they have given up is refused rather than lost.
 
 A build without `CONFIG_NET_TCP_KEEPALIVE` has no keepalive, and the stream
 reports nothing about it: it is asked for nothing more. Such a build learns
