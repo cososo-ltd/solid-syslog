@@ -464,6 +464,69 @@ TEST(SolidSyslogZephyrStream, AShortWriteIsTakenAsADeadConnectionAndClosesIt)
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+// Zephyr's TCP does not half-close: once the peer has closed its end the stack
+// refuses a send with ENOTCONN, so the record is never taken and lost.
+TEST(SolidSyslogZephyrStream, ASendTheStackRefusesAfterThePeerClosedIsRefusedAndClosesTheStream)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetSendResult(-1, ENOTCONN);
+
+    CHECK_FALSE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
+TEST(SolidSyslogZephyrStream, CloseWithNothingOpenClosesNoDescriptor)
+{
+    SolidSyslogStream_Close(stream);
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
+}
+
+TEST(SolidSyslogZephyrStream, ASecondCloseDoesNotCloseTheDescriptorAgain)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    SolidSyslogStream_Close(stream);
+
+    SolidSyslogStream_Close(stream);
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
+TEST(SolidSyslogZephyrStream, OpeningAStreamThatIsAlreadyOpenLeavesTheSocketItHoldsUntouched)
+{
+    (void) Open();
+
+    (void) Open();
+
+    CALLED_FAKE(ZephyrSocketFake_Socket, ONCE);
+    CALLED_FAKE(ZephyrSocketFake_Close, NEVER);
+}
+
+TEST(SolidSyslogZephyrStream, ARepeatedRefusalIsReportedOnce)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(Open());
+    CHECK_FALSE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogZephyrStream, ADifferentFailureInTheSameRunIsReported)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+    CHECK_FALSE(Open());
+    ZephyrSocketFake_SetConnectResult(-1, ENOBUFS);
+
+    CHECK_FALSE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+    LONGS_EQUAL(SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED, ErrorHandlerFake_LastDetail());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
