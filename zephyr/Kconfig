@@ -56,6 +56,15 @@ config SOLIDSYSLOG_ZEPHYR_DATAGRAM
 	help
 	  Build SolidSyslogZephyrDatagram, which fills the Datagram role.
 
+config SOLIDSYSLOG_ZEPHYR_STREAM
+	bool "TCP stream over a socket"
+	default y
+	depends on SOLIDSYSLOG_ZEPHYR_ADDRESS && NET_SOCKETS && NET_TCP
+	help
+	  Build SolidSyslogZephyrStream, which fills the Stream role. It asks
+	  for TCP keepalive where NET_TCP_KEEPALIVE is on, and for nothing
+	  where it is off.
+
 endmenu
 
 # One symbol for each of the library's tunables that a Zephyr build reads.
@@ -94,6 +103,34 @@ config SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
 	default 480
 	help
 	  Sets SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS
+	int "TCP connect deadline for each attempt, in milliseconds"
+	default 200
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Sets SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS
+	int "Idle time before the first TCP keepalive probe, in seconds"
+	default 45
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Sets SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
+	int "Time between TCP keepalive probes, in seconds"
+	default 10
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Sets SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT
+	int "Unanswered TCP keepalive probes before the connection is dropped"
+	default 4
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Sets SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT, which SolidSyslogTunablesDefaults.h describes.
 
 endmenu
 
@@ -205,6 +242,13 @@ config SOLIDSYSLOG_DATAGRAM_POOL_SIZE
 	depends on SOLIDSYSLOG_ZEPHYR_DATAGRAM
 	help
 	  Sets SOLIDSYSLOG_DATAGRAM_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_TCP_STREAM_POOL_SIZE
+	int "TCP streams"
+	default 2
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Sets SOLIDSYSLOG_TCP_STREAM_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 endmenu
 

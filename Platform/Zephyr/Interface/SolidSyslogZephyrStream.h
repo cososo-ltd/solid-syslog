@@ -3,7 +3,31 @@
  */
 
 /** @file
- *  A TCP stream over a Zephyr socket, for a StreamSender. */
+ *  A non-blocking TCP stream over a Zephyr socket, for a StreamSender.
+ *
+ *  What the stream does through its vtable is the substance:
+ *
+ *  - Open takes a socket, makes it non-blocking, and connects: immediate where
+ *    the stack can answer at once, otherwise a bounded wait up to the config's
+ *    GetConnectTimeoutMs (re-read each attempt, so a runtime-tunable value
+ *    applies on the next reconnect), with the deferred result read back
+ *    afterwards. Every failure closes the socket and reports which step gave
+ *    up.
+ *  - Send is all-or-nothing and does not wait on the socket. A short write or
+ *    any error is taken as a dead connection, so the stream closes itself and
+ *    the sender reconnects on its next pass. Zephyr's TCP stack refuses a send
+ *    to a peer that has closed its end, and the stream takes that as it does
+ *    any other refusal.
+ *  - Read answers the bytes read, 0 when nothing has arrived (connection
+ *    kept), or tears the connection down on a peer close or a fault.
+ *  - Version answers 0 for the stream's lifetime: nothing about a plain socket's
+ *    own configuration moves at runtime.
+ *
+ *  Coalescing is off. Keepalive is on where the build has
+ *  CONFIG_NET_TCP_KEEPALIVE, with its timings from the
+ *  SOLIDSYSLOG_TCP_KEEPALIVE_* tunables; a build without it is asked for
+ *  nothing more and nothing is reported. Any other option the stack declines
+ *  is reported once per Open and the connection still stands. */
 #ifndef SOLIDSYSLOGZEPHYRSTREAM_H
 #define SOLIDSYSLOGZEPHYRSTREAM_H
 
