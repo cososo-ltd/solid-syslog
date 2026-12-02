@@ -444,9 +444,9 @@ def wait_for_prompt(process, timeout=120):
     The default is generous (120s) for the emulated board — the
     FreeRTOS-Plus-TCP image's first boot has to bring up the IP task, parse
     the baked mbedTLS CA + client cert + RSA client key (multi-second under
-    QEMU's emulated Cortex-M3), and then drop the interactive task. Linux/Windows native still complete
-    in well under a second, so the bump is a no-op for them; see
-    [[feedback-qemu-bdd-timeouts-generous]].
+    QEMU's emulated Cortex-M3), and then drop the interactive task.
+    Linux/Windows native still complete in well under a second, so the bump
+    is a no-op for them; see [[feedback-qemu-bdd-timeouts-generous]].
     """
     _start_stdout_reader(process)
 
@@ -542,9 +542,9 @@ def apply_tls_settings(context, process):
 
     Unlike apply_extra_args this is the same on every target: Linux and Windows
     read the lines from stdin and a board image from its UART, and a target
-    with TLS routes them to BddTargetTlsConfig_SetByName. A value the target will not take echoes
-    `set: invalid`, which fails the scenario here rather than surfacing later as
-    a connection nobody configured.
+    with TLS routes them to BddTargetTlsConfig_SetByName. A value the target
+    will not take echoes `set: invalid`, which fails the scenario here rather
+    than surfacing later as a connection nobody configured.
     """
     for name, value in getattr(context, "tls_settings", []):
         apply_tls_setting(process, name, value)
