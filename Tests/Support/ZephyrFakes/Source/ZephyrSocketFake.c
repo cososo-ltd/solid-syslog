@@ -47,6 +47,13 @@ static int socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
 static unsigned socketFakeFreeAddrInfoCount;
 static const struct zsock_addrinfo* socketFakeFreed;
 
+static int socketFakeConnectResult;
+static int socketFakeConnectErrno;
+static unsigned socketFakeConnectCount;
+static int socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static struct net_sockaddr_in socketFakeConnectAddress;
+static net_socklen_t socketFakeConnectAddressLength;
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -283,13 +290,6 @@ int zsock_close(int sock)
     socketFakeClosedSocket = sock;
     return 0;
 }
-
-static int socketFakeConnectResult;
-static int socketFakeConnectErrno;
-static unsigned socketFakeConnectCount;
-static int socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
-static struct net_sockaddr_in socketFakeConnectAddress;
-static net_socklen_t socketFakeConnectAddressLength;
 
 void ZephyrSocketFake_SetConnectResult(int result, int err)
 {
