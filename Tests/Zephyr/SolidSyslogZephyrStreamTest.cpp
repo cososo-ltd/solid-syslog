@@ -298,6 +298,22 @@ TEST(SolidSyslogZephyrStream, AWritableSocketWhoseDeferredErrorCannotBeReadIsRef
     );
 }
 
+TEST(SolidSyslogZephyrStream, ADestinationThatRefusesImmediatelyIsReportedAsRefused)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(Open());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_PollCallCount());
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+        ECONNREFUSED
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
