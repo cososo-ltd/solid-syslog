@@ -13,6 +13,7 @@
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogStreamDefinition.h"
 #include "SolidSyslogTcpStreamErrors.h"
+#include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
 
@@ -45,7 +46,8 @@ void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
 {
     (void) base;
-    (void) addr;
-    (void) zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
+    int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    (void) zsock_connect(fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
     return true;
 }
