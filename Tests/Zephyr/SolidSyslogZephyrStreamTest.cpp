@@ -34,6 +34,14 @@ static const uint32_t TEST_CONNECT_TIMEOUT_MS = 20U;
 static void* const    TEST_CONTEXT    = reinterpret_cast<void*>(0xABCDU);
 // clang-format on
 
+// clang-format off
+#define CHECK_SOCKET_CLOSED_ONCE(descriptor)                            \
+    {                                                                   \
+        LONGS_EQUAL(1U, ZephyrSocketFake_CloseCallCount());             \
+        LONGS_EQUAL((descriptor), ZephyrSocketFake_LastClosedSocket()); \
+    }
+// clang-format on
+
 namespace
 {
 unsigned FakeGetConnectTimeoutMs_CallCount = 0U;
@@ -359,6 +367,24 @@ TEST(SolidSyslogZephyrStream, AStackWithNoSocketToGiveIsReportedAndNothingIsAtte
         SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
         SOLIDSYSLOG_TCP_STREAM_ERROR_ENDPOINT_UNAVAILABLE,
         ENFILE
+    );
+}
+
+TEST(SolidSyslogZephyrStream, AStackThatWillNotMakeTheSocketNonBlockingIsReportedAndNothingIsAttempted)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    ZephyrSocketFake_SetFcntlResult(-1, EBADF);
+
+    CHECK_FALSE(Open());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_ENDPOINT_UNAVAILABLE,
+        EBADF
     );
 }
 
