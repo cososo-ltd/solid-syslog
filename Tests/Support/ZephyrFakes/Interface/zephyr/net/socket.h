@@ -10,6 +10,7 @@
 
 #include <stddef.h>
 
+#include <zephyr/kernel.h>
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/net_ip.h>
 #include <zephyr/sys/fdtable.h>
@@ -100,6 +101,8 @@ extern "C"
 #define ZSOCK_TCP_KEEPCNT 4
 
     int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_socklen_t optlen);
+
+    int zsock_send_all(int sock, const void* buf, size_t len, int flags, k_timeout_t timeout, size_t* sent_len);
 
 #ifdef __cplusplus
 }

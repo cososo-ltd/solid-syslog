@@ -26,6 +26,8 @@ extern "C"
  * what the adapters are handed there. */
 #define K_TICKS_FOREVER ((k_ticks_t) (-1))
 #define K_FOREVER ((k_timeout_t) {K_TICKS_FOREVER})
+/* The stand-in counts a tick as a millisecond. */
+#define K_MSEC(ms) ((k_timeout_t) {(k_ticks_t) (ms)})
 
     /* Zephyr's members are internal to the kernel. The stand-in needs only a
      * complete type of some size. */

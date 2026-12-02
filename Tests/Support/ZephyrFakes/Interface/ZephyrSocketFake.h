@@ -145,6 +145,21 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /* How many zsock_connect calls came before the first zsock_setsockopt. */
     unsigned ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt(void);
 
+    /* What zsock_send_all answers: 0 for all of it sent, or a negative errno.
+     * Defaults to 0, and stays as set until the next Reset. */
+    void ZephyrSocketFake_SetSendAllResult(int result);
+
+    /* zsock_send_all spy. The payload is copied, so a test reads what was sent
+     * rather than the caller's buffer. */
+    unsigned ZephyrSocketFake_SendAllCallCount(void);
+    int ZephyrSocketFake_LastSendAllSocket(void);
+    const void* ZephyrSocketFake_LastSendAllPayload(void);
+    size_t ZephyrSocketFake_LastSendAllSize(void);
+    int ZephyrSocketFake_LastSendAllFlags(void);
+    /* The stand-in kernel counts a tick as a millisecond. */
+    int64_t ZephyrSocketFake_LastSendAllTimeoutMs(void);
+    bool ZephyrSocketFake_LastSendAllAskedHowMuchWasSent(void);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* ZEPHYRSOCKETFAKE_H */

@@ -112,6 +112,16 @@ static unsigned socketFakeConnectCountAtFirstSetSockOpt;
 static struct SocketFakeOption socketFakeOptionsRefused[SOCKET_FAKE_OPTION_CAPACITY];
 static unsigned socketFakeOptionsRefusedCount;
 
+static int socketFakeSendAllResult;
+static unsigned socketFakeSendAllCount;
+static int socketFakeSendAllSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static uint8_t socketFakeSendAllPayload[SOCKET_FAKE_PAYLOAD_CAPACITY];
+static size_t socketFakeSendAllSize;
+static int socketFakeSendAllFlags;
+static int64_t socketFakeSendAllTimeoutMs;
+static bool socketFakeSendAllAskedHowMuchWasSent;
+
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -138,6 +148,14 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    socketFakeSendAllResult = 0;
+    socketFakeSendAllCount = 0;
+    socketFakeSendAllSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    (void) memset(socketFakeSendAllPayload, 0, sizeof(socketFakeSendAllPayload));
+    socketFakeSendAllSize = 0;
+    socketFakeSendAllFlags = 0;
+    socketFakeSendAllTimeoutMs = 0;
+    socketFakeSendAllAskedHowMuchWasSent = false;
     (void) memset(socketFakeOptionsSet, 0, sizeof(socketFakeOptionsSet));
     socketFakeSetSockOptCount = 0;
     socketFakeSetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
@@ -788,4 +806,63 @@ int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_s
         result = -1;
     }
     return result;
+}
+
+void ZephyrSocketFake_SetSendAllResult(int result)
+{
+    socketFakeSendAllResult = result;
+}
+
+unsigned ZephyrSocketFake_SendAllCallCount(void)
+{
+    return socketFakeSendAllCount;
+}
+
+int ZephyrSocketFake_LastSendAllSocket(void)
+{
+    return socketFakeSendAllSocket;
+}
+
+const void* ZephyrSocketFake_LastSendAllPayload(void)
+{
+    return socketFakeSendAllPayload;
+}
+
+size_t ZephyrSocketFake_LastSendAllSize(void)
+{
+    return socketFakeSendAllSize;
+}
+
+int ZephyrSocketFake_LastSendAllFlags(void)
+{
+    return socketFakeSendAllFlags;
+}
+
+int64_t ZephyrSocketFake_LastSendAllTimeoutMs(void)
+{
+    return socketFakeSendAllTimeoutMs;
+}
+
+bool ZephyrSocketFake_LastSendAllAskedHowMuchWasSent(void)
+{
+    return socketFakeSendAllAskedHowMuchWasSent;
+}
+
+int zsock_send_all(int sock, const void* buf, size_t len, int flags, k_timeout_t timeout, size_t* sent_len)
+{
+    socketFakeSendAllCount++;
+    socketFakeSendAllSocket = sock;
+    socketFakeSendAllSize = len;
+    socketFakeSendAllFlags = flags;
+    socketFakeSendAllTimeoutMs = timeout.ticks;
+    socketFakeSendAllAskedHowMuchWasSent = (sent_len != NULL);
+    if (len <= sizeof(socketFakeSendAllPayload))
+    {
+        (void) memcpy(socketFakeSendAllPayload, buf, len);
+    }
+    if (sent_len != NULL)
+    {
+        *sent_len = (socketFakeSendAllResult == 0) ? len : 0U;
+    }
+    return socketFakeSendAllResult;
 }

@@ -714,6 +714,21 @@ TEST(SolidSyslogZephyrStream, TheErrorSourceNamesItsDetailsThroughTcpStreamError
     CHECK(SolidSyslogTcpStreamErrors_Name == SolidSyslogZephyrStreamErrorSource.DetailName);
 }
 
+TEST(SolidSyslogZephyrStream, SendHandsTheWholePayloadToZephyrToSendAllOfIt)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+
+    CHECK_TRUE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_SendAllCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSendAllSocket());
+    LONGS_EQUAL(TEST_PAYLOAD_SIZE, ZephyrSocketFake_LastSendAllSize());
+    MEMCMP_EQUAL(TEST_PAYLOAD, ZephyrSocketFake_LastSendAllPayload(), TEST_PAYLOAD_SIZE);
+    LONGS_EQUAL(0, ZephyrSocketFake_LastSendAllFlags());
+    CHECK_FALSE(ZephyrSocketFake_LastSendAllAskedHowMuchWasSent());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
