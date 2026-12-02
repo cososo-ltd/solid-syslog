@@ -3,8 +3,13 @@
 
 using namespace CososoTesting;
 
+#include <zephyr/net/socket.h>
+
+#include <cstdint>
+
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
+#include "ZephyrSocketFake.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullStream.h"
@@ -12,8 +17,49 @@ using namespace CososoTesting;
 #include "SolidSyslogStream.h"
 #include "SolidSyslogTcpStreamErrors.h"
 #include "SolidSyslogTunables.h"
+#include "SolidSyslogZephyrAddress.h"
+#include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStream.h"
 #include "SolidSyslogZephyrStreamErrors.h"
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrStream)
+{
+    struct SolidSyslogStream*  stream  = nullptr;
+    struct SolidSyslogAddress* address = nullptr;
+
+    void setup() override
+    {
+        ZephyrSocketFake_Reset();
+        stream  = SolidSyslogZephyrStream_Create(nullptr);
+        address = SolidSyslogZephyrAddress_Create();
+        // Installed after the pool draws above, so an event count starts clean.
+        ErrorHandlerFake_Install(nullptr);
+    }
+
+    void teardown() override
+    {
+        SolidSyslogZephyrAddress_Destroy(address);
+        SolidSyslogZephyrStream_Destroy(stream);
+    }
+
+    [[nodiscard]] bool Open() const
+    {
+        return SolidSyslogStream_Open(stream, address);
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrStream, OpenTakesAnIpv4TcpSocket)
+{
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());
+    LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastSocketFamily());
+    LONGS_EQUAL(NET_SOCK_STREAM, ZephyrSocketFake_LastSocketType());
+    LONGS_EQUAL(NET_IPPROTO_TCP, ZephyrSocketFake_LastSocketProtocol());
+}
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
