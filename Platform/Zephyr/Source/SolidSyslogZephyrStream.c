@@ -201,12 +201,16 @@ static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream
     return connected;
 }
 
+/* The error the socket holds or, when it cannot be asked, the lookup's own. */
 static int ZephyrStream_PendingSocketError(int fd)
 {
     int code = 0;
     net_socklen_t codeSize = (net_socklen_t) sizeof(code);
-    (void) zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
-    return code;
+    int rc = zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int lookupErrno = (rc != 0) ? errno : 0;
+    return (rc == 0) ? code : lookupErrno;
 }
 
 /* Every connect failure is one category with the detail naming which step
