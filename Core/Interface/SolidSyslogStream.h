@@ -39,13 +39,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *                again to retry, or the stream was already open and still is. */
     bool SolidSyslogStream_Open(struct SolidSyslogStream * stream, const struct SolidSyslogAddress* addr);
 
-    /** Non-blocking, all-or-nothing send of @p buffer[0..size). A short write or
-     *  any error (would-block, reset, broken pipe) is treated as a lost
-     *  connection: the socket is closed internally and false returned, so the
-     *  caller must Open before the next Send or Read. Bounded this way, the
-     *  servicing thread's drain rate stays insensitive to a wedged peer or a full
-     *  kernel send buffer. @p buffer is read during the call and need not outlive
-     *  it. */
+    /** All-or-nothing send of @p buffer[0..size), and bounded: a stream either
+     *  does not wait, or waits for room to send no longer than a bound its own
+     *  header states. A short write, a wait that outlasts that bound, or any
+     *  error (would-block where the stream does not wait, reset, broken pipe)
+     *  is treated as a lost connection: the socket is closed internally and
+     *  false returned, so the caller must Open before the next Send or Read.
+     *  Bounded this way, a wedged peer or a full kernel send buffer costs the
+     *  servicing thread no more than that bound for each send. @p buffer is
+     *  read during the call and need not outlive it. */
     bool SolidSyslogStream_Send(struct SolidSyslogStream * stream, const void* buffer, size_t size);
 
     /** Non-blocking read of up to @p size bytes into @p buffer. The zero return is

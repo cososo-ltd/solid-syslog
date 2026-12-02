@@ -111,7 +111,7 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:56
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c:40
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:69
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:106
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:107
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMessageQueueBuffer.c:370
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
