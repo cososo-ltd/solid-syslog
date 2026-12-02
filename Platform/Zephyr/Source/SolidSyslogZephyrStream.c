@@ -41,9 +41,20 @@ static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
-static void ZephyrStream_WaitForConnectCompletion(const struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
+static void ZephyrStream_ReportConnectFailure(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail
+);
+static void ZephyrStream_ReportConnectFailureWithErrno(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail,
+    int nativeErrno
+);
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 
@@ -107,16 +118,25 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     bool connected = true;
     if (connectErrno == EINPROGRESS)
     {
-        ZephyrStream_WaitForConnectCompletion(self);
-        connected = ZephyrStream_ReadDeferredConnectError(self);
+        connected = ZephyrStream_WaitForConnectCompletion(self) && ZephyrStream_ReadDeferredConnectError(self);
     }
     return connected;
 }
 
-static void ZephyrStream_WaitForConnectCompletion(const struct SolidSyslogZephyrStream* self)
+static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
 {
     struct zsock_pollfd waited = {.fd = self->Fd, .events = ZSOCK_POLLOUT, .revents = 0};
-    (void) zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
+    int rc = zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
+    bool ready = (rc != 0);
+    if (!ready)
+    {
+        ZephyrStream_ReportConnectFailure(
+            self,
+            SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+            SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_TIMED_OUT
+        );
+    }
+    return ready;
 }
 
 /* Read on every attempt, so a runtime-tunable value takes effect on the next
@@ -138,14 +158,49 @@ static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream
     bool connected = (code == 0);
     if (!connected)
     {
-        SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
-            &self->OpenHealth,
-            &SolidSyslogZephyrStreamErrorSource,
+        ZephyrStream_ReportConnectFailureWithErrno(
+            self,
             SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
-            SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
-            (int32_t) SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
-            (int32_t) code
+            SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+            code
         );
     }
     return connected;
+}
+
+/* Every connect failure is one category with the detail naming which step
+ * failed, so a portable handler reacts to "no connection" without knowing
+ * Zephyr. Reported once per run of the same detail, as the Open contract
+ * requires: the sender retries every service pass. */
+static void ZephyrStream_ReportConnectFailure(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail
+)
+{
+    SolidSyslogStreamOpenHealth_ReportFailure(
+        &self->OpenHealth,
+        &SolidSyslogZephyrStreamErrorSource,
+        severity,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        (int32_t) detail
+    );
+}
+
+/* The fault, with the errno behind it. */
+static void ZephyrStream_ReportConnectFailureWithErrno(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    enum SolidSyslogTcpStreamErrors detail,
+    int nativeErrno
+)
+{
+    SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
+        &self->OpenHealth,
+        &SolidSyslogZephyrStreamErrorSource,
+        severity,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        (int32_t) detail,
+        (int32_t) nativeErrno
+    );
 }
