@@ -106,11 +106,12 @@ the connection ends the wait at once.
 
 The stream hands each send to `zsock_send_all`, which sends all of it or says
 why not. Where the send window has no room, because the collector has not yet
-acknowledged what went before, Zephyr waits for room and carries on, for no
-longer than `SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS` for each send. The thread that
-calls `SolidSyslog_Service` waits with it. Zephyr sizes the window from its
-transmit buffers unless `CONFIG_NET_TCP_MAX_SEND_WINDOW_SIZE` states it, so a
-burst of records can fill it while the acknowledgements are on their way.
+acknowledged what went before, Zephyr waits for room and carries on. Each send
+waits no longer than the deadline that bounds the connect, so one deadline
+says how long the stream may wait on the collector. The thread that calls
+`SolidSyslog_Service` waits with it. Zephyr sizes the window from its transmit
+buffers unless `CONFIG_NET_TCP_MAX_SEND_WINDOW_SIZE` states it, so a burst of
+records can fill it while the acknowledgements are on their way.
 
 A send that does not finish in that time, or that Zephyr refuses for any other
 reason, is taken as a dead connection: the stream closes itself, the sender

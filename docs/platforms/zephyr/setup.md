@@ -52,8 +52,9 @@ struct SolidSyslogResolver*      resolver = SolidSyslogZephyrResolver_Create();
    tunable; supply a getter where you know what the path carries. */
 struct SolidSyslogDatagram* datagram = SolidSyslogZephyrDatagram_Create(NULL);
 
-/* NULL leaves the connect deadline at the SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS
-   tunable; supply a getter to set it at run time. */
+/* NULL leaves the stream's deadline, for a connect and for a send that waits
+   for room, at the SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS tunable; supply a
+   getter to set it at run time. */
 struct SolidSyslogStream* stream = SolidSyslogZephyrStream_Create(NULL);
 ```
 

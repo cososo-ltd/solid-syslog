@@ -14,11 +14,11 @@
  *    afterwards. Every failure closes the socket and reports which step gave
  *    up.
  *  - Send hands the buffer to zsock_send_all: all of it goes, waiting for room
- *    in the send window for no longer than SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS, or
- *    the send fails. Any failure is taken as a dead connection, so the stream
- *    closes itself and the sender reconnects on its next pass. Zephyr's TCP
- *    stack refuses a send to a peer that has closed its end, and the stream
- *    takes that as it does any other refusal.
+ *    in the send window for no longer than the same deadline, or the send
+ *    fails. Any failure is taken as a dead connection, so the stream closes
+ *    itself and the sender reconnects on its next pass. Zephyr's TCP stack
+ *    refuses a send to a peer that has closed its end, and the stream takes
+ *    that as it does any other refusal.
  *  - Read answers the bytes read, 0 when nothing has arrived (connection
  *    kept), or tears the connection down on a peer close or a fault.
  *  - Version answers 0 for the stream's lifetime: nothing about a plain socket's
@@ -39,10 +39,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogStream;
 
-    /** Tunes SolidSyslogZephyrStream's bounded connect. */
+    /** How long a SolidSyslogZephyrStream may wait on the collector. */
     struct SolidSyslogZephyrStreamConfig
     {
-        /** Per-attempt connect deadline in ms; NULL uses the
+        /** The deadline in ms for a connect attempt, and for a send that
+         *  waits for room in the send window; NULL uses the
          *  SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS tunable. */
         SolidSyslogTcpConnectTimeoutFunction GetConnectTimeoutMs;
         void* ConnectTimeoutContext; /**< Passed back to GetConnectTimeoutMs unchanged; NULL is fine. */

@@ -103,7 +103,7 @@ static struct SolidSyslogSender* BuildSender(void)
     };
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
-    /* A NULL config leaves the connect deadline at the
+    /* A NULL config leaves the stream's deadline at the
      * SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS tunable. */
     tcpStream = SolidSyslogZephyrStream_Create(NULL);
     tcpAddress = SolidSyslogZephyrAddress_Create();
