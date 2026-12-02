@@ -588,6 +588,25 @@ TEST(SolidSyslogZephyrStream, OpenTurnsOffCoalescingOnTheConnectedSocket)
     LONGS_EQUAL(1U, ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt());
 }
 
+TEST(SolidSyslogZephyrStream, OpenTurnsOnKeepaliveWithTheLibrarysTimings)
+{
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1, ZephyrSocketFake_SetSockOptValue(ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE));
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS,
+        ZephyrSocketFake_SetSockOptValue(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE)
+    );
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS,
+        ZephyrSocketFake_SetSockOptValue(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPINTVL)
+    );
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT,
+        ZephyrSocketFake_SetSockOptValue(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT)
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
