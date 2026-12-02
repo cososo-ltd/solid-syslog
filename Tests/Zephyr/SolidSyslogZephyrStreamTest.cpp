@@ -691,6 +691,19 @@ TEST(SolidSyslogZephyrStream, SendHandsTheWholePayloadToZephyrToSendAllOfIt)
     CHECK_FALSE(ZephyrSocketFake_LastSendAllAskedHowMuchWasSent());
 }
 
+// Zephyr's TCP does not half-close: once the peer has closed its end the stack
+// refuses a send with ENOTCONN, so the record is never taken and lost.
+TEST(SolidSyslogZephyrStream, ASendZephyrRefusesAfterThePeerClosedIsRefusedAndClosesTheStream)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetSendAllResult(-ENOTCONN);
+
+    CHECK_FALSE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
