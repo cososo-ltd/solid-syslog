@@ -861,3 +861,14 @@ TEST(SolidSyslogZephyrStreamPool, DestroyClosesASocketTheStreamStillHoldsOpen)
 
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
+
+TEST(SolidSyslogZephyrStreamPool, SendingAfterDestroyIsASafeNoOp)
+{
+    struct SolidSyslogStream* stale = SolidSyslogZephyrStream_Create(nullptr);
+    SolidSyslogZephyrStream_Destroy(stale);
+    ZephyrSocketFake_Reset();
+
+    CHECK_TRUE(SolidSyslogStream_Send(stale, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_SendCallCount());
+}

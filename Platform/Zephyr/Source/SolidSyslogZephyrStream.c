@@ -122,6 +122,7 @@ static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context)
 
 void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
 {
+    ZephyrStream_CloseSocket(ZephyrStream_SelfFromBase(base));
     /* Overwrite the abstract base with the shared NullStream vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullStream_Get();
