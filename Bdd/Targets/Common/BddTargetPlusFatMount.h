@@ -8,7 +8,7 @@
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /* FreeRTOS-Plus-FAT implementation of the shared pipeline's FS-mount seam
-     * (struct BddTargetFreeRtosPipelineConfig). Mount and unmount delegate to
+     * (struct BddTargetRtosPipelineConfig). Mount and unmount delegate to
      * the FF_Disk_t media driver (BddTargetPlusFatDisk), and the
      * SolidSyslogFile adapter is SolidSyslogPlusFatFile. */
 

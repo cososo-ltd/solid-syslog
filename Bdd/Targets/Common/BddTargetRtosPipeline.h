@@ -1,5 +1,5 @@
-#ifndef BDD_TARGET_FREE_RTOS_PIPELINE_H
-#define BDD_TARGET_FREE_RTOS_PIPELINE_H
+#ifndef BDD_TARGET_RTOS_PIPELINE_H
+#define BDD_TARGET_RTOS_PIPELINE_H
 
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogHeaderFieldFunction.h"
@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Shared FreeRTOS BDD-target pipeline.
+/* The BDD-target pipeline the RTOS targets share.
  *
  * Everything platform-independent lives in this component: the SolidSyslog
  * lifecycle, the file-backed store + security-policy machinery (crc16 /
@@ -25,8 +25,8 @@
 struct SolidSyslogFile;
 struct SolidSyslogBlockDevice;
 
-/* The platform seam each target injects via BddTargetFreeRtosPipeline_SetConfig. */
-struct BddTargetFreeRtosPipelineConfig
+/* The platform seam each target injects via BddTargetRtosPipeline_SetConfig. */
+struct BddTargetRtosPipelineConfig
 {
     /* Default destination host before any `set host` - numeric for the no-DNS
      * PlusTcp target, where the board reaches the oracle; the DNS alias for lwIP
@@ -81,17 +81,17 @@ struct BddTargetFreeRtosPipelineConfig
 };
 
 /* Install the platform seam. Call once from main() before the tasks run. */
-void BddTargetFreeRtosPipeline_SetConfig(const struct BddTargetFreeRtosPipelineConfig* config);
+void BddTargetRtosPipeline_SetConfig(const struct BddTargetRtosPipelineConfig* config);
 
 /* Endpoint callbacks (SolidSyslogEndpointFunction / ...VersionFunction shaped),
  * reading the shared host/port that `set host` / `set port` rewrite. A target's
  * BuildSender wires these into its UdpSender / StreamSender configs. */
-void BddTargetFreeRtosPipeline_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
-uint32_t BddTargetFreeRtosPipeline_GetEndpointVersion(void* context);
+void BddTargetRtosPipeline_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
+uint32_t BddTargetRtosPipeline_GetEndpointVersion(void* context);
 
 /* Shared bounded-spin sleep (SolidSyslogSleepFunction-shaped). The lwIP target
  * passes this into its resolver / TCP-stream config. */
-void BddTargetFreeRtosPipeline_Sleep(uint32_t milliseconds);
+void BddTargetRtosPipeline_Sleep(uint32_t milliseconds);
 
 /* Stack sizes in bytes, the unit BddTargetOsPrimitives_Spawn takes. Each
  * main.c spawns the threads itself so that it controls the timing - the
@@ -105,7 +105,7 @@ void BddTargetFreeRtosPipeline_Sleep(uint32_t milliseconds);
 
 /* Entry points for the two shared threads. The Service thread self-registers
  * its handle, so neither needs the caller to plumb anything. */
-void BddTargetFreeRtosPipeline_InteractiveTask(void* argument);
-void BddTargetFreeRtosPipeline_ServiceTask(void* argument);
+void BddTargetRtosPipeline_InteractiveTask(void* argument);
+void BddTargetRtosPipeline_ServiceTask(void* argument);
 
-#endif /* BDD_TARGET_FREE_RTOS_PIPELINE_H */
+#endif /* BDD_TARGET_RTOS_PIPELINE_H */

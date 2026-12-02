@@ -13,7 +13,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * library's SpiNorFlash pack over the bus the board supplies
      * (BddTargetBoardSpiNorFlashBus.h), on the run of the part's blocks the
      * board states (BddTargetBoardNorFlashStoreRun.h). Fills the store half
-     * of the shared pipeline's seam - see BddTargetFreeRtosPipeline.h. */
+     * of the shared pipeline's seam - see BddTargetRtosPipeline.h. */
 
     /* Starts the part. Answers true once it has started, and again at once on
      * every call after that. A part that did not start is tried again at the

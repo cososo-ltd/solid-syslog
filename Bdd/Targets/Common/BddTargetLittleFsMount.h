@@ -8,7 +8,7 @@
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /* LittleFS implementation of the shared pipeline's FS-mount seam
-     * (struct BddTargetFreeRtosPipelineConfig). Owns the lfs_t and the mounted
+     * (struct BddTargetRtosPipelineConfig). Owns the lfs_t and the mounted
      * flag, and supplies the per-file cache the adapter requires, so the
      * pipeline names no filesystem. */
 

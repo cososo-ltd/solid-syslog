@@ -2,7 +2,7 @@
  *
  * The platform-independent pipeline - SolidSyslog lifecycle, the store
  * + security policies, SD set, the interactive `set` handler, the Service drain
- * task, and the console glue - lives in Bdd/Targets/Common/BddTargetFreeRtosPipeline
+ * task, and the console glue - lives in Bdd/Targets/Common/BddTargetRtosPipeline
  * (shared between the targets). Which store the build has - files on LittleFS,
  * or the board's NOR flash with no filesystem - is BddTargetCmsisStore.h's
  * business. This file keeps only the
@@ -26,7 +26,7 @@
 #include "BddTargetBoard.h"
 #include "BddTargetBoardConfig.h"
 #include "BddTargetBoardNetif.h"
-#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
 
 #include "BddTargetSwitchConfig.h"
@@ -83,7 +83,7 @@ static void TeardownNetwork(void);
 
 /* The network half is this file's. main() has the store half filled in by
  * whichever store the build has - see BddTargetCmsisStore.h. */
-static struct BddTargetFreeRtosPipelineConfig pipelineConfig = {
+static struct BddTargetRtosPipelineConfig pipelineConfig = {
     .DefaultHost = "syslog-ng",
     .BuildSender = BuildSender,
     .GetHostname = GetHostname,
@@ -107,7 +107,7 @@ int main(void)
 {
     BddTargetBoard_Init();
     BddTargetCmsisStore_Fill(&pipelineConfig);
-    BddTargetFreeRtosPipeline_SetConfig(&pipelineConfig);
+    BddTargetRtosPipeline_SetConfig(&pipelineConfig);
 
     /* Create the tcpip thread + mbox + core-lock mutex. Pre-scheduler safe; the
      * thread runs once the scheduler starts. The netif bring-up is deferred to
@@ -118,14 +118,14 @@ int main(void)
     BddTargetOsPrimitives_InitialiseOs();
 
     if (!BddTargetOsPrimitives_Spawn(
-            BddTargetFreeRtosPipeline_InteractiveTask,
+            BddTargetRtosPipeline_InteractiveTask,
             "interactive",
             BDD_TARGET_INTERACTIVE_STACK_BYTES
         ))
     {
         BddTargetBoard_Exit(1);
     }
-    if (!BddTargetOsPrimitives_Spawn(BddTargetFreeRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
+    if (!BddTargetOsPrimitives_Spawn(BddTargetRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
     {
         BddTargetBoard_Exit(1);
     }
@@ -241,8 +241,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Datagram = datagram,
         .Address = udpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
@@ -256,8 +256,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Stream = tcpStream,
         .Address = tcpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     tcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 

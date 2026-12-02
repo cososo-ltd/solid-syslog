@@ -1,7 +1,7 @@
 #ifndef BDD_TARGET_CMSIS_STORE_H
 #define BDD_TARGET_CMSIS_STORE_H
 
-struct BddTargetFreeRtosPipelineConfig;
+struct BddTargetRtosPipelineConfig;
 
 /* The store this build of the target has. Two files define the function and
  * the build takes one of them: BddTargetCmsisStore_LittleFs.c, for a store
@@ -9,6 +9,6 @@ struct BddTargetFreeRtosPipelineConfig;
  * directly on the board's NOR flash.
  *
  * Fills the store members of the pipeline's config and leaves the rest. */
-void BddTargetCmsisStore_Fill(struct BddTargetFreeRtosPipelineConfig* config);
+void BddTargetCmsisStore_Fill(struct BddTargetRtosPipelineConfig* config);
 
 #endif /* BDD_TARGET_CMSIS_STORE_H */

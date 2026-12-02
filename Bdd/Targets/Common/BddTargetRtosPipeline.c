@@ -1,9 +1,9 @@
-/* Shared FreeRTOS BDD-target pipeline - see BddTargetFreeRtosPipeline.h.
+/* The BDD-target pipeline the RTOS targets share - see BddTargetRtosPipeline.h.
  *
  * Everything here is platform-independent; the network backend each target
- * wires stays in its main.c behind the BddTargetFreeRtosPipelineConfig seam. */
+ * wires stays in its main.c behind the BddTargetRtosPipelineConfig seam. */
 
-#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetRtosPipeline.h"
 
 #include "BddTargetBoard.h"
 #include "BddTargetBoardClock.h"
@@ -50,9 +50,9 @@
 #include <string.h>
 #include <unistd.h>
 
-/* The injected platform seam - set once via BddTargetFreeRtosPipeline_SetConfig
+/* The injected platform seam - set once via BddTargetRtosPipeline_SetConfig
  * before the tasks run. */
-static const struct BddTargetFreeRtosPipelineConfig* g_config = NULL;
+static const struct BddTargetRtosPipelineConfig* g_config = NULL;
 
 /* CircularBuffer + a mutex from the OS seam for cross-task emission. 8
  * max-sized messages
@@ -134,7 +134,7 @@ static void GetTimeQuality(struct SolidSyslogTimeQuality* timeQuality);
 static void ErrorHandlerEx(void* context, const struct SolidSyslogErrorEvent* event);
 static void WriteConsoleLine(const char* line, size_t length);
 
-void BddTargetFreeRtosPipeline_Sleep(uint32_t milliseconds)
+void BddTargetRtosPipeline_Sleep(uint32_t milliseconds)
 {
     /* Kept as a named function because main.c and the TLS sender pass it as a
      * SolidSyslogSleepFunction callback. */
@@ -148,7 +148,7 @@ enum
     REPORT_LINE_CAPACITY = 256
 };
 
-void BddTargetFreeRtosPipeline_SetConfig(const struct BddTargetFreeRtosPipelineConfig* config)
+void BddTargetRtosPipeline_SetConfig(const struct BddTargetRtosPipelineConfig* config)
 {
     g_config = config;
 }
@@ -168,12 +168,12 @@ static void GetTimeQuality(struct SolidSyslogTimeQuality* timeQuality)
     timeQuality->SyncAccuracyMicroseconds = SOLIDSYSLOG_SYNC_ACCURACY_OMIT;
 }
 
-void BddTargetFreeRtosPipeline_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
+void BddTargetRtosPipeline_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     BddTargetMessageSettings_GetEndpoint(endpoint, context);
 }
 
-uint32_t BddTargetFreeRtosPipeline_GetEndpointVersion(void* context)
+uint32_t BddTargetRtosPipeline_GetEndpointVersion(void* context)
 {
     return BddTargetMessageSettings_GetEndpointVersion(context);
 }
@@ -505,7 +505,7 @@ static void TeardownAll(void)
     g_config->TeardownNetwork();
 }
 
-void BddTargetFreeRtosPipeline_InteractiveTask(void* argument)
+void BddTargetRtosPipeline_InteractiveTask(void* argument)
 {
     (void) argument;
 
@@ -607,7 +607,7 @@ void BddTargetFreeRtosPipeline_InteractiveTask(void* argument)
     BddTargetOsPrimitives_ExitThread();
 }
 
-void BddTargetFreeRtosPipeline_ServiceTask(void* argument)
+void BddTargetRtosPipeline_ServiceTask(void* argument)
 {
     (void) argument;
     /* Self-register so the interactive task can report our stack HWM and bound

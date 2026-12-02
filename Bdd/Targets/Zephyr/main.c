@@ -2,7 +2,7 @@
  *
  * The platform-independent pipeline - the SolidSyslog lifecycle, the SD set,
  * the interactive `set` handler, the Service thread and the console glue -
- * lives in Bdd/Targets/Common/BddTargetFreeRtosPipeline, which the RTOS
+ * lives in Bdd/Targets/Common/BddTargetRtosPipeline, which the RTOS
  * targets share. This file keeps what is Zephyr's: the sender over the Zephyr
  * pack, and the RFC 5424 HOSTNAME read from the network interface.
  *
@@ -13,7 +13,7 @@
  * The sender is UDP or TCP, chosen at the prompt. The TLS slot holds the
  * sender that says TLS is not built in, and the target has no store. */
 #include "BddTargetBoard.h"
-#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsSender.h"
@@ -56,7 +56,7 @@ static void UnmountNothing(void);
 
 /* The collector is addressed by its number, the peer address the board's
  * settings give, until the target resolves a name. */
-static const struct BddTargetFreeRtosPipelineConfig pipelineConfig = {
+static const struct BddTargetRtosPipelineConfig pipelineConfig = {
     .DefaultHost = CONFIG_NET_CONFIG_PEER_IPV4_ADDR,
     .BuildSender = BuildSender,
     .GetHostname = GetHostname,
@@ -69,17 +69,17 @@ static const struct BddTargetFreeRtosPipelineConfig pipelineConfig = {
 int main(void)
 {
     BddTargetBoard_Init();
-    BddTargetFreeRtosPipeline_SetConfig(&pipelineConfig);
+    BddTargetRtosPipeline_SetConfig(&pipelineConfig);
     BddTargetOsPrimitives_InitialiseOs();
     if (!BddTargetOsPrimitives_Spawn(
-            BddTargetFreeRtosPipeline_InteractiveTask,
+            BddTargetRtosPipeline_InteractiveTask,
             "interactive",
             BDD_TARGET_INTERACTIVE_STACK_BYTES
         ))
     {
         BddTargetBoard_Exit(1);
     }
-    if (!BddTargetOsPrimitives_Spawn(BddTargetFreeRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
+    if (!BddTargetOsPrimitives_Spawn(BddTargetRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
     {
         BddTargetBoard_Exit(1);
     }
@@ -98,8 +98,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Datagram = datagram,
         .Address = udpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
@@ -111,8 +111,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Stream = tcpStream,
         .Address = tcpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     tcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 

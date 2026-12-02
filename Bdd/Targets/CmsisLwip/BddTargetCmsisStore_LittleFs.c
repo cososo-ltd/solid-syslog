@@ -3,10 +3,10 @@
 #include "BddTargetCmsisStore.h"
 
 #include "BddTargetCountingNorFlash.h"
-#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetRtosPipeline.h"
 #include "BddTargetLittleFsMount.h"
 
-void BddTargetCmsisStore_Fill(struct BddTargetFreeRtosPipelineConfig* config)
+void BddTargetCmsisStore_Fill(struct BddTargetRtosPipelineConfig* config)
 {
     config->MountStore = BddTargetLittleFsMount_Mount;
     config->UnmountStore = BddTargetLittleFsMount_Unmount;
