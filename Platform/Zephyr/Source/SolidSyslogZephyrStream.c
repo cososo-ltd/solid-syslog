@@ -51,5 +51,7 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
     (void) zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
     (void) zsock_connect(fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+    struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
+    (void) zsock_poll(&waited, 1, 0);
     return true;
 }
