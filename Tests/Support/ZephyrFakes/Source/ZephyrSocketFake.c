@@ -627,7 +627,12 @@ ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags)
     socketFakeRecvSize = max_len;
     socketFakeRecvFlags = flags;
     ssize_t result = socketFakeRecvResult;
-    if (socketFakeRecvDataSize > 0U)
+    if (max_len == 0U)
+    {
+        /* As Zephyr does: no bytes requested, so none are read. */
+        result = 0;
+    }
+    else if (socketFakeRecvDataSize > 0U)
     {
         size_t handed = (socketFakeRecvDataSize <= max_len) ? socketFakeRecvDataSize : max_len;
         (void) memcpy(buf, socketFakeRecvData, handed);

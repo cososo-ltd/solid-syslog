@@ -740,6 +740,18 @@ TEST(SolidSyslogZephyrStream, ASendWaitsForRoomNoLongerThanTheDeadlineTheGetterG
     POINTERS_EQUAL(TEST_CONTEXT, FakeGetConnectTimeoutMs_LastContext);
 }
 
+// Zephyr answers a zero-length read with 0 and reads nothing, which is not a
+// peer that has closed.
+TEST(SolidSyslogZephyrStream, AReadOfNothingAnswersZeroAndKeepsTheConnection)
+{
+    (void) Open();
+    char received[1] = {};
+
+    LONGS_EQUAL(0, SolidSyslogStream_Read(stream, received, 0U));
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {

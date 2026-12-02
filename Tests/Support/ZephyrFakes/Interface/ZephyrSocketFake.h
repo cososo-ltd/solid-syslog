@@ -112,7 +112,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void ZephyrSocketFake_SetRecvData(const void* data, size_t size);
     /* What zsock_recv answers in place of data: 0 for a peer that has closed,
      * or -1 with this errno. Unset, it answers -1 with EAGAIN: nothing has
-     * arrived, which is what an idle connection says. */
+     * arrived, which is what an idle connection says. A read of no bytes
+     * answers 0 whatever is set, as Zephyr's does. */
     void ZephyrSocketFake_SetRecvResult(ssize_t result, int err);
 
     unsigned ZephyrSocketFake_RecvCallCount(void);
