@@ -112,13 +112,6 @@ config SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS
 	help
 	  Sets SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, which SolidSyslogTunablesDefaults.h describes.
 
-config SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS
-	int "Longest wait for room in the TCP send window, in milliseconds"
-	default 200
-	depends on SOLIDSYSLOG_ZEPHYR_STREAM
-	help
-	  Sets SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS, which SolidSyslogTunablesDefaults.h describes.
-
 config SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS
 	int "Idle time before the first TCP keepalive probe, in seconds"
 	default 45

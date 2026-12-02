@@ -63,7 +63,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 );
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
-static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
+static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
 static inline bool ZephyrStream_WaitTimedOut(int pollResult);
 static int ZephyrStream_PendingSocketError(int fd);
@@ -315,7 +315,7 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
 {
     struct zsock_pollfd waited = {.fd = self->Fd, .events = ZSOCK_POLLOUT, .revents = 0};
-    int rc = zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
+    int rc = zsock_poll(&waited, 1, ZephyrStream_DeadlineMs(self));
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int pollErrno = (rc < 0) ? errno : 0;
@@ -347,9 +347,9 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
     return ready;
 }
 
-/* Read on every attempt, so a runtime-tunable value takes effect on the next
- * reconnect. */
-static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self)
+/* How long the stream may wait on the collector, for a connect or for room
+ * to send. Read each time, so a runtime-tunable value takes effect at once. */
+static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self)
 {
     uint32_t ms = self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext);
     uint32_t boundedMs = (ms > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX) ? SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX : ms;
@@ -474,9 +474,9 @@ static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     /* Zephyr sends all of it, waiting for room in the send window within the
-     * bound, or says why not. Anything but all of it is taken as a dead
+     * deadline, or says why not. Anything but all of it is taken as a dead
      * connection; the sender reconnects on its next pass. */
-    int rc = zsock_send_all(self->Fd, buffer, size, 0, K_MSEC(SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS), NULL);
+    int rc = zsock_send_all(self->Fd, buffer, size, 0, K_MSEC(ZephyrStream_DeadlineMs(self)), NULL);
     bool ok = (rc == 0);
     if (!ok)
     {

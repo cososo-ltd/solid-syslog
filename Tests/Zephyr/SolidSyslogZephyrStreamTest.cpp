@@ -704,13 +704,13 @@ TEST(SolidSyslogZephyrStream, ASendZephyrRefusesAfterThePeerClosedIsRefusedAndCl
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
-TEST(SolidSyslogZephyrStream, ASendWaitsForRoomInTheWindowNoLongerThanTheTunable)
+TEST(SolidSyslogZephyrStream, ASendWaitsForRoomNoLongerThanTheTunableWhenNoGetterIsInstalled)
 {
     (void) Open();
 
     CHECK_TRUE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
 
-    LONGS_EQUAL(SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS, ZephyrSocketFake_LastSendAllTimeoutMs());
+    LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastSendAllTimeoutMs());
 }
 
 TEST(SolidSyslogZephyrStream, ASendTheWindowHasNoRoomForInTimeIsTakenAsADeadConnectionAndClosesIt)
