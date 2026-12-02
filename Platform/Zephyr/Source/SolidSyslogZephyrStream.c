@@ -4,6 +4,11 @@
 
 #include "SolidSyslogZephyrStream.h"
 
+#include <stdbool.h>
+
+#include <zephyr/net/net_ip.h>
+#include <zephyr/net/socket.h>
+
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogStreamDefinition.h"
@@ -16,6 +21,10 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
     SolidSyslogTcpStreamErrors_Name
 };
 
+struct SolidSyslogAddress;
+
+static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+
 void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogStream* base,
     const struct SolidSyslogZephyrStreamConfig* config
@@ -23,6 +32,7 @@ void SolidSyslogZephyrStream_Initialise(
 {
     (void) config;
     *base = *SolidSyslogNullStream_Get();
+    base->Open = ZephyrStream_Open;
 }
 
 void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
@@ -30,4 +40,12 @@ void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
     /* Overwrite the abstract base with the shared NullStream vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullStream_Get();
+}
+
+static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
+{
+    (void) base;
+    (void) addr;
+    (void) zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    return true;
 }
