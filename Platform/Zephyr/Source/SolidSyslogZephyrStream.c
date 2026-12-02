@@ -4,6 +4,7 @@
 
 #include "SolidSyslogZephyrStream.h"
 
+#include <errno.h>
 #include <stdbool.h>
 
 #include <zephyr/net/net_ip.h>
@@ -50,8 +51,14 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
     int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
     (void) zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
-    (void) zsock_connect(fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
-    struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
-    (void) zsock_poll(&waited, 1, 0);
+    int rc = zsock_connect(fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int connectErrno = (rc < 0) ? errno : 0;
+    if (connectErrno == EINPROGRESS)
+    {
+        struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
+        (void) zsock_poll(&waited, 1, 0);
+    }
     return true;
 }
