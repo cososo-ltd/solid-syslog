@@ -724,6 +724,22 @@ TEST(SolidSyslogZephyrStream, ASendTheWindowHasNoRoomForInTimeIsTakenAsADeadConn
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+TEST(SolidSyslogZephyrStream, ASendWaitsForRoomNoLongerThanTheDeadlineTheGetterGives)
+{
+    SolidSyslogZephyrStream_Destroy(stream);
+    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT};
+    stream = SolidSyslogZephyrStream_Create(&tuned);
+    (void) Open();
+    FakeGetConnectTimeoutMs_CallCount = 0U;
+    FakeGetConnectTimeoutMs_LastContext = nullptr;
+
+    CHECK_TRUE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    LONGS_EQUAL(TEST_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastSendAllTimeoutMs());
+    LONGS_EQUAL(1U, FakeGetConnectTimeoutMs_CallCount);
+    POINTERS_EQUAL(TEST_CONTEXT, FakeGetConnectTimeoutMs_LastContext);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
