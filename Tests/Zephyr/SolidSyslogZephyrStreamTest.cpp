@@ -344,6 +344,24 @@ TEST(SolidSyslogZephyrStream, ADestinationTheStackGaveUpOnIsReportedAsRefused)
     );
 }
 
+TEST(SolidSyslogZephyrStream, AStackWithNoSocketToGiveIsReportedAndNothingIsAttempted)
+{
+    ZephyrSocketFake_SetSocketResult(-1);
+
+    CHECK_FALSE(Open());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_FcntlCallCount());
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_ENDPOINT_UNAVAILABLE,
+        ENFILE
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
