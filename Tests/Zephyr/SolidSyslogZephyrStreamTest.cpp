@@ -717,8 +717,9 @@ TEST(SolidSyslogZephyrStream, TheErrorSourceNamesItsDetailsThroughTcpStreamError
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
-    struct SolidSyslogStream* pooled[SOLIDSYSLOG_TCP_STREAM_POOL_SIZE] = {};
-    struct SolidSyslogStream* overflow                               = nullptr;
+    struct SolidSyslogStream*  pooled[SOLIDSYSLOG_TCP_STREAM_POOL_SIZE] = {};
+    struct SolidSyslogStream*  overflow                               = nullptr;
+    struct SolidSyslogAddress* address                                = nullptr;
 
     void teardown() override
     {
@@ -728,6 +729,10 @@ TEST_GROUP(SolidSyslogZephyrStreamPool)
             {
                 SolidSyslogZephyrStream_Destroy(handle);
             }
+        }
+        if (address != nullptr)
+        {
+            SolidSyslogZephyrAddress_Destroy(address);
         }
         ConfigLockFake_Uninstall();
     }
@@ -841,4 +846,18 @@ TEST(SolidSyslogZephyrStreamPool, DestroyOfStaleHandleReportsWarning)
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_TCP_STREAM_ERROR_UNKNOWN_DESTROY
     );
+}
+
+TEST(SolidSyslogZephyrStreamPool, DestroyClosesASocketTheStreamStillHoldsOpen)
+{
+    pooled[0] = SolidSyslogZephyrStream_Create(nullptr);
+    address = SolidSyslogZephyrAddress_Create();
+    ZephyrSocketFake_Reset();
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    CHECK_TRUE(SolidSyslogStream_Open(pooled[0], address));
+
+    SolidSyslogZephyrStream_Destroy(pooled[0]);
+    pooled[0] = nullptr;
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
