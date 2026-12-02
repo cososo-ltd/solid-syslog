@@ -7,6 +7,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     DATAGRAM
     MUTEX
     RESOLVER
+    STREAM
     SYS_UP_TIME
 )
 
@@ -33,6 +34,11 @@ set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_RESOLVER_SOURCES
     SolidSyslogZephyrResolver.c
     SolidSyslogZephyrResolverStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_STREAM_SOURCES
+    SolidSyslogZephyrStream.c
+    SolidSyslogZephyrStreamStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME_SOURCES
