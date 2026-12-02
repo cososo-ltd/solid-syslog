@@ -40,6 +40,7 @@ enum
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsSocketValid(int fd);
 static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
@@ -118,10 +119,29 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     bool connected = false;
+    if (ZephyrStream_IsSocketValid(self->Fd))
+    {
+        /* Refused by contract, not reconnected: what is held stays as it is. */
+        ZephyrStream_Report(
+            SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+            SOLIDSYSLOG_TCP_STREAM_ERROR_ALREADY_OPEN
+        );
+    }
+    else
+    {
+        connected = ZephyrStream_TakeSocketAndConnect(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+    }
+    return connected;
+}
+
+static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
+{
+    bool connected = false;
     ZephyrStream_TakeSocket(self);
     if (ZephyrStream_IsSocketValid(self->Fd))
     {
-        connected = ZephyrStream_ConnectOrCloseOnFailure(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+        connected = ZephyrStream_ConnectOrCloseOnFailure(self, sin);
     }
     return connected;
 }
