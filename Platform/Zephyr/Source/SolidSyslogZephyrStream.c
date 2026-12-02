@@ -49,6 +49,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 );
 static void ZephyrStream_ApplySocketOptions(int fd);
+static int ZephyrStream_SetOption(int fd, int level, int name, int value);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
@@ -227,11 +228,25 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 }
 
 /* Latency first: a syslog record is small and waiting to coalesce it with the
- * next one only delays delivery. */
+ * next one only delays delivery. Keepalive then surfaces a peer that went away
+ * during an idle period, rather than on the next record. */
 static void ZephyrStream_ApplySocketOptions(int fd)
 {
-    int enable = 1;
-    (void) zsock_setsockopt(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, &enable, (net_socklen_t) sizeof(enable));
+    (void) ZephyrStream_SetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, 1);
+    (void) ZephyrStream_SetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
+    (void) ZephyrStream_SetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS);
+    (void) ZephyrStream_SetOption(
+        fd,
+        NET_IPPROTO_TCP,
+        ZSOCK_TCP_KEEPINTVL,
+        (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
+    );
+    (void) ZephyrStream_SetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT);
+}
+
+static int ZephyrStream_SetOption(int fd, int level, int name, int value)
+{
+    return zsock_setsockopt(fd, level, name, &value, (net_socklen_t) sizeof(value));
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
