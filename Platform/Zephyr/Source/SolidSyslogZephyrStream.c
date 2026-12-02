@@ -57,6 +57,7 @@ static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrSt
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected);
+static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void ZephyrStream_Close(struct SolidSyslogStream* base);
 static int ZephyrStream_PendingSocketError(int fd);
 static void ZephyrStream_ReportConnectFailure(
@@ -82,6 +83,7 @@ void SolidSyslogZephyrStream_Initialise(
     *base = *SolidSyslogNullStream_Get();
     base->Open = ZephyrStream_Open;
     base->Send = ZephyrStream_Send;
+    base->Read = ZephyrStream_Read;
     base->Close = ZephyrStream_Close;
     self->Fd = ZEPHYR_STREAM_NO_SOCKET;
     self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
@@ -412,6 +414,12 @@ static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer
 static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected)
 {
     return (sent >= 0) && ((size_t) sent == expected);
+}
+
+static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
+{
+    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    return (SolidSyslogSsize) zsock_recv(self->Fd, buffer, size, 0);
 }
 
 static void ZephyrStream_Close(struct SolidSyslogStream* base)
