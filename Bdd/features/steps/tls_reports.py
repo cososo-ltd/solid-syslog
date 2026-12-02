@@ -1,9 +1,8 @@
 """Reading what the BDD target reported, for the steps that assert on it.
 
 Where the report is read from differs by target and cannot be helped. On Linux
-and Windows the error handler writes to stderr; on FreeRTOS `_write` ignores the
-file descriptor (Syscalls.c) so it lands on the same UART as the prompt
-protocol. Both captured streams are searched.
+and Windows the error handler writes to stderr; a board image has one UART, so
+it lands there with the prompt protocol. Both captured streams are searched.
 
 Each stream keeps two things. Its log holds only the latest 16 KB, for a failure's
 diagnostics; a target retrying a collector that is down fills that with connect

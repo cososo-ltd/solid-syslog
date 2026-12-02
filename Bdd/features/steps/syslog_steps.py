@@ -95,24 +95,26 @@ SYSLOG_NG_UDP_ONLY_CONF = "Bdd/syslog-ng/syslog-ng-udp-only.conf"
 # smaller value.
 from solidsyslog_tunables import SOLIDSYSLOG_MAX_MESSAGE_SIZE
 
-# RFC 5424 section 6.2.4 IP fallback for the FreeRTOS reference example. With no
-# FQDN (no DNS resolver), no integrator-supplied hostname, and no DHCP, the
-# highest-preference value the device can supply is its static IP. Mirrors
-# TEST_IP_ADDRESS in Example/FreeRtos/SingleTask/main.c — keep them in sync.
-EXAMPLE_FREERTOS_STATIC_IP = "10.0.2.15"
+# The address every image for the emulated board is built with, which is the
+# one QEMU's user network gives its guest. An image has no name to send, so
+# this is its HOSTNAME (RFC 5424 section 6.2.4). Mirrors
+# BDD_TARGET_BOARD_IP_OCTETS in Bdd/Targets/Boards/Mps2An385 and
+# CONFIG_NET_CONFIG_MY_IPV4_ADDR in Bdd/Targets/Zephyr/boards - keep them in
+# sync.
+MPS2_AN385_ADDRESS = "10.0.2.15"
 
 # The name the VxWorks 6.4 target gives itself with sethostname at boot (rung 3,
 # "hostname"). Mirrors BddTargetVxWorks64_BringUpNetwork - keep them in sync.
 VXWORKS64_HOSTNAME = "SolidSyslogVxWorks64"
 
 # Targets with no process model, which send PROCID as NILVALUE (RFC 5424
-# section 6.2.6): FreeRTOS tasks, and the VxWorks 6.4 target's kernel tasks.
+# section 6.2.6): a board image's tasks, and the VxWorks 6.4 target's kernel tasks.
 NO_PROCESS_MODEL_TARGETS = BOARD_TARGETS + ("vxworks64",)
 
 # Targets whose store is not on the file system behave runs on, so their
 # block files are read over the console rather than from STORE_PATH_PREFIX:
-# FreeRTOS on a FAT volume inside the semihosting disk image, and the
-# VxWorks 6.4 target on a disk image attached to QEMU on the build machine.
+# a board image's on the board's own disk or flash, and the VxWorks 6.4
+# target's on a disk image attached to QEMU on the build machine.
 REMOTE_STORE_TARGETS = BOARD_TARGETS + ("vxworks64",)
 
 
@@ -365,7 +367,7 @@ def _start_stdout_reader(process):
         return
 
     process._solidsyslog_byte_queue = queue.Queue()
-    # Sliding-window record of everything the FreeRTOS guest has printed,
+    # Sliding-window record of everything the target has printed,
     # used by after_step diagnostics when a scenario fails. Stays in-process
     # (no disk I/O) and capped so a long run doesn't grow unbounded.
     process._solidsyslog_stdout_log = bytearray()
@@ -439,10 +441,10 @@ def wait_for_prompt(process, timeout=120):
     pulls bytes off the queue with a per-iteration timeout so the deadline is
     honoured even on platforms where select.select can't monitor pipe fds.
 
-    The default is generous (120s) for the FreeRTOS QEMU target — first-boot
-    has to bring up Plus-TCP's IP task, parse the baked mbedTLS CA + client
-    cert + RSA client key (multi-second under QEMU's emulated Cortex-M3),
-    and then drop the interactive task. Linux/Windows native still complete
+    The default is generous (120s) for the emulated board — the
+    FreeRTOS-Plus-TCP image's first boot has to bring up the IP task, parse
+    the baked mbedTLS CA + client cert + RSA client key (multi-second under
+    QEMU's emulated Cortex-M3), and then drop the interactive task. Linux/Windows native still complete
     in well under a second, so the bump is a no-op for them; see
     [[feedback-qemu-bdd-timeouts-generous]].
     """
@@ -539,8 +541,8 @@ def apply_tls_settings(context, process):
     """Deliver the TLS knobs a scenario configured, over the prompt protocol.
 
     Unlike apply_extra_args this is the same on every target: Linux and Windows
-    read the lines from stdin, FreeRTOS from the UART, and all four route them
-    to BddTargetTlsConfig_SetByName. A value the target will not take echoes
+    read the lines from stdin and a board image from its UART, and a target
+    with TLS routes them to BddTargetTlsConfig_SetByName. A value the target will not take echoes
     `set: invalid`, which fails the scenario here rather than surfacing later as
     a connection nobody configured.
     """
@@ -561,7 +563,7 @@ def run_example(context, extra_args=None, expected_messages=1, command="send"):
 
     Every supported runner ships a single buffered binary now — Linux
     (pthread + PosixMessageQueueBuffer), Windows (Win32 + CircularBuffer),
-    FreeRTOS-on-QEMU (Service task + CircularBuffer) — and every runner's
+    a board image (Service task + CircularBuffer) — and every runner's
     binary is named SolidSyslogBddTarget so the RFC 5424 APP-NAME field
     matches the platform-agnostic feature assertions without a pin
     (S24.05).
@@ -591,11 +593,10 @@ def run_example(context, extra_args=None, expected_messages=1, command="send"):
         wait_for_messages(context, expected_messages)
 
         returncode = stop_example_process(process, context.target)
-        # FreeRTOS keeps the QEMU VM alive after `quit` (the scheduler
-        # idles so a GDB attach works), so stop_example_process kills
-        # QEMU and returns None — no exit code to assert. Linux/Windows
-        # binaries exit cleanly on `quit` and their return code is
-        # meaningful.
+        # A target that takes `set` lines runs on after `quit`, so
+        # stop_example_process kills the session and returns None — no
+        # exit code to assert. Linux/Windows binaries exit cleanly on
+        # `quit` and their return code is meaningful.
         assert returncode in (0, None), (
             f"Example failed with exit code {returncode}"
         )
@@ -668,7 +669,7 @@ def build_buffered_extra_args(context, transport, no_sd=False):
     Returned list excludes the binary itself — start_bdd_target_process
     routes the spawn through target_driver.spawn_example_process, which
     appends the args to argv on Linux/Windows and translates them to
-    interactive `set NAME VALUE` lines after the prompt on FreeRTOS.
+    interactive `set NAME VALUE` lines after the prompt on the other targets.
 
     Linux runner (syslog-ng oracle) and Windows runner (OTel oracle) both
     ship SolidSyslogBddTarget — same basename, same flags, same wire-record
@@ -709,9 +710,9 @@ def start_bdd_target_process(context, extra_args):
 
     Single Popen path across native and QEMU backends — target_driver
     picks the spawn (subprocess on Linux/Windows, qemu-system-arm with
-    -kernel on FreeRTOS) and apply_extra_args delivers the same
+    -kernel on the emulated board) and apply_extra_args delivers the same
     --flag value pairs either as argv (native) or `set NAME VALUE` over
-    the UART (FreeRTOS) after the prompt is up. Adding a new embedded
+    the UART (a board image) after the prompt is up. Adding a new embedded
     platform reuses both helpers without touching this function.
     """
     assert_binary_present(context)
@@ -771,11 +772,9 @@ def step_corrupt_first_unsent_record(context):
 
 @given("the security policy is {policy}")
 def step_security_policy(context, policy):
-    # Selects the at-rest integrity policy for the block store (S17.02). On
-    # FreeRTOS, build_buffered_extra_args emits `--security-policy <policy>`
-    # which target_driver translates to `set security-policy ...` before
-    # `set store file`. Today only the FreeRTOS target wires hmac-sha256, so
-    # scenarios using it carry @hmac and run on the FreeRTOS-plustcp runner only.
+    # Selects the at-rest integrity policy for the block store.
+    # build_buffered_extra_args passes it as `--security-policy <policy>`,
+    # which reaches a target that takes `set` lines before `set store file`.
     context.security_policy = policy
 
 
@@ -842,7 +841,7 @@ def _threshold_marker_present(context):
     """True if either marker channel reports a crossing.
 
     Linux and Windows binaries write a host file at THRESHOLD_MARKER_PATH.
-    FreeRTOS-on-QEMU has no shared filesystem with the host, so its
+    A board image has no filesystem the host can read, so its
     OnThresholdCrossed prints the _THRESHOLD_STDOUT_TOKEN to UART and the
     captured-stdout reader buffers it into process._solidsyslog_stdout_log.
     Both channels are accepted so the same step works across all targets
@@ -861,7 +860,7 @@ def _threshold_marker_present(context):
 def step_threshold_callback_invoked(context):
     # The crossing is edge-triggered inside the Service task's drain loop, so
     # the marker appears asynchronously after the producing `send` returns. On
-    # a host target the drain is effectively instant; on FreeRTOS-on-QEMU each
+    # a host target the drain is effectively instant; on a board image each
     # offline drain first burns a dead-connection send timeout, so the marker
     # can lag the assertion by a second or two. Poll a bounded deadline rather
     # than checking once — the negative case ("was not invoked") still asserts
@@ -1177,14 +1176,14 @@ def step_check_system_hostname(context):
     for this target. The section 6.2.4 preference order is FQDN → static IP →
     hostname → dynamic IP → NILVALUE; each runner emits the highest-
     preference value it can supply. Linux/Windows: gethostname() (rung 3,
-    "hostname"). FreeRTOS reference: the configured static IPv4 (rung 2)
-    because no FQDN, no integrator hostname, no DHCP - on the NUCLEO-F767ZI,
-    the address its image was built with. VxWorks 6.4: the name the target sets
+    "hostname"). A board image: its static IPv4 (rung 2), having no FQDN, no
+    integrator hostname and no DHCP - on the NUCLEO-F767ZI, the address its
+    image was built with. VxWorks 6.4: the name the target sets
     for itself (rung 3)."""
     if context.target == NUCLEO_F767ZI:
         expected = context.board_address
     elif context.target == MPS2_AN385:
-        expected = EXAMPLE_FREERTOS_STATIC_IP
+        expected = MPS2_AN385_ADDRESS
     elif context.target == "vxworks64":
         expected = VXWORKS64_HOSTNAME
     else:
@@ -1199,8 +1198,8 @@ def step_check_example_pid(context):
     """Asserts the wire PROCID matches what the originator can supply per
     RFC 5424 section 6.2.6 (NILVALUE permitted "when no value is provided"). Each
     runner emits the most honest value it has: Linux/Windows the spawned
-    example's PID; FreeRTOS and VxWorks NILVALUE because their targets have
-    no process model. The library emits NILVALUE when getProcessId is NULL: it falls
+    example's PID; a board image and VxWorks NILVALUE because neither has a
+    process model. The library emits NILVALUE when getProcessId is NULL: it falls
     through NilStringFunction → empty field → FormatStringField writes "-"
     (Core/Source/SolidSyslog.c)."""
     if context.target in NO_PROCESS_MODEL_TARGETS:
@@ -1593,14 +1592,12 @@ def step_client_attempts_send_exits(context, code):
 def step_client_is_killed(context):
     process = context.interactive_process
     if getattr(context, "target", "linux") in BOARD_TARGETS:
-        # FreeRTOS QEMU runs entirely in RAM; FatFs caches FAT and directory
-        # entries in-RAM until f_sync / f_close / f_unmount touches them.
-        # SIGKILL on QEMU drops those caches mid-flight and the next session's
-        # f_mount sees stale or absent dir entries for STORE*.log. The
-        # graceful path (Bdd/Targets/FreeRtos/main.c::ShutdownGracefully)
-        # destroys our objects (which f_close the FILs) and f_unmounts before
-        # SemihostingExit. Linux/Windows targets keep SIGKILL — the kernel
-        # flushes page cache and file descriptors on process exit.
+        # A board image's filesystem holds in RAM what it has not yet written,
+        # so killing the image mid-flight would leave the next session stale
+        # or absent directory entries for STORE*.log. `set shutdown 1` has it
+        # destroy the store and unmount first. Linux/Windows targets keep
+        # SIGKILL — the kernel flushes page cache and file descriptors on
+        # process exit.
         try:
             process.stdin.write("set shutdown 1\n")
             process.stdin.flush()

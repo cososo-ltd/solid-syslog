@@ -57,17 +57,16 @@ else:
     STORE_PATH_PREFIX = "/tmp/STORE"
     THRESHOLD_MARKER_PATH = "/tmp/solidsyslog_threshold_marker.log"
 
-# FreeRTOS BDD target's semihosting disk image. QEMU resolves the
-# filename relative to its working directory (= behave's cwd = project
-# root). after_scenario removes it so each scenario starts with no
-# filesystem; disk_initialize then creates a fresh sparse image and
-# falls through to f_mkfs on the first mount.
-FREERTOS_DISK_IMAGE_PATH = "solidsyslog-disk.img"
+# The emulated board's disk, a file its images reach through semihosting. QEMU
+# resolves the name against its working directory, which is Behave's: the
+# project root. It is removed around each scenario, so each starts with no
+# filesystem and the image formats the disk on first use.
+MPS2_AN385_DISK_IMAGE_PATH = "solidsyslog-disk.img"
 # What the simulated NOR flash part of the same machine holds, for the image
 # that keeps its store on the flash. It is beside the disk image and removed
 # with it, so each scenario starts with an erased part: the part reads an
 # image it had to create as all ones.
-FREERTOS_FLASH_IMAGE_PATH = "solidsyslog-flash.img"
+MPS2_AN385_FLASH_IMAGE_PATH = "solidsyslog-flash.img"
 RECEIVED_UDP_LOG = "Bdd/output/received_udp.log"
 RECEIVED_TCP_LOG = "Bdd/output/received_tcp.log"
 RECEIVED_TLS_LOG = "Bdd/output/received_tls.log"
@@ -90,9 +89,9 @@ def clean_store_files():
             os.remove(path)
 
 
-def remove_freertos_images():
-    """Remove what the QEMU machine's disk and its simulated flash part hold."""
-    for path in (FREERTOS_DISK_IMAGE_PATH, FREERTOS_FLASH_IMAGE_PATH):
+def remove_mps2_an385_images():
+    """Remove what the emulated board's disk and its simulated flash part hold."""
+    for path in (MPS2_AN385_DISK_IMAGE_PATH, MPS2_AN385_FLASH_IMAGE_PATH):
         try:
             os.remove(path)
         except FileNotFoundError:
@@ -169,11 +168,9 @@ def otel_start_oracle():
 def before_all(context):
     context.stack_marks = StackMarks()
     StackMarks.discard_record()
-    # Configurable via env so the same step code drives Linux (syslog-ng),
-    # Windows (OTel Collector), and FreeRTOS-on-QEMU runners with
-    # different binary paths and oracle output formats. BDD_TARGET picks
-    # how the BDD target is spawned (native subprocess vs qemu-system-arm)
-    # — see Bdd/features/steps/target_driver.py.
+    # Configurable via env so the same step code drives every runner, each
+    # with its own binary path and oracle output format. BDD_TARGET picks
+    # how the BDD target is spawned — see Bdd/features/steps/target_driver.py.
     context.target = os.environ.get("BDD_TARGET", "linux").lower()
 
     default_binaries = {
@@ -247,13 +244,11 @@ def before_feature(context, feature):
 
 def before_scenario(context, scenario):
     _skip_if_tunable_too_small(scenario)
-    # Defence against an aborted prior run leaving a stale FatFs disk
-    # image at the project root — diskio.c::DiskImageIsReady keeps any
-    # existing image of full size, so STORE*.log content from a crashed
-    # prior session would silently carry into this scenario's f_mount.
-    # after_scenario removes it on the happy path; this is the belt to
-    # that brace.
-    remove_freertos_images()
+    # An aborted run can leave the emulated board's images behind, and the
+    # board keeps an image it finds, so what a crashed session stored would
+    # carry into this scenario. after_scenario removes them on the happy
+    # path; this is the belt to that brace.
+    remove_mps2_an385_images()
     if context.target == "vxworks64" and "store" in scenario.effective_tags:
         reset_vxworks64_store()
     if context.target == NUCLEO_F767ZI and "store" in scenario.effective_tags and not scenario.should_skip:
@@ -261,7 +256,7 @@ def before_scenario(context, scenario):
 
 
 def after_step(context, step):
-    """On step failure, dump the recent BDD-target stdout (FreeRTOS guest
+    """On step failure, dump the recent BDD-target stdout (the guest's
     UART output for the QEMU target) and stderr (the error handler's
     [solidsyslog] / BDD-TARGET error lines) so diagnostics are visible in the
     behave log. The _solidsyslog_{stdout,stderr}_log are 16 KB sliding buffers
@@ -377,7 +372,6 @@ def after_scenario(context, scenario):
         os.remove(THRESHOLD_MARKER_PATH)
     except FileNotFoundError:
         pass
-    # FreeRTOS target's semihosting-backed FAT image. Removing it forces
-    # the next scenario's disk_initialize to create a fresh sparse image,
-    # which then triggers f_mkfs via the FR_NO_FILESYSTEM fallback.
-    remove_freertos_images()
+    # Without its images the emulated board starts the next scenario with a
+    # blank disk and an erased flash part.
+    remove_mps2_an385_images()
