@@ -65,6 +65,7 @@ static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer
 static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected);
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void ZephyrStream_Close(struct SolidSyslogStream* base);
+static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base);
 static int ZephyrStream_PendingSocketError(int fd);
 static void ZephyrStream_ReportConnectFailure(
     struct SolidSyslogZephyrStream* self,
@@ -86,11 +87,11 @@ void SolidSyslogZephyrStream_Initialise(
 )
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
-    *base = *SolidSyslogNullStream_Get();
-    base->Open = ZephyrStream_Open;
-    base->Send = ZephyrStream_Send;
-    base->Read = ZephyrStream_Read;
-    base->Close = ZephyrStream_Close;
+    self->Base.Open = ZephyrStream_Open;
+    self->Base.Send = ZephyrStream_Send;
+    self->Base.Read = ZephyrStream_Read;
+    self->Base.Close = ZephyrStream_Close;
+    self->Base.Version = ZephyrStream_Version;
     self->Fd = ZEPHYR_STREAM_NO_SOCKET;
     self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
@@ -515,4 +516,13 @@ static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* 
 static void ZephyrStream_Close(struct SolidSyslogStream* base)
 {
     ZephyrStream_CloseSocket(ZephyrStream_SelfFromBase(base));
+}
+
+/* Nothing about a plain TCP socket's own configuration moves at runtime. The
+ * destination axis travels on the sender's endpoint version, which it polls
+ * independently of this. */
+static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base)
+{
+    (void) base;
+    return 0U;
 }

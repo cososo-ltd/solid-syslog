@@ -662,6 +662,58 @@ TEST(SolidSyslogZephyrStream, AKeepaliveTimingTheStackRefusesIsReported)
     );
 }
 
+TEST(SolidSyslogZephyrStream, AKeepaliveIdlePeriodTheStackRefusesIsReported)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE, EINVAL);
+
+    CHECK_TRUE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogZephyrStream, AKeepaliveProbeIntervalTheStackRefusesIsReported)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPINTVL, EINVAL);
+
+    CHECK_TRUE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogZephyrStream, AStackThatRefusesEveryOptionStillReportsOnlyOnce)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, EINVAL);
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE, EINVAL);
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPINTVL, EINVAL);
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT, EINVAL);
+
+    CHECK_TRUE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogZephyrStream, AConnectThatFailsSetsNoOptionAndReportsOnlyTheConnectFailure)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+    ZephyrSocketFake_SetSetSockOptFailure(NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, EINVAL);
+
+    CHECK_FALSE(Open());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_SetSockOptCallCount());
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+    LONGS_EQUAL(SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED, ErrorHandlerFake_LastDetail());
+}
+
+TEST(SolidSyslogZephyrStream, VersionIsZeroBecauseAPlainSocketHasNothingThatMoves)
+{
+    LONGS_EQUAL(0U, SolidSyslogStream_Version(stream));
+}
+
+TEST(SolidSyslogZephyrStream, TheErrorSourceNamesItsDetailsThroughTcpStreamErrors)
+{
+    CHECK(SolidSyslogTcpStreamErrors_Name == SolidSyslogZephyrStreamErrorSource.DetailName);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
