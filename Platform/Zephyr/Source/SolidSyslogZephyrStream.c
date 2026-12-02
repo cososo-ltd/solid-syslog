@@ -419,7 +419,16 @@ static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected)
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
 {
     const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
-    return (SolidSyslogSsize) zsock_recv(self->Fd, buffer, size, 0);
+    ssize_t received = zsock_recv(self->Fd, buffer, size, 0);
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int recvErrno = (received < 0) ? errno : 0;
+    SolidSyslogSsize result = (SolidSyslogSsize) received;
+    if (recvErrno == EAGAIN)
+    {
+        result = 0;
+    }
+    return result;
 }
 
 static void ZephyrStream_Close(struct SolidSyslogStream* base)
