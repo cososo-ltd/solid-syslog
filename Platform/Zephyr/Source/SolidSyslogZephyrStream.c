@@ -143,6 +143,10 @@ static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* se
     {
         connected = ZephyrStream_ConnectOrCloseOnFailure(self, sin);
     }
+    if (connected)
+    {
+        SolidSyslogStreamOpenHealth_Opened(&self->OpenHealth);
+    }
     return connected;
 }
 
