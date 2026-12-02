@@ -46,6 +46,7 @@ static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
 static inline bool ZephyrStream_WaitTimedOut(int pollResult);
 static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
+static int ZephyrStream_PendingSocketError(int fd);
 static void ZephyrStream_ReportConnectFailure(
     struct SolidSyslogZephyrStream* self,
     enum SolidSyslogSeverity severity,
@@ -143,11 +144,14 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
     }
     else if (!ready)
     {
+        /* A wait that failed left its errno. A socket the stack answered for
+         * holds the failure itself. */
+        int nativeErrno = (rc > 0) ? ZephyrStream_PendingSocketError(self->Fd) : pollErrno;
         ZephyrStream_ReportConnectFailureWithErrno(
             self,
             SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
             SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
-            pollErrno
+            nativeErrno
         );
     }
     else
@@ -183,9 +187,7 @@ static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrSt
  * its outcome through ZSOCK_SO_ERROR. */
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self)
 {
-    int code = 0;
-    net_socklen_t codeSize = (net_socklen_t) sizeof(code);
-    (void) zsock_getsockopt(self->Fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
+    int code = ZephyrStream_PendingSocketError(self->Fd);
     bool connected = (code == 0);
     if (!connected)
     {
@@ -197,6 +199,14 @@ static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream
         );
     }
     return connected;
+}
+
+static int ZephyrStream_PendingSocketError(int fd)
+{
+    int code = 0;
+    net_socklen_t codeSize = (net_socklen_t) sizeof(code);
+    (void) zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
+    return code;
 }
 
 /* Every connect failure is one category with the detail naming which step
