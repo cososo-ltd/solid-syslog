@@ -49,7 +49,8 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 );
 static void ZephyrStream_ApplySocketOptions(int fd);
-static int ZephyrStream_SetOption(int fd, int level, int name, int value);
+static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
+static void ZephyrStream_ReportOptionRefused(void);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
@@ -232,21 +233,49 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
  * during an idle period, rather than on the next record. */
 static void ZephyrStream_ApplySocketOptions(int fd)
 {
-    (void) ZephyrStream_SetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, 1);
-    (void) ZephyrStream_SetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
-    (void) ZephyrStream_SetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS);
-    (void) ZephyrStream_SetOption(
+    bool allAccepted = (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, 1) == 0);
+    (void) ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
+    (void) ZephyrStream_TrySetOption(
+        fd,
+        NET_IPPROTO_TCP,
+        ZSOCK_TCP_KEEPIDLE,
+        (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS
+    );
+    (void) ZephyrStream_TrySetOption(
         fd,
         NET_IPPROTO_TCP,
         ZSOCK_TCP_KEEPINTVL,
         (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
     );
-    (void) ZephyrStream_SetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT);
+    (void) ZephyrStream_TrySetOption(
+        fd,
+        NET_IPPROTO_TCP,
+        ZSOCK_TCP_KEEPCNT,
+        (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT
+    );
+    if (!allAccepted)
+    {
+        ZephyrStream_ReportOptionRefused();
+    }
 }
 
-static int ZephyrStream_SetOption(int fd, int level, int name, int value)
+/* Zero when the stack took the option, and otherwise the errno it left. */
+static int ZephyrStream_TrySetOption(int fd, int level, int name, int value)
 {
-    return zsock_setsockopt(fd, level, name, &value, (net_socklen_t) sizeof(value));
+    int rc = zsock_setsockopt(fd, level, name, &value, (net_socklen_t) sizeof(value));
+    return (rc == 0) ? 0 : errno;
+}
+
+/* One event per attempt however many options the stack declined: the
+ * connection stands either way, and the engineer's next step is the same
+ * whichever one it was. */
+static void ZephyrStream_ReportOptionRefused(void)
+{
+    ZephyrStream_Report(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        SOLIDSYSLOG_CAT_STREAM_OPTION_REFUSED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_SOCKET_OPTION_REFUSED
+    );
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
