@@ -48,6 +48,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     struct SolidSyslogZephyrStream* self,
     const struct net_sockaddr_in* sin
 );
+static void ZephyrStream_ApplySocketOptions(int fd);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
@@ -214,11 +215,23 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 )
 {
     bool connected = ZephyrStream_Connect(self, sin);
-    if (!connected)
+    if (connected)
+    {
+        ZephyrStream_ApplySocketOptions(self->Fd);
+    }
+    else
     {
         ZephyrStream_CloseSocket(self);
     }
     return connected;
+}
+
+/* Latency first: a syslog record is small and waiting to coalesce it with the
+ * next one only delays delivery. */
+static void ZephyrStream_ApplySocketOptions(int fd)
+{
+    int enable = 1;
+    (void) zsock_setsockopt(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, &enable, (net_socklen_t) sizeof(enable));
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
