@@ -176,6 +176,19 @@ TEST(SolidSyslogZephyrStream, AConfigThatInstallsNoGetterStillBoundsTheWaitByThe
     LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastPollTimeoutMs());
 }
 
+TEST(SolidSyslogZephyrStream, ADeadlineLongerThanTheMaximumIsBoundedToIt)
+{
+    SolidSyslogZephyrStream_Destroy(stream);
+    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT};
+    stream = SolidSyslogZephyrStream_Create(&tuned);
+    FakeGetConnectTimeoutMs_ReturnValue = UINT32_MAX;
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX, ZephyrSocketFake_LastPollTimeoutMs());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
