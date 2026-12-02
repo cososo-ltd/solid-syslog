@@ -635,6 +635,19 @@ TEST(SolidSyslogZephyrStream, AKeepaliveSwitchTheStackRefusesIsReported)
     );
 }
 
+// A build without CONFIG_NET_TCP_KEEPALIVE answers ENOPROTOOPT for the option.
+TEST(SolidSyslogZephyrStream, ABuildWithoutKeepaliveIsNotReportedAndIsAskedForNothingMore)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, ENOPROTOOPT);
+
+    CHECK_TRUE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+    CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE));
+    CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPINTVL));
+    CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT));
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
