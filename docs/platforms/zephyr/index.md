@@ -15,8 +15,10 @@ callback. The [capability matrix](../index.md) shows which platform fills what.
 
 ## What your build must enable
 
-The pack is built and tested in CI against Zephyr 4.5.0. No other release is
-tested.
+Zephyr 4.4 or later: that release gave the socket constants the `ZSOCK_` and
+`NET_` prefixes the pack is written to, and added `zsock_send_all`, which the
+stream calls. The pack is built and tested in CI against Zephyr 4.5.0. No
+other release is tested.
 <!-- tested-against: 4.5.0 -->
 
 `CONFIG_SOLIDSYSLOG=y` builds Core. Each class of the pack has a symbol of its
@@ -100,15 +102,21 @@ not apply to it. The thread that calls `SolidSyslog_Service` waits that long
 on each attempt while the collector does not answer. A collector that refuses
 the connection ends the wait at once.
 
-## A stream send is taken whole or refused
+## A stream send waits for room, within a bound
 
-The stream's send does not wait on the socket. A send Zephyr cannot take
-whole, because the send window is full or it has no buffer for the record, is
-refused, and the stream takes any refusal as a dead connection: it closes
-itself, the sender reconnects on its next pass, and the record is offered
-again. Before Zephyr refuses for want of a buffer it waits for one, for the
-time `CONFIG_NET_TCP_PKT_ALLOC_TIMEOUT` sets, and the thread that calls
-`SolidSyslog_Service` waits with it.
+The stream hands each send to `zsock_send_all`, which sends all of it or says
+why not. Where the send window has no room, because the collector has not yet
+acknowledged what went before, Zephyr waits for room and carries on, for no
+longer than `SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS` for each send. The thread that
+calls `SolidSyslog_Service` waits with it. Zephyr sizes the window from its
+transmit buffers unless `CONFIG_NET_TCP_MAX_SEND_WINDOW_SIZE` states it, so a
+burst of records can fill it while the acknowledgements are on their way.
+
+A send that does not finish in that time, or that Zephyr refuses for any other
+reason, is taken as a dead connection: the stream closes itself, the sender
+reconnects on its next pass, and the record is offered again. Want of a buffer
+is such a refusal. Before Zephyr makes it, it waits for a buffer for the time
+`CONFIG_NET_TCP_PKT_ALLOC_TIMEOUT` sets.
 
 ## A send after the collector closes is refused
 

@@ -13,11 +13,12 @@
  *    applies on the next reconnect), with the deferred result read back
  *    afterwards. Every failure closes the socket and reports which step gave
  *    up.
- *  - Send is all-or-nothing and does not wait on the socket. A short write or
- *    any error is taken as a dead connection, so the stream closes itself and
- *    the sender reconnects on its next pass. Zephyr's TCP stack refuses a send
- *    to a peer that has closed its end, and the stream takes that as it does
- *    any other refusal.
+ *  - Send hands the buffer to zsock_send_all: all of it goes, waiting for room
+ *    in the send window for no longer than SOLIDSYSLOG_TCP_SEND_TIMEOUT_MS, or
+ *    the send fails. Any failure is taken as a dead connection, so the stream
+ *    closes itself and the sender reconnects on its next pass. Zephyr's TCP
+ *    stack refuses a send to a peer that has closed its end, and the stream
+ *    takes that as it does any other refusal.
  *  - Read answers the bytes read, 0 when nothing has arrived (connection
  *    kept), or tears the connection down on a peer close or a fault.
  *  - Version answers 0 for the stream's lifetime: nothing about a plain socket's

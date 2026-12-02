@@ -176,8 +176,8 @@ static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* se
     return connected;
 }
 
-/* Non-blocking from the start: the connect reports EINPROGRESS, the wait is
- * bounded, and Send and Read never block the service thread. */
+/* Non-blocking from the start: the connect reports EINPROGRESS and its wait
+ * is bounded, and Read never waits. */
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
 {
     self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
@@ -196,8 +196,8 @@ static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
     else
     {
         /* A socket the stack will not make non-blocking is no use to us: the
-         * bounded connect, and Send and Read never blocking the service thread,
-         * all rest on it. Give it back rather than proceed with a blocking one. */
+         * bounded connect and a Read that never waits both rest on it. Give it
+         * back rather than proceed with a blocking one. */
         int rc = zsock_fcntl(self->Fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
         int fcntlErrno = (rc != 0) ? errno : 0;
         if (rc != 0)
