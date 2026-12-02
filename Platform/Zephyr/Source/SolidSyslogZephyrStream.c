@@ -15,7 +15,10 @@
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullStream.h"
+#include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogStreamCategories.h"
 #include "SolidSyslogStreamDefinition.h"
+#include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogTcpStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
@@ -29,10 +32,18 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
 
 struct SolidSyslogAddress;
 
+enum
+{
+    ZEPHYR_STREAM_NO_SOCKET = -1
+};
+
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static void ZephyrStream_WaitForConnectCompletion(const struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 
@@ -44,6 +55,8 @@ void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     *base = *SolidSyslogNullStream_Get();
     base->Open = ZephyrStream_Open;
+    self->Fd = ZEPHYR_STREAM_NO_SOCKET;
+    self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
     self->Config.ConnectTimeoutContext = NULL;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
@@ -79,23 +92,31 @@ void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
 
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
 {
-    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
-    const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
-    int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
-    (void) zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
-    int rc = zsock_connect(fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+    struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    (void) zsock_fcntl(self->Fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
+    return ZephyrStream_Connect(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+}
+
+static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
+{
+    int rc = zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int connectErrno = (rc < 0) ? errno : 0;
+    bool connected = true;
     if (connectErrno == EINPROGRESS)
     {
-        struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
-        (void) zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
-        int deferred = 0;
-        net_socklen_t deferredSize = (net_socklen_t) sizeof(deferred);
-        (void) zsock_getsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &deferred, &deferredSize);
+        ZephyrStream_WaitForConnectCompletion(self);
+        connected = ZephyrStream_ReadDeferredConnectError(self);
     }
-    return true;
+    return connected;
+}
+
+static void ZephyrStream_WaitForConnectCompletion(const struct SolidSyslogZephyrStream* self)
+{
+    struct zsock_pollfd waited = {.fd = self->Fd, .events = ZSOCK_POLLOUT, .revents = 0};
+    (void) zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
 }
 
 /* Read on every attempt, so a runtime-tunable value takes effect on the next
@@ -105,4 +126,26 @@ static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrSt
     uint32_t ms = self->Config.GetConnectTimeoutMs(self->Config.ConnectTimeoutContext);
     uint32_t boundedMs = (ms > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX) ? SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX : ms;
     return (int) boundedMs;
+}
+
+/* Writability alone does not mean connected: a non-blocking connect reports
+ * its outcome through ZSOCK_SO_ERROR. */
+static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self)
+{
+    int code = 0;
+    net_socklen_t codeSize = (net_socklen_t) sizeof(code);
+    (void) zsock_getsockopt(self->Fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_ERROR, &code, &codeSize);
+    bool connected = (code == 0);
+    if (!connected)
+    {
+        SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
+            &self->OpenHealth,
+            &SolidSyslogZephyrStreamErrorSource,
+            SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+            SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+            (int32_t) SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+            (int32_t) code
+        );
+    }
+    return connected;
 }

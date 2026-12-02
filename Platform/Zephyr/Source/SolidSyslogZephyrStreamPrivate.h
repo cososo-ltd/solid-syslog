@@ -10,6 +10,7 @@
 #include "SolidSyslogError.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogStreamDefinition.h"
+#include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogZephyrStream.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 
@@ -17,6 +18,8 @@ struct SolidSyslogZephyrStream
 {
     struct SolidSyslogStream Base;
     struct SolidSyslogZephyrStreamConfig Config;
+    int Fd;
+    struct SolidSyslogStreamOpenHealth OpenHealth;
 };
 
 void SolidSyslogZephyrStream_Initialise(
