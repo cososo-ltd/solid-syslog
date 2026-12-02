@@ -120,6 +120,15 @@ TEST(SolidSyslogZephyrStream, AConnectThatCompletesAtOnceDoesNotWait)
     LONGS_EQUAL(0U, ZephyrSocketFake_PollCallCount());
 }
 
+TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheTunableWhenTheIntegratorInstallsNoGetter)
+{
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastPollTimeoutMs());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
