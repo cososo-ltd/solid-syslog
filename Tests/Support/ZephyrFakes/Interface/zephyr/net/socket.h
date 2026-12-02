@@ -90,6 +90,8 @@ extern "C"
 
     ssize_t zsock_send(int sock, const void* buf, size_t len, int flags);
 
+    ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags);
+
 #ifdef __cplusplus
 }
 #endif

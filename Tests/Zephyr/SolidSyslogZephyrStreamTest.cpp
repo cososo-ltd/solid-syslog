@@ -527,6 +527,21 @@ TEST(SolidSyslogZephyrStream, ADifferentFailureInTheSameRunIsReported)
     LONGS_EQUAL(SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED, ErrorHandlerFake_LastDetail());
 }
 
+TEST(SolidSyslogZephyrStream, ReadAnswersTheBytesThePeerSent)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetRecvData(TEST_PAYLOAD, TEST_PAYLOAD_SIZE);
+    char received[sizeof(TEST_PAYLOAD)] = {};
+
+    LONGS_EQUAL(TEST_PAYLOAD_SIZE, SolidSyslogStream_Read(stream, received, sizeof(received)));
+
+    MEMCMP_EQUAL(TEST_PAYLOAD, received, TEST_PAYLOAD_SIZE);
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastRecvSocket());
+    LONGS_EQUAL(sizeof(received), ZephyrSocketFake_LastRecvSize());
+    LONGS_EQUAL(0, ZephyrSocketFake_LastRecvFlags());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {

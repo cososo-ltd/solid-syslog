@@ -92,6 +92,16 @@ static size_t socketFakeSendSize;
 static int socketFakeSendFlags;
 
 
+static uint8_t socketFakeRecvData[SOCKET_FAKE_PAYLOAD_CAPACITY];
+static size_t socketFakeRecvDataSize;
+static ssize_t socketFakeRecvResult = -1;
+static int socketFakeRecvErrno = EAGAIN;
+static unsigned socketFakeRecvCount;
+static int socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static size_t socketFakeRecvSize;
+static int socketFakeRecvFlags;
+
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -118,6 +128,14 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    (void) memset(socketFakeRecvData, 0, sizeof(socketFakeRecvData));
+    socketFakeRecvDataSize = 0;
+    socketFakeRecvResult = -1;
+    socketFakeRecvErrno = EAGAIN;
+    socketFakeRecvCount = 0;
+    socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeRecvSize = 0;
+    socketFakeRecvFlags = 0;
     socketFakeSendResultIsSet = false;
     socketFakeSendResult = 0;
     socketFakeSendErrno = 0;
@@ -603,6 +621,62 @@ ssize_t zsock_send(int sock, const void* buf, size_t len, int flags)
         {
             errno = socketFakeSendErrno;
         }
+    }
+    return result;
+}
+
+void ZephyrSocketFake_SetRecvData(const void* data, size_t size)
+{
+    socketFakeRecvDataSize = (size <= sizeof(socketFakeRecvData)) ? size : sizeof(socketFakeRecvData);
+    (void) memcpy(socketFakeRecvData, data, socketFakeRecvDataSize);
+}
+
+void ZephyrSocketFake_SetRecvResult(ssize_t result, int err)
+{
+    socketFakeRecvResult = result;
+    socketFakeRecvErrno = err;
+}
+
+unsigned ZephyrSocketFake_RecvCallCount(void)
+{
+    return socketFakeRecvCount;
+}
+
+int ZephyrSocketFake_LastRecvSocket(void)
+{
+    return socketFakeRecvSocket;
+}
+
+size_t ZephyrSocketFake_LastRecvSize(void)
+{
+    return socketFakeRecvSize;
+}
+
+int ZephyrSocketFake_LastRecvFlags(void)
+{
+    return socketFakeRecvFlags;
+}
+
+ssize_t zsock_recv(int sock, void* buf, size_t max_len, int flags)
+{
+    socketFakeRecvCount++;
+    socketFakeRecvSocket = sock;
+    socketFakeRecvSize = max_len;
+    socketFakeRecvFlags = flags;
+    ssize_t result = socketFakeRecvResult;
+    if (socketFakeRecvDataSize > 0U)
+    {
+        size_t handed = (socketFakeRecvDataSize <= max_len) ? socketFakeRecvDataSize : max_len;
+        (void) memcpy(buf, socketFakeRecvData, handed);
+        result = (ssize_t) handed;
+    }
+    else if (result < 0)
+    {
+        errno = socketFakeRecvErrno;
+    }
+    else
+    {
+        /* a peer that has closed */
     }
     return result;
 }

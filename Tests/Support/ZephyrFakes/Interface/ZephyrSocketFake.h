@@ -119,6 +119,18 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     size_t ZephyrSocketFake_LastSendSize(void);
     int ZephyrSocketFake_LastSendFlags(void);
 
+    /* The bytes the next zsock_recv hands over, up to the caller's buffer. */
+    void ZephyrSocketFake_SetRecvData(const void* data, size_t size);
+    /* What zsock_recv answers in place of data: 0 for a peer that has closed,
+     * or -1 with this errno. Unset, it answers -1 with EAGAIN: nothing has
+     * arrived, which is what an idle connection says. */
+    void ZephyrSocketFake_SetRecvResult(ssize_t result, int err);
+
+    unsigned ZephyrSocketFake_RecvCallCount(void);
+    int ZephyrSocketFake_LastRecvSocket(void);
+    size_t ZephyrSocketFake_LastRecvSize(void);
+    int ZephyrSocketFake_LastRecvFlags(void);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* ZEPHYRSOCKETFAKE_H */
