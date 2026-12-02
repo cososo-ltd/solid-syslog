@@ -621,6 +621,20 @@ TEST(SolidSyslogZephyrStream, ARefusedSocketOptionIsReportedAndTheConnectionStil
     );
 }
 
+TEST(SolidSyslogZephyrStream, AKeepaliveSwitchTheStackRefusesIsReported)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, EINVAL);
+
+    CHECK_TRUE(Open());
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_OPTION_REFUSED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_SOCKET_OPTION_REFUSED
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
