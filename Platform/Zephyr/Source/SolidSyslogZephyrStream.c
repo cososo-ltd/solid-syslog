@@ -41,6 +41,7 @@ static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
 static inline bool ZephyrStream_WaitTimedOut(int pollResult);
@@ -123,7 +124,7 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     {
         connected = ZephyrStream_WaitForConnectCompletion(self) && ZephyrStream_ReadDeferredConnectError(self);
     }
-    else if (rc < 0)
+    else if (ZephyrStream_IsRemoteConnectError(connectErrno))
     {
         ZephyrStream_ReportConnectFailureWithErrno(
             self,
@@ -132,11 +133,29 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
             connectErrno
         );
     }
+    else if (rc < 0)
+    {
+        ZephyrStream_ReportConnectFailureWithErrno(
+            self,
+            SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+            SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED,
+            connectErrno
+        );
+    }
     else
     {
         /* connected outright - nothing to report */
     }
     return connected;
+}
+
+/* Remote means the destination answered. Every other immediate failure is
+ * local - the stack would not accept the socket, or had no route or memory to
+ * start the attempt - and nothing left this device, which is what
+ * CONNECT_NOT_STARTED says. */
+static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno)
+{
+    return connectErrno == ECONNREFUSED;
 }
 
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
