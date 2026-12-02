@@ -408,6 +408,21 @@ TEST(SolidSyslogZephyrStream, CloseReleasesTheSocket)
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+TEST(SolidSyslogZephyrStream, OpeningAStreamThatIsAlreadyOpenIsRefusedAndReported)
+{
+    (void) Open();
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_FALSE(Open());
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_ALREADY_OPEN
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
