@@ -54,6 +54,15 @@ static int socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static struct net_sockaddr_in socketFakeConnectAddress;
 static net_socklen_t socketFakeConnectAddressLength;
 
+static int socketFakeFcntlResult;
+static int socketFakeFcntlErrno;
+static unsigned socketFakeFcntlCount;
+static int socketFakeFcntlSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static int socketFakeFcntlCommand;
+static int socketFakeFcntlFlags;
+static unsigned socketFakeFcntlCountBeforeConnect;
+
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -80,6 +89,13 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    socketFakeFcntlResult = 0;
+    socketFakeFcntlErrno = 0;
+    socketFakeFcntlCount = 0;
+    socketFakeFcntlSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    socketFakeFcntlCommand = 0;
+    socketFakeFcntlFlags = 0;
+    socketFakeFcntlCountBeforeConnect = 0;
     socketFakeConnectResult = 0;
     socketFakeConnectErrno = 0;
     socketFakeConnectCount = 0;
@@ -328,4 +344,52 @@ int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrl
         errno = socketFakeConnectErrno;
     }
     return socketFakeConnectResult;
+}
+
+void ZephyrSocketFake_SetFcntlResult(int result, int err)
+{
+    socketFakeFcntlResult = result;
+    socketFakeFcntlErrno = err;
+}
+
+unsigned ZephyrSocketFake_FcntlCallCount(void)
+{
+    return socketFakeFcntlCount;
+}
+
+int ZephyrSocketFake_LastFcntlSocket(void)
+{
+    return socketFakeFcntlSocket;
+}
+
+int ZephyrSocketFake_LastFcntlCommand(void)
+{
+    return socketFakeFcntlCommand;
+}
+
+int ZephyrSocketFake_LastFcntlFlags(void)
+{
+    return socketFakeFcntlFlags;
+}
+
+unsigned ZephyrSocketFake_FcntlCallsBeforeConnect(void)
+{
+    return socketFakeFcntlCountBeforeConnect;
+}
+
+int zsock_fcntl(int sock, int cmd, int flags)
+{
+    socketFakeFcntlCount++;
+    if (socketFakeConnectCount == 0U)
+    {
+        socketFakeFcntlCountBeforeConnect++;
+    }
+    socketFakeFcntlSocket = sock;
+    socketFakeFcntlCommand = cmd;
+    socketFakeFcntlFlags = flags;
+    if (socketFakeFcntlResult < 0)
+    {
+        errno = socketFakeFcntlErrno;
+    }
+    return socketFakeFcntlResult;
 }

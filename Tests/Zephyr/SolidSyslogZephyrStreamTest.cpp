@@ -86,6 +86,19 @@ TEST(SolidSyslogZephyrStream, OpenConnectsToTheAddressOnThatSocket)
     LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastConnectAddressLength());
 }
 
+TEST(SolidSyslogZephyrStream, OpenMakesTheSocketNonBlockingBeforeItConnects)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_FcntlCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastFcntlSocket());
+    LONGS_EQUAL(ZVFS_F_SETFL, ZephyrSocketFake_LastFcntlCommand());
+    LONGS_EQUAL(ZVFS_O_NONBLOCK, ZephyrSocketFake_LastFcntlFlags());
+    LONGS_EQUAL(1U, ZephyrSocketFake_FcntlCallsBeforeConnect());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {

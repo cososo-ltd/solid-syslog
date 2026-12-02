@@ -12,6 +12,7 @@
 
 #include <zephyr/net/dns_resolve.h>
 #include <zephyr/net/net_ip.h>
+#include <zephyr/sys/fdtable.h>
 
 /* Zephyr takes ssize_t from the C library, and one host compiler has none. */
 #if defined(_MSC_VER)
@@ -63,6 +64,9 @@ extern "C"
     void zsock_freeaddrinfo(struct zsock_addrinfo* ai);
 
     int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrlen);
+
+    /* Upstream this is a macro over a variadic wrapper, called with one int. */
+    int zsock_fcntl(int sock, int cmd, int flags);
 
 #ifdef __cplusplus
 }

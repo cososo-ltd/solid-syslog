@@ -71,6 +71,17 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void);
     uint32_t ZephyrSocketFake_LastConnectAddressLength(void);
 
+    /* What zsock_fcntl answers: its return value and, where that is negative,
+     * the errno it leaves. Defaults to 0. */
+    void ZephyrSocketFake_SetFcntlResult(int result, int err);
+
+    unsigned ZephyrSocketFake_FcntlCallCount(void);
+    int ZephyrSocketFake_LastFcntlSocket(void);
+    int ZephyrSocketFake_LastFcntlCommand(void);
+    int ZephyrSocketFake_LastFcntlFlags(void);
+    /* How many of those calls came before the first zsock_connect. */
+    unsigned ZephyrSocketFake_FcntlCallsBeforeConnect(void);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* ZEPHYRSOCKETFAKE_H */
