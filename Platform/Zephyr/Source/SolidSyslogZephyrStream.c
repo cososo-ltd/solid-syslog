@@ -50,6 +50,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 );
 static void ZephyrStream_ApplySocketOptions(int fd);
 static bool ZephyrStream_ApplyKeepalive(int fd);
+static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
 static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
 static void ZephyrStream_ReportOptionRefused(void);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
@@ -251,26 +252,30 @@ static bool ZephyrStream_ApplyKeepalive(int fd)
     bool accepted = (switchErrno == 0) || (switchErrno == ENOPROTOOPT);
     if (switchErrno == 0)
     {
-        (void) ZephyrStream_TrySetOption(
-            fd,
-            NET_IPPROTO_TCP,
-            ZSOCK_TCP_KEEPIDLE,
-            (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS
-        );
-        (void) ZephyrStream_TrySetOption(
-            fd,
-            NET_IPPROTO_TCP,
-            ZSOCK_TCP_KEEPINTVL,
-            (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
-        );
-        (void) ZephyrStream_TrySetOption(
-            fd,
-            NET_IPPROTO_TCP,
-            ZSOCK_TCP_KEEPCNT,
-            (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT
-        );
+        accepted = ZephyrStream_ApplyKeepaliveTimings(fd);
     }
     return accepted;
+}
+
+/* Zephyr's own defaults wait two hours before the first probe, so the switch
+ * alone would find a dead peer no sooner than the next record does. */
+static bool ZephyrStream_ApplyKeepaliveTimings(int fd)
+{
+    bool allAccepted =
+        (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS) ==
+         0);
+    allAccepted = (ZephyrStream_TrySetOption(
+                       fd,
+                       NET_IPPROTO_TCP,
+                       ZSOCK_TCP_KEEPINTVL,
+                       (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
+                   ) == 0) &&
+                  allAccepted;
+    allAccepted =
+        (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT) ==
+         0) &&
+        allAccepted;
+    return allAccepted;
 }
 
 /* Zero when the stack took the option, and otherwise the errno it left. */
