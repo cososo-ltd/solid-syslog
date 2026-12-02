@@ -127,14 +127,30 @@ static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream
 {
     struct zsock_pollfd waited = {.fd = self->Fd, .events = ZSOCK_POLLOUT, .revents = 0};
     int rc = zsock_poll(&waited, 1, ZephyrStream_ResolveConnectTimeoutMs(self));
-    bool ready = (rc != 0);
-    if (!ready)
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int pollErrno = (rc < 0) ? errno : 0;
+    bool ready = (rc > 0);
+    if (rc == 0)
     {
         ZephyrStream_ReportConnectFailure(
             self,
             SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
             SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_TIMED_OUT
         );
+    }
+    else if (rc < 0)
+    {
+        ZephyrStream_ReportConnectFailureWithErrno(
+            self,
+            SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+            SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+            pollErrno
+        );
+    }
+    else
+    {
+        /* the stack answered for the socket */
     }
     return ready;
 }
