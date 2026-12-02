@@ -62,6 +62,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     unsigned ZephyrSocketFake_FreeAddrInfoCallCount(void);
     const struct zsock_addrinfo* ZephyrSocketFake_LastFreed(void);
 
+    /* What zsock_connect answers: its return value and, where that is
+     * negative, the errno it leaves. Defaults to 0, connected at once. */
+    void ZephyrSocketFake_SetConnectResult(int result, int err);
+
+    unsigned ZephyrSocketFake_ConnectCallCount(void);
+    int ZephyrSocketFake_LastConnectSocket(void);
+    const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void);
+    uint32_t ZephyrSocketFake_LastConnectAddressLength(void);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* ZEPHYRSOCKETFAKE_H */

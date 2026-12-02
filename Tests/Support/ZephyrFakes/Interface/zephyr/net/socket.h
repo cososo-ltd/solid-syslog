@@ -62,6 +62,8 @@ extern "C"
     );
     void zsock_freeaddrinfo(struct zsock_addrinfo* ai);
 
+    int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrlen);
+
 #ifdef __cplusplus
 }
 #endif

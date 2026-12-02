@@ -23,6 +23,14 @@ using namespace CososoTesting;
 #include "SolidSyslogZephyrStreamErrors.h"
 
 // clang-format off
+// 6514 rather than 514: 514 is 0x0202, so host and network order are the same
+// bytes and an assertion on the port would hold whichever the adapter wrote.
+static const uint16_t TEST_PORT       = 6514U;
+static const uint32_t TEST_IPV4       = 0xC000020AU;
+static const int      TEST_DESCRIPTOR = 7;
+// clang-format on
+
+// clang-format off
 TEST_GROUP(SolidSyslogZephyrStream)
 {
     struct SolidSyslogStream*  stream  = nullptr;
@@ -33,6 +41,10 @@ TEST_GROUP(SolidSyslogZephyrStream)
         ZephyrSocketFake_Reset();
         stream  = SolidSyslogZephyrStream_Create(nullptr);
         address = SolidSyslogZephyrAddress_Create();
+        struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(address);
+        sin->sin_family         = NET_AF_INET;
+        sin->sin_port           = net_htons(TEST_PORT);
+        sin->sin_addr.s_addr    = net_htonl(TEST_IPV4);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }
@@ -59,6 +71,19 @@ TEST(SolidSyslogZephyrStream, OpenTakesAnIpv4TcpSocket)
     LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastSocketFamily());
     LONGS_EQUAL(NET_SOCK_STREAM, ZephyrSocketFake_LastSocketType());
     LONGS_EQUAL(NET_IPPROTO_TCP, ZephyrSocketFake_LastSocketProtocol());
+}
+
+TEST(SolidSyslogZephyrStream, OpenConnectsToTheAddressOnThatSocket)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_ConnectCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastConnectSocket());
+    LONGS_EQUAL(net_htons(TEST_PORT), ZephyrSocketFake_LastConnectAddress()->sin_port);
+    LONGS_EQUAL(net_htonl(TEST_IPV4), ZephyrSocketFake_LastConnectAddress()->sin_addr.s_addr);
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastConnectAddressLength());
 }
 
 // clang-format off

@@ -73,6 +73,12 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
+    socketFakeConnectResult = 0;
+    socketFakeConnectErrno = 0;
+    socketFakeConnectCount = 0;
+    socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+    (void) memset(&socketFakeConnectAddress, 0, sizeof(socketFakeConnectAddress));
+    socketFakeConnectAddressLength = 0;
 }
 
 void ZephyrSocketFake_SetLookupResult(uint32_t address)
@@ -276,4 +282,50 @@ int zsock_close(int sock)
     socketFakeCloseCount++;
     socketFakeClosedSocket = sock;
     return 0;
+}
+
+static int socketFakeConnectResult;
+static int socketFakeConnectErrno;
+static unsigned socketFakeConnectCount;
+static int socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
+static struct net_sockaddr_in socketFakeConnectAddress;
+static net_socklen_t socketFakeConnectAddressLength;
+
+void ZephyrSocketFake_SetConnectResult(int result, int err)
+{
+    socketFakeConnectResult = result;
+    socketFakeConnectErrno = err;
+}
+
+unsigned ZephyrSocketFake_ConnectCallCount(void)
+{
+    return socketFakeConnectCount;
+}
+
+int ZephyrSocketFake_LastConnectSocket(void)
+{
+    return socketFakeConnectSocket;
+}
+
+const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void)
+{
+    return &socketFakeConnectAddress;
+}
+
+uint32_t ZephyrSocketFake_LastConnectAddressLength(void)
+{
+    return socketFakeConnectAddressLength;
+}
+
+int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrlen)
+{
+    socketFakeConnectCount++;
+    socketFakeConnectSocket = sock;
+    socketFakeConnectAddressLength = addrlen;
+    (void) memcpy(&socketFakeConnectAddress, addr, sizeof(socketFakeConnectAddress));
+    if (socketFakeConnectResult < 0)
+    {
+        errno = socketFakeConnectErrno;
+    }
+    return socketFakeConnectResult;
 }
