@@ -453,6 +453,17 @@ TEST(SolidSyslogZephyrStream, SendWritesTheWholePayloadToTheOpenSocket)
     LONGS_EQUAL(0, ZephyrSocketFake_LastSendFlags());
 }
 
+TEST(SolidSyslogZephyrStream, AShortWriteIsTakenAsADeadConnectionAndClosesIt)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetSendResult(static_cast<ssize_t>(TEST_PAYLOAD_SIZE) - 1, 0);
+
+    CHECK_FALSE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
