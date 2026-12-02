@@ -77,6 +77,7 @@ static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
 static void ZephyrStream_ReportOptionRefused(void);
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
+static SolidSyslogSsize ZephyrStream_Receive(struct SolidSyslogZephyrStream* self, void* buffer, size_t size);
 static void ZephyrStream_Close(struct SolidSyslogStream* base);
 static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base);
 
@@ -488,6 +489,18 @@ static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    SolidSyslogSsize result = 0;
+    /* Zephyr answers a read of no bytes with zero, which would pass for a
+     * peer that has closed, so such a read asks the socket nothing. */
+    if (size > 0U)
+    {
+        result = ZephyrStream_Receive(self, buffer, size);
+    }
+    return result;
+}
+
+static SolidSyslogSsize ZephyrStream_Receive(struct SolidSyslogZephyrStream* self, void* buffer, size_t size)
+{
     ssize_t received = zsock_recv(self->Fd, buffer, size, 0);
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
