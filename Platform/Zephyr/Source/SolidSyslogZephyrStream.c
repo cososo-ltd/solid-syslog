@@ -56,6 +56,7 @@ static inline bool ZephyrStream_WaitTimedOut(int pollResult);
 static int ZephyrStream_ResolveConnectTimeoutMs(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ReadDeferredConnectError(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
+static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected);
 static void ZephyrStream_Close(struct SolidSyslogStream* base);
 static int ZephyrStream_PendingSocketError(int fd);
 static void ZephyrStream_ReportConnectFailure(
@@ -396,9 +397,21 @@ static void ZephyrStream_ReportConnectFailureWithErrno(
 
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
 {
-    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
-    (void) zsock_send(self->Fd, buffer, size, 0);
-    return true;
+    struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    ssize_t sent = zsock_send(self->Fd, buffer, size, 0);
+    bool ok = ZephyrStream_WroteAllBytes(sent, size);
+    if (!ok)
+    {
+        ZephyrStream_CloseSocket(self);
+    }
+    return ok;
+}
+
+/* Non-blocking single-call contract: a short write or any error means the
+ * connection is gone; the sender reconnects on its next pass. */
+static bool ZephyrStream_WroteAllBytes(ssize_t sent, size_t expected)
+{
+    return (sent >= 0) && ((size_t) sent == expected);
 }
 
 static void ZephyrStream_Close(struct SolidSyslogStream* base)
