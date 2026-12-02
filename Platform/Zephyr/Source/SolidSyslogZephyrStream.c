@@ -118,10 +118,23 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int connectErrno = (rc < 0) ? errno : 0;
-    bool connected = true;
+    bool connected = (rc == 0);
     if (connectErrno == EINPROGRESS)
     {
         connected = ZephyrStream_WaitForConnectCompletion(self) && ZephyrStream_ReadDeferredConnectError(self);
+    }
+    else if (rc < 0)
+    {
+        ZephyrStream_ReportConnectFailureWithErrno(
+            self,
+            SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+            SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+            connectErrno
+        );
+    }
+    else
+    {
+        /* connected outright - nothing to report */
     }
     return connected;
 }
