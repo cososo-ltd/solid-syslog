@@ -164,6 +164,18 @@ TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheInstalledGetterReadOnEveryAtt
     POINTERS_EQUAL(TEST_CONTEXT, FakeGetConnectTimeoutMs_LastContext);
 }
 
+TEST(SolidSyslogZephyrStream, AConfigThatInstallsNoGetterStillBoundsTheWaitByTheTunable)
+{
+    SolidSyslogZephyrStream_Destroy(stream);
+    const struct SolidSyslogZephyrStreamConfig untuned = {nullptr, nullptr};
+    stream = SolidSyslogZephyrStream_Create(&untuned);
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastPollTimeoutMs());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
