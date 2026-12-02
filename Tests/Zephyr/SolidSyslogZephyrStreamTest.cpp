@@ -398,6 +398,16 @@ TEST(SolidSyslogZephyrStream, AConnectThatFailsLeavesNoSocketOpen)
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+TEST(SolidSyslogZephyrStream, CloseReleasesTheSocket)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+
+    SolidSyslogStream_Close(stream);
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
