@@ -234,7 +234,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 static void ZephyrStream_ApplySocketOptions(int fd)
 {
     bool allAccepted = (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, 1) == 0);
-    (void) ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1);
+    allAccepted = (ZephyrStream_TrySetOption(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, 1) == 0) && allAccepted;
     (void) ZephyrStream_TrySetOption(
         fd,
         NET_IPPROTO_TCP,
