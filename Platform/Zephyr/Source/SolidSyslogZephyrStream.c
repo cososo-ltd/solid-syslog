@@ -40,6 +40,8 @@ enum
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsSocketValid(int fd);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static inline bool ZephyrStream_IsRemoteConnectError(int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
@@ -108,9 +110,41 @@ void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base)
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    bool connected = false;
+    ZephyrStream_TakeSocket(self);
+    if (ZephyrStream_IsSocketValid(self->Fd))
+    {
+        connected = ZephyrStream_Connect(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+    }
+    return connected;
+}
+
+/* Non-blocking from the start: the connect reports EINPROGRESS, the wait is
+ * bounded, and Send and Read never block the service thread. */
+static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
+{
     self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
-    (void) zsock_fcntl(self->Fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
-    return ZephyrStream_Connect(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+    /* Read at once: MISRA 22.10 allows no library call between the function
+     * that sets errno and the test of it. */
+    int socketErrno = ZephyrStream_IsSocketValid(self->Fd) ? 0 : errno;
+    if (!ZephyrStream_IsSocketValid(self->Fd))
+    {
+        ZephyrStream_ReportConnectFailureWithErrno(
+            self,
+            SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+            SOLIDSYSLOG_TCP_STREAM_ERROR_ENDPOINT_UNAVAILABLE,
+            socketErrno
+        );
+    }
+    else
+    {
+        (void) zsock_fcntl(self->Fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK);
+    }
+}
+
+static inline bool ZephyrStream_IsSocketValid(int fd)
+{
+    return fd >= 0;
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
