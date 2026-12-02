@@ -51,6 +51,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 static void ZephyrStream_ApplySocketOptions(int fd);
 static bool ZephyrStream_ApplyKeepalive(int fd);
 static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
+static bool ZephyrStream_SetTcpOption(int fd, int name, int value);
 static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
 static void ZephyrStream_ReportOptionRefused(void);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
@@ -235,9 +236,9 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
  * during an idle period, rather than on the next record. */
 static void ZephyrStream_ApplySocketOptions(int fd)
 {
-    bool allAccepted = (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_NODELAY, 1) == 0);
-    allAccepted = ZephyrStream_ApplyKeepalive(fd) && allAccepted;
-    if (!allAccepted)
+    bool coalescingOff = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_NODELAY, 1);
+    bool keepaliveOn = ZephyrStream_ApplyKeepalive(fd);
+    if (!(coalescingOff && keepaliveOn))
     {
         ZephyrStream_ReportOptionRefused();
     }
@@ -261,21 +262,16 @@ static bool ZephyrStream_ApplyKeepalive(int fd)
  * alone would find a dead peer no sooner than the next record does. */
 static bool ZephyrStream_ApplyKeepaliveTimings(int fd)
 {
-    bool allAccepted =
-        (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS) ==
-         0);
-    allAccepted = (ZephyrStream_TrySetOption(
-                       fd,
-                       NET_IPPROTO_TCP,
-                       ZSOCK_TCP_KEEPINTVL,
-                       (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS
-                   ) == 0) &&
-                  allAccepted;
-    allAccepted =
-        (ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT) ==
-         0) &&
-        allAccepted;
-    return allAccepted;
+    bool idleTaken = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPIDLE, (int) SOLIDSYSLOG_TCP_KEEPALIVE_IDLE_SECONDS);
+    bool intervalTaken =
+        ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPINTVL, (int) SOLIDSYSLOG_TCP_KEEPALIVE_INTERVAL_SECONDS);
+    bool countTaken = ZephyrStream_SetTcpOption(fd, ZSOCK_TCP_KEEPCNT, (int) SOLIDSYSLOG_TCP_KEEPALIVE_PROBE_COUNT);
+    return idleTaken && intervalTaken && countTaken;
+}
+
+static bool ZephyrStream_SetTcpOption(int fd, int name, int value)
+{
+    return ZephyrStream_TrySetOption(fd, NET_IPPROTO_TCP, name, value) == 0;
 }
 
 /* Zero when the stack took the option, and otherwise the errno it left. */
