@@ -423,6 +423,20 @@ TEST(SolidSyslogZephyrStream, OpeningAStreamThatIsAlreadyOpenIsRefusedAndReporte
     );
 }
 
+TEST(SolidSyslogZephyrStream, TheSameRefusalIsReportedAgainAfterAConnectionInBetween)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+    CHECK_FALSE(Open());
+    ZephyrSocketFake_SetConnectResult(0, 0);
+    CHECK_TRUE(Open());
+    SolidSyslogStream_Close(stream);
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
