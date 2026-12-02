@@ -564,6 +564,18 @@ TEST(SolidSyslogZephyrStream, ReadTearsTheConnectionDownWhenThePeerClosedIt)
     CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
 }
 
+TEST(SolidSyslogZephyrStream, ReadTearsTheConnectionDownWhenTheStackReportsAFault)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+    ZephyrSocketFake_SetRecvResult(-1, ECONNRESET);
+    char received[sizeof(TEST_PAYLOAD)] = {};
+
+    CHECK_TRUE(SolidSyslogStream_Read(stream, received, sizeof(received)) < 0);
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
