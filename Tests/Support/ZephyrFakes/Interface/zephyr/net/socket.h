@@ -88,6 +88,8 @@ extern "C"
 
     int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen_t* optlen);
 
+    ssize_t zsock_send(int sock, const void* buf, size_t len, int flags);
+
 #ifdef __cplusplus
 }
 #endif

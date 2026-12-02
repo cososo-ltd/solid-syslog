@@ -31,6 +31,8 @@ static const uint16_t TEST_PORT       = 6514U;
 static const uint32_t TEST_IPV4       = 0xC000020AU;
 static const int      TEST_DESCRIPTOR = 7;
 static const uint32_t TEST_CONNECT_TIMEOUT_MS = 20U;
+static const char     TEST_PAYLOAD[]  = "<14>1 message";
+static const size_t   TEST_PAYLOAD_SIZE = sizeof(TEST_PAYLOAD) - 1U;
 static void* const    TEST_CONTEXT    = reinterpret_cast<void*>(0xABCDU);
 // clang-format on
 
@@ -435,6 +437,20 @@ TEST(SolidSyslogZephyrStream, TheSameRefusalIsReportedAgainAfterAConnectionInBet
     CHECK_FALSE(Open());
 
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
+TEST(SolidSyslogZephyrStream, SendWritesTheWholePayloadToTheOpenSocket)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    (void) Open();
+
+    CHECK_TRUE(SolidSyslogStream_Send(stream, TEST_PAYLOAD, TEST_PAYLOAD_SIZE));
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_SendCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSendSocket());
+    LONGS_EQUAL(TEST_PAYLOAD_SIZE, ZephyrSocketFake_LastSendSize());
+    MEMCMP_EQUAL(TEST_PAYLOAD, ZephyrSocketFake_LastSendPayload(), TEST_PAYLOAD_SIZE);
+    LONGS_EQUAL(0, ZephyrSocketFake_LastSendFlags());
 }
 
 // clang-format off
