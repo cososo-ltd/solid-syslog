@@ -1,23 +1,16 @@
-"""Target-driver abstraction for spawning the example-under-test.
+"""Starts and stops the BDD target that BDD_TARGET names.
 
-The same Behave feature files run on multiple target platforms — Linux,
-Windows, FreeRTOS-on-QEMU. The platforms differ only in how the
-example-under-test is spawned: a native subprocess on Linux/Windows, or
-qemu-system-arm with the cross-built ELF on FreeRTOS. Both backends
-expose the same `SolidSyslog> ` prompt protocol over stdin/stdout
-(printf-to-UART for FreeRTOS, printf-to-pipe for the native binaries),
-so the existing wait_for_prompt / send_command helpers in
-syslog_steps.py work unchanged once the spawn returns a Popen-like
-object.
+The feature files are the same on every target, and so is the
+`SolidSyslog> ` prompt protocol each one speaks, so wait_for_prompt and
+send_command in syslog_steps.py work on whatever spawn_example_process
+returns. What differs is how a target is started and how it takes its
+settings. Linux and Windows run a native binary with the settings in argv.
+`mps2-an385` runs a cross-built image under qemu-system-arm, `nucleo-f767zi`
+opens the board's serial port and `vxworks64` goes through its runner; those
+take each setting as a `set NAME VALUE` line after the prompt.
 
-The active target is selected by the BDD_TARGET environment variable,
-read in environment.before_all and stashed on context.target. Steps
-call spawn_example_process(context, extra_args=...) instead of
-subprocess.Popen directly. After wait_for_prompt, callers also invoke
-apply_extra_args so any `--flag value` pairs are delivered to the
-target — appended to argv on Linux/Windows (a no-op there because
-spawn already did it), or translated into `set NAME VALUE` lines over
-the UART on FreeRTOS.
+environment.before_all reads BDD_TARGET into context.target. Steps call
+spawn_example_process, wait for the prompt, then apply_extra_args.
 """
 
 import io
@@ -30,16 +23,24 @@ import time
 
 from stack_marks import stack_marks_in
 
+# An RTOS image is named by the board it runs on, whatever its RTOS: every
+# image for a board is driven the same way. QEMU emulates the MPS2-AN385, and
+# the NUCLEO-F767ZI is driven over its serial port.
+MPS2_AN385 = "mps2-an385"
+NUCLEO_F767ZI = "nucleo-f767zi"
+BOARD_TARGETS = (MPS2_AN385, NUCLEO_F767ZI)
+
 # Targets that run where Behave runs, from a binary built here. A remote target
-# is built and run on another machine, through the VxWorks 6.4 runner.
-_LOCAL_TARGETS = ("linux", "windows", "freertos")
+# is built and run on another machine, through the VxWorks 6.4 runner, and the
+# NUCLEO-F767ZI's image is already flashed.
+_LOCAL_TARGETS = ("linux", "windows", MPS2_AN385)
 
 # Targets configured by `set NAME VALUE` lines after the prompt, rather than by
 # argv.
-_SET_LINE_TARGETS = ("freertos", "vxworks64")
+_SET_LINE_TARGETS = BOARD_TARGETS + ("vxworks64",)
 
 # The targets whose interactive task prints its stack high-water marks as `quit` ends it.
-_STACK_MARK_TARGETS = ("freertos",)
+STACK_MARK_TARGETS = BOARD_TARGETS
 
 _VXWORKS64_RUNNER_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "..", "Targets", "VxWorks64", "Runner"
@@ -58,9 +59,6 @@ _VXWORKS64_CONSOLE_BAUD = 9600
 _VXWORKS64_PROMPT = b"SolidSyslog> "
 _VXWORKS64_BUILD_TIMEOUT_SECONDS = 1800
 
-# BDD_BOARD names a board for the target to run on instead of an emulator.
-# BDD_TARGET still names the target.
-NUCLEO_F767ZI = "nucleo-f767zi"
 _NUCLEO_F767ZI_RUNNER_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "..", "Targets", "Boards", "NucleoF767zi", "Runner"
 )
@@ -69,23 +67,18 @@ _NUCLEO_F767ZI_BOOT_TIMEOUT_SECONDS = 60
 _NUCLEO_F767ZI_ANSWER_TIMEOUT_SECONDS = 30
 
 
-# Mapping from cmdline flag to FreeRTOS interactive `set` name. Only the
-# flags features currently pass to run_example are mapped — adding a new
-# scenario that needs a new flag should fail loudly via the
-# `_FREERTOS_SET_TRANSLATION` lookup so the gap is visible, rather than
-# silently no-op'ing or printing a confusing "set: invalid" on the UART.
-# `--message` -> `msg` is intentional: the FreeRTOS BDD target's global is
-# g_msg (Bdd/Targets/FreeRtos/main.c) and renaming the set name
-# would churn the target for cosmetic gain.
-_FREERTOS_SET_TRANSLATION = {
+# The `set` name each command-line flag becomes on a target that takes `set`
+# lines. Only the flags the features pass are here, and apply_extra_args
+# refuses any other, so a new flag fails its scenario rather than being
+# dropped.
+_SET_NAME_BY_FLAG = {
     "--facility": "facility",
     "--severity": "severity",
     "--msgid": "msgid",
     "--message": "msg",
     # `--transport <udp|tcp>` lands as `set transport <value>` on the UART;
     # OnSet routes it through BddTargetSwitchConfig_SetByName to flip the
-    # SolidSyslogSwitchingSender's active inner sender. Added in S08.09 with
-    # the FreeRTOS TCP stream adapter.
+    # SolidSyslogSwitchingSender's active inner sender.
     "--transport": "transport",
     # S08.05 store-and-forward keys. `--store file` is the rebuild trigger
     # — it must be emitted AFTER the four configuration keys so the rebuild
@@ -99,15 +92,13 @@ _FREERTOS_SET_TRANSLATION = {
     "--halt-exit": "halt-exit",
     "--no-sd": "no-sd",
     "--no-reporting": "no-reporting",
-    # S08.07 slice 6c admits capacity_threshold.feature on FreeRTOS — the
-    # threshold byte count must reach the rebuild path before `--store file`.
+    # The threshold byte count must reach the rebuild before `--store file`.
     "--capacity-threshold": "capacity-threshold",
     # S17.02 at-rest integrity policy selector — like the other store keys it
     # must reach the rebuild before `--store file` (the order key sorts it ahead).
     "--security-policy": "security-policy",
     "--store": "store",
-    # S39.04 TLS matrix knobs. Each maps to a `set` name owned by
-    # BddTargetTlsConfig, which the FreeRTOS OnSet falls through to.
+    # The TLS settings, whose `set` names BddTargetTlsConfig owns.
     "--tls-host": "tls-host",
     "--tls-port": "tls-port",
     "--tls-ca": "tls-ca",
@@ -115,31 +106,27 @@ _FREERTOS_SET_TRANSLATION = {
     "--tls-pin": "tls-pin",
 }
 
-# Flags emitted as `set NAME 1` (with no separate value in the harness's
-# original flag pair). Mirrors Linux's bare `no_argument` flags — the
-# scenario passes the flag alone on Linux/Windows; on FreeRTOS the
-# translation injects a synthetic "1" value so the UART set protocol
-# (always NAME VALUE) is honoured.
-_FREERTOS_BARE_FLAG_VALUE = {
+# Flags a scenario passes with no value. A `set` line always carries one, so
+# these are written as `set NAME 1`.
+_BARE_FLAG_VALUE = {
     "--halt-exit": "1",
     "--no-sd": "1",
     "--no-reporting": "1",
 }
 
-# Emit order for the FreeRTOS `set` translations. `--store` must be last
+# Emit order for the `set` lines. `--store` must be last
 # because `set store file` is the rebuild trigger that consumes the
 # preceding pending values (max-blocks, max-block-size, discard-policy,
 # halt-exit). Other flags are order-independent — sorted by name for
 # deterministic output.
-def _freertos_set_order_key(flag):
+def _set_line_order_key(flag):
     if flag == "--store":
         return (1, flag)
     return (0, flag)
 
 
-# QEMU machine + UART config matches build-freertos-target's smoke run
-# in .github/workflows/ci.yml: mps2-an385 / Cortex-M3 / 16 MiB / LAN9118
-# NIC / -serial stdio for the polled CMSDK UART. -icount keeps virtual
+# The emulated board: mps2-an385 / Cortex-M3 / 16 MiB / LAN9118
+# NIC / -serial stdio for the CMSDK UART. -icount keeps virtual
 # time decoupled from host load so timing-sensitive scenarios are
 # deterministic under CI noise.
 _QEMU_BASE_ARGS = [
@@ -160,9 +147,9 @@ _QEMU_BASE_ARGS = [
 
 def assert_binary_present(context):
     """A local target's binary must be built before the run. A remote target
-    is built on its own machine, and a board's image is already flashed."""
-    on_a_board = bool(getattr(context, "board", ""))
-    if (getattr(context, "target", "linux") in _LOCAL_TARGETS) and not on_a_board:
+    is built on its own machine, and the NUCLEO-F767ZI's image is already
+    flashed."""
+    if getattr(context, "target", "linux") in _LOCAL_TARGETS:
         binary = context.example_binary
         assert os.path.exists(binary), (
             f"BDD target binary not found at {binary} — build with cmake first"
@@ -288,26 +275,24 @@ def spawn_example_process(context, extra_args=None, binary=None):
     (wait_for_prompt / send_command) without modification.
 
     extra_args are appended to the binary's command line on Linux and
-    Windows (where the example-runner parses argv via getopt). FreeRTOS
-    has no getopt port and consumes its config via interactive `set`
-    commands instead — they are delivered via apply_extra_args after
-    the prompt is up.
+    Windows (where the example-runner parses argv via getopt). The other
+    targets take their config as interactive `set` commands instead,
+    delivered by apply_extra_args after the prompt is up.
 
     binary defaults to context.example_binary. Each supported runner
-    ships one binary, buffered by default - Linux's pthread target,
-    Windows's Win32 target, and the FreeRTOS CircularBuffer + Service-task
-    .elf - so callers don't override the default in normal use. The Linux
-    binary alone takes `--buffer passthrough`, which BDD_BUFFER selects.
+    ships one binary, buffered by default, so callers don't override the
+    default in normal use. The Linux binary alone takes `--buffer
+    passthrough`, which BDD_BUFFER selects.
     """
     target = getattr(context, "target", "linux")
     if target == "vxworks64":
         return _spawn_vxworks64()
-    if getattr(context, "board", "") == NUCLEO_F767ZI:
+    if target == NUCLEO_F767ZI:
         return _open_nucleo_f767zi()
     if binary is None:
         binary = context.example_binary
 
-    if target == "freertos":
+    if target == MPS2_AN385:
         cmd = list(_QEMU_BASE_ARGS) + ["-kernel", os.path.abspath(binary)]
     else:
         cmd = [os.path.abspath(binary)]
@@ -335,14 +320,14 @@ def apply_extra_args(context, process, extra_args):
     """Deliver `--flag [value]` pairs to the example after the prompt is up.
 
     Linux and Windows are no-ops here — spawn already placed the flags
-    in argv. FreeRTOS translates each pair via _FREERTOS_SET_TRANSLATION
-    and writes one newline-terminated `set NAME VALUE` line to the UART
-    per pair.
+    in argv. A target that takes `set` lines is written one
+    newline-terminated `set NAME VALUE` line per pair, named by
+    _SET_NAME_BY_FLAG.
 
     Bare flags (no value, e.g. `--halt-exit`) are accepted on Linux because
-    they map to getopt's `no_argument`; on FreeRTOS the UART protocol is
-    always `NAME VALUE`, so _FREERTOS_BARE_FLAG_VALUE supplies a synthetic
-    "1". Mixed bare-flag and key/value forms are tolerated.
+    they map to getopt's `no_argument`; a `set` line is always
+    `NAME VALUE`, so _BARE_FLAG_VALUE supplies a synthetic "1". Mixed
+    bare-flag and key/value forms are tolerated.
 
     Pairs are emitted in deterministic order — `--store` last so the
     `set store file` rebuild trigger sees final values for the four
@@ -378,27 +363,26 @@ def apply_extra_args(context, process, extra_args):
         process.stdin.flush()
         return written
 
-    # Walk extra_args sequentially; bare flags from _FREERTOS_BARE_FLAG_VALUE
+    # Walk extra_args sequentially; bare flags from _BARE_FLAG_VALUE
     # don't consume the next arg, key/value flags do. Collect into a list
     # of (flag, value) pairs so we can sort before emission.
     pairs = []
     iterator = iter(extra_args)
     for flag in iterator:
-        if flag not in _FREERTOS_SET_TRANSLATION:
+        if flag not in _SET_NAME_BY_FLAG:
             raise ValueError(
-                f"Unknown cmdline flag for FreeRTOS target: {flag!r}. "
-                "Add it to _FREERTOS_SET_TRANSLATION in target_driver.py "
-                "if a corresponding `set` name exists in the FreeRTOS "
-                "example's OnSet handler."
+                f"Unknown cmdline flag for the {target} target: {flag!r}. "
+                "Add it to _SET_NAME_BY_FLAG in target_driver.py if the "
+                "target has a `set` name for it."
             )
-        if flag in _FREERTOS_BARE_FLAG_VALUE:
-            value = _FREERTOS_BARE_FLAG_VALUE[flag]
+        if flag in _BARE_FLAG_VALUE:
+            value = _BARE_FLAG_VALUE[flag]
         else:
             try:
                 value = next(iterator)
             except StopIteration as exc:
                 raise ValueError(
-                    f"FreeRTOS extra_args flag {flag!r} expects a value but "
+                    f"extra_args flag {flag!r} expects a value but "
                     "extra_args ended."
                 ) from exc
             # Guard against the next-token-is-another-flag mistake:
@@ -406,17 +390,17 @@ def apply_extra_args(context, process, extra_args):
             # facility's value. Match against the known-flag set so that
             # legitimate hyphen-prefixed values (e.g. `--message -hello`)
             # aren't rejected. Fail fast so the scenario builder fixes it.
-            if value in _FREERTOS_SET_TRANSLATION:
+            if value in _SET_NAME_BY_FLAG:
                 raise ValueError(
-                    f"FreeRTOS extra_args flag {flag!r} expects a value but "
+                    f"extra_args flag {flag!r} expects a value but "
                     f"got another flag {value!r}."
                 )
         pairs.append((flag, value))
 
-    pairs.sort(key=lambda fv: _freertos_set_order_key(fv[0]))
+    pairs.sort(key=lambda fv: _set_line_order_key(fv[0]))
 
     for flag, value in pairs:
-        name = _FREERTOS_SET_TRANSLATION[flag]
+        name = _SET_NAME_BY_FLAG[flag]
         process.stdin.write(f"set {name} {value}\n")
     process.stdin.flush()
     return written + len(pairs)
@@ -426,12 +410,11 @@ def stop_example_process(process, target, timeout=10):
     """Tear down the example process for the active target.
 
     Linux/Windows: the example exits cleanly on `quit`, so wait for the
-    return code. FreeRTOS: `quit` only deletes the interactive task —
-    the QEMU VM keeps idling (the FreeRTOS scheduler stays alive so a
-    GDB attach works), so the only way to terminate is to kill QEMU
-    directly, once `quit` has had its say. The BDD scenario has already verified the oracle
-    received the frame, so the QEMU exit code carries no useful
-    signal — return None for that path so callers don't assert on it.
+    return code. A target that takes `set` lines: `quit` only ends the
+    interactive task and the target runs on, so the session is killed
+    once `quit` has had its say. The scenario has already verified the
+    oracle received the frame, so that path returns None and callers
+    don't assert on an exit code.
     """
     if target in _SET_LINE_TARGETS:
         # `quit` still ends the interactive task; where that prints the stack
@@ -442,7 +425,7 @@ def stop_example_process(process, target, timeout=10):
             process.stdin.flush()
         except (BrokenPipeError, OSError):
             pass
-        if target in _STACK_MARK_TARGETS:
+        if target in STACK_MARK_TARGETS:
             log = getattr(process, "_solidsyslog_stdout_log", None)
             deadline = time.monotonic() + 2
             while (log is not None) and (stack_marks_in(log) is None) and (time.monotonic() < deadline):

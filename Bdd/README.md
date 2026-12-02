@@ -10,13 +10,13 @@ same feature files run on every target — the active runner is selected by the
 |---|---|---|---|
 | `linux` (default) | `tunable-override-debug` | native subprocess | `syslog-ng-linux` |
 | `windows` | `msvc-tunable-override` | native subprocess | `otelcol-contrib` |
-| `freertos` | `freertos-cross` | `qemu-system-arm` | `syslog-ng-freertos` |
+| `mps2-an385` | `freertos-cross`, unless `EXAMPLE_BINARY` names another image | `qemu-system-arm` | `syslog-ng-freertos`, or that image's own |
+| `nucleo-f767zi` | a NUCLEO-F767ZI preset, flashed to the board by [its runner](Targets/Boards/NucleoF767zi/README.md#running-the-bdd-scenarios) | the board's serial port | `otelcol-contrib` on the development machine |
 | `vxworks64` | the VxWorks 6.4 runner, on a build machine | QEMU (Malta) on that machine, its console over TCP | `otelcol-contrib` on the development machine |
 
-`BDD_BOARD` puts a target on a board where it otherwise runs under an emulator.
-`BDD_BOARD=nucleo-f767zi` beside `BDD_TARGET=freertos` drives the image on a
-NUCLEO-F767ZI over its serial port, against `otelcol-contrib` on the
-development machine.
+An RTOS target is named by the board its image runs on, whatever the RTOS.
+`mps2-an385` is the machine QEMU emulates, and every image cross-built for it
+is driven the same way: `EXAMPLE_BINARY` names the one to run.
 
 `environment.py` resolves each target's binary from these builds. Build the preset
 for your target, or set `EXAMPLE_BINARY` to a path of your own.
@@ -71,7 +71,7 @@ cmake --build --preset freertos-cross --target SolidSyslogBddTarget
 behave --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 ```
 
-`BDD_TARGET=freertos` and `EXAMPLE_BINARY=build/freertos-cross/...` are
+`BDD_TARGET=mps2-an385` and `EXAMPLE_BINARY=build/freertos-cross/...` are
 preset on the service so Behave dispatches to the QEMU driver
 automatically. The driver spawns `qemu-system-arm -M mps2-an385 -serial
 stdio …` and pipes `set` / `send` / `quit` over the UART; the QEMU

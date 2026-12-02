@@ -147,7 +147,7 @@ services:
       syslog-ng-freertos:
         condition: service_healthy
     environment:
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/freertos-cross/Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf
     # S08.09 admits @tcp scenarios so tcp_transport.feature runs alongside the
     # existing @udp ones. S08.10 split the earlier @buffered exclusion: @store
@@ -226,7 +226,7 @@ services:
     environment:
       # The QEMU launch + UART `set` protocol are target-agnostic, so the lwIP
       # ELF rides the existing freertos driver — only the binary path differs.
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/freertos-cross-lwip/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
@@ -286,7 +286,7 @@ services:
     environment:
       # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
       # rides the existing freertos driver too - only the binary path differs.
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
@@ -341,7 +341,7 @@ services:
     environment:
       # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
       # rides the existing freertos driver too - only the binary path differs.
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip-wolfssl/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
@@ -399,7 +399,7 @@ services:
     environment:
       # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
       # rides the existing freertos driver too - only the binary path differs.
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip-norflash/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     # The other QEMU lanes' filter, and of what that leaves only the scenarios
     # that use the store.
@@ -459,7 +459,7 @@ services:
     environment:
       # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
       # rides the existing freertos driver too - only the binary path differs.
-      - BDD_TARGET=freertos
+      - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/zephyr-mps2-an385/zephyr/zephyr.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @tcp and not @tls and not @mtls and @udp' Bdd/features/
 

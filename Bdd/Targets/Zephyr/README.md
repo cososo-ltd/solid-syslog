@@ -50,9 +50,9 @@ the same workspace outside a container.
 
 The board is QEMU's `mps2-an385` machine, the one the other cross targets run
 on, and the harness launches it with the same arguments, from
-`Bdd/features/steps/target_driver.py`. To the harness it is one more
-cross-built ELF: the runner sets `BDD_TARGET=freertos`, the harness's name for
-one, and names this target's ELF.
+`Bdd/features/steps/target_driver.py`. To the harness it is one more image
+for that board: the runner sets `BDD_TARGET=mps2-an385` and names this
+target's ELF.
 
 - The network is the machine's emulated LAN9118 on QEMU's user-mode network,
   which `CONFIG_NET_QEMU_USER` selects. The target has the address QEMU gives

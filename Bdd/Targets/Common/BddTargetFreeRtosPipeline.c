@@ -279,7 +279,7 @@ static bool OnSet(const char* name, const char* value)
     if (strcmp(name, "shutdown") == 0)
     {
         /* Any non-zero value triggers a full teardown then exits QEMU. The BDD
-         * `the client is killed` step on freertos sends `set shutdown 1`. */
+         * `the client is killed` step on a board sends `set shutdown 1`. */
         unsigned long parsed = 0U;
         if (!BddTargetMessageSettings_TryParseNumber(value, &parsed))
         {
