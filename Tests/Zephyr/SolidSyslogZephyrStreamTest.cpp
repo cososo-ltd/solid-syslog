@@ -265,6 +265,23 @@ TEST(SolidSyslogZephyrStream, AWaitThatEndsWithTheSocketNotWritableIsRefusedNotT
     );
 }
 
+TEST(SolidSyslogZephyrStream, AWaitThatEndsInErrorCarriesThePendingSocketError)
+{
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+    ZephyrSocketFake_SetPollRevents(ZSOCK_POLLERR);
+    ZephyrSocketFake_SetSocketError(ECONNRESET);
+
+    CHECK_FALSE(Open());
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+        ECONNRESET
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
