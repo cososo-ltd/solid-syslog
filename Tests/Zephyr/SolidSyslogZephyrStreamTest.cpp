@@ -29,7 +29,23 @@ using namespace CososoTesting;
 static const uint16_t TEST_PORT       = 6514U;
 static const uint32_t TEST_IPV4       = 0xC000020AU;
 static const int      TEST_DESCRIPTOR = 7;
+static const uint32_t TEST_CONNECT_TIMEOUT_MS = 20U;
+static void* const    TEST_CONTEXT    = reinterpret_cast<void*>(0xABCDU);
 // clang-format on
+
+namespace
+{
+unsigned FakeGetConnectTimeoutMs_CallCount = 0U;
+void* FakeGetConnectTimeoutMs_LastContext = nullptr;
+uint32_t FakeGetConnectTimeoutMs_ReturnValue = TEST_CONNECT_TIMEOUT_MS;
+
+extern "C" uint32_t FakeGetConnectTimeoutMs(void* context)
+{
+    FakeGetConnectTimeoutMs_CallCount++;
+    FakeGetConnectTimeoutMs_LastContext = context;
+    return FakeGetConnectTimeoutMs_ReturnValue;
+}
+} // namespace
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStream)
@@ -40,6 +56,9 @@ TEST_GROUP(SolidSyslogZephyrStream)
     void setup() override
     {
         ZephyrSocketFake_Reset();
+        FakeGetConnectTimeoutMs_CallCount = 0U;
+        FakeGetConnectTimeoutMs_LastContext = nullptr;
+        FakeGetConnectTimeoutMs_ReturnValue = TEST_CONNECT_TIMEOUT_MS;
         stream  = SolidSyslogZephyrStream_Create(nullptr);
         address = SolidSyslogZephyrAddress_Create();
         struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(address);
@@ -127,6 +146,22 @@ TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheTunableWhenTheIntegratorInsta
     CHECK_TRUE(Open());
 
     LONGS_EQUAL(SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastPollTimeoutMs());
+}
+
+TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheInstalledGetterReadOnEveryAttempt)
+{
+    SolidSyslogZephyrStream_Destroy(stream);
+    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT};
+    stream = SolidSyslogZephyrStream_Create(&tuned);
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+
+    CHECK_TRUE(Open());
+    SolidSyslogStream_Close(stream);
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(TEST_CONNECT_TIMEOUT_MS, ZephyrSocketFake_LastPollTimeoutMs());
+    LONGS_EQUAL(2U, FakeGetConnectTimeoutMs_CallCount);
+    POINTERS_EQUAL(TEST_CONTEXT, FakeGetConnectTimeoutMs_LastContext);
 }
 
 // clang-format off
