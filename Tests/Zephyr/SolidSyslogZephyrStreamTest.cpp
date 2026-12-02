@@ -250,6 +250,21 @@ TEST(SolidSyslogZephyrStream, AWaitTheStackCannotKeepIsRefusedWithTheStacksErrno
     );
 }
 
+TEST(SolidSyslogZephyrStream, AWaitThatEndsWithTheSocketNotWritableIsRefusedNotTimedOut)
+{
+    ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
+    ZephyrSocketFake_SetPollRevents(ZSOCK_POLLHUP);
+
+    CHECK_FALSE(Open());
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED
+    );
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
