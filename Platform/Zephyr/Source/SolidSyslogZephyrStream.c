@@ -30,6 +30,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
 struct SolidSyslogAddress;
 
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
+static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
@@ -44,10 +45,15 @@ void SolidSyslogZephyrStream_Initialise(
     base->Open = ZephyrStream_Open;
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
     self->Config.ConnectTimeoutContext = NULL;
-    if (config != NULL)
+    if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
         self->Config = *config;
     }
+}
+
+static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config)
+{
+    return (config != NULL) && (config->GetConnectTimeoutMs != NULL);
 }
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base)
