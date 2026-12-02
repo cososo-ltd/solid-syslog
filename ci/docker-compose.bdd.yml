@@ -224,8 +224,8 @@ services:
       syslog-ng-freertos-lwip:
         condition: service_healthy
     environment:
-      # The QEMU launch + UART `set` protocol are target-agnostic, so the lwIP
-      # ELF rides the existing freertos driver — only the binary path differs.
+      # The harness drives every image for the board the same way, so only
+      # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/freertos-cross-lwip/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
@@ -284,8 +284,8 @@ services:
       syslog-ng-cmsis-lwip:
         condition: service_healthy
     environment:
-      # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
-      # rides the existing freertos driver too - only the binary path differs.
+      # The harness drives every image for the board the same way, so only
+      # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
@@ -339,8 +339,8 @@ services:
       syslog-ng-cmsis-lwip-wolfssl:
         condition: service_healthy
     environment:
-      # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
-      # rides the existing freertos driver too - only the binary path differs.
+      # The harness drives every image for the board the same way, so only
+      # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip-wolfssl/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @freertoswip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
@@ -397,8 +397,8 @@ services:
       syslog-ng-cmsis-lwip-norflash:
         condition: service_healthy
     environment:
-      # The QEMU launch + UART `set` protocol are target-agnostic, so this ELF
-      # rides the existing freertos driver too - only the binary path differs.
+      # The harness drives every image for the board the same way, so only
+      # the binary path differs.
       - BDD_TARGET=mps2-an385
       - EXAMPLE_BINARY=build/cmsis-cross-lwip-norflash/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
     # The other QEMU lanes' filter, and of what that leaves only the scenarios

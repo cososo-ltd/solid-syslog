@@ -4,7 +4,7 @@ Feature: Capacity threshold alert
   capacity threshold, before the terminal full-store callback engages.
   The callback marker is observed via a host file on POSIX/Windows
   (OnThresholdCrossed writes /tmp/solidsyslog_threshold_marker.log) and
-  via a [THRESHOLD-CROSSED] line on UART on FreeRTOS-on-QEMU (which the
+  via a [THRESHOLD-CROSSED] line on the UART of a board image (which the
   behave harness's captured-stdout reader sees) — see
   Bdd/features/steps/syslog_steps.py::_threshold_marker_present for the
   cross-target assertion.
