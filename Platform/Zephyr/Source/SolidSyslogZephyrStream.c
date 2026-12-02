@@ -15,6 +15,7 @@
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogStreamDefinition.h"
 #include "SolidSyslogTcpStreamErrors.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
@@ -58,7 +59,7 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     if (connectErrno == EINPROGRESS)
     {
         struct zsock_pollfd waited = {.fd = fd, .events = ZSOCK_POLLOUT, .revents = 0};
-        (void) zsock_poll(&waited, 1, 0);
+        (void) zsock_poll(&waited, 1, (int) SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS);
     }
     return true;
 }
