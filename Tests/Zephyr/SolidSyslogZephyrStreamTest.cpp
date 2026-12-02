@@ -388,6 +388,16 @@ TEST(SolidSyslogZephyrStream, AStackThatWillNotMakeTheSocketNonBlockingIsReporte
     );
 }
 
+TEST(SolidSyslogZephyrStream, AConnectThatFailsLeavesNoSocketOpen)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(Open());
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamPool)
 {
