@@ -43,6 +43,13 @@ zephyr_add_test(SolidSyslogZephyrSysUpTimeTest
         ${ZEPHYR_FAKES}/ZephyrKernelFake.c
 )
 
+zephyr_add_test(SolidSyslogZephyrClockTest
+    SOURCES
+        SolidSyslogZephyrClockTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+        ${ZEPHYR_FAKES}/ZephyrClockFake.c
+)
+
 zephyr_add_test(SolidSyslogZephyrMutexTest
     SOURCES
         SolidSyslogZephyrMutexTest.cpp
