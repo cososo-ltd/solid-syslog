@@ -14,7 +14,8 @@
 
 enum
 {
-    ZEPHYR_CLOCK_TM_YEAR_BASE = 1900
+    ZEPHYR_CLOCK_TM_YEAR_BASE = 1900,
+    ZEPHYR_CLOCK_NANOSECONDS_PER_MICROSECOND = 1000
 };
 
 static inline bool ZephyrClock_HasBeenSet(void);
@@ -51,4 +52,5 @@ static inline void ZephyrClock_PopulateTimestamp(struct SolidSyslogTimestamp* ti
     timestamp->Hour = (uint8_t) breakdown.tm_hour;
     timestamp->Minute = (uint8_t) breakdown.tm_min;
     timestamp->Second = (uint8_t) breakdown.tm_sec;
+    timestamp->Microsecond = (uint32_t) (now.tv_nsec / ZEPHYR_CLOCK_NANOSECONDS_PER_MICROSECOND);
 }
