@@ -13,9 +13,12 @@ extern "C"
 {
 #endif
 
-/* Upstream works this out from the build's configuration. The stand-in takes
- * the length CONFIG_NET_HOSTNAME_MAX_LEN defaults to. */
-#define NET_HOSTNAME_MAX_LEN 63
+    /* Upstream's is a macro worked out from the build's configuration. The
+     * stand-in takes the length CONFIG_NET_HOSTNAME_MAX_LEN defaults to. */
+    enum
+    {
+        NET_HOSTNAME_MAX_LEN = 63
+    };
 
     const char* net_hostname_get(void);
 
