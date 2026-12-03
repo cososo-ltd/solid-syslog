@@ -121,7 +121,15 @@ lands between Service returning and the wait is not missed.
 The resolver takes the destination host as you give it and applies your port
 to the answer. A numeric host resolves on the device, with nothing more built
 in. A name goes to Zephyr's DNS resolver, which needs `CONFIG_DNS_RESOLVER`
-and a server your device can reach.
+and a server your device can reach: one named in `CONFIG_DNS_SERVER1`, or one
+your DHCP lease supplies.
+
+## The time and the hostname
+
+`SolidSyslogZephyr_GetTimestamp` is the config's `Clock`. Set Zephyr's
+realtime clock with `sys_clock_settime` once you know the time; until then
+records carry no timestamp. `SolidSyslogZephyr_GetHostname` is the config's
+`GetHostname`, and reports `CONFIG_NET_HOSTNAME`.
 
 ## The one thing that will catch you out
 

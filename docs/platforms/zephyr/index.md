@@ -8,8 +8,8 @@ workspace and its configuration.
 
 Fills the Mutex, AtomicCounter, Resolver, Datagram and Stream
 [roles](../../roles/index.md), plus the address handle a transport reads back
-to send and a sysUpTime callback. It ships no TLS, no clock and no hostname
-callback. The [capability matrix](../index.md) shows which platform fills what.
+to send and the sysUpTime, clock and hostname callbacks. It ships no TLS. The
+[capability matrix](../index.md) shows which platform fills what.
 
 ## What it ships
 
@@ -29,6 +29,8 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_MUTEX` | the mutex | `MULTITHREADING` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER` | the atomic counter | nothing more |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | `SYS_CLOCK_EXISTS` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_CLOCK` | the clock callback | `SYS_CLOCK_EXISTS` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_HOSTNAME` | the hostname callback | `NET_HOSTNAME_ENABLE` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` | the address handle | `NET_IPV4` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
@@ -69,12 +71,38 @@ Zephyr counts uptime in 64 bits, so the answer wraps only where the sysUpTime
 field itself does, after 2^32 hundredths, and it is as fine as your system
 clock's tick.
 
+## The clock gives no time until something sets it
+
+The clock callback reads Zephyr's realtime clock, `SYS_CLOCK_REALTIME`, and
+gives the time in UTC. Zephyr keeps that clock as its uptime plus an offset,
+and the offset is zero until something calls `sys_clock_settime`: your
+application, from a hardware clock or by hand, or Zephyr's SNTP client. While
+the offset is zero the callback gives no timestamp, and the record carries
+the RFC 5424 NILVALUE in place of a date counted from 1970.
+
+Setting the clock is yours. The callback takes any offset as a clock that has
+been set, and does not judge the time it was set to. A clock set to the right
+time and then left to drift is still reported as it reads.
+
+## The hostname is the one your build names
+
+The hostname callback writes the name `net_hostname_get` answers, which is
+`CONFIG_NET_HOSTNAME` with whatever `CONFIG_NET_HOSTNAME_UNIQUE` adds to it,
+or the name your application last set. The callback needs
+`CONFIG_NET_HOSTNAME_ENABLE`, without which Zephyr has no name of yours to
+give.
+
 ## A numeric host needs no DNS server
 
 The resolver hands the host to `zsock_getaddrinfo` and asks for an IPv4
 address. Zephyr resolves a numeric host by itself, with no DNS resolver built
-in, and that is the path CI exercises. A name is passed to Zephyr's DNS
-resolver, which needs `DNS_RESOLVER`.
+in. A name is passed to Zephyr's DNS resolver, which needs `DNS_RESOLVER` and
+a server to ask, and that is the path CI exercises.
+
+The thread that calls `SolidSyslog_Service` waits for the answer. Zephyr gives
+up on a server that does not answer after `CONFIG_NET_SOCKETS_DNS_TIMEOUT`,
+two seconds unless you change it and never less than one, and the sender asks
+again on its next pass.
 
 Zephyr takes the lookup's answer from the kernel heap, and the resolver gives
 it back before it returns. Zephyr sizes the heap for one lookup by itself

@@ -18,7 +18,7 @@ vtable.
 | [FreeRTOS](freertos/index.md) | FreeRTOS kernel | | | | | | | ● | |
 | [CMSIS-RTOS2](cmsisrtos/index.md) | CMSIS-RTOS2 API | | | | | | | ● | |
 | [VxWorks 6.4](vxworks64/index.md) | VxWorks 6.4 kernel API | ● | | | ● | | | ● | ● |
-| [Zephyr](zephyr/index.md) | Zephyr kernel and sockets API | ● | | | | | | ● | |
+| [Zephyr](zephyr/index.md) | Zephyr kernel and sockets API | ● | | | | | | ● | ● |
 | [FreeRTOS-Plus-TCP](plustcp/index.md) | FreeRTOS-Plus-TCP | ● | | | | | | | |
 | [lwIP (Raw API)](lwipraw/index.md) | lwIP Raw API | ● | | | | | | | |
 | [lwIP (Sockets API)](lwipsocket/index.md) | lwIP Sockets API | ● | | | | | | | |
@@ -38,7 +38,8 @@ OS primitives is what a kernel supplies: a mutex, an atomic counter, and the tic
 count an uptime callback reports, though a dot there need not include an atomic
 counter - only Windows, VxWorks 6.4, Zephyr and C11 atomics ship one. Time & host is
 wall-clock time and host identity, which is the clock, hostname, process-id and
-sleep callbacks; VxWorks 6.4 has no process-id callback. A bare kernel such as
+sleep callbacks; VxWorks 6.4 has no process-id callback, and Zephyr has neither
+that nor a sleep callback. A bare kernel such as
 FreeRTOS or CMSIS-RTOS2 gives the first without the second, so a target on one
 still needs a clock, and a sleep wherever a backend takes one, from its
 integrator.
