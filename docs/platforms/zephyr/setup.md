@@ -26,11 +26,8 @@ CONFIG_NET_TCP=y
 CONFIG_NET_SOCKETS=y
 ```
 
-With those on, every class of the pack is built. The stream brings Zephyr's
-TCP keepalive into the build with it, which
-[you may turn off](index.md#keepalive-is-your-builds-choice).
 [What your build must enable](index.md#what-your-build-must-enable) has the
-symbol for each class and what it needs, for a build that wants fewer.
+symbol for each class and what it needs.
 
 ## Drawing the pieces
 

@@ -81,10 +81,6 @@ network start-up where `CONFIG_NET_CONFIG_CLOCK_SNTP_INIT` is on. While the
 offset is zero the callback gives no timestamp, and the record carries the
 RFC 5424 NILVALUE in place of a date counted from 1970.
 
-Setting the clock is yours. The callback takes any offset as a clock that has
-been set, and does not judge the time it was set to. A clock set to the right
-time and then left to drift is still reported as it reads.
-
 ## The hostname is the one your build names
 
 The hostname callback writes the name `net_hostname_get` answers, which is
