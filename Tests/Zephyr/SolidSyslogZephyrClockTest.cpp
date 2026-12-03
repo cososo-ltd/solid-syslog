@@ -86,3 +86,12 @@ TEST(SolidSyslogZephyrClock, AClockThatCannotBeReadGivesNoTimestamp)
 
     CHECK_NO_TIMESTAMP();
 }
+
+// Zephyr saturates the clock at the top of its range, where there is no year
+// to give.
+TEST(SolidSyslogZephyrClock, ATimeBeyondTheCalendarGivesNoTimestamp)
+{
+    ZephyrClockFake_SetRealtimeOffset(INT64_MAX, 0);
+
+    CHECK_NO_TIMESTAMP();
+}
