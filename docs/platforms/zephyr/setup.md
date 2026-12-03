@@ -129,7 +129,8 @@ your DHCP lease supplies.
 `SolidSyslogZephyr_GetTimestamp` is the config's `Clock`. Set Zephyr's
 realtime clock with `sys_clock_settime` once you know the time; until then
 records carry no timestamp. `SolidSyslogZephyr_GetHostname` is the config's
-`GetHostname`, and reports `CONFIG_NET_HOSTNAME`.
+`GetHostname`, and reports
+[Zephyr's hostname](index.md#the-hostname-is-the-one-your-build-names).
 
 ## The one thing that will catch you out
 

@@ -29,7 +29,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_MUTEX` | the mutex | `MULTITHREADING` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER` | the atomic counter | nothing more |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | `SYS_CLOCK_EXISTS` |
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_CLOCK` | the clock callback | `SYS_CLOCK_EXISTS` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_CLOCK` | the clock callback | `SYS_CLOCK_EXISTS`, and `MINIMAL_LIBC_TIME` where the C library is Zephyr's minimal one |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HOSTNAME` | the hostname callback | `NET_HOSTNAME_ENABLE` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` | the address handle | `NET_IPV4` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
@@ -76,9 +76,10 @@ clock's tick.
 The clock callback reads Zephyr's realtime clock, `SYS_CLOCK_REALTIME`, and
 gives the time in UTC. Zephyr keeps that clock as its uptime plus an offset,
 and the offset is zero until something calls `sys_clock_settime`: your
-application, from a hardware clock or by hand, or Zephyr's SNTP client. While
-the offset is zero the callback gives no timestamp, and the record carries
-the RFC 5424 NILVALUE in place of a date counted from 1970.
+application, from a hardware clock, an SNTP answer or by hand, or Zephyr's
+network start-up where `CONFIG_NET_CONFIG_CLOCK_SNTP_INIT` is on. While the
+offset is zero the callback gives no timestamp, and the record carries the
+RFC 5424 NILVALUE in place of a date counted from 1970.
 
 Setting the clock is yours. The callback takes any offset as a clock that has
 been set, and does not judge the time it was set to. A clock set to the right
