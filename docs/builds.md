@@ -355,8 +355,8 @@ In the behave-linux container, Ctrl+Shift+B runs `behave Bdd/features/` automati
 For the FreeRTOS pair (cross-build the BDD target ELF, then drive QEMU through
 Behave inside `freertos-target`), see `Bdd/README.md`.
 
-See [BDD testing](bdd.md) for architecture details and the `BDD_TARGET` /
-`@freertoswip` contract.
+See [BDD testing](bdd.md) for architecture details and the `BDD_TARGET`
+contract.
 
 ## JUnit XML output
 

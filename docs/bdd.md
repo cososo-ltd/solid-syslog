@@ -182,7 +182,6 @@ Rollout markers are also used (temporary; remove once the scenario passes):
 | --- | --- |
 | `@wip` | Skip everywhere - work in progress. Not currently in use on any scenario. |
 | `@windows_wip` | Skip on Windows only - should work but not yet verified. Currently on one scenario in `udp_mtu.feature`. |
-| `@freertoswip` | Skip wherever a board image runs, under QEMU or on the NUCLEO-F767ZI - scenario currently fails or errors on them and is gated until the relevant capability lands. Each tagged scenario is a follow-up tied to a specific gap; the tag is removed scenario-by-scenario as the gap closes. Not currently in use on any scenario. |
 | `@vxworks64wip` | Skip on the VxWorks 6.4 target only - the scenario needs a capability that target does not have yet, and loses the tag when the story that adds it lands. |
 | `@nucleof767ziwip` | Skip on the NUCLEO-F767ZI only - the scenario needs a capability the board does not have yet, and loses the tag when the story that adds it lands. Not currently in use on any scenario. |
 

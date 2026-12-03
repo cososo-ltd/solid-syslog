@@ -2,7 +2,7 @@
  *
  * The platform-independent pipeline - SolidSyslog lifecycle, file-backed store
  * + security policies, SD set, the interactive `set` handler, the Service drain
- * task, and the console glue - lives in Bdd/Targets/Common/BddTargetFreeRtosPipeline
+ * task, and the console glue - lives in Bdd/Targets/Common/BddTargetRtosPipeline
  * (shared between the targets). This file keeps only the FreeRTOS-Plus-TCP
  * network backend and the FreeRTOS-Plus-FAT store behind the pipeline seam:
  * static-IP bring-up, the oracle ARP warm-up, the per-endpoint RNG /
@@ -17,7 +17,7 @@
 #include "BddTargetBoard.h"
 #include "BddTargetBoardConfig.h"
 #include "BddTargetBoardPlusTcp.h"
-#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetRtosPipeline.h"
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetOsPrimitives.h"
 #include "BddTargetPlusFatMount.h"
@@ -93,7 +93,7 @@ static struct SolidSyslogSender* BuildSender(void);
 static void WarmUpOracleArp(void);
 static void TeardownNetwork(void);
 
-static const struct BddTargetFreeRtosPipelineConfig PIPELINE_CONFIG = {
+static const struct BddTargetRtosPipelineConfig PIPELINE_CONFIG = {
     .DefaultHost = BDD_TARGET_BOARD_ORACLE_ADDRESS,
     .BuildSender = BuildSender,
     .GetHostname = GetHostname,
@@ -108,7 +108,7 @@ static const struct BddTargetFreeRtosPipelineConfig PIPELINE_CONFIG = {
 int main(void)
 {
     BddTargetBoard_Init();
-    BddTargetFreeRtosPipeline_SetConfig(&PIPELINE_CONFIG);
+    BddTargetRtosPipeline_SetConfig(&PIPELINE_CONFIG);
 
     (void) BddTargetBoardPlusTcp_FillInterface(&networkInterface);
     FreeRTOS_FillEndPoint(
@@ -146,7 +146,7 @@ void vApplicationIPNetworkEventHook_Multi(eIPCallbackEvent_t eNetworkEvent, stru
     {
         TaskHandle_t interactiveTask = NULL;
         if (xTaskCreate(
-                BddTargetFreeRtosPipeline_InteractiveTask,
+                BddTargetRtosPipeline_InteractiveTask,
                 "interactive",
                 BDD_TARGET_STACK_WORDS(BDD_TARGET_INTERACTIVE_STACK_BYTES),
                 NULL,
@@ -155,7 +155,7 @@ void vApplicationIPNetworkEventHook_Multi(eIPCallbackEvent_t eNetworkEvent, stru
             ) == pdPASS)
         {
             if (xTaskCreate(
-                    BddTargetFreeRtosPipeline_ServiceTask,
+                    BddTargetRtosPipeline_ServiceTask,
                     "service",
                     BDD_TARGET_STACK_WORDS(BDD_TARGET_SERVICE_STACK_BYTES),
                     NULL,
@@ -254,8 +254,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Datagram = datagram,
         .Address = udpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
@@ -265,8 +265,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Stream = tcpStream,
         .Address = tcpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     tcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 

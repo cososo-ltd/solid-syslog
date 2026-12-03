@@ -21,7 +21,7 @@ target_sources(app PRIVATE
     ../Common/BddTargetBlockFiles.c
     ../Common/BddTargetCustomSd.c
     ../Common/BddTargetErrorText.c
-    ../Common/BddTargetFreeRtosPipeline.c
+    ../Common/BddTargetRtosPipeline.c
     ../Common/BddTargetInteractive.c
     ../Common/BddTargetIps.c
     ../Common/BddTargetKey.c

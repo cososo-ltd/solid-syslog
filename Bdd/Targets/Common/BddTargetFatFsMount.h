@@ -8,7 +8,7 @@
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /* ChaN-FatFs implementation of the shared pipeline's FS-mount seam
-     * (struct BddTargetFreeRtosPipelineConfig). Owns the single-volume FATFS
+     * (struct BddTargetRtosPipelineConfig). Owns the single-volume FATFS
      * registry object + mounted flag and wraps the ff_* lifecycle, so the
      * pipeline names no filesystem. */
 

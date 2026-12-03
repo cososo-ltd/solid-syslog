@@ -2,7 +2,7 @@
  *
  * The platform-independent pipeline - SolidSyslog lifecycle, FatFs-backed store
  * + security policies, SD set, the interactive `set` handler, the Service drain
- * task, and the console glue - lives in Bdd/Targets/Common/BddTargetFreeRtosPipeline
+ * task, and the console glue - lives in Bdd/Targets/Common/BddTargetRtosPipeline
  * (shared between the targets). This file keeps only the
  * lwIP network backend behind the pipeline seam: the tcpip thread, the core-lock
  * marshal, the board's netif (BddTargetBoardNetif.h), the
@@ -19,7 +19,7 @@
 #include "BddTargetBoard.h"
 #include "BddTargetBoardConfig.h"
 #include "BddTargetBoardNetif.h"
-#include "BddTargetFreeRtosPipeline.h"
+#include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
 
 #include "BddTargetSwitchConfig.h"
@@ -79,7 +79,7 @@ static void GetHostname(struct SolidSyslogHeaderField* field, void* context);
 static struct SolidSyslogSender* BuildSender(void);
 static void TeardownNetwork(void);
 
-static const struct BddTargetFreeRtosPipelineConfig PIPELINE_CONFIG = {
+static const struct BddTargetRtosPipelineConfig PIPELINE_CONFIG = {
     .DefaultHost = "syslog-ng",
     .BuildSender = BuildSender,
     .GetHostname = GetHostname,
@@ -107,7 +107,7 @@ unsigned int LwipPortRand(void)
 int main(void)
 {
     BddTargetBoard_Init();
-    BddTargetFreeRtosPipeline_SetConfig(&PIPELINE_CONFIG);
+    BddTargetRtosPipeline_SetConfig(&PIPELINE_CONFIG);
 
     /* Run every LwipRaw adapter call under lwIP's core lock. */
     SolidSyslogLwipRaw_SetMarshal(LwipTcpipMarshal);
@@ -121,14 +121,14 @@ int main(void)
     BddTargetOsPrimitives_InitialiseOs();
 
     if (!BddTargetOsPrimitives_Spawn(
-            BddTargetFreeRtosPipeline_InteractiveTask,
+            BddTargetRtosPipeline_InteractiveTask,
             "interactive",
             BDD_TARGET_INTERACTIVE_STACK_BYTES
         ))
     {
         BddTargetBoard_Exit(1);
     }
-    if (!BddTargetOsPrimitives_Spawn(BddTargetFreeRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
+    if (!BddTargetOsPrimitives_Spawn(BddTargetRtosPipeline_ServiceTask, "service", BDD_TARGET_SERVICE_STACK_BYTES))
     {
         BddTargetBoard_Exit(1);
     }
@@ -253,7 +253,7 @@ static struct SolidSyslogSender* BuildSender(void)
      * numeric pin. The shared Sleep drives the bounded async-resolve spin (a
      * local-hostlist hit returns synchronously, so it never actually spins). */
     struct SolidSyslogLwipRawDnsResolverConfig dnsConfig = {
-        .Sleep = BddTargetFreeRtosPipeline_Sleep,
+        .Sleep = BddTargetRtosPipeline_Sleep,
     };
     resolver = SolidSyslogLwipRawDnsResolver_Create(&dnsConfig);
     datagram = SolidSyslogLwipRawDatagram_Create(NULL);
@@ -262,8 +262,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Datagram = datagram,
         .Address = udpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
@@ -274,7 +274,7 @@ static struct SolidSyslogSender* BuildSender(void)
     struct SolidSyslogLwipRawTcpStreamConfig tcpStreamConfig = {
         .GetConnectTimeoutMs = NULL,
         .ConnectTimeoutContext = NULL,
-        .Sleep = BddTargetFreeRtosPipeline_Sleep,
+        .Sleep = BddTargetRtosPipeline_Sleep,
     };
     tcpStream = SolidSyslogLwipRawTcpStream_Create(&tcpStreamConfig);
     tcpAddress = SolidSyslogLwipRawAddress_Create();
@@ -282,8 +282,8 @@ static struct SolidSyslogSender* BuildSender(void)
         .Resolver = resolver,
         .Stream = tcpStream,
         .Address = tcpAddress,
-        .Endpoint = BddTargetFreeRtosPipeline_GetEndpoint,
-        .EndpointVersion = BddTargetFreeRtosPipeline_GetEndpointVersion,
+        .Endpoint = BddTargetRtosPipeline_GetEndpoint,
+        .EndpointVersion = BddTargetRtosPipeline_GetEndpointVersion,
     };
     tcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 
