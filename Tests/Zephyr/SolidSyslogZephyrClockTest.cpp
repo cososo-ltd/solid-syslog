@@ -55,3 +55,12 @@ TEST(SolidSyslogZephyrClock, GivesTheMicrosecondsOfTheSecond)
 
     LONGS_EQUAL(123456, getTimestamp().Microsecond);
 }
+
+// The offset Zephyr holds is zero only while nothing has set the clock, so a
+// part of a second is an offset too.
+TEST(SolidSyslogZephyrClock, AClockSetToWithinASecondOfUptimeHasBeenSet)
+{
+    ZephyrClockFake_SetRealtimeOffset(0, 500000000);
+
+    LONGS_EQUAL(1970, getTimestamp().Year);
+}
