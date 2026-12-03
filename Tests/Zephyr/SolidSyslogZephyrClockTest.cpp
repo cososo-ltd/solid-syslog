@@ -1,4 +1,5 @@
-#include <stdint.h>
+#include <cerrno>
+#include <cstdint>
 
 #include "CppUTest/TestHarness.h"
 
@@ -7,6 +8,13 @@
 #include "ZephyrClockFake.h"
 
 // clang-format off
+#define CHECK_NO_TIMESTAMP() \
+    { \
+        struct SolidSyslogTimestamp none = {}; \
+        struct SolidSyslogTimestamp timestamp = getTimestamp(); \
+        MEMCMP_EQUAL(&none, &timestamp, sizeof(none)); \
+    }
+
 TEST_GROUP(SolidSyslogZephyrClock)
 {
     void setup() override
@@ -26,10 +34,7 @@ TEST_GROUP(SolidSyslogZephyrClock)
 
 TEST(SolidSyslogZephyrClock, AClockNothingHasSetGivesNoTimestamp)
 {
-    struct SolidSyslogTimestamp none = {};
-    struct SolidSyslogTimestamp timestamp = getTimestamp();
-
-    MEMCMP_EQUAL(&none, &timestamp, sizeof(none));
+    CHECK_NO_TIMESTAMP();
 }
 
 // 2025-04-02T03:04:05Z
@@ -63,4 +68,21 @@ TEST(SolidSyslogZephyrClock, AClockSetToWithinASecondOfUptimeHasBeenSet)
     ZephyrClockFake_SetRealtimeOffset(0, 500000000);
 
     LONGS_EQUAL(1970, getTimestamp().Year);
+}
+
+// A guard on which call is read: the offset alone is the time at boot.
+TEST(SolidSyslogZephyrClock, TheTimeMovesOnWithUptime)
+{
+    ZephyrClockFake_SetRealtimeOffset(INT64_C(1743563045), 0);
+    ZephyrClockFake_SetUptimeSeconds(60);
+
+    LONGS_EQUAL(5, getTimestamp().Minute);
+}
+
+TEST(SolidSyslogZephyrClock, AClockThatCannotBeReadGivesNoTimestamp)
+{
+    ZephyrClockFake_SetRealtimeOffset(INT64_C(1743563045), 0);
+    ZephyrClockFake_SetGetTimeResult(-EINVAL);
+
+    CHECK_NO_TIMESTAMP();
 }

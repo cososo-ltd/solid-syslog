@@ -12,6 +12,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void ZephyrClockFake_Reset(void);
 
     void ZephyrClockFake_SetRealtimeOffset(int64_t seconds, int32_t nanoseconds);
+    void ZephyrClockFake_SetUptimeSeconds(int64_t seconds);
+
+    /* Makes sys_clock_gettime answer this and write nothing. */
+    void ZephyrClockFake_SetGetTimeResult(int result);
 
 SOLIDSYSLOG_EXTERN_C_END
 
