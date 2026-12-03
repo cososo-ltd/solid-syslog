@@ -37,7 +37,7 @@ static inline bool ZephyrClock_HasBeenSet(void)
 {
     struct timespec offset;
     sys_clock_getrtoffset(&offset);
-    return offset.tv_sec != 0;
+    return (offset.tv_sec != 0) || (offset.tv_nsec != 0);
 }
 
 static inline void ZephyrClock_PopulateTimestamp(struct SolidSyslogTimestamp* timestamp)
