@@ -50,6 +50,13 @@ zephyr_add_test(SolidSyslogZephyrClockTest
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
 )
 
+zephyr_add_test(SolidSyslogZephyrHostnameTest
+    SOURCES
+        SolidSyslogZephyrHostnameTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+)
+
 zephyr_add_test(SolidSyslogZephyrMutexTest
     SOURCES
         SolidSyslogZephyrMutexTest.cpp
