@@ -1,3 +1,5 @@
+#include <stdint.h>
+
 #include "CppUTest/TestHarness.h"
 
 #include "SolidSyslogTimestamp.h"
@@ -28,4 +30,21 @@ TEST(SolidSyslogZephyrClock, AClockNothingHasSetGivesNoTimestamp)
     struct SolidSyslogTimestamp timestamp = getTimestamp();
 
     MEMCMP_EQUAL(&none, &timestamp, sizeof(none));
+}
+
+// 2025-04-02T03:04:05Z
+TEST(SolidSyslogZephyrClock, AClockThatHasBeenSetGivesItsDateAndTimeInUtc)
+{
+    ZephyrClockFake_SetRealtimeOffset(INT64_C(1743563045), 0);
+
+    struct SolidSyslogTimestamp timestamp = getTimestamp();
+
+    LONGS_EQUAL(2025, timestamp.Year);
+    LONGS_EQUAL(4, timestamp.Month);
+    LONGS_EQUAL(2, timestamp.Day);
+    LONGS_EQUAL(3, timestamp.Hour);
+    LONGS_EQUAL(4, timestamp.Minute);
+    LONGS_EQUAL(5, timestamp.Second);
+    LONGS_EQUAL(0, timestamp.Microsecond);
+    LONGS_EQUAL(0, timestamp.UtcOffsetMinutes);
 }
