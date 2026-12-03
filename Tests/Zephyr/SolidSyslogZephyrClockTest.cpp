@@ -48,3 +48,10 @@ TEST(SolidSyslogZephyrClock, AClockThatHasBeenSetGivesItsDateAndTimeInUtc)
     LONGS_EQUAL(0, timestamp.Microsecond);
     LONGS_EQUAL(0, timestamp.UtcOffsetMinutes);
 }
+
+TEST(SolidSyslogZephyrClock, GivesTheMicrosecondsOfTheSecond)
+{
+    ZephyrClockFake_SetRealtimeOffset(INT64_C(1743563045), 123456789);
+
+    LONGS_EQUAL(123456, getTimestamp().Microsecond);
+}
