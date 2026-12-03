@@ -33,6 +33,21 @@ config SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME
 	help
 	  Build SolidSyslogZephyr_GetSysUpTime, the uptime callback.
 
+config SOLIDSYSLOG_ZEPHYR_CLOCK
+	bool "Clock callback over the realtime clock"
+	default y
+	depends on SYS_CLOCK_EXISTS
+	help
+	  Build SolidSyslogZephyr_GetTimestamp, the clock callback. It gives
+	  no timestamp until something sets the realtime clock.
+
+config SOLIDSYSLOG_ZEPHYR_HOSTNAME
+	bool "Hostname callback over net_hostname_get"
+	default y
+	depends on NET_HOSTNAME_ENABLE
+	help
+	  Build SolidSyslogZephyr_GetHostname, the HOSTNAME callback.
+
 config SOLIDSYSLOG_ZEPHYR_ADDRESS
 	bool "IPv4 destination address"
 	default y

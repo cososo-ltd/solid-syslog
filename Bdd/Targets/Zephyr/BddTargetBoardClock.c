@@ -1,22 +1,30 @@
 /* The Zephyr target's clock - see BddTargetBoardClock.h.
  *
- * The target has no time-of-day clock yet, so there is none to set or read. */
+ * The time is Zephyr's realtime clock, which the harness sets and the pack's
+ * clock callback reads. */
 #include "BddTargetBoardClock.h"
 
-#include <string.h>
+#include "SolidSyslogZephyrClock.h"
+
+#include <zephyr/sys/clock.h>
+
+#include <time.h>
+
+static bool isSet = false;
 
 bool BddTargetBoardClock_Set(uint32_t secondsSinceEpoch)
 {
-    (void) secondsSinceEpoch;
-    return false;
+    const struct timespec now = {.tv_sec = (time_t) secondsSinceEpoch, .tv_nsec = 0};
+    isSet = (sys_clock_settime(SYS_CLOCK_REALTIME, &now) == 0);
+    return isSet;
 }
 
 bool BddTargetBoardClock_IsSet(void)
 {
-    return false;
+    return isSet;
 }
 
 void BddTargetBoardClock_GetTimestamp(struct SolidSyslogTimestamp* timestamp)
 {
-    (void) memset(timestamp, 0, sizeof(*timestamp));
+    SolidSyslogZephyr_GetTimestamp(timestamp);
 }

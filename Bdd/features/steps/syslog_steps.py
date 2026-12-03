@@ -1179,8 +1179,12 @@ def step_check_system_hostname(context):
     "hostname"). A board image: its static IPv4 (rung 2), having no FQDN, no
     integrator hostname and no DHCP - on the NUCLEO-F767ZI, the address its
     image was built with. VxWorks 6.4: the name the target sets
-    for itself (rung 3)."""
-    if context.target == NUCLEO_F767ZI:
+    for itself (rung 3). An image that reports a name of its own (rung 3)
+    has it given in BDD_TARGET_HOSTNAME."""
+    named = os.environ.get("BDD_TARGET_HOSTNAME")
+    if named:
+        expected = named
+    elif context.target == NUCLEO_F767ZI:
         expected = context.board_address
     elif context.target == MPS2_AN385:
         expected = MPS2_AN385_ADDRESS

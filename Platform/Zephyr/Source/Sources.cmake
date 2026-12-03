@@ -4,7 +4,9 @@
 set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ADDRESS
     ATOMIC_COUNTER
+    CLOCK
     DATAGRAM
+    HOSTNAME
     MUTEX
     RESOLVER
     STREAM
@@ -21,9 +23,17 @@ set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
     SolidSyslogZephyrAtomicCounterStatic.c
 )
 
+set(SOLIDSYSLOG_ZEPHYR_CLOCK_SOURCES
+    SolidSyslogZephyrClock.c
+)
+
 set(SOLIDSYSLOG_ZEPHYR_DATAGRAM_SOURCES
     SolidSyslogZephyrDatagram.c
     SolidSyslogZephyrDatagramStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_HOSTNAME_SOURCES
+    SolidSyslogZephyrHostname.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES

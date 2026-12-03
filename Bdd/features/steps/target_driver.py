@@ -359,6 +359,10 @@ def apply_extra_args(context, process, extra_args):
         if file_system:
             process.stdin.write(f"set filesystem {file_system}\n")
             written += 1
+    # A board image whose clock the harness sets says so in BDD_TARGET_SET_TIME.
+    if os.environ.get("BDD_TARGET_SET_TIME"):
+        process.stdin.write(f"set time {int(time.time())}\n")
+        written += 1
     if (not extra_args) or (target not in _SET_LINE_TARGETS):
         process.stdin.flush()
         return written
