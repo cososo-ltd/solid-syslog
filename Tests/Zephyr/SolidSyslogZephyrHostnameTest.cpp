@@ -23,7 +23,7 @@ TEST_GROUP(SolidSyslogZephyrHostname)
         SolidSyslogHeaderField_FromFormatter(&field, formatter, FORMATTER_BUFFER_SIZE);
     }
 
-    const char* formatted() const
+    [[nodiscard]] const char* formatted() const
     {
         return SolidSyslogFormatter_AsFormattedBuffer(formatter);
     }
