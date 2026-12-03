@@ -50,12 +50,7 @@ static inline bool ZephyrClock_HasBeenSet(void)
 
 static inline bool ZephyrClock_GetBrokenDownTime(struct timespec* now, struct tm* breakdown)
 {
-    bool ok = (sys_clock_gettime(SYS_CLOCK_REALTIME, now) == 0);
-    if (ok)
-    {
-        (void) gmtime_r(&now->tv_sec, breakdown);
-    }
-    return ok;
+    return (sys_clock_gettime(SYS_CLOCK_REALTIME, now) == 0) && (gmtime_r(&now->tv_sec, breakdown) != NULL);
 }
 
 static inline void ZephyrClock_PopulateTimestamp(
