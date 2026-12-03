@@ -19,15 +19,23 @@ enum
 };
 
 static inline bool ZephyrClock_HasBeenSet(void);
-static inline void ZephyrClock_PopulateTimestamp(struct SolidSyslogTimestamp* timestamp);
+static inline bool ZephyrClock_GetBrokenDownTime(struct timespec* now, struct tm* breakdown);
+static inline void ZephyrClock_PopulateTimestamp(
+    struct SolidSyslogTimestamp* timestamp,
+    const struct timespec* now,
+    const struct tm* breakdown
+);
 
 void SolidSyslogZephyr_GetTimestamp(struct SolidSyslogTimestamp* timestamp)
 {
+    struct timespec now;
+    struct tm breakdown;
+
     *timestamp = (struct SolidSyslogTimestamp) {0};
 
-    if (ZephyrClock_HasBeenSet())
+    if (ZephyrClock_HasBeenSet() && ZephyrClock_GetBrokenDownTime(&now, &breakdown))
     {
-        ZephyrClock_PopulateTimestamp(timestamp);
+        ZephyrClock_PopulateTimestamp(timestamp, &now, &breakdown);
     }
 }
 
@@ -40,17 +48,27 @@ static inline bool ZephyrClock_HasBeenSet(void)
     return (offset.tv_sec != 0) || (offset.tv_nsec != 0);
 }
 
-static inline void ZephyrClock_PopulateTimestamp(struct SolidSyslogTimestamp* timestamp)
+static inline bool ZephyrClock_GetBrokenDownTime(struct timespec* now, struct tm* breakdown)
 {
-    struct timespec now;
-    struct tm breakdown;
-    (void) sys_clock_gettime(SYS_CLOCK_REALTIME, &now);
-    (void) gmtime_r(&now.tv_sec, &breakdown);
-    timestamp->Year = (uint16_t) (breakdown.tm_year + ZEPHYR_CLOCK_TM_YEAR_BASE);
-    timestamp->Month = (uint8_t) (breakdown.tm_mon + 1);
-    timestamp->Day = (uint8_t) breakdown.tm_mday;
-    timestamp->Hour = (uint8_t) breakdown.tm_hour;
-    timestamp->Minute = (uint8_t) breakdown.tm_min;
-    timestamp->Second = (uint8_t) breakdown.tm_sec;
-    timestamp->Microsecond = (uint32_t) (now.tv_nsec / ZEPHYR_CLOCK_NANOSECONDS_PER_MICROSECOND);
+    bool ok = (sys_clock_gettime(SYS_CLOCK_REALTIME, now) == 0);
+    if (ok)
+    {
+        (void) gmtime_r(&now->tv_sec, breakdown);
+    }
+    return ok;
+}
+
+static inline void ZephyrClock_PopulateTimestamp(
+    struct SolidSyslogTimestamp* timestamp,
+    const struct timespec* now,
+    const struct tm* breakdown
+)
+{
+    timestamp->Year = (uint16_t) (breakdown->tm_year + ZEPHYR_CLOCK_TM_YEAR_BASE);
+    timestamp->Month = (uint8_t) (breakdown->tm_mon + 1);
+    timestamp->Day = (uint8_t) breakdown->tm_mday;
+    timestamp->Hour = (uint8_t) breakdown->tm_hour;
+    timestamp->Minute = (uint8_t) breakdown->tm_min;
+    timestamp->Second = (uint8_t) breakdown->tm_sec;
+    timestamp->Microsecond = (uint32_t) (now->tv_nsec / ZEPHYR_CLOCK_NANOSECONDS_PER_MICROSECOND);
 }
