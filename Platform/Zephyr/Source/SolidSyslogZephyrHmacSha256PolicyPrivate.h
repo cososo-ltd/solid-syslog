@@ -36,4 +36,19 @@ static inline void ZephyrHmacSha256Policy_Report(
     SolidSyslog_Error(severity, &SolidSyslogZephyrHmacSha256PolicyErrorSource, category, (int32_t) code);
 }
 
+static inline void ZephyrHmacSha256Policy_ReportStatus(
+    uint16_t category,
+    enum SolidSyslogHmacSha256PolicyErrors code,
+    int32_t status
+)
+{
+    SolidSyslog_ErrorWithNativeCode(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrHmacSha256PolicyErrorSource,
+        category,
+        (int32_t) code,
+        status
+    );
+}
+
 #endif /* SOLIDSYSLOGZEPHYRHMACSHA256POLICYPRIVATE_H */

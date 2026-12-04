@@ -9,6 +9,7 @@
 #include <stddef.h>
 
 #include "SolidSyslogError.h"
+#include "SolidSyslogSecurityPolicyCategories.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
 #include "SolidSyslogZephyrHmacSha256PolicyErrors.h"
 #include "SolidSyslogZephyrHmacSha256PolicyPrivate.h"
@@ -63,7 +64,7 @@ static bool ZephyrHmacSha256Policy_SealRecord(
 {
     struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
     size_t tagLength = 0U;
-    (void) psa_mac_compute(
+    psa_status_t status = psa_mac_compute(
         self->Config.Key,
         PSA_ALG_HMAC(PSA_ALG_SHA_256),
         record->Content,
@@ -72,5 +73,14 @@ static bool ZephyrHmacSha256Policy_SealRecord(
         HMAC_SHA256_TAG_SIZE,
         &tagLength
     );
-    return true;
+    bool sealed = (status == PSA_SUCCESS);
+    if (!sealed)
+    {
+        ZephyrHmacSha256Policy_ReportStatus(
+            SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+            SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED,
+            status
+        );
+    }
+    return sealed;
 }
