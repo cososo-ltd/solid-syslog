@@ -413,8 +413,7 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
 {
     self->RefusalVerdict = 0U;
-    (void) SolidSyslogZephyrTlsRefusal_Watch(self->Fd, &self->RefusalVerdict);
-    return true;
+    return ZephyrStream_SessionTookSetting(self, SolidSyslogZephyrTlsRefusal_Watch(self->Fd, &self->RefusalVerdict));
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
