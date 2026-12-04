@@ -19,6 +19,7 @@
 
 struct SolidSyslogStream;
 
+static struct SolidSyslogStream* ZephyrStream_DrawFromPool(const struct SolidSyslogZephyrStreamConfig* config);
 static inline size_t ZephyrStream_IndexFromHandle(const struct SolidSyslogStream* base);
 static inline void ZephyrStream_CleanupAtIndex(size_t index, void* context);
 
@@ -27,6 +28,24 @@ static struct SolidSyslogZephyrStream ZephyrStream_Pool[SOLIDSYSLOG_TCP_STREAM_P
 static struct SolidSyslogPoolAllocator ZephyrStream_Allocator = {ZephyrStream_InUse, SOLIDSYSLOG_TCP_STREAM_POOL_SIZE};
 
 struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslogZephyrStreamConfig* config)
+{
+    struct SolidSyslogStream* handle = SolidSyslogNullStream_Get();
+    if ((config != NULL) && (config->Tls != NULL) && (config->Tls->SecurityTagCount == 0U))
+    {
+        ZephyrStream_ReportTls(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
+        );
+    }
+    else
+    {
+        handle = ZephyrStream_DrawFromPool(config);
+    }
+    return handle;
+}
+
+static struct SolidSyslogStream* ZephyrStream_DrawFromPool(const struct SolidSyslogZephyrStreamConfig* config)
 {
     size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrStream_Allocator);
     struct SolidSyslogStream* handle = SolidSyslogNullStream_Get();
