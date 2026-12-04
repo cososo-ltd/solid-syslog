@@ -80,3 +80,17 @@ TEST(SolidSyslogZephyrHmacSha256Policy, ASealPsaFailsIsReportedWithItsStatus)
         PSA_ERROR_GENERIC_ERROR
     );
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, ASealUnderAKeyPsaDoesNotHoldReportsTheKeyUnavailable)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacComputeResult(PSA_ERROR_INVALID_HANDLE);
+
+    CHECK_FALSE(policy->SealRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+        SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_KEY_UNAVAILABLE,
+        PSA_ERROR_INVALID_HANDLE
+    );
+}
