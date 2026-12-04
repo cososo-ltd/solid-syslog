@@ -52,6 +52,10 @@ static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certifi
 
 enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict)
 {
-    (void) verdict;
-    return SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
+    enum SolidSyslogTlsStreamErrors detail = SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
+    if (verdict != 0U)
+    {
+        detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED;
+    }
+    return detail;
 }
