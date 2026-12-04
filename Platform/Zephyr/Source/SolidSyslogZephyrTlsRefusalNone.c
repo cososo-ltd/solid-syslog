@@ -1,0 +1,16 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#include "SolidSyslogZephyrTlsRefusal.h"
+
+#include <stdint.h>
+
+#include "SolidSyslogTlsStreamErrors.h"
+
+/* Nothing was asked of Zephyr, so there is nothing to tell refusals apart by. */
+enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict)
+{
+    (void) verdict;
+    return SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
+}
