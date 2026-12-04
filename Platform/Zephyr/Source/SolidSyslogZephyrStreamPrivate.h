@@ -39,4 +39,13 @@ static inline void ZephyrStream_Report(
     SolidSyslog_Error(severity, &SolidSyslogZephyrStreamErrorSource, category, (int32_t) code);
 }
 
+static inline void ZephyrStream_ReportTls(
+    enum SolidSyslogSeverity severity,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors code
+)
+{
+    SolidSyslog_Error(severity, &SolidSyslogZephyrStreamTlsErrorSource, category, (int32_t) code);
+}
+
 #endif /* SOLIDSYSLOGZEPHYRSTREAMPRIVATE_H */

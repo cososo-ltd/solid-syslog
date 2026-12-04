@@ -23,6 +23,7 @@
 #include "SolidSyslogStreamDefinition.h"
 #include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogTcpStreamErrors.h"
+#include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStreamErrors.h"
@@ -31,6 +32,11 @@
 const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
     "ZephyrStream",
     SolidSyslogTcpStreamErrors_Name
+};
+
+const struct SolidSyslogErrorSource SolidSyslogZephyrStreamTlsErrorSource = {
+    "ZephyrStreamTls",
+    SolidSyslogTlsStreamErrors_Name
 };
 
 struct SolidSyslogAddress;
@@ -112,6 +118,14 @@ void SolidSyslogZephyrStream_Initialise(
     {
         self->Protocol = (int) NET_IPPROTO_TLS_1_2;
         self->Tls = *config->Tls;
+        if (self->Tls.VerifyPeerName && (self->Tls.PeerHostname == NULL))
+        {
+            ZephyrStream_ReportTls(
+                SOLIDSYSLOG_SEVERITY_WARNING,
+                SOLIDSYSLOG_CAT_BAD_CONFIG,
+                SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_SET
+            );
+        }
     }
 }
 
