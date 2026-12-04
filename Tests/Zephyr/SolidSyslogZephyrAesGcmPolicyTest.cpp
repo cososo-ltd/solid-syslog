@@ -216,3 +216,13 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ADecryptionPsaFailsCouldNotRunAndIsReportedW
         PSA_ERROR_GENERIC_ERROR
     );
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ARecordWithABodyLargerThanThePolicySealsIsRejected)
+{
+    static uint8_t tooLarge[2 + SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1];
+    record = {tooLarge, sizeof tooLarge, 2, trailer};
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED, policy->OpenRecord(policy, &record));
+
+    CALLED_FAKE(ZephyrPsaFake_AeadDecrypt, NEVER);
+}
