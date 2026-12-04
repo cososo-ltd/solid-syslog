@@ -25,3 +25,10 @@ TEST(SolidSyslogZephyrTlsRefusalNone, EveryRefusalIsARejectedHandshake)
 {
     LONGS_EQUAL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, SolidSyslogZephyrTlsRefusal_Detail(0x8U));
 }
+
+TEST(SolidSyslogZephyrTlsRefusalNone, WatchSucceedsAndAsksZephyrNothing)
+{
+    LONGS_EQUAL(0, SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict));
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_SetSockOptCallCount());
+}
