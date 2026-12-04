@@ -51,6 +51,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  own type. Borrowed: the array must outlive the stream. */
         const sec_tag_t* SecurityTags;
         size_t SecurityTagCount; /**< How many tags SecurityTags holds. */
+        const char* PeerHostname;
+        bool VerifyPeerName;
     };
 
     /** How long a SolidSyslogZephyrStream may wait on the collector. */

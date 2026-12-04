@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/net/net_ip.h>
@@ -303,6 +304,16 @@ static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
             (net_socklen_t) (self->Tls.SecurityTagCount * sizeof(sec_tag_t))
         );
         (void) ZephyrStream_TrySetOption(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY, ZSOCK_TLS_PEER_VERIFY_REQUIRED);
+        if (self->Tls.PeerHostname != NULL)
+        {
+            (void) zsock_setsockopt(
+                self->Fd,
+                ZSOCK_SOL_TLS,
+                ZSOCK_TLS_HOSTNAME,
+                self->Tls.PeerHostname,
+                (net_socklen_t) strlen(self->Tls.PeerHostname)
+            );
+        }
     }
     return true;
 }
