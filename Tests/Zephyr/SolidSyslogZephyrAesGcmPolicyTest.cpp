@@ -55,3 +55,28 @@ TEST(SolidSyslogZephyrAesGcmPolicy, SealDrawsATwelveByteNonceFromPsaIntoTheTrail
     POINTERS_EQUAL(trailer, ZephyrPsaFake_LastGenerateRandomOutput());
     LONGS_EQUAL(12, ZephyrPsaFake_LastGenerateRandomSize());
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, SealEncryptsTheBodyUnderTheKeyWithTheHeaderAsAssociatedData)
+{
+    const uint8_t body[] = {0x30, 0x40, 0x50, 0x60};
+    const uint8_t nonce[12] = {
+        ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE,
+        ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE,
+        ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE,
+        ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE, ZEPHYR_PSA_FAKE_RANDOM_BYTE
+    };
+
+    CHECK_TRUE(policy->SealRecord(policy, &record));
+
+    CALLED_FAKE(ZephyrPsaFake_AeadEncrypt, ONCE);
+    const struct ZephyrPsaFakeAeadCall* call = ZephyrPsaFake_LastAeadEncrypt();
+    LONGS_EQUAL(0x5678, call->Key);
+    LONGS_EQUAL(PSA_ALG_GCM, call->Algorithm);
+    LONGS_EQUAL(sizeof nonce, call->NonceLength);
+    MEMCMP_EQUAL(nonce, call->Nonce, sizeof nonce);
+    POINTERS_EQUAL(content, call->AdditionalData);
+    LONGS_EQUAL(2, call->AdditionalDataLength);
+    LONGS_EQUAL(sizeof body, call->InputLength);
+    MEMCMP_EQUAL(body, call->Input, sizeof body);
+    CHECK_FALSE(call->InputAndOutputOverlap);
+}
