@@ -23,7 +23,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrAesGcmPolicyErrorSource = {
 enum
 {
     GCM_NONCE_SIZE = 12,
-    GCM_TAG_SIZE = 16,
+    GCM_TAG_SIZE = ZEPHYR_AES_GCM_POLICY_TAG_SIZE,
     AES_GCM_TRAILER_SIZE = GCM_NONCE_SIZE + GCM_TAG_SIZE
 };
 

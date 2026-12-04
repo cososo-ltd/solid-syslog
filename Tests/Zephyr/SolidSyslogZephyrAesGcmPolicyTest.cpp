@@ -103,3 +103,28 @@ TEST(SolidSyslogZephyrAesGcmPolicy, SealHoldsABodyOfTheLargestMessage)
 
     LONGS_EQUAL(SOLIDSYSLOG_MAX_MESSAGE_SIZE + 16, ZephyrPsaFake_LastAeadEncrypt()->OutputSize);
 }
+
+// Asserts the policy raised exactly this fault, with PSA's status behind it.
+#define CHECK_FAULT_REPORTED(category, code, status) \
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(      \
+        SOLIDSYSLOG_SEVERITY_ERROR,                  \
+        &SolidSyslogZephyrAesGcmPolicyErrorSource,   \
+        category,                                    \
+        code,                                        \
+        status                                       \
+    )
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ANoncePsaCannotDrawFailsTheSealAndIsReportedWithItsStatus)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetGenerateRandomResult(PSA_ERROR_GENERIC_ERROR);
+
+    CHECK_FALSE(policy->SealRecord(policy, &record));
+
+    CALLED_FAKE(ZephyrPsaFake_AeadEncrypt, NEVER);
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+        SOLIDSYSLOG_AES_GCM_POLICY_ERROR_NONCE_FAILED,
+        PSA_ERROR_GENERIC_ERROR
+    );
+}
