@@ -328,3 +328,10 @@ TEST(SolidSyslogZephyrStreamTls, AStreamsVersionIsTheOneItsIntegratorKeeps)
     LONGS_EQUAL(3U, SolidSyslogStream_Version(stream));
     POINTERS_EQUAL(TEST_VERSION_CONTEXT, FakeVersion_LastContext);
 }
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoVersionNeverMoves)
+{
+    Create();
+
+    LONGS_EQUAL(0U, SolidSyslogStream_Version(stream));
+}
