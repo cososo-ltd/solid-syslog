@@ -100,6 +100,21 @@ extern "C"
 
     int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_socklen_t optlen);
 
+#define ZSOCK_SOL_TLS 282
+
+#define ZSOCK_TLS_SEC_TAG_LIST 1
+#define ZSOCK_TLS_HOSTNAME 2
+#define ZSOCK_TLS_PEER_VERIFY 5
+#define ZSOCK_TLS_CERT_VERIFY_CALLBACK 20
+
+#define ZSOCK_TLS_PEER_VERIFY_REQUIRED 2
+
+    struct zsock_tls_cert_verify_cb
+    {
+        void* cb;
+        void* ctx;
+    };
+
     int zsock_send_all(int sock, const void* buf, size_t len, int flags, k_timeout_t timeout, size_t* sent_len);
 
 #ifdef __cplusplus

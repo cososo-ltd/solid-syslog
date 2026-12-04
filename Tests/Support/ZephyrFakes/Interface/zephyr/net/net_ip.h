@@ -29,7 +29,8 @@ extern "C"
     {
         NET_IPPROTO_IP = 0,
         NET_IPPROTO_TCP = 6,
-        NET_IPPROTO_UDP = 17
+        NET_IPPROTO_UDP = 17,
+        NET_IPPROTO_TLS_1_2 = 258
     };
 
     enum net_sock_type
