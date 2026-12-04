@@ -8,6 +8,13 @@
 
 #include "SolidSyslogTlsStreamErrors.h"
 
+int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
+{
+    (void) fd;
+    (void) verdict;
+    return 0;
+}
+
 /* Nothing was asked of Zephyr, so there is nothing to tell refusals apart by. */
 enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict)
 {
