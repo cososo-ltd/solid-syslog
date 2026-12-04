@@ -37,6 +37,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     const struct SolidSyslogSecurityRecord* record
 );
 static void ZephyrAesGcmPolicy_ReportFault(
+    struct SolidSyslogZephyrAesGcmPolicy* self,
     uint16_t failureCategory,
     enum SolidSyslogAesGcmPolicyErrors failureCode,
     psa_status_t status
@@ -113,6 +114,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
         else
         {
             ZephyrAesGcmPolicy_ReportFault(
+                self,
                 SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
                 SOLIDSYSLOG_AES_GCM_POLICY_ERROR_ENCRYPT_FAILED,
                 status
@@ -122,6 +124,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     else
     {
         ZephyrAesGcmPolicy_ReportFault(
+            self,
             SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
             SOLIDSYSLOG_AES_GCM_POLICY_ERROR_NONCE_FAILED,
             status
@@ -130,24 +133,30 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     return sealed;
 }
 
-/* PSA answers PSA_ERROR_INVALID_HANDLE for a key it does not hold. */
+/* The first fault in a run is the one reported. PSA answers
+ * PSA_ERROR_INVALID_HANDLE for a key it does not hold. */
 static void ZephyrAesGcmPolicy_ReportFault(
+    struct SolidSyslogZephyrAesGcmPolicy* self,
     uint16_t failureCategory,
     enum SolidSyslogAesGcmPolicyErrors failureCode,
     psa_status_t status
 )
 {
-    if (status == PSA_ERROR_INVALID_HANDLE)
+    if (!self->FaultReported)
     {
-        ZephyrAesGcmPolicy_ReportStatus(
-            SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
-            SOLIDSYSLOG_AES_GCM_POLICY_ERROR_KEY_UNAVAILABLE,
-            status
-        );
-    }
-    else
-    {
-        ZephyrAesGcmPolicy_ReportStatus(failureCategory, failureCode, status);
+        if (status == PSA_ERROR_INVALID_HANDLE)
+        {
+            ZephyrAesGcmPolicy_ReportStatus(
+                SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+                SOLIDSYSLOG_AES_GCM_POLICY_ERROR_KEY_UNAVAILABLE,
+                status
+            );
+        }
+        else
+        {
+            ZephyrAesGcmPolicy_ReportStatus(failureCategory, failureCode, status);
+        }
+        self->FaultReported = true;
     }
 }
 
@@ -212,6 +221,7 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_Decrypt(
     else
     {
         ZephyrAesGcmPolicy_ReportFault(
+            self,
             SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED,
             SOLIDSYSLOG_AES_GCM_POLICY_ERROR_DECRYPT_FAILED,
             status
