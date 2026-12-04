@@ -31,14 +31,14 @@ int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
     /* Zephyr takes the function as an object pointer, which C does not
      * convert a function pointer to. */
     (void) memcpy(&callback.cb, &function, sizeof(callback.cb));
-    (void) zsock_setsockopt(
+    int rc = zsock_setsockopt(
         fd,
         ZSOCK_SOL_TLS,
         ZSOCK_TLS_CERT_VERIFY_CALLBACK,
         &callback,
         (net_socklen_t) sizeof(callback)
     );
-    return 0;
+    return (rc == 0) ? 0 : errno;
 }
 
 static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags)
