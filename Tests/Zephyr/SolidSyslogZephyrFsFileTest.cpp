@@ -220,3 +220,12 @@ TEST(SolidSyslogZephyrFsFile, SyncThatFailsReportsTheFailedSyncAndItsCode)
 
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_SYNC_FAILED, -EIO);
 }
+
+TEST(SolidSyslogZephyrFsFile, WriteFailsWhenFewerBytesAreAccepted)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    ZephyrFsFake_SetWriteResult(2);
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_FALSE(SolidSyslogFile_Write(file, record, sizeof(record)));
+}
