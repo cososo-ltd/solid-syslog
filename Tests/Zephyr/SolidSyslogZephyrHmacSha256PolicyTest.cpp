@@ -186,3 +186,17 @@ TEST(SolidSyslogZephyrHmacSha256Policy, ARejectedRecordEndsTheRunSoTheNextFaultI
 
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, ASealedRecordEndsTheRunSoTheNextFaultIsReportedAgain)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacComputeResult(PSA_ERROR_INVALID_HANDLE);
+    policy->SealRecord(policy, &record);
+    ZephyrPsaFake_SetMacComputeResult(PSA_SUCCESS);
+    policy->SealRecord(policy, &record);
+    ZephyrPsaFake_SetMacComputeResult(PSA_ERROR_INVALID_HANDLE);
+
+    policy->SealRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
