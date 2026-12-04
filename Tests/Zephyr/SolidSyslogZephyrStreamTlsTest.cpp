@@ -253,3 +253,12 @@ TEST(SolidSyslogZephyrStreamTls, AHandshakeZephyrAbandonsFailsTheOpenWithTheRefu
         ECONNABORTED
     );
 }
+
+TEST(SolidSyslogZephyrStreamTls, OpenHasTheRefusalWatchedOnItsSocketBeforeItConnects)
+{
+    CHECK_TRUE(CreateAndOpen());
+
+    LONGS_EQUAL(1U, ZephyrTlsRefusalFake_WatchCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrTlsRefusalFake_LastWatchedSocket());
+    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_ConnectCallsBeforeLastWatch());
+}
