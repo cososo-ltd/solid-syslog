@@ -295,3 +295,31 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ASealedRecordEndsTheRunSoTheNextFaultIsRepor
 
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ANewPolicyReportsItsFirstFaultEvenAfterAnEarlierOneInTheSameSlotWasLatched)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadEncryptResult(PSA_ERROR_INVALID_HANDLE);
+    policy->SealRecord(policy, &record);
+    SolidSyslogZephyrAesGcmPolicy_Destroy(policy);
+    policy = SolidSyslogZephyrAesGcmPolicy_Create(&config);
+
+    policy->SealRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ASealOfABodyLargerThanThePolicySealsFailsAndIsReportedWithPsasStatus)
+{
+    static uint8_t tooLarge[2 + SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1];
+    record = {tooLarge, sizeof tooLarge, 2, trailer};
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_FALSE(policy->SealRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+        SOLIDSYSLOG_AES_GCM_POLICY_ERROR_ENCRYPT_FAILED,
+        PSA_ERROR_BUFFER_TOO_SMALL
+    );
+}
