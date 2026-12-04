@@ -32,7 +32,11 @@ static bool ZephyrHmacSha256Policy_SealRecord(
     struct SolidSyslogSecurityPolicy* base,
     const struct SolidSyslogSecurityRecord* record
 );
-static void ZephyrHmacSha256Policy_ReportFault(uint16_t failureCategory, psa_status_t status);
+static void ZephyrHmacSha256Policy_ReportFault(
+    struct SolidSyslogZephyrHmacSha256Policy* self,
+    uint16_t failureCategory,
+    psa_status_t status
+);
 static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecord(
     struct SolidSyslogSecurityPolicy* base,
     const struct SolidSyslogSecurityRecord* record
@@ -83,25 +87,38 @@ static bool ZephyrHmacSha256Policy_SealRecord(
     bool sealed = (status == PSA_SUCCESS);
     if (!sealed)
     {
-        ZephyrHmacSha256Policy_ReportFault(SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED, status);
+        ZephyrHmacSha256Policy_ReportFault(self, SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED, status);
     }
     return sealed;
 }
 
-/* PSA answers PSA_ERROR_INVALID_HANDLE for a key it does not hold. */
-static void ZephyrHmacSha256Policy_ReportFault(uint16_t failureCategory, psa_status_t status)
+/* The first fault in a run is the one reported. PSA answers
+ * PSA_ERROR_INVALID_HANDLE for a key it does not hold. */
+static void ZephyrHmacSha256Policy_ReportFault(
+    struct SolidSyslogZephyrHmacSha256Policy* self,
+    uint16_t failureCategory,
+    psa_status_t status
+)
 {
-    if (status == PSA_ERROR_INVALID_HANDLE)
+    if (!self->FaultReported)
     {
-        ZephyrHmacSha256Policy_ReportStatus(
-            SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
-            SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_KEY_UNAVAILABLE,
-            status
-        );
-    }
-    else
-    {
-        ZephyrHmacSha256Policy_ReportStatus(failureCategory, SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED, status);
+        if (status == PSA_ERROR_INVALID_HANDLE)
+        {
+            ZephyrHmacSha256Policy_ReportStatus(
+                SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+                SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_KEY_UNAVAILABLE,
+                status
+            );
+        }
+        else
+        {
+            ZephyrHmacSha256Policy_ReportStatus(
+                failureCategory,
+                SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED,
+                status
+            );
+        }
+        self->FaultReported = true;
     }
 }
 
@@ -130,7 +147,7 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecor
     }
     else
     {
-        ZephyrHmacSha256Policy_ReportFault(SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED, status);
+        ZephyrHmacSha256Policy_ReportFault(self, SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED, status);
     }
     return result;
 }
