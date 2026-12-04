@@ -421,3 +421,10 @@ TEST(SolidSyslogZephyrFsFile, DeleteRemovesThePath)
 
     STRCMP_EQUAL("/lfs/old.log", ZephyrFsFake_LastUnlinkPath());
 }
+
+TEST(SolidSyslogZephyrFsFile, DeleteFailsOnAnError)
+{
+    ZephyrFsFake_SetUnlinkResult(-EIO);
+
+    CHECK_FALSE(SolidSyslogFile_Delete(file, "/lfs/old.log"));
+}
