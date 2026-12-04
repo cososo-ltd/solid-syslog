@@ -352,3 +352,14 @@ TEST(SolidSyslogZephyrFsFile, SizeFailsWhenThePositionCannotBeRead)
     LONGS_EQUAL(0, size);
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_SIZE_FAILED, -ENOTSUP);
 }
+
+TEST(SolidSyslogZephyrFsFile, TruncateEmptiesTheFileAndLeavesItOpen)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    SolidSyslogFile_Truncate(file);
+
+    CALLED_FAKE(ZephyrFsFake_Truncate, ONCE);
+    LONGS_EQUAL(0, ZephyrFsFake_LastTruncateLength());
+    CHECK_TRUE(SolidSyslogFile_IsOpen(file));
+}
