@@ -75,3 +75,18 @@ TEST(SolidSyslogZephyrStreamTls, OpenRequiresThePeerToBeVerified)
     LONGS_EQUAL(ZSOCK_TLS_PEER_VERIFY_REQUIRED, ZephyrSocketFake_SetSockOptValue(ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY));
     LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY));
 }
+
+TEST(SolidSyslogZephyrStreamTls, OpenNamesThePeerTheCertificateMustBeFor)
+{
+    tls.PeerHostname   = "collector.test";
+    tls.VerifyPeerName = true;
+
+    CHECK_TRUE(CreateAndOpen());
+
+    STRCMP_EQUAL(
+        "collector.test",
+        static_cast<const char*>(ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME))
+    );
+    LONGS_EQUAL(14U, ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
+}
