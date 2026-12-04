@@ -93,3 +93,13 @@ TEST(SolidSyslogZephyrAesGcmPolicy, SealLeavesTheCiphertextOverTheBodyAndTheTagA
     MEMCMP_EQUAL(sealed, content, sizeof sealed);
     MEMCMP_EQUAL(expectedTrailer, trailer, sizeof expectedTrailer);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, SealHoldsABodyOfTheLargestMessage)
+{
+    static uint8_t largest[2 + SOLIDSYSLOG_MAX_MESSAGE_SIZE];
+    record = {largest, sizeof largest, 2, trailer};
+
+    CHECK_TRUE(policy->SealRecord(policy, &record));
+
+    LONGS_EQUAL(SOLIDSYSLOG_MAX_MESSAGE_SIZE + 16, ZephyrPsaFake_LastAeadEncrypt()->OutputSize);
+}
