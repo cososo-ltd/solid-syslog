@@ -158,3 +158,37 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ASealUnderAKeyPsaDoesNotHoldReportsTheKeyUna
         PSA_ERROR_INVALID_HANDLE
     );
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, OpenDecryptsTheBodyAndItsTagUnderTheKeyWithTheHeaderAsAssociatedData)
+{
+    uint8_t sealedTrailer[28];
+    memset(sealedTrailer, 0x0B, 12);
+    memset(&sealedTrailer[12], 0x7C, 16);
+    memcpy(trailer, sealedTrailer, sizeof trailer);
+    uint8_t bodyThenTag[4 + 16] = {0x30, 0x40, 0x50, 0x60};
+    memset(&bodyThenTag[4], 0x7C, 16);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED, policy->OpenRecord(policy, &record));
+
+    CALLED_FAKE(ZephyrPsaFake_AeadDecrypt, ONCE);
+    const struct ZephyrPsaFakeAeadCall* call = ZephyrPsaFake_LastAeadDecrypt();
+    LONGS_EQUAL(0x5678, call->Key);
+    LONGS_EQUAL(PSA_ALG_GCM, call->Algorithm);
+    LONGS_EQUAL(12, call->NonceLength);
+    MEMCMP_EQUAL(sealedTrailer, call->Nonce, 12);
+    POINTERS_EQUAL(content, call->AdditionalData);
+    LONGS_EQUAL(2, call->AdditionalDataLength);
+    LONGS_EQUAL(sizeof bodyThenTag, call->InputLength);
+    MEMCMP_EQUAL(bodyThenTag, call->Input, sizeof bodyThenTag);
+    CHECK_FALSE(call->InputAndOutputOverlap);
+}
+
+TEST(SolidSyslogZephyrAesGcmPolicy, OpenLeavesThePlaintextOverTheBody)
+{
+    const uint8_t opened[] = {0x10, 0x20, 0x30 ^ 0xFF, 0x40 ^ 0xFF, 0x50 ^ 0xFF, 0x60 ^ 0xFF};
+
+    policy->OpenRecord(policy, &record);
+
+    MEMCMP_EQUAL(opened, content, sizeof opened);
+    LONGS_EQUAL(4, ZephyrPsaFake_LastAeadDecrypt()->OutputSize);
+}
