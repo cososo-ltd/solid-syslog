@@ -7,6 +7,7 @@
 #include <psa/crypto.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogSecurityPolicyCategories.h"
@@ -31,6 +32,7 @@ static bool ZephyrHmacSha256Policy_SealRecord(
     struct SolidSyslogSecurityPolicy* base,
     const struct SolidSyslogSecurityRecord* record
 );
+static void ZephyrHmacSha256Policy_ReportFault(uint16_t failureCategory, psa_status_t status);
 
 void SolidSyslogZephyrHmacSha256Policy_Initialise(
     struct SolidSyslogSecurityPolicy* base,
@@ -76,11 +78,24 @@ static bool ZephyrHmacSha256Policy_SealRecord(
     bool sealed = (status == PSA_SUCCESS);
     if (!sealed)
     {
+        ZephyrHmacSha256Policy_ReportFault(SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED, status);
+    }
+    return sealed;
+}
+
+/* PSA answers PSA_ERROR_INVALID_HANDLE for a key it does not hold. */
+static void ZephyrHmacSha256Policy_ReportFault(uint16_t failureCategory, psa_status_t status)
+{
+    if (status == PSA_ERROR_INVALID_HANDLE)
+    {
         ZephyrHmacSha256Policy_ReportStatus(
-            SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
-            SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED,
+            SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+            SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_KEY_UNAVAILABLE,
             status
         );
     }
-    return sealed;
+    else
+    {
+        ZephyrHmacSha256Policy_ReportStatus(failureCategory, SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED, status);
+    }
 }
