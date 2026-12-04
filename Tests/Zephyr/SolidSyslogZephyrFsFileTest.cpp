@@ -397,3 +397,10 @@ TEST(SolidSyslogZephyrFsFile, TruncateWhoseSeekFailsReportsTheFailedTruncateAndI
 
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_TRUNCATE_FAILED, -EINVAL);
 }
+
+TEST(SolidSyslogZephyrFsFile, ExistsAsksZephyrAboutThePath)
+{
+    CHECK_TRUE(SolidSyslogFile_Exists(file, "/lfs/there.log"));
+
+    STRCMP_EQUAL("/lfs/there.log", ZephyrFsFake_LastStatPath());
+}
