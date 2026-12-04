@@ -96,13 +96,13 @@ enum
 
 struct SocketFakeOption
 {
+    const void* Pointer;
+    size_t Size;
     int Level;
     int Name;
     int Value;
-    const void* Pointer;
-    size_t Size;
-    uint8_t Bytes[SOCKET_FAKE_OPTION_BYTES];
     unsigned ConnectCount;
+    uint8_t Bytes[SOCKET_FAKE_OPTION_BYTES];
 };
 
 static struct SocketFakeOption socketFakeOptionsSet[SOCKET_FAKE_OPTION_CAPACITY];
@@ -768,7 +768,7 @@ int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_s
         {
             (void) memcpy(slot->Bytes, optval, (optlen < sizeof(slot->Bytes)) ? optlen : sizeof(slot->Bytes));
         }
-        if (optlen == sizeof(int))
+        if ((optval != NULL) && (optlen == sizeof(int)))
         {
             (void) memcpy(&slot->Value, optval, sizeof(int));
         }
