@@ -11,10 +11,12 @@
  * there is no network to bring up here.
  *
  * The sender is UDP or TCP, chosen at the prompt. The TLS slot holds the
- * sender that says TLS is not built in, and the target has no store. */
+ * sender that says TLS is not built in. The store's files are on the
+ * filesystem BddTargetStore mounts. */
 #include "BddTargetBoard.h"
 #include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
+#include "BddTargetStore.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsSender.h"
 
@@ -41,8 +43,6 @@ static struct SolidSyslogSender* switchingSender = NULL;
 
 static struct SolidSyslogSender* BuildSender(void);
 static void TeardownNetwork(void);
-static bool HasNoStore(void);
-static void UnmountNothing(void);
 
 /* The collector is addressed by the name the harness gives it, which the
  * board's DNS server answers. */
@@ -51,9 +51,11 @@ static const struct BddTargetRtosPipelineConfig pipelineConfig = {
     .BuildSender = BuildSender,
     .GetHostname = SolidSyslogZephyr_GetHostname,
     .TeardownNetwork = TeardownNetwork,
-    .MountStore = HasNoStore,
-    .UnmountStore = UnmountNothing,
-    .WipeStore = HasNoStore,
+    .MountStore = BddTargetStore_Mount,
+    .UnmountStore = BddTargetStore_Unmount,
+    .CreateStoreFile = BddTargetStore_CreateFile,
+    .DestroyStoreFile = BddTargetStore_DestroyFile,
+    .WipeStore = BddTargetStore_Wipe,
 };
 
 int main(void)
@@ -131,13 +133,4 @@ static void TeardownNetwork(void)
     SolidSyslogZephyrAddress_Destroy(tcpAddress);
     SolidSyslogZephyrDatagram_Destroy(datagram);
     SolidSyslogZephyrResolver_Destroy(resolver);
-}
-
-static bool HasNoStore(void)
-{
-    return false;
-}
-
-static void UnmountNothing(void)
-{
 }

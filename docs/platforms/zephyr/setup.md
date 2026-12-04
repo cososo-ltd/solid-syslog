@@ -1,7 +1,7 @@
 # Zephyr setup
 
 Wiring the pack into a Zephyr application so that a logger can send over UDP
-or TCP.
+or TCP and keep its store in files.
 [Zephyr](index.md) covers what the pack fills and what your build must enable;
 the config fields are documented on the structs themselves. This page is the
 wiring.
@@ -129,11 +129,34 @@ records carry no timestamp. `SolidSyslogZephyr_GetHostname` is the config's
 `GetHostname`, and reports
 [Zephyr's hostname](index.md#the-hostname-is-the-one-your-build-names).
 
-## The one thing that will catch you out
+## The store's files
+
+Mount your filesystem, then give the block device a file and a path prefix
+that starts with the mount point:
+
+```c
+#include "SolidSyslogFileBlockDevice.h"
+#include "SolidSyslogZephyrFsFile.h"
+
+struct SolidSyslogFile*        file   = SolidSyslogZephyrFsFile_Create();
+struct SolidSyslogBlockDevice* device = SolidSyslogFileBlockDevice_Create(file, "/lfs/STORE", blockSize);
+```
+
+`CONFIG_FILE_SYSTEM=y` builds the file, beside whichever filesystem you
+mount. [A file is a path under your mount](index.md#a-file-is-a-path-under-your-mount)
+says what the file needs of it.
+
+## What will catch you out
 
 `SolidSyslog_Log` takes the buffer's mutex, and a `k_mutex` may not be locked
 in an interrupt handler. Log from threads. Where an interrupt has something to
 say, hand it to a thread to log.
+
+The filesystem `CONFIG_FILE_SYSTEM_LITTLEFS` builds formats the volume when a
+mount fails for any reason, unless the mount carries `FS_MOUNT_FLAG_NO_FORMAT`. A media fault at start-up
+can then cost the records the store was holding. Set the flag once the volume
+has been formatted, and format a new one yourself with `fs_mkfs`, which
+`CONFIG_FILE_SYSTEM_MKFS` builds.
 
 ## When it does not work
 

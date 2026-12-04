@@ -230,6 +230,13 @@ static bool IsOpen(const struct fs_file_t* zfp)
     return zfp->mp != NULL;
 }
 
+void fs_file_t_init(struct fs_file_t* zfp)
+{
+    zfp->filep = NULL;
+    zfp->mp = NULL;
+    zfp->flags = 0;
+}
+
 int fs_open(struct fs_file_t* zfp, const char* file_name, fs_mode_t flags)
 {
     int result = -EBUSY;

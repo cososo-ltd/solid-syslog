@@ -1,12 +1,13 @@
 # Zephyr
 
-`Platform/Zephyr/` wraps the Zephyr kernel and its sockets API
+`Platform/Zephyr/` wraps the Zephyr kernel, its sockets API and its filesystem
+layer
 ([Zephyr documentation](https://docs.zephyrproject.org/latest/)). A Zephyr
 application takes it through the repository's Zephyr module, which compiles
 each class your Kconfig selects in your own build, against your Zephyr
 workspace and its configuration.
 
-Fills the Mutex, AtomicCounter, Resolver, Datagram and Stream
+Fills the Mutex, AtomicCounter, Resolver, Datagram, Stream and File
 [roles](../../roles/index.md), plus the address handle a transport reads back
 to send and the sysUpTime, clock and hostname callbacks. It ships no TLS. The
 [capability matrix](../index.md) shows which platform fills what.
@@ -35,6 +36,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the TCP stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_FS_FILE` | the file | `FILE_SYSTEM` |
 
 A class whose needs are off is not built, so asking for it is a link error
 rather than a silent no-op. A class that is built and never created costs
@@ -174,6 +176,38 @@ that a collector has vanished only by sending to it. Zephyr takes those
 records and retransmits them until `CONFIG_NET_TCP_RETRY_COUNT` is spent, and
 what it took in that time is lost.
 
+## A file is a path under your mount
+
+The file calls Zephyr's filesystem layer, `fs_open` and its companions, and
+so works over whichever filesystem is mounted where its path points. You
+mount it and keep ownership of it. CI exercises the filesystem
+`CONFIG_FILE_SYSTEM_LITTLEFS` builds, on a disk.
+
+What the file needs of the mount:
+
+- It is mounted before the store is created and stays mounted while the
+  store exists.
+- It is writable. Zephyr refuses to open a file for writing on a mount made
+  with `FS_MOUNT_FLAG_READ_ONLY`.
+- Every path the file is given is absolute and starts with the mount point,
+  as `fs_open` takes it. The file adds nothing to a path, so the mount point
+  is part of the path prefix you give the block device.
+- The filesystem has one of its open files free for each file you create:
+  `CONFIG_FS_LITTLEFS_NUM_FILES` or `CONFIG_FS_FATFS_NUM_FILES`.
+
+A write is followed by `fs_sync` and answers true only once both have
+succeeded, so a record the store counts as stored is on the media. The file
+stays open between writes.
+
+Zephyr has no call for the length of an open file. The file seeks to the end
+and reads the position, which moves the position; the store seeks before each
+transfer, as the File contract requires.
+
+Asking whether a path exists puts a `struct fs_dirent` on the calling
+thread's stack, which holds a name of `MAX_FILE_NAME` characters: 255 where
+`CONFIG_FILE_SYSTEM_LITTLEFS` is on, and up to that with FAT long file names.
+Allow for it on every thread that reaches the store.
+
 ## Beside Zephyr's own log backend
 
 Zephyr ships a log backend, `CONFIG_LOG_BACKEND_NET`, which sends what an
@@ -246,8 +280,18 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   without `CONFIG_NET_TCP_KEEPALIVE` is not such a case, and raises nothing.
 - **A second Open of a datagram or a stream that is already open is refused
   and reported.** The socket it holds is left as it was.
+- **A file operation Zephyr refuses raises `ERROR`**, in the category
+  `SOLIDSYSLOG_CAT_FILE_IO_FAILED`. The detail code names the step, which is
+  the open, read, write, sync, seek, size, truncate or close, and the event
+  carries Zephyr's negative errno. A write Zephyr took only part of is
+  reported with no errno behind it. The store decides what the failure costs.
+- **A read that comes up short raises nothing**, and fails. The store judges
+  it. A path that does not exist, and a delete Zephyr refuses, raise nothing
+  either: each answers false.
+- **A close that fails leaves the file closed** as far as the library is
+  concerned, reported once, and the file opens again afterwards.
 - **A `CRITICAL` at create time** means a pool ran out. A mutex, resolver,
-  datagram or stream then falls back to its Null object: the mutex guards
-  nothing, and nothing is resolved or sent. An atomic counter falls back to
+  datagram, stream or file then falls back to its Null object: the mutex guards
+  nothing, nothing is resolved or sent, and no file opens. An atomic counter falls back to
   one that always answers 1, and an address to a shared slot. Raise the pool
   size that reported it.

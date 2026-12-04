@@ -71,22 +71,17 @@ extern "C"
         size_t size;
     };
 
-    static inline void fs_file_t_init(struct fs_file_t * zfp)
-    {
-        zfp->filep = NULL;
-        zfp->mp = NULL;
-        zfp->flags = 0;
-    }
-
-    int fs_open(struct fs_file_t * zfp, const char* file_name, fs_mode_t flags);
-    int fs_close(struct fs_file_t * zfp);
+    /* Zephyr defines this one in its header. */
+    void fs_file_t_init(struct fs_file_t* zfp);
+    int fs_open(struct fs_file_t* zfp, const char* file_name, fs_mode_t flags);
+    int fs_close(struct fs_file_t* zfp);
     int fs_unlink(const char* path);
-    ssize_t fs_read(struct fs_file_t * zfp, void* ptr, size_t size);
-    ssize_t fs_write(struct fs_file_t * zfp, const void* ptr, size_t size);
-    int fs_seek(struct fs_file_t * zfp, off_t offset, int whence);
-    off_t fs_tell(struct fs_file_t * zfp);
-    int fs_truncate(struct fs_file_t * zfp, off_t length);
-    int fs_sync(struct fs_file_t * zfp);
+    ssize_t fs_read(struct fs_file_t* zfp, void* ptr, size_t size);
+    ssize_t fs_write(struct fs_file_t* zfp, const void* ptr, size_t size);
+    int fs_seek(struct fs_file_t* zfp, off_t offset, int whence);
+    off_t fs_tell(struct fs_file_t* zfp);
+    int fs_truncate(struct fs_file_t* zfp, off_t length);
+    int fs_sync(struct fs_file_t* zfp);
     int fs_stat(const char* path, struct fs_dirent* entry);
 
 #ifdef __cplusplus
