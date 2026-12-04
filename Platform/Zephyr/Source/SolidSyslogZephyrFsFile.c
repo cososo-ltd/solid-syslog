@@ -203,4 +203,5 @@ static void ZephyrFsFile_Truncate(struct SolidSyslogFile* base)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
     (void) fs_truncate(&self->Handle, 0);
+    (void) fs_seek(&self->Handle, 0, FS_SEEK_SET);
 }
