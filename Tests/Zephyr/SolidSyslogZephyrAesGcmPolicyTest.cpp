@@ -226,3 +226,30 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ARecordWithABodyLargerThanThePolicySealsIsRe
 
     CALLED_FAKE(ZephyrPsaFake_AeadDecrypt, NEVER);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, AnOpenUnderAKeyPsaDoesNotHoldReportsTheKeyUnavailable)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_COULD_NOT_RUN, policy->OpenRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+        SOLIDSYSLOG_AES_GCM_POLICY_ERROR_KEY_UNAVAILABLE,
+        PSA_ERROR_INVALID_HANDLE
+    );
+}
+
+TEST(SolidSyslogZephyrAesGcmPolicy, AKeyThatStaysUnavailableIsReportedOnce)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+    ZephyrPsaFake_SetAeadEncryptResult(PSA_ERROR_INVALID_HANDLE);
+
+    policy->OpenRecord(policy, &record);
+    policy->OpenRecord(policy, &record);
+    policy->SealRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
