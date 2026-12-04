@@ -1,0 +1,51 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#include "SolidSyslogZephyrTlsRefusal.h"
+
+#include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <mbedtls/x509_crt.h>
+#include <zephyr/net/socket.h>
+
+#include "SolidSyslogMacros.h"
+#include "SolidSyslogTlsStreamErrors.h"
+
+typedef int (*ZephyrTlsRefusalVerifyFunction)(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags);
+
+SOLIDSYSLOG_STATIC_ASSERT(
+    sizeof(ZephyrTlsRefusalVerifyFunction) == sizeof(void*),
+    "a function pointer must fit where Zephyr keeps the callback"
+);
+
+static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags);
+
+int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
+{
+    ZephyrTlsRefusalVerifyFunction function = ZephyrTlsRefusal_KeepVerdict;
+    struct zsock_tls_cert_verify_cb callback = {.cb = NULL, .ctx = verdict};
+    /* Zephyr takes the function as an object pointer, which C does not
+     * convert a function pointer to. */
+    (void) memcpy(&callback.cb, &function, sizeof(callback.cb));
+    (void) zsock_setsockopt(
+        fd,
+        ZSOCK_SOL_TLS,
+        ZSOCK_TLS_CERT_VERIFY_CALLBACK,
+        &callback,
+        (net_socklen_t) sizeof(callback)
+    );
+    return 0;
+}
+
+static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags)
+{
+    (void) context;
+    (void) certificate;
+    (void) depth;
+    (void) flags;
+    return 0;
+}
