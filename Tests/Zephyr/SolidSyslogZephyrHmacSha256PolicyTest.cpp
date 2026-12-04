@@ -94,3 +94,16 @@ TEST(SolidSyslogZephyrHmacSha256Policy, ASealUnderAKeyPsaDoesNotHoldReportsTheKe
         PSA_ERROR_INVALID_HANDLE
     );
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, OpenAsksPsaToVerifyTheTrailerAgainstTheContent)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED, policy->OpenRecord(policy, &record));
+
+    CALLED_FAKE(ZephyrPsaFake_MacVerify, ONCE);
+    LONGS_EQUAL(0x1234, ZephyrPsaFake_LastMacVerifyKey());
+    LONGS_EQUAL(PSA_ALG_HMAC(PSA_ALG_SHA_256), ZephyrPsaFake_LastMacVerifyAlgorithm());
+    POINTERS_EQUAL(content, ZephyrPsaFake_LastMacVerifyInput());
+    LONGS_EQUAL(sizeof content, ZephyrPsaFake_LastMacVerifyInputLength());
+    POINTERS_EQUAL(trailer, ZephyrPsaFake_LastMacVerifyMac());
+    LONGS_EQUAL(32, ZephyrPsaFake_LastMacVerifyMacLength());
+}
