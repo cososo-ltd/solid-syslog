@@ -40,6 +40,10 @@ static void ZephyrAesGcmPolicy_ReportFault(
     enum SolidSyslogAesGcmPolicyErrors failureCode,
     psa_status_t status
 );
+static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+);
 
 void SolidSyslogZephyrAesGcmPolicy_Initialise(
     struct SolidSyslogSecurityPolicy* base,
@@ -49,6 +53,7 @@ void SolidSyslogZephyrAesGcmPolicy_Initialise(
     struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
     self->Base.TrailerSize = AES_GCM_TRAILER_SIZE;
     self->Base.SealRecord = ZephyrAesGcmPolicy_SealRecord;
+    self->Base.OpenRecord = ZephyrAesGcmPolicy_OpenRecord;
     self->Config = *config;
     self->FaultReported = false;
 }
@@ -137,4 +142,31 @@ static void ZephyrAesGcmPolicy_ReportFault(
     {
         ZephyrAesGcmPolicy_ReportStatus(failureCategory, failureCode, status);
     }
+}
+
+static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+)
+{
+    struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
+    uint8_t* body = &record->Content[record->HeaderLength];
+    size_t bodyLength = (size_t) record->ContentLength - (size_t) record->HeaderLength;
+    size_t openedLength = 0U;
+    (void) memcpy(self->Scratch, body, bodyLength);
+    (void) memcpy(&self->Scratch[bodyLength], &record->Trailer[GCM_NONCE_SIZE], GCM_TAG_SIZE);
+    (void) psa_aead_decrypt(
+        self->Config.Key,
+        PSA_ALG_GCM,
+        record->Trailer,
+        GCM_NONCE_SIZE,
+        record->Content,
+        record->HeaderLength,
+        self->Scratch,
+        bodyLength + (size_t) GCM_TAG_SIZE,
+        body,
+        bodyLength,
+        &openedLength
+    );
+    return SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
 }
