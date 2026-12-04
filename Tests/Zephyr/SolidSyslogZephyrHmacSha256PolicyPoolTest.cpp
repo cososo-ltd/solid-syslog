@@ -149,3 +149,10 @@ TEST(SolidSyslogZephyrHmacSha256PolicyPool, TheErrorSourceNamesItsDetailsThrough
 {
     FUNCTIONPOINTERS_EQUAL(SolidSyslogHmacSha256PolicyErrors_Name, SolidSyslogZephyrHmacSha256PolicyErrorSource.DetailName);
 }
+
+TEST(SolidSyslogZephyrHmacSha256PolicyPool, ANullKeyIdReturnsNullFallback)
+{
+    config.Key = PSA_KEY_ID_NULL;
+
+    CHECK_IS_NULL_FALLBACK(SolidSyslogZephyrHmacSha256Policy_Create(&config));
+}
