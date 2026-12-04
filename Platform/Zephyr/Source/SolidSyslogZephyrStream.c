@@ -71,8 +71,18 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 );
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self);
-static bool ZephyrStream_SetTlsOption(struct SolidSyslogZephyrStream* self, int name, const void* value, size_t size);
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self);
+static int ZephyrStream_TrySetTlsOption(int fd, int name, const void* value, size_t size);
+static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self, int refusal);
+static void ZephyrStream_ReportTlsOpenFailure(
+    struct SolidSyslogZephyrStream* self,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors detail,
+    int nativeErrno
+);
+static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self);
@@ -310,48 +320,90 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
  * connect, which is where it runs the handshake. */
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
 {
-    bool prepared = true;
-    if (ZephyrStream_IsTls(self))
-    {
-        prepared = ZephyrStream_SetTlsOption(
-            self,
-            ZSOCK_TLS_SEC_TAG_LIST,
-            self->Tls.SecurityTags,
-            self->Tls.SecurityTagCount * sizeof(sec_tag_t)
-        );
-        int verification = ZSOCK_TLS_PEER_VERIFY_REQUIRED;
-        prepared = prepared &&
-                   ZephyrStream_SetTlsOption(self, ZSOCK_TLS_PEER_VERIFY, &verification, sizeof(verification));
-        const char* name = self->Tls.VerifyPeerName ? self->Tls.PeerHostname : NULL;
-        size_t nameLength = (name != NULL) ? strlen(name) : 0U;
-        (void) zsock_setsockopt(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME, name, (net_socklen_t) nameLength);
-    }
-    return prepared;
-}
-
-static bool ZephyrStream_SetTlsOption(struct SolidSyslogZephyrStream* self, int name, const void* value, size_t size)
-{
-    int rc = zsock_setsockopt(self->Fd, ZSOCK_SOL_TLS, name, value, (net_socklen_t) size);
-    /* Read at once: MISRA 22.10 allows no library call between the function
-     * that sets errno and the test of it. */
-    int optionErrno = (rc != 0) ? errno : 0;
-    if (rc != 0)
-    {
-        SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
-            &self->OpenHealth,
-            &SolidSyslogZephyrStreamTlsErrorSource,
-            SOLIDSYSLOG_SEVERITY_ERROR,
-            SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
-            (int32_t) SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
-            (int32_t) optionErrno
-        );
-    }
-    return rc == 0;
+    return !ZephyrStream_IsTls(self) || (ZephyrStream_ApplySecurityTags(self) &&
+                                         ZephyrStream_RequirePeerVerification(self) && ZephyrStream_ApplyPeerName(self));
 }
 
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
 {
     return self->Protocol != (int) NET_IPPROTO_TCP;
+}
+
+static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self)
+{
+    int refusal = ZephyrStream_TrySetTlsOption(
+        self->Fd,
+        ZSOCK_TLS_SEC_TAG_LIST,
+        self->Tls.SecurityTags,
+        self->Tls.SecurityTagCount * sizeof(sec_tag_t)
+    );
+    return ZephyrStream_SessionTookSetting(self, refusal);
+}
+
+/* Zero when Zephyr took the option, and otherwise the errno it left. */
+static int ZephyrStream_TrySetTlsOption(int fd, int name, const void* value, size_t size)
+{
+    int rc = zsock_setsockopt(fd, ZSOCK_SOL_TLS, name, value, (net_socklen_t) size);
+    return (rc == 0) ? 0 : errno;
+}
+
+static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self, int refusal)
+{
+    if (refusal != 0)
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
+            refusal
+        );
+    }
+    return refusal == 0;
+}
+
+/* Once per run of the same detail, as a connect failure is. */
+static void ZephyrStream_ReportTlsOpenFailure(
+    struct SolidSyslogZephyrStream* self,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors detail,
+    int nativeErrno
+)
+{
+    SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
+        &self->OpenHealth,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        category,
+        (int32_t) detail,
+        (int32_t) nativeErrno
+    );
+}
+
+static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self)
+{
+    int verification = ZSOCK_TLS_PEER_VERIFY_REQUIRED;
+    int refusal = ZephyrStream_TrySetTlsOption(self->Fd, ZSOCK_TLS_PEER_VERIFY, &verification, sizeof(verification));
+    return ZephyrStream_SessionTookSetting(self, refusal);
+}
+
+/* Zephyr checks the certificate against the name it is given, and against no
+ * name when it is given none. The name is read each time, so one the
+ * integrator changes applies at the next connection. */
+static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
+{
+    const char* name = self->Tls.VerifyPeerName ? self->Tls.PeerHostname : NULL;
+    size_t nameLength = (name != NULL) ? strlen(name) : 0U;
+    int refusal = ZephyrStream_TrySetTlsOption(self->Fd, ZSOCK_TLS_HOSTNAME, name, nameLength);
+    if (refusal != 0)
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_APPLIED,
+            refusal
+        );
+    }
+    return refusal == 0;
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
