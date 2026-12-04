@@ -131,3 +131,15 @@ TEST(SolidSyslogZephyrFsFile, AFileOpensAgainAfterACloseThatFailed)
 
     CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
 }
+
+TEST(SolidSyslogZephyrFsFile, ReadReturnsTheBytesRequested)
+{
+    const unsigned char stored[] = {'a', 'b', 'c'};
+    unsigned char into[3] = {};
+    ZephyrFsFake_SetContent(stored, sizeof(stored));
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_TRUE(SolidSyslogFile_Read(file, into, sizeof(into)));
+
+    MEMCMP_EQUAL(stored, into, sizeof(stored));
+}
