@@ -189,3 +189,13 @@ TEST(SolidSyslogZephyrFsFile, WriteHandsZephyrTheBytes)
     LONGS_EQUAL(sizeof(record), ZephyrFsFake_LastWriteCount());
     MEMCMP_EQUAL(record, ZephyrFsFake_LastWriteBytes(), sizeof(record));
 }
+
+TEST(SolidSyslogZephyrFsFile, WriteCommitsBeforeReportingSuccess)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_TRUE(SolidSyslogFile_Write(file, record, sizeof(record)));
+
+    CALLED_FAKE(ZephyrFsFake_Sync, ONCE);
+}
