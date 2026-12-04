@@ -447,3 +447,37 @@ TEST(SolidSyslogZephyrFsFile, DestroyClosesAFileLeftOpen)
        handle already carries the Null vtable, so that is a safe no-op. */
     file = SolidSyslogNullFile_Get();
 }
+
+TEST(SolidSyslogZephyrFsFile, ADestroyedFileNoLongerReachesZephyr)
+{
+    SolidSyslogZephyrFsFile_Destroy(file);
+
+    CHECK_FALSE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    file = SolidSyslogZephyrFsFile_Create();
+
+    CALLED_FAKE(ZephyrFsFake_Open, NEVER);
+}
+
+TEST(SolidSyslogZephyrFsFile, CallsThatSucceedReportNothing)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    unsigned char into[3] = {};
+    ZephyrFsFake_SetContent(record, sizeof(record));
+    ErrorHandlerFake_Install(nullptr);
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    size_t size = 0U;
+    SolidSyslogFile_Write(file, record, sizeof(record));
+    SolidSyslogFile_Size(file, &size);
+    SolidSyslogFile_SeekTo(file, 0);
+    SolidSyslogFile_Read(file, into, sizeof(into));
+    SolidSyslogFile_Truncate(file);
+    SolidSyslogFile_Close(file);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogZephyrFsFile, TheErrorSourceNamesItsDetailsThroughFileErrors)
+{
+    CHECK(SolidSyslogFileErrors_Name == SolidSyslogZephyrFsFileErrorSource.DetailName);
+}
