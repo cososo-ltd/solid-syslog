@@ -91,3 +91,11 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, ARefusalWithNothingFoundAgainstTheCertif
 {
     LONGS_EQUAL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, SolidSyslogZephyrTlsRefusal_Detail(0U));
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsUntrusted)
+{
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,
+        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_NOT_TRUSTED)
+    );
+}
