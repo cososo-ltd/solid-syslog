@@ -324,3 +324,18 @@ TEST(SolidSyslogZephyrFsFile, SizeReportsTheFileLength)
     LONGS_EQUAL(0, ZephyrFsFake_LastSeekOffset());
     LONGS_EQUAL(FS_SEEK_END, ZephyrFsFake_LastSeekWhence());
 }
+
+TEST(SolidSyslogZephyrFsFile, SizeFailsWhenTheSeekFails)
+{
+    const unsigned char stored[5] = {};
+    size_t size = 99U;
+    ZephyrFsFake_SetContent(stored, sizeof(stored));
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetSeekResult(-EIO);
+
+    CHECK_FALSE(SolidSyslogFile_Size(file, &size));
+
+    LONGS_EQUAL(0, size);
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_SIZE_FAILED, -EIO);
+}
