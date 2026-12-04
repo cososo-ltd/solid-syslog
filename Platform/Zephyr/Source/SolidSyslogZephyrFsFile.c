@@ -199,13 +199,19 @@ static bool ZephyrFsFile_Size(struct SolidSyslogFile* base, size_t* size)
     return known;
 }
 
+/* Seek as well as truncate: the contract leaves the file open at length zero,
+ * and the shared position would otherwise sit past the new end. The seek is
+ * part of the truncate, so either step failing is the truncate failing. */
 static void ZephyrFsFile_Truncate(struct SolidSyslogFile* base)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
     int result = fs_truncate(&self->Handle, 0);
+    if (result == 0)
+    {
+        result = fs_seek(&self->Handle, 0, FS_SEEK_SET);
+    }
     if (result != 0)
     {
         ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_TRUNCATE_FAILED, result);
     }
-    (void) fs_seek(&self->Handle, 0, FS_SEEK_SET);
 }
