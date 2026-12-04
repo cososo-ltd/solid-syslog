@@ -4,7 +4,9 @@
 
 #include "SolidSyslogZephyrHmacSha256Policy.h"
 
+#include <psa/crypto.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
@@ -16,8 +18,17 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrHmacSha256PolicyErrorSource
     SolidSyslogHmacSha256PolicyErrors_Name
 };
 
+enum
+{
+    HMAC_SHA256_TAG_SIZE = 32
+};
+
 static inline struct SolidSyslogZephyrHmacSha256Policy* ZephyrHmacSha256Policy_SelfFromBase(
     struct SolidSyslogSecurityPolicy* base
+);
+static bool ZephyrHmacSha256Policy_SealRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
 );
 
 void SolidSyslogZephyrHmacSha256Policy_Initialise(
@@ -26,7 +37,8 @@ void SolidSyslogZephyrHmacSha256Policy_Initialise(
 )
 {
     struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
-    self->Base.TrailerSize = 32;
+    self->Base.TrailerSize = HMAC_SHA256_TAG_SIZE;
+    self->Base.SealRecord = ZephyrHmacSha256Policy_SealRecord;
     self->Config = *config;
     self->FaultReported = false;
 }
@@ -42,4 +54,23 @@ static inline struct SolidSyslogZephyrHmacSha256Policy* ZephyrHmacSha256Policy_S
 {
     /* Base is the first member of the instance struct - see Private.h. */
     return (struct SolidSyslogZephyrHmacSha256Policy*) base;
+}
+
+static bool ZephyrHmacSha256Policy_SealRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+)
+{
+    struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
+    size_t tagLength = 0U;
+    (void) psa_mac_compute(
+        self->Config.Key,
+        PSA_ALG_HMAC(PSA_ALG_SHA_256),
+        record->Content,
+        record->ContentLength,
+        record->Trailer,
+        HMAC_SHA256_TAG_SIZE,
+        &tagLength
+    );
+    return true;
 }
