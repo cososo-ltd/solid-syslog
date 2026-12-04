@@ -123,3 +123,11 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateForAnotherNameIsNamedAsMisma
         SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH)
     );
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, TheDatesACertificateCarriesAreNamedAheadOfANameThatDoesNotMatch)
+{
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED,
+        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH | MBEDTLS_X509_BADCERT_EXPIRED)
+    );
+}
