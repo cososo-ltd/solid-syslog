@@ -13,9 +13,12 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrFsFileErrors.h"
 
+#include <zephyr/fs/fs.h>
+
 struct SolidSyslogZephyrFsFile
 {
     struct SolidSyslogFile Base;
+    struct fs_file_t Handle;
     bool IsOpen;
 };
 

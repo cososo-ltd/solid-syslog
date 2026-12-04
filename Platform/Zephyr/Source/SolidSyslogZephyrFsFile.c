@@ -12,7 +12,13 @@
 #include "SolidSyslogNullFile.h"
 #include "SolidSyslogZephyrFsFilePrivate.h"
 
+#include <zephyr/fs/fs.h>
+
 const struct SolidSyslogErrorSource SolidSyslogZephyrFsFileErrorSource = {"ZephyrFsFile", SolidSyslogFileErrors_Name};
+
+/* The File contract says Open creates the file when absent and never truncates
+ * an existing one. */
+#define ZEPHYRFSFILE_READ_WRITE_OR_CREATE (FS_O_RDWR | FS_O_CREATE)
 
 static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path);
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
@@ -44,8 +50,10 @@ void SolidSyslogZephyrFsFile_Cleanup(struct SolidSyslogFile* base)
 
 static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path)
 {
-    (void) path;
-    ZephyrFsFile_SelfFromBase(base)->IsOpen = true;
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
+    fs_file_t_init(&self->Handle);
+    (void) fs_open(&self->Handle, path, ZEPHYRFSFILE_READ_WRITE_OR_CREATE);
+    self->IsOpen = true;
     return true;
 }
 
