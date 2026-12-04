@@ -263,3 +263,26 @@ TEST(SolidSyslogZephyrFsFile, AShortWriteReportsTheFailedWriteAlone)
 
     CHECK_FAILURE_REPORTED_ALONE(SOLIDSYSLOG_FILE_ERROR_WRITE_FAILED);
 }
+
+TEST(SolidSyslogZephyrFsFile, AWriteThatFailsIsNotSynced)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    ZephyrFsFake_SetWriteResult(-ENOSPC);
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    SolidSyslogFile_Write(file, record, sizeof(record));
+
+    CALLED_FAKE(ZephyrFsFake_Sync, NEVER);
+}
+
+TEST(SolidSyslogZephyrFsFile, AWriteLeavesTheFileOpen)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_TRUE(SolidSyslogFile_Write(file, record, sizeof(record)));
+
+    CHECK_TRUE(SolidSyslogFile_IsOpen(file));
+    CALLED_FAKE(ZephyrFsFake_Close, NEVER);
+    CALLED_FAKE(ZephyrFsFake_Open, ONCE);
+}
