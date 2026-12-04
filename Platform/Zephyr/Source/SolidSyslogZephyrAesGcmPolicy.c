@@ -74,7 +74,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     if (status == PSA_SUCCESS)
     {
         size_t sealedLength = 0U;
-        (void) psa_aead_encrypt(
+        status = psa_aead_encrypt(
             self->Config.Key,
             PSA_ALG_GCM,
             record->Trailer,
@@ -87,9 +87,20 @@ static bool ZephyrAesGcmPolicy_SealRecord(
             sizeof self->Scratch,
             &sealedLength
         );
-        (void) memcpy(body, self->Scratch, bodyLength);
-        (void) memcpy(&record->Trailer[GCM_NONCE_SIZE], &self->Scratch[bodyLength], GCM_TAG_SIZE);
-        sealed = true;
+        if (status == PSA_SUCCESS)
+        {
+            (void) memcpy(body, self->Scratch, bodyLength);
+            (void) memcpy(&record->Trailer[GCM_NONCE_SIZE], &self->Scratch[bodyLength], GCM_TAG_SIZE);
+            sealed = true;
+        }
+        else
+        {
+            ZephyrAesGcmPolicy_ReportStatus(
+                SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+                SOLIDSYSLOG_AES_GCM_POLICY_ERROR_ENCRYPT_FAILED,
+                status
+            );
+        }
     }
     else
     {
