@@ -84,7 +84,7 @@ void SolidSyslogZephyrHmacSha256Policy_Destroy(struct SolidSyslogSecurityPolicy*
 
 static inline bool ZephyrHmacSha256Policy_ConfigIsValid(const struct SolidSyslogZephyrHmacSha256PolicyConfig* config)
 {
-    return config != NULL;
+    return (config != NULL) && (config->Key != PSA_KEY_ID_NULL);
 }
 
 static inline size_t ZephyrHmacSha256Policy_IndexFromHandle(const struct SolidSyslogSecurityPolicy* base)
