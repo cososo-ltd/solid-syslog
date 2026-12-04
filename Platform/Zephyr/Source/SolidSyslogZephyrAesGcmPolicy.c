@@ -64,7 +64,23 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     const struct SolidSyslogSecurityRecord* record
 )
 {
-    (void) base;
+    struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
+    const uint8_t* body = &record->Content[record->HeaderLength];
+    size_t bodyLength = (size_t) record->ContentLength - (size_t) record->HeaderLength;
+    size_t sealedLength = 0U;
     (void) psa_generate_random(record->Trailer, GCM_NONCE_SIZE);
+    (void) psa_aead_encrypt(
+        self->Config.Key,
+        PSA_ALG_GCM,
+        record->Trailer,
+        GCM_NONCE_SIZE,
+        record->Content,
+        record->HeaderLength,
+        body,
+        bodyLength,
+        self->Scratch,
+        sizeof self->Scratch,
+        &sealedLength
+    );
     return true;
 }

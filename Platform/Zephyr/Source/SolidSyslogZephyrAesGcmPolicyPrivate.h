@@ -19,6 +19,7 @@ struct SolidSyslogZephyrAesGcmPolicy
     struct SolidSyslogSecurityPolicy Base;
     struct SolidSyslogZephyrAesGcmPolicyConfig Config;
     bool FaultReported; /* A run of faults is reported once; a verdict re-arms it. */
+    uint8_t Scratch[20];
 };
 
 void SolidSyslogZephyrAesGcmPolicy_Initialise(
