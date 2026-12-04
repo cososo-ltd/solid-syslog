@@ -17,6 +17,7 @@ target_sources(app PRIVATE
     main.c
     BddTargetBoard.c
     BddTargetBoardClock.c
+    BddTargetDisk.c
     Stdio.c
     ../Common/BddTargetBlockFiles.c
     ../Common/BddTargetCustomSd.c
