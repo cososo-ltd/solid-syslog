@@ -5,8 +5,10 @@
 #include "SolidSyslogZephyrFsFile.h"
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "SolidSyslogError.h"
+#include "SolidSyslogFileCategories.h"
 #include "SolidSyslogFileDefinition.h"
 #include "SolidSyslogFileErrors.h"
 #include "SolidSyslogNullFile.h"
@@ -24,6 +26,7 @@ static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path);
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
+static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
 
 void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
 {
@@ -54,7 +57,23 @@ static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path)
     fs_file_t_init(&self->Handle);
     int result = fs_open(&self->Handle, path, ZEPHYRFSFILE_READ_WRITE_OR_CREATE);
     self->IsOpen = (result == 0);
+    if (!self->IsOpen)
+    {
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_OPEN_FAILED, result);
+    }
     return self->IsOpen;
+}
+
+/* The fault, with the negative errno Zephyr answered behind it. */
+static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode)
+{
+    SolidSyslog_ErrorWithNativeCode(
+        SOLIDSYSLOG_FILE_IO_FAILED_SEVERITY,
+        &SolidSyslogZephyrFsFileErrorSource,
+        SOLIDSYSLOG_CAT_FILE_IO_FAILED,
+        (int32_t) code,
+        (int32_t) nativeCode
+    );
 }
 
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base)
