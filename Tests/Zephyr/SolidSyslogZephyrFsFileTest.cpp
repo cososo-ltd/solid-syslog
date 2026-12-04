@@ -386,3 +386,14 @@ TEST(SolidSyslogZephyrFsFile, TruncateThatFailsReportsTheFailedTruncateAndItsCod
 
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_TRUNCATE_FAILED, -EIO);
 }
+
+TEST(SolidSyslogZephyrFsFile, TruncateWhoseSeekFailsReportsTheFailedTruncateAndItsCode)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetSeekResult(-EINVAL);
+
+    SolidSyslogFile_Truncate(file);
+
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_TRUNCATE_FAILED, -EINVAL);
+}
