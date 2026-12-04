@@ -192,3 +192,13 @@ TEST(SolidSyslogZephyrAesGcmPolicy, OpenLeavesThePlaintextOverTheBody)
     MEMCMP_EQUAL(opened, content, sizeof opened);
     LONGS_EQUAL(4, ZephyrPsaFake_LastAeadDecrypt()->OutputSize);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ARecordPsaFindsAlteredIsRejectedAndNotReported)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_SIGNATURE);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED, policy->OpenRecord(policy, &record));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
