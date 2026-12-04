@@ -84,6 +84,14 @@ config SOLIDSYSLOG_ZEPHYR_STREAM
 	  NET_TCP_KEEPALIVE on unless your configuration turns it off, and
 	  asks for keepalive only where that is on.
 
+config SOLIDSYSLOG_ZEPHYR_FS_FILE
+	bool "File over the filesystem layer"
+	default y
+	depends on FILE_SYSTEM
+	help
+	  Build SolidSyslogZephyrFsFile, which fills the File role over
+	  whichever filesystem is mounted where its path points.
+
 endmenu
 
 # One symbol for each of the library's tunables that a Zephyr build reads.
@@ -268,6 +276,13 @@ config SOLIDSYSLOG_TCP_STREAM_POOL_SIZE
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM
 	help
 	  Sets SOLIDSYSLOG_TCP_STREAM_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_FILE_POOL_SIZE
+	int "files"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
+	help
+	  Sets SOLIDSYSLOG_FILE_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 endmenu
 

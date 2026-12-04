@@ -6,6 +6,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ATOMIC_COUNTER
     CLOCK
     DATAGRAM
+    FS_FILE
     HOSTNAME
     MUTEX
     RESOLVER
@@ -30,6 +31,11 @@ set(SOLIDSYSLOG_ZEPHYR_CLOCK_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_DATAGRAM_SOURCES
     SolidSyslogZephyrDatagram.c
     SolidSyslogZephyrDatagramStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_FS_FILE_SOURCES
+    SolidSyslogZephyrFsFile.c
+    SolidSyslogZephyrFsFileStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_HOSTNAME_SOURCES

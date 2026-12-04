@@ -141,6 +141,7 @@ zephyr_add_test(SolidSyslogZephyrStreamTest
 zephyr_add_test(SolidSyslogZephyrFsFileTest
     SOURCES
         SolidSyslogZephyrFsFileTest.cpp
+        SolidSyslogZephyrFsFilePoolTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrFsFile.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrFsFileStatic.c
         ${ZEPHYR_FAKES}/ZephyrFsFake.c
