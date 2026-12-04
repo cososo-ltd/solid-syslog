@@ -119,10 +119,18 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecor
         record->Trailer,
         HMAC_SHA256_TAG_SIZE
     );
-    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
-    if (status == PSA_ERROR_INVALID_SIGNATURE)
+    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_COULD_NOT_RUN;
+    if (status == PSA_SUCCESS)
+    {
+        result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+    }
+    else if (status == PSA_ERROR_INVALID_SIGNATURE)
     {
         result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED;
+    }
+    else
+    {
+        ZephyrHmacSha256Policy_ReportFault(SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED, status);
     }
     return result;
 }
