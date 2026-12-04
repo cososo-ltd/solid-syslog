@@ -131,3 +131,30 @@ TEST(SolidSyslogZephyrHmacSha256Policy, AnOpenPsaFailsCouldNotRunAndIsReportedWi
         PSA_ERROR_GENERIC_ERROR
     );
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, AnOpenUnderAKeyPsaDoesNotHoldReportsTheKeyUnavailable)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_ERROR_INVALID_HANDLE);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_COULD_NOT_RUN, policy->OpenRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+        SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_KEY_UNAVAILABLE,
+        PSA_ERROR_INVALID_HANDLE
+    );
+}
+
+TEST(SolidSyslogZephyrHmacSha256Policy, AKeyThatStaysUnavailableIsReportedOnce)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_ERROR_INVALID_HANDLE);
+    ZephyrPsaFake_SetMacComputeResult(PSA_ERROR_INVALID_HANDLE);
+
+    policy->OpenRecord(policy, &record);
+    policy->OpenRecord(policy, &record);
+    policy->SealRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
