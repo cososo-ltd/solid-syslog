@@ -81,12 +81,15 @@ static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, i
 static void ZephyrFsFile_Close(struct SolidSyslogFile* base)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
-    int result = fs_close(&self->Handle);
-    /* The file is released whether or not the close could flush. */
-    self->IsOpen = false;
-    if (result != 0)
+    if (self->IsOpen)
     {
-        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_CLOSE_FAILED, result);
+        int result = fs_close(&self->Handle);
+        /* The file is released whether or not the close could flush. */
+        self->IsOpen = false;
+        if (result != 0)
+        {
+            ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_CLOSE_FAILED, result);
+        }
     }
 }
 
