@@ -202,3 +202,17 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ARecordPsaFindsAlteredIsRejectedAndNotReport
 
     CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ADecryptionPsaFailsCouldNotRunAndIsReportedWithItsStatus)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_GENERIC_ERROR);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_COULD_NOT_RUN, policy->OpenRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED,
+        SOLIDSYSLOG_AES_GCM_POLICY_ERROR_DECRYPT_FAILED,
+        PSA_ERROR_GENERIC_ERROR
+    );
+}
