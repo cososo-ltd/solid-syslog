@@ -86,3 +86,8 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, TheVerdictGathersWhatIsFoundAgainstEvery
 
     LONGS_EQUAL(MBEDTLS_X509_BADCERT_EXPIRED | MBEDTLS_X509_BADCERT_CN_MISMATCH, verdict);
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, ARefusalWithNothingFoundAgainstTheCertificateIsARejectedHandshake)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, SolidSyslogZephyrTlsRefusal_Detail(0U));
+}
