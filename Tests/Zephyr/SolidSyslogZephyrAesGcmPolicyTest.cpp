@@ -267,3 +267,17 @@ TEST(SolidSyslogZephyrAesGcmPolicy, AnOpenedRecordEndsTheRunSoTheNextFaultIsRepo
 
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ARejectedRecordEndsTheRunSoTheNextFaultIsReportedAgain)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+    policy->OpenRecord(policy, &record);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_SIGNATURE);
+    policy->OpenRecord(policy, &record);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+
+    policy->OpenRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
