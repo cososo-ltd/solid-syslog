@@ -42,3 +42,9 @@ TEST(SolidSyslogZephyrFsFile, IsOpenIsFalseAfterCreate)
 {
     CHECK_FALSE(SolidSyslogFile_IsOpen(file));
 }
+
+TEST(SolidSyslogZephyrFsFile, OpenSucceeds)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    CHECK_TRUE(SolidSyslogFile_IsOpen(file));
+}
