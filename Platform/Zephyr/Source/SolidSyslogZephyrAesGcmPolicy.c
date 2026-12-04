@@ -167,10 +167,15 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
     const struct SolidSyslogSecurityRecord* record
 )
 {
+    struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
     enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED;
     if (ZephyrAesGcmPolicy_BodyFitsScratch(record))
     {
-        result = ZephyrAesGcmPolicy_Decrypt(ZephyrAesGcmPolicy_SelfFromBase(base), record);
+        result = ZephyrAesGcmPolicy_Decrypt(self, record);
+    }
+    else
+    {
+        self->FaultReported = false;
     }
     return result;
 }

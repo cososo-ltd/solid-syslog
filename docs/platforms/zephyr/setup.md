@@ -171,9 +171,16 @@ psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_ENCRYPT | PSA_KEY_USAGE_DECRY
 psa_key_id_t key = PSA_KEY_ID_NULL;
 psa_status_t status = psa_import_key(&attributes, keyBytes, 32, &key);
 
-const struct SolidSyslogZephyrAesGcmPolicyConfig  config = {key};
-struct SolidSyslogSecurityPolicy*                 policy = SolidSyslogZephyrAesGcmPolicy_Create(&config);
+if (status == PSA_SUCCESS)
+{
+    const struct SolidSyslogZephyrAesGcmPolicyConfig  config = {key};
+    struct SolidSyslogSecurityPolicy*                 policy = SolidSyslogZephyrAesGcmPolicy_Create(&config);
+}
 ```
+
+Do not create the store when the import fails. A policy created with
+`PSA_KEY_ID_NULL` reports bad config and is the Null policy, which stores
+each record as it stands.
 
 The policy goes into the block store's config. `SolidSyslogZephyrHmacSha256Policy`
 is wired the same way, under an HMAC key.
