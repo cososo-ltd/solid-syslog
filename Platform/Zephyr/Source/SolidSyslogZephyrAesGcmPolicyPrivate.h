@@ -11,15 +11,23 @@
 #include "SolidSyslogError.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAesGcmPolicy.h"
 #include "SolidSyslogZephyrAesGcmPolicyErrors.h"
+
+enum
+{
+    ZEPHYR_AES_GCM_POLICY_TAG_SIZE = 16,
+    /* The largest body the store hands over, and its tag. */
+    ZEPHYR_AES_GCM_POLICY_SCRATCH_SIZE = SOLIDSYSLOG_MAX_MESSAGE_SIZE + ZEPHYR_AES_GCM_POLICY_TAG_SIZE
+};
 
 struct SolidSyslogZephyrAesGcmPolicy
 {
     struct SolidSyslogSecurityPolicy Base;
     struct SolidSyslogZephyrAesGcmPolicyConfig Config;
     bool FaultReported; /* A run of faults is reported once; a verdict re-arms it. */
-    uint8_t Scratch[20];
+    uint8_t Scratch[ZEPHYR_AES_GCM_POLICY_SCRATCH_SIZE]; /* PSA gives no leave to work in place. */
 };
 
 void SolidSyslogZephyrAesGcmPolicy_Initialise(
