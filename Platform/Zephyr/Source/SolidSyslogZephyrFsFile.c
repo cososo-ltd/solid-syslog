@@ -167,5 +167,9 @@ static inline bool ZephyrFsFile_Sync(struct SolidSyslogZephyrFsFile* self)
 static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
-    (void) fs_seek(&self->Handle, (off_t) offset, FS_SEEK_SET);
+    int result = fs_seek(&self->Handle, (off_t) offset, FS_SEEK_SET);
+    if (result != 0)
+    {
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_SEEK_FAILED, result);
+    }
 }
