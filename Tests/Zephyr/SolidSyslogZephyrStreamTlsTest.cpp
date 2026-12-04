@@ -215,3 +215,22 @@ TEST(SolidSyslogZephyrStreamTls, AVerificationModeZephyrRefusesFailsTheOpenBefor
         EINVAL
     );
 }
+
+TEST(SolidSyslogZephyrStreamTls, APeerNameZephyrRefusesFailsTheOpenBeforeItConnects)
+{
+    tls.PeerHostname   = "collector.test";
+    tls.VerifyPeerName = true;
+    ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME, EINVAL);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_APPLIED,
+        EINVAL
+    );
+}
