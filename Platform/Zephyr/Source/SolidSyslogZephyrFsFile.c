@@ -218,10 +218,10 @@ static void ZephyrFsFile_Truncate(struct SolidSyslogFile* base)
     }
 }
 
+/* A path that is not there is the answer, not a fault, so nothing is reported. */
 static bool ZephyrFsFile_Exists(struct SolidSyslogFile* base, const char* path)
 {
     (void) base;
     struct fs_dirent entry;
-    (void) fs_stat(path, &entry);
-    return true;
+    return fs_stat(path, &entry) == 0;
 }
