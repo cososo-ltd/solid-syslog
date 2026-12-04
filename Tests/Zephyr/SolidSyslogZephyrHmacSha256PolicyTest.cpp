@@ -107,3 +107,13 @@ TEST(SolidSyslogZephyrHmacSha256Policy, OpenAsksPsaToVerifyTheTrailerAgainstTheC
     POINTERS_EQUAL(trailer, ZephyrPsaFake_LastMacVerifyMac());
     LONGS_EQUAL(32, ZephyrPsaFake_LastMacVerifyMacLength());
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, ATagPsaFindsWrongIsRejectedAndNotReported)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_ERROR_INVALID_SIGNATURE);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED, policy->OpenRecord(policy, &record));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
