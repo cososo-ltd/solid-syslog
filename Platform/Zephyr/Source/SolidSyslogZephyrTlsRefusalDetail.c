@@ -43,9 +43,9 @@ int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
 
 static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags)
 {
-    (void) context;
+    uint32_t* verdict = context;
     (void) certificate;
     (void) depth;
-    (void) flags;
+    *verdict = *flags;
     return 0;
 }
