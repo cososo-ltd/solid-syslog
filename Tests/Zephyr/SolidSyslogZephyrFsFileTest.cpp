@@ -286,3 +286,14 @@ TEST(SolidSyslogZephyrFsFile, AWriteLeavesTheFileOpen)
     CALLED_FAKE(ZephyrFsFake_Close, NEVER);
     CALLED_FAKE(ZephyrFsFake_Open, ONCE);
 }
+
+TEST(SolidSyslogZephyrFsFile, SeekToPositionsFromTheStart)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    SolidSyslogFile_SeekTo(file, 128);
+
+    LONGS_EQUAL(128, ZephyrFsFake_LastSeekOffset());
+    LONGS_EQUAL(FS_SEEK_SET, ZephyrFsFake_LastSeekWhence());
+    CALLED_FAKE(ZephyrFsFake_Seek, ONCE);
+}
