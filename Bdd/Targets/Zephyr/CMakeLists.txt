@@ -29,15 +29,33 @@ target_sources(app PRIVATE
     ../Common/BddTargetKey.c
     ../Common/BddTargetLanguage.c
     ../Common/BddTargetMessageSettings.c
+    ../Common/BddTargetMtlsConfig.c
     ../Common/BddTargetOsPrimitives_Zephyr.c
     ../Common/BddTargetSecurityPolicy_Zephyr.c
     ../Common/BddTargetStoreSettings.c
     ../Common/BddTargetSwitchConfig.c
     ../Common/BddTargetTlsConfig.c
-    ../Common/BddTargetTlsSender_Unavailable.c
+    ../Common/BddTargetTlsSender_Zephyr.c
 )
 
 target_include_directories(app PRIVATE ../Common)
+
+# The target has no filesystem to read the test credentials from, so each is
+# baked into the image as a byte array.
+set(baked_pems_dir ${CMAKE_CURRENT_BINARY_DIR}/baked_pems)
+function(bake_pem_into_header input_pem output_header symbol)
+    file(READ ${input_pem} pem_hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," pem_bytes "${pem_hex}")
+    file(WRITE ${baked_pems_dir}/${output_header}
+        "static const unsigned char ${symbol}[] = {${pem_bytes}};\n")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${input_pem})
+endfunction()
+set(tls_dir ${CMAKE_CURRENT_LIST_DIR}/../../syslog-ng/tls)
+bake_pem_into_header(${tls_dir}/ca.pem BddBakedCaPem.h bdd_baked_ca_pem)
+bake_pem_into_header(${tls_dir}/ca-b.pem BddBakedCaBPem.h bdd_baked_ca_b_pem)
+bake_pem_into_header(${tls_dir}/client.pem BddBakedClientCertPem.h bdd_baked_client_cert_pem)
+bake_pem_into_header(${tls_dir}/client.key BddBakedClientKeyPem.h bdd_baked_client_key_pem)
+target_include_directories(app PRIVATE ${baked_pems_dir})
 
 # The store's files are under the mount point BddTargetStore names.
 target_compile_definitions(app PRIVATE BDD_TARGET_STORE_PATH_PREFIX="/lfs/STORE")

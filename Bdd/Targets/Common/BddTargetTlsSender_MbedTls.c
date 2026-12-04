@@ -22,6 +22,7 @@
  */
 
 #include "BddTargetTlsSender.h"
+#include "BddTargetTlsSenderRng.h"
 #include "SolidSyslogMbedTlsStreamErrors.h"
 
 #include "BddTargetClock.h"
