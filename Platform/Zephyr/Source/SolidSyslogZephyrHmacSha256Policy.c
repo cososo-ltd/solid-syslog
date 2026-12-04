@@ -33,6 +33,10 @@ static bool ZephyrHmacSha256Policy_SealRecord(
     const struct SolidSyslogSecurityRecord* record
 );
 static void ZephyrHmacSha256Policy_ReportFault(uint16_t failureCategory, psa_status_t status);
+static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+);
 
 void SolidSyslogZephyrHmacSha256Policy_Initialise(
     struct SolidSyslogSecurityPolicy* base,
@@ -42,6 +46,7 @@ void SolidSyslogZephyrHmacSha256Policy_Initialise(
     struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
     self->Base.TrailerSize = HMAC_SHA256_TAG_SIZE;
     self->Base.SealRecord = ZephyrHmacSha256Policy_SealRecord;
+    self->Base.OpenRecord = ZephyrHmacSha256Policy_OpenRecord;
     self->Config = *config;
     self->FaultReported = false;
 }
@@ -98,4 +103,21 @@ static void ZephyrHmacSha256Policy_ReportFault(uint16_t failureCategory, psa_sta
     {
         ZephyrHmacSha256Policy_ReportStatus(failureCategory, SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED, status);
     }
+}
+
+static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+)
+{
+    struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
+    (void) psa_mac_verify(
+        self->Config.Key,
+        PSA_ALG_HMAC(PSA_ALG_SHA_256),
+        record->Content,
+        record->ContentLength,
+        record->Trailer,
+        HMAC_SHA256_TAG_SIZE
+    );
+    return SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
 }
