@@ -231,6 +231,5 @@ static bool ZephyrFsFile_Exists(struct SolidSyslogFile* base, const char* path)
 static bool ZephyrFsFile_Delete(struct SolidSyslogFile* base, const char* path)
 {
     (void) base;
-    (void) fs_unlink(path);
-    return true;
+    return fs_unlink(path) == 0;
 }
