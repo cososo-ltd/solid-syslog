@@ -4,7 +4,10 @@
 
 #include "SolidSyslogZephyrAesGcmPolicy.h"
 
+#include <psa/crypto.h>
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
@@ -16,8 +19,19 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrAesGcmPolicyErrorSource = {
     SolidSyslogAesGcmPolicyErrors_Name
 };
 
+enum
+{
+    GCM_NONCE_SIZE = 12,
+    GCM_TAG_SIZE = 16,
+    AES_GCM_TRAILER_SIZE = GCM_NONCE_SIZE + GCM_TAG_SIZE
+};
+
 static inline struct SolidSyslogZephyrAesGcmPolicy* ZephyrAesGcmPolicy_SelfFromBase(
     struct SolidSyslogSecurityPolicy* base
+);
+static bool ZephyrAesGcmPolicy_SealRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
 );
 
 void SolidSyslogZephyrAesGcmPolicy_Initialise(
@@ -26,7 +40,8 @@ void SolidSyslogZephyrAesGcmPolicy_Initialise(
 )
 {
     struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
-    self->Base.TrailerSize = 28;
+    self->Base.TrailerSize = AES_GCM_TRAILER_SIZE;
+    self->Base.SealRecord = ZephyrAesGcmPolicy_SealRecord;
     self->Config = *config;
     self->FaultReported = false;
 }
@@ -42,4 +57,14 @@ static inline struct SolidSyslogZephyrAesGcmPolicy* ZephyrAesGcmPolicy_SelfFromB
 {
     /* Base is the first member of the instance struct - see Private.h. */
     return (struct SolidSyslogZephyrAesGcmPolicy*) base;
+}
+
+static bool ZephyrAesGcmPolicy_SealRecord(
+    struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+)
+{
+    (void) base;
+    (void) psa_generate_random(record->Trailer, GCM_NONCE_SIZE);
+    return true;
 }
