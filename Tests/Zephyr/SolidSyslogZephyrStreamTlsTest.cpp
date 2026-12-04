@@ -101,5 +101,5 @@ TEST(SolidSyslogZephyrStreamTls, AStreamThatOptsOutOfTheNameCheckTellsZephyrToCh
     CHECK_TRUE(ZephyrSocketFake_SetSockOptWasCalled(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
     POINTERS_EQUAL(nullptr, ZephyrSocketFake_SetSockOptPointer(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
     LONGS_EQUAL(0U, ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
-    LONGS_EQUAL(0U, ErrorHandlerFake_CallCount());
+    LONGS_EQUAL(0, ErrorHandlerFake_HandleCallCount());
 }
