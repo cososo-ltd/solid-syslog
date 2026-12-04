@@ -144,3 +144,17 @@ TEST(SolidSyslogZephyrAesGcmPolicy, AnEncryptionPsaFailsFailsTheSealLeavesTheBod
         PSA_ERROR_GENERIC_ERROR
     );
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ASealUnderAKeyPsaDoesNotHoldReportsTheKeyUnavailable)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadEncryptResult(PSA_ERROR_INVALID_HANDLE);
+
+    CHECK_FALSE(policy->SealRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+        SOLIDSYSLOG_AES_GCM_POLICY_ERROR_KEY_UNAVAILABLE,
+        PSA_ERROR_INVALID_HANDLE
+    );
+}
