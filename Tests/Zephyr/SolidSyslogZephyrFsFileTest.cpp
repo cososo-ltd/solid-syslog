@@ -308,3 +308,19 @@ TEST(SolidSyslogZephyrFsFile, SeekToThatFailsReportsTheFailedSeekAndItsCode)
 
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_SEEK_FAILED, -EINVAL);
 }
+
+// Zephyr has no call for an open file's length, so the file is sought to its
+// end and asked where that is.
+TEST(SolidSyslogZephyrFsFile, SizeReportsTheFileLength)
+{
+    const unsigned char stored[5] = {};
+    size_t size = 0U;
+    ZephyrFsFake_SetContent(stored, sizeof(stored));
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_TRUE(SolidSyslogFile_Size(file, &size));
+
+    LONGS_EQUAL(sizeof(stored), size);
+    LONGS_EQUAL(0, ZephyrFsFake_LastSeekOffset());
+    LONGS_EQUAL(FS_SEEK_END, ZephyrFsFake_LastSeekWhence());
+}
