@@ -43,6 +43,7 @@ int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
     return (rc == 0) ? 0 : errno;
 }
 
+/* cppcheck-suppress constParameterCallback -- the signature is the one Zephyr's TLS library calls a verification callback through. */
 static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags)
 {
     uint32_t* verdict = context;

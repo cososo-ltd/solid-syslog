@@ -1495,3 +1495,63 @@ be true.
 
 Raised and approved 2026-11-12 by the project owner, David Cozens. Recorded under
 [S48.05](https://github.com/cososo-ltd/solid-syslog/issues/1194).
+
+---
+
+## D.018 - Rule 8.6: one function defined in each of two units a build chooses between
+
+### Guideline
+
+**MISRA C:2012 Rule 8.6** - Required.
+**Rule text:** not reproduced (see [above](#guideline-text-is-not-reproduced-here)).
+**Classification:** Deviation - the analysis departs from the build, and the code does not depart from the guideline in any build.
+
+### Construct
+
+`Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c` and
+`Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalNone.c` each define the two
+functions `Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusal.h` declares.
+The first registers a certificate verification callback with Zephyr and names
+why a peer was refused. The second asks Zephyr nothing. Kconfig builds exactly
+one of them: `SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_NONE` is defined as the
+stream being built without `SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL`.
+
+The cppcheck-misra run reads every source of the pack in one pass, so it sees
+two definitions of each function. No build links both.
+
+### Scope
+
+The four definitions: `SolidSyslogZephyrTlsRefusalDetail.c:29` and `:60`, and
+`SolidSyslogZephyrTlsRefusalNone.c:11` and `:19`.
+
+This entry authorises those four and no other. Another pair of units a build
+chooses between is reviewed on its merits and either amends this entry with
+the files named, or is raised as its own.
+
+### Rationale
+
+The repository switches behaviour a build may or may not have by compiling
+one whole translation unit or another, and keeps conditional compilation out
+of function bodies. The unit that names the refusal includes an Mbed TLS
+header, which a Zephyr build without TLS sockets does not have, so the two
+cannot be one unit.
+
+| Alternative | Why rejected |
+|-------------|--------------|
+| Leave one unit out of the cppcheck-misra run | That unit would go unanalysed for every other rule. |
+| One unit with the callback under `#if` | Conditional compilation inside the unit, which the repository does not use, and the Mbed TLS include would still need guarding. |
+| Give the two units' functions different names, chosen by a macro in a header | Moves the choice into the preprocessor and hides which function a call reaches. |
+
+### Risk and mitigation
+
+- **A build that links both.** It fails at link with a duplicate definition,
+  so it cannot ship. The module's Kconfig makes the two symbols exclusive.
+- **A genuine duplicate definition elsewhere.** The suppressions are
+  line-specific, so a fresh 8.6 finding in another file still fails CI.
+- **Elimination path.** None expected while the refusal's reason depends on a
+  header only some builds have.
+
+### Approval
+
+Raised and approved 2026-12-04 by the project owner, David Cozens. Recorded under
+[S37.08](https://github.com/cososo-ltd/solid-syslog/issues/1341).
