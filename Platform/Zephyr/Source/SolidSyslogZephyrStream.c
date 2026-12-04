@@ -29,6 +29,7 @@
 #include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
+#include "SolidSyslogZephyrTlsRefusal.h"
 
 const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
     "ZephyrStream",
@@ -416,6 +417,15 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     if (connectErrno == EINPROGRESS)
     {
         connected = ZephyrStream_WaitForConnectCompletion(self) && ZephyrStream_ReadDeferredConnectError(self);
+    }
+    else if (ZephyrStream_IsTls(self) && (connectErrno == ECONNABORTED))
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+            SolidSyslogZephyrTlsRefusal_Detail(0U),
+            connectErrno
+        );
     }
     else if (ZephyrStream_IsRemoteConnectError(connectErrno))
     {
