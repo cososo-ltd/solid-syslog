@@ -127,11 +127,16 @@ static inline bool ZephyrFsFile_IsWholeTransfer(ssize_t transferred, size_t coun
 static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, size_t count)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
-    (void) fs_write(&self->Handle, buf, count);
-    /* The File contract makes a true return mean the bytes are on the media:
-     * the BlockStore treats it as durable across power loss, so the sync is
-     * part of the write rather than something a caller arranges. */
-    return ZephyrFsFile_Sync(self);
+    ssize_t written = fs_write(&self->Handle, buf, count);
+    bool committed = false;
+    if (ZephyrFsFile_IsWholeTransfer(written, count))
+    {
+        /* The File contract makes a true return mean the bytes are on the media:
+         * the BlockStore treats it as durable across power loss, so the sync is
+         * part of the write rather than something a caller arranges. */
+        committed = ZephyrFsFile_Sync(self);
+    }
+    return committed;
 }
 
 static inline bool ZephyrFsFile_Sync(struct SolidSyslogZephyrFsFile* self)
