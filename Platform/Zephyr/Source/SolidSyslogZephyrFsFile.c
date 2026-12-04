@@ -5,6 +5,7 @@
 #include "SolidSyslogZephyrFsFile.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "SolidSyslogError.h"
@@ -25,6 +26,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrFsFileErrorSource = {"Zephy
 static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path);
 static void ZephyrFsFile_Close(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
+static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t count);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
@@ -38,6 +40,7 @@ void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
     self->Base.Open = ZephyrFsFile_Open;
     self->Base.Close = ZephyrFsFile_Close;
     self->Base.IsOpen = ZephyrFsFile_IsOpen;
+    self->Base.Read = ZephyrFsFile_Read;
     self->IsOpen = false;
 }
 
@@ -96,4 +99,11 @@ static void ZephyrFsFile_Close(struct SolidSyslogFile* base)
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base)
 {
     return ZephyrFsFile_SelfFromBase(base)->IsOpen;
+}
+
+static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t count)
+{
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
+    (void) fs_read(&self->Handle, buf, count);
+    return true;
 }
