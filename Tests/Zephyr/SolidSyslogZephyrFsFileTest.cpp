@@ -107,3 +107,16 @@ TEST(SolidSyslogZephyrFsFile, CloseThatFailsReportsTheFailedCloseAndItsCode)
 
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_CLOSE_FAILED, -EIO);
 }
+
+// Zephyr leaves a handle open when its close fails, so a second close would
+// reach the filesystem again.
+TEST(SolidSyslogZephyrFsFile, AClosedFileIsNotClosedAgain)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ZephyrFsFake_SetCloseResult(-EIO);
+    SolidSyslogFile_Close(file);
+
+    SolidSyslogFile_Close(file);
+
+    CALLED_FAKE(ZephyrFsFake_Close, ONCE);
+}
