@@ -5,6 +5,7 @@
 #include "SolidSyslogZephyrTlsRefusal.h"
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -23,6 +24,7 @@ SOLIDSYSLOG_STATIC_ASSERT(
 );
 
 static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags);
+static inline bool ZephyrTlsRefusal_HasUnnamedFault(uint32_t verdict);
 
 int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
 {
@@ -50,10 +52,22 @@ static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certifi
     return 0;
 }
 
+/* What was found accumulates, so a compound verdict resolves by precedence:
+ * an untrusted chain ahead of anything the certificate says about itself,
+ * because a certificate no anchor vouches for is not made acceptable by the
+ * dates it carries; and the dates ahead of the name. */
 enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict)
 {
     enum SolidSyslogTlsStreamErrors detail = SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
-    if ((verdict & (uint32_t) MBEDTLS_X509_BADCERT_EXPIRED) != 0U)
+    if (verdict == 0U)
+    {
+        /* Rejected by the peer or the protocol; nothing found names it. */
+    }
+    else if (ZephyrTlsRefusal_HasUnnamedFault(verdict))
+    {
+        detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED;
+    }
+    else if ((verdict & (uint32_t) MBEDTLS_X509_BADCERT_EXPIRED) != 0U)
     {
         detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED;
     }
@@ -61,17 +75,20 @@ enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verd
     {
         detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID;
     }
-    else if ((verdict & (uint32_t) MBEDTLS_X509_BADCERT_CN_MISMATCH) != 0U)
-    {
-        detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED;
-    }
-    else if (verdict != 0U)
-    {
-        detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED;
-    }
     else
     {
-        /* Rejected by the peer or the protocol; nothing found names it. */
+        /* A named fault is set and the dates are not, so this is it. */
+        detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED;
     }
     return detail;
+}
+
+/* Every fault the cascade above does not name. A certificate that fails for
+ * one of them is untrusted whichever it is, and the integrator's next step -
+ * replace the certificate, not the network - is the same. */
+static inline bool ZephyrTlsRefusal_HasUnnamedFault(uint32_t verdict)
+{
+    const uint32_t named = (uint32_t) MBEDTLS_X509_BADCERT_CN_MISMATCH | (uint32_t) MBEDTLS_X509_BADCERT_EXPIRED |
+                           (uint32_t) MBEDTLS_X509_BADCERT_FUTURE;
+    return (verdict & ~named) != 0U;
 }
