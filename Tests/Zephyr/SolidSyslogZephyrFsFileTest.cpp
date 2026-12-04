@@ -435,3 +435,15 @@ TEST(SolidSyslogZephyrFsFile, DeleteSucceedsWhenThePathWasAlreadyAbsent)
 
     CHECK_TRUE(SolidSyslogFile_Delete(file, "/lfs/absent.log"));
 }
+
+TEST(SolidSyslogZephyrFsFile, DestroyClosesAFileLeftOpen)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    SolidSyslogZephyrFsFile_Destroy(file);
+
+    CALLED_FAKE(ZephyrFsFake_Close, ONCE);
+    /* The group's teardown destroys again; the slot is already free and the
+       handle already carries the Null vtable, so that is a safe no-op. */
+    file = SolidSyslogNullFile_Get();
+}
