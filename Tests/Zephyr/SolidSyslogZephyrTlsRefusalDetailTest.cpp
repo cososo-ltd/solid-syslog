@@ -107,3 +107,11 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, AnExpiredCertificateIsNamedAsExpired)
         SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_EXPIRED)
     );
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAsNotYetValid)
+{
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID,
+        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_FUTURE)
+    );
+}
