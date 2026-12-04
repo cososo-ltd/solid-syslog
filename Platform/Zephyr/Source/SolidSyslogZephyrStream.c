@@ -96,9 +96,16 @@ void SolidSyslogZephyrStream_Initialise(
     self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
     self->Config.ConnectTimeoutContext = NULL;
+    self->Config.Tls = NULL;
+    self->Protocol = (int) NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
-        self->Config = *config;
+        self->Config.GetConnectTimeoutMs = config->GetConnectTimeoutMs;
+        self->Config.ConnectTimeoutContext = config->ConnectTimeoutContext;
+    }
+    if ((config != NULL) && (config->Tls != NULL))
+    {
+        self->Protocol = (int) NET_IPPROTO_TLS_1_2;
     }
 }
 
@@ -181,7 +188,7 @@ static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* se
  * is bounded, and Read never waits. */
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
 {
-    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, self->Protocol);
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int socketErrno = ZephyrStream_IsSocketValid(self->Fd) ? 0 : errno;

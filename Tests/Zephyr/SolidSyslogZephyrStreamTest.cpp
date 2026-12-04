@@ -162,7 +162,7 @@ TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheTunableWhenTheIntegratorInsta
 TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheInstalledGetterReadOnEveryAttempt)
 {
     SolidSyslogZephyrStream_Destroy(stream);
-    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT};
+    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT, nullptr};
     stream = SolidSyslogZephyrStream_Create(&tuned);
     ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
 
@@ -178,7 +178,7 @@ TEST(SolidSyslogZephyrStream, TheWaitIsBoundedByTheInstalledGetterReadOnEveryAtt
 TEST(SolidSyslogZephyrStream, AConfigThatInstallsNoGetterStillBoundsTheWaitByTheTunable)
 {
     SolidSyslogZephyrStream_Destroy(stream);
-    const struct SolidSyslogZephyrStreamConfig untuned = {nullptr, nullptr};
+    const struct SolidSyslogZephyrStreamConfig untuned = {nullptr, nullptr, nullptr};
     stream = SolidSyslogZephyrStream_Create(&untuned);
     ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
 
@@ -190,7 +190,7 @@ TEST(SolidSyslogZephyrStream, AConfigThatInstallsNoGetterStillBoundsTheWaitByThe
 TEST(SolidSyslogZephyrStream, ADeadlineLongerThanTheMaximumIsBoundedToIt)
 {
     SolidSyslogZephyrStream_Destroy(stream);
-    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT};
+    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT, nullptr};
     stream = SolidSyslogZephyrStream_Create(&tuned);
     FakeGetConnectTimeoutMs_ReturnValue = UINT32_MAX;
     ZephyrSocketFake_SetConnectResult(-1, EINPROGRESS);
@@ -727,7 +727,7 @@ TEST(SolidSyslogZephyrStream, ASendTheWindowHasNoRoomForInTimeIsTakenAsADeadConn
 TEST(SolidSyslogZephyrStream, ASendWaitsForRoomNoLongerThanTheDeadlineTheGetterGives)
 {
     SolidSyslogZephyrStream_Destroy(stream);
-    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT};
+    const struct SolidSyslogZephyrStreamConfig tuned = {FakeGetConnectTimeoutMs, TEST_CONTEXT, nullptr};
     stream = SolidSyslogZephyrStream_Create(&tuned);
     (void) Open();
     FakeGetConnectTimeoutMs_CallCount = 0U;

@@ -32,12 +32,26 @@
 #ifndef SOLIDSYSLOGZEPHYRSTREAM_H
 #define SOLIDSYSLOGZEPHYRSTREAM_H
 
+#include <stdbool.h>
+#include <stddef.h>
+
+#include <zephyr/net/tls_credentials.h>
+
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogTcpConnectTimeoutFunction.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogStream;
+
+    /** What makes a SolidSyslogZephyrStream a TLS stream. */
+    struct SolidSyslogZephyrStreamTls
+    {
+        /** The security tags the credentials are registered under, in Zephyr's
+         *  own type. Borrowed: the array must outlive the stream. */
+        const sec_tag_t* SecurityTags;
+        size_t SecurityTagCount; /**< How many tags SecurityTags holds. */
+    };
 
     /** How long a SolidSyslogZephyrStream may wait on the collector. */
     struct SolidSyslogZephyrStreamConfig
@@ -47,6 +61,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS tunable. */
         SolidSyslogTcpConnectTimeoutFunction GetConnectTimeoutMs;
         void* ConnectTimeoutContext; /**< Passed back to GetConnectTimeoutMs unchanged; NULL is fine. */
+        /** NULL is plain TCP. Copied at Create. */
+        const struct SolidSyslogZephyrStreamTls* Tls;
     };
 
     /** Draw a stream from the pool; @p config may be NULL. An exhausted pool

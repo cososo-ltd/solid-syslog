@@ -19,6 +19,7 @@ struct SolidSyslogZephyrStream
     struct SolidSyslogStream Base;
     struct SolidSyslogZephyrStreamConfig Config;
     int Fd;
+    int Protocol;
     struct SolidSyslogStreamOpenHealth OpenHealth;
 };
 
