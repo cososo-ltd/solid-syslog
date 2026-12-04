@@ -404,3 +404,13 @@ TEST(SolidSyslogZephyrFsFile, ExistsAsksZephyrAboutThePath)
 
     STRCMP_EQUAL("/lfs/there.log", ZephyrFsFake_LastStatPath());
 }
+
+TEST(SolidSyslogZephyrFsFile, ExistsIsFalseWhenThePathIsAbsent)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetStatResult(-ENOENT);
+
+    CHECK_FALSE(SolidSyslogFile_Exists(file, "/lfs/absent.log"));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
