@@ -270,6 +270,7 @@ int fs_close(struct fs_file_t* zfp)
     return result;
 }
 
+// cppcheck-suppress constParameterPointer -- the signature is Zephyr's, which this fakes.
 ssize_t fs_read(struct fs_file_t* zfp, void* ptr, size_t size)
 {
     ssize_t result = -EBADF;
@@ -289,6 +290,7 @@ ssize_t fs_read(struct fs_file_t* zfp, void* ptr, size_t size)
     return result;
 }
 
+// cppcheck-suppress constParameterPointer -- the signature is Zephyr's, which this fakes.
 ssize_t fs_write(struct fs_file_t* zfp, const void* ptr, size_t size)
 {
     ssize_t result = -EBADF;
@@ -302,6 +304,7 @@ ssize_t fs_write(struct fs_file_t* zfp, const void* ptr, size_t size)
     return result;
 }
 
+// cppcheck-suppress constParameterPointer -- the signature is Zephyr's, which this fakes.
 int fs_sync(struct fs_file_t* zfp)
 {
     int result = -EBADF;
@@ -313,6 +316,7 @@ int fs_sync(struct fs_file_t* zfp)
     return result;
 }
 
+// cppcheck-suppress constParameterPointer -- the signature is Zephyr's, which this fakes.
 int fs_seek(struct fs_file_t* zfp, off_t offset, int whence)
 {
     int result = -EBADF;
@@ -330,6 +334,7 @@ int fs_seek(struct fs_file_t* zfp, off_t offset, int whence)
     return result;
 }
 
+// cppcheck-suppress constParameterPointer -- the signature is Zephyr's, which this fakes.
 off_t fs_tell(struct fs_file_t* zfp)
 {
     off_t result = -EBADF;
@@ -340,6 +345,7 @@ off_t fs_tell(struct fs_file_t* zfp)
     return result;
 }
 
+// cppcheck-suppress constParameterPointer -- the signature is Zephyr's, which this fakes.
 int fs_truncate(struct fs_file_t* zfp, off_t length)
 {
     int result = -EBADF;
