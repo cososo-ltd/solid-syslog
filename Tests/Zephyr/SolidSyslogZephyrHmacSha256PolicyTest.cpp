@@ -158,3 +158,17 @@ TEST(SolidSyslogZephyrHmacSha256Policy, AKeyThatStaysUnavailableIsReportedOnce)
 
     CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, AnOpenedRecordEndsTheRunSoTheNextFaultIsReportedAgain)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_ERROR_INVALID_HANDLE);
+    policy->OpenRecord(policy, &record);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_SUCCESS);
+    policy->OpenRecord(policy, &record);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_ERROR_INVALID_HANDLE);
+
+    policy->OpenRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
