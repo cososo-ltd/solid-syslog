@@ -13,6 +13,7 @@
 #include "SolidSyslogError.h"
 #include "SolidSyslogSecurityPolicyCategories.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAesGcmPolicyErrors.h"
 #include "SolidSyslogZephyrAesGcmPolicyPrivate.h"
 
@@ -42,6 +43,12 @@ static void ZephyrAesGcmPolicy_ReportFault(
 );
 static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
     struct SolidSyslogSecurityPolicy* base,
+    const struct SolidSyslogSecurityRecord* record
+);
+static inline size_t ZephyrAesGcmPolicy_BodyLength(const struct SolidSyslogSecurityRecord* record);
+static inline bool ZephyrAesGcmPolicy_BodyFitsScratch(const struct SolidSyslogSecurityRecord* record);
+static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_Decrypt(
+    struct SolidSyslogZephyrAesGcmPolicy* self,
     const struct SolidSyslogSecurityRecord* record
 );
 
@@ -78,7 +85,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
 {
     struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
     uint8_t* body = &record->Content[record->HeaderLength];
-    size_t bodyLength = (size_t) record->ContentLength - (size_t) record->HeaderLength;
+    size_t bodyLength = ZephyrAesGcmPolicy_BodyLength(record);
     bool sealed = false;
     psa_status_t status = psa_generate_random(record->Trailer, GCM_NONCE_SIZE);
     if (status == PSA_SUCCESS)
@@ -144,14 +151,39 @@ static void ZephyrAesGcmPolicy_ReportFault(
     }
 }
 
+/* A body larger than the scratch is one this policy never sealed. */
 static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
     struct SolidSyslogSecurityPolicy* base,
     const struct SolidSyslogSecurityRecord* record
 )
 {
-    struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
+    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED;
+    if (ZephyrAesGcmPolicy_BodyFitsScratch(record))
+    {
+        result = ZephyrAesGcmPolicy_Decrypt(ZephyrAesGcmPolicy_SelfFromBase(base), record);
+    }
+    return result;
+}
+
+static inline size_t ZephyrAesGcmPolicy_BodyLength(const struct SolidSyslogSecurityRecord* record)
+{
+    return (size_t) record->ContentLength - (size_t) record->HeaderLength;
+}
+
+static inline bool ZephyrAesGcmPolicy_BodyFitsScratch(const struct SolidSyslogSecurityRecord* record)
+{
+    return ZephyrAesGcmPolicy_BodyLength(record) <= (size_t) SOLIDSYSLOG_MAX_MESSAGE_SIZE;
+}
+
+/* PSA takes the ciphertext and its tag as one buffer, and answers
+ * PSA_ERROR_INVALID_SIGNATURE for a record that was altered. */
+static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_Decrypt(
+    struct SolidSyslogZephyrAesGcmPolicy* self,
+    const struct SolidSyslogSecurityRecord* record
+)
+{
     uint8_t* body = &record->Content[record->HeaderLength];
-    size_t bodyLength = (size_t) record->ContentLength - (size_t) record->HeaderLength;
+    size_t bodyLength = ZephyrAesGcmPolicy_BodyLength(record);
     size_t openedLength = 0U;
     (void) memcpy(self->Scratch, body, bodyLength);
     (void) memcpy(&self->Scratch[bodyLength], &record->Trailer[GCM_NONCE_SIZE], GCM_TAG_SIZE);
