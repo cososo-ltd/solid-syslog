@@ -165,3 +165,16 @@ TEST(SolidSyslogZephyrFsFile, ReadThatFailsReportsTheFailedReadAndItsCode)
 
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_READ_FAILED, -EIO);
 }
+
+TEST(SolidSyslogZephyrFsFile, AShortReadReportsNothing)
+{
+    const unsigned char stored[] = {'a', 'b'};
+    unsigned char into[3] = {};
+    ZephyrFsFake_SetContent(stored, sizeof(stored));
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogFile_Read(file, into, sizeof(into));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
