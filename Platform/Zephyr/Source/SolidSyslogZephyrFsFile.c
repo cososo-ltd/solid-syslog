@@ -23,6 +23,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrFsFileErrorSource = {"Zephy
 #define ZEPHYRFSFILE_READ_WRITE_OR_CREATE (FS_O_RDWR | FS_O_CREATE)
 
 static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path);
+static void ZephyrFsFile_Close(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
@@ -35,6 +36,7 @@ void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
      * safe no-op rather than a NULL dispatch. */
     self->Base = *SolidSyslogNullFile_Get();
     self->Base.Open = ZephyrFsFile_Open;
+    self->Base.Close = ZephyrFsFile_Close;
     self->Base.IsOpen = ZephyrFsFile_IsOpen;
     self->IsOpen = false;
 }
@@ -74,6 +76,13 @@ static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, i
         (int32_t) code,
         (int32_t) nativeCode
     );
+}
+
+static void ZephyrFsFile_Close(struct SolidSyslogFile* base)
+{
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
+    (void) fs_close(&self->Handle);
+    self->IsOpen = false;
 }
 
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base)
