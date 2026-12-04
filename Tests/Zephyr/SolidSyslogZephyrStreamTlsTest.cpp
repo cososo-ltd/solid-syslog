@@ -9,9 +9,14 @@ using namespace CososoTesting;
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "ZephyrSocketFake.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogPrival.h"
 #include "SolidSyslogStream.h"
+#include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrStream.h"
+#include "SolidSyslogZephyrStreamErrors.h"
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamTls)
@@ -102,4 +107,19 @@ TEST(SolidSyslogZephyrStreamTls, AStreamThatOptsOutOfTheNameCheckTellsZephyrToCh
     POINTERS_EQUAL(nullptr, ZephyrSocketFake_SetSockOptPointer(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
     LONGS_EQUAL(0U, ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
     LONGS_EQUAL(0, ErrorHandlerFake_HandleCallCount());
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamThatDeclaresNoPeerNameSaysThePeerIsUnnamedAndStillOpens)
+{
+    tls.PeerHostname   = nullptr;
+    tls.VerifyPeerName = true;
+
+    CHECK_TRUE(CreateAndOpen());
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_SET
+    );
 }
