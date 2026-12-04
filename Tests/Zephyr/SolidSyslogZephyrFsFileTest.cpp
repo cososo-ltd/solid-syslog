@@ -339,3 +339,16 @@ TEST(SolidSyslogZephyrFsFile, SizeFailsWhenTheSeekFails)
     LONGS_EQUAL(0, size);
     CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_SIZE_FAILED, -EIO);
 }
+
+TEST(SolidSyslogZephyrFsFile, SizeFailsWhenThePositionCannotBeRead)
+{
+    size_t size = 99U;
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetTellResult(-ENOTSUP);
+
+    CHECK_FALSE(SolidSyslogFile_Size(file, &size));
+
+    LONGS_EQUAL(0, size);
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_SIZE_FAILED, -ENOTSUP);
+}
