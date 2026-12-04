@@ -115,3 +115,11 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAsNotYetVa
         SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_FUTURE)
     );
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateForAnotherNameIsNamedAsMismatched)
+{
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED,
+        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH)
+    );
+}
