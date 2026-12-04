@@ -111,7 +111,7 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecor
 )
 {
     struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
-    (void) psa_mac_verify(
+    psa_status_t status = psa_mac_verify(
         self->Config.Key,
         PSA_ALG_HMAC(PSA_ALG_SHA_256),
         record->Content,
@@ -119,5 +119,10 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecor
         record->Trailer,
         HMAC_SHA256_TAG_SIZE
     );
-    return SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+    if (status == PSA_ERROR_INVALID_SIGNATURE)
+    {
+        result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED;
+    }
+    return result;
 }
