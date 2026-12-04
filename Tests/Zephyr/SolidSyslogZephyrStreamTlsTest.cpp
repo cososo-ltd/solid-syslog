@@ -262,3 +262,13 @@ TEST(SolidSyslogZephyrStreamTls, OpenHasTheRefusalWatchedOnItsSocketBeforeItConn
     LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrTlsRefusalFake_LastWatchedSocket());
     LONGS_EQUAL(0U, ZephyrTlsRefusalFake_ConnectCallsBeforeLastWatch());
 }
+
+TEST(SolidSyslogZephyrStreamTls, TheRefusalsDetailIsAskedForWithWhatWasFoundAgainstThePeer)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
+    ZephyrTlsRefusalFake_SetVerdictFound(0x8U);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(0x8U, ZephyrTlsRefusalFake_LastVerdictAskedAbout());
+}
