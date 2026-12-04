@@ -38,3 +38,8 @@ TEST_GROUP(SolidSyslogZephyrHmacSha256Policy)
 };
 
 // clang-format on
+
+TEST(SolidSyslogZephyrHmacSha256Policy, TrailerSizeIsThirtyTwo)
+{
+    LONGS_EQUAL(32, policy->TrailerSize);
+}
