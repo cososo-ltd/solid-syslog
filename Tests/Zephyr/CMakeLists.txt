@@ -161,3 +161,15 @@ zephyr_add_test(SolidSyslogZephyrHmacSha256PolicyTest
         ConfigLockFake
         ErrorHandlerFake
 )
+
+zephyr_add_test(SolidSyslogZephyrAesGcmPolicyTest
+    SOURCES
+        SolidSyslogZephyrAesGcmPolicyTest.cpp
+        SolidSyslogZephyrAesGcmPolicyPoolTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAesGcmPolicy.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAesGcmPolicyStatic.c
+        ${ZEPHYR_FAKES}/ZephyrPsaFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)

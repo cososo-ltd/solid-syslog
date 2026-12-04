@@ -3,6 +3,7 @@
 # one list.
 set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ADDRESS
+    AES_GCM_POLICY
     ATOMIC_COUNTER
     CLOCK
     DATAGRAM
@@ -18,6 +19,11 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
 set(SOLIDSYSLOG_ZEPHYR_ADDRESS_SOURCES
     SolidSyslogZephyrAddress.c
     SolidSyslogZephyrAddressStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY_SOURCES
+    SolidSyslogZephyrAesGcmPolicy.c
+    SolidSyslogZephyrAesGcmPolicyStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
