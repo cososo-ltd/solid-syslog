@@ -73,16 +73,24 @@ static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path)
     return self->IsOpen;
 }
 
-/* The fault, with the negative errno Zephyr answered behind it. */
+/* The fault, with the negative errno behind it when Zephyr answered one. A
+ * short transfer answers a count, not a code. */
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode)
 {
-    SolidSyslog_ErrorWithNativeCode(
-        SOLIDSYSLOG_FILE_IO_FAILED_SEVERITY,
-        &SolidSyslogZephyrFsFileErrorSource,
-        SOLIDSYSLOG_CAT_FILE_IO_FAILED,
-        (int32_t) code,
-        (int32_t) nativeCode
-    );
+    if (nativeCode != 0)
+    {
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_FILE_IO_FAILED_SEVERITY,
+            &SolidSyslogZephyrFsFileErrorSource,
+            SOLIDSYSLOG_CAT_FILE_IO_FAILED,
+            (int32_t) code,
+            (int32_t) nativeCode
+        );
+    }
+    else
+    {
+        ZephyrFsFile_Report(SOLIDSYSLOG_FILE_IO_FAILED_SEVERITY, SOLIDSYSLOG_CAT_FILE_IO_FAILED, code);
+    }
 }
 
 static void ZephyrFsFile_Close(struct SolidSyslogFile* base)
@@ -138,7 +146,8 @@ static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, si
     }
     else
     {
-        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_WRITE_FAILED, (int) written);
+        /* A short write has no code behind it. */
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_WRITE_FAILED, (written < 0) ? (int) written : 0);
     }
     return committed;
 }
