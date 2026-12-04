@@ -8,17 +8,23 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/net/tls_credentials.h>
+
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogPoolAllocator.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
 
 struct SolidSyslogStream;
 
+static bool ZephyrStream_TlsIsUsable(const struct SolidSyslogZephyrStreamTls* tls);
+static inline void ZephyrStream_ReportBadTls(enum SolidSyslogTlsStreamErrors code);
+static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrStreamTls* tls);
 static struct SolidSyslogStream* ZephyrStream_DrawFromPool(const struct SolidSyslogZephyrStreamConfig* config);
 static inline size_t ZephyrStream_IndexFromHandle(const struct SolidSyslogStream* base);
 static inline void ZephyrStream_CleanupAtIndex(size_t index, void* context);
@@ -30,27 +36,46 @@ static struct SolidSyslogPoolAllocator ZephyrStream_Allocator = {ZephyrStream_In
 struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslogZephyrStreamConfig* config)
 {
     struct SolidSyslogStream* handle = SolidSyslogNullStream_Get();
-    if ((config != NULL) && (config->Tls != NULL) && (config->Tls->SecurityTagCount == 0U))
-    {
-        ZephyrStream_ReportTls(
-            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
-            SOLIDSYSLOG_CAT_BAD_CONFIG,
-            SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
-        );
-    }
-    else if ((config != NULL) && (config->Tls != NULL) && (config->Tls->SecurityTags == NULL))
-    {
-        ZephyrStream_ReportTls(
-            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
-            SOLIDSYSLOG_CAT_BAD_CONFIG,
-            SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS
-        );
-    }
-    else
+    const struct SolidSyslogZephyrStreamTls* tls = (config != NULL) ? config->Tls : NULL;
+    if ((tls == NULL) || ZephyrStream_TlsIsUsable(tls))
     {
         handle = ZephyrStream_DrawFromPool(config);
     }
     return handle;
+}
+
+/* Checked here once, so Open hands Zephyr the tags as they stand. */
+static bool ZephyrStream_TlsIsUsable(const struct SolidSyslogZephyrStreamTls* tls)
+{
+    bool usable = false;
+    if (tls->SecurityTagCount == 0U)
+    {
+        ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION);
+    }
+    else if (!ZephyrStream_EveryTagNamesSomething(tls))
+    {
+        ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS);
+    }
+    else
+    {
+        usable = true;
+    }
+    return usable;
+}
+
+static inline void ZephyrStream_ReportBadTls(enum SolidSyslogTlsStreamErrors code)
+{
+    ZephyrStream_ReportTls(SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY, SOLIDSYSLOG_CAT_BAD_CONFIG, code);
+}
+
+static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrStreamTls* tls)
+{
+    bool everyTagNamesSomething = (tls->SecurityTags != NULL);
+    for (size_t index = 0U; everyTagNamesSomething && (index < tls->SecurityTagCount); index++)
+    {
+        everyTagNamesSomething = (tls->SecurityTags[index] != SEC_TAG_TLS_INVALID);
+    }
+    return everyTagNamesSomething;
 }
 
 static struct SolidSyslogStream* ZephyrStream_DrawFromPool(const struct SolidSyslogZephyrStreamConfig* config)
