@@ -79,6 +79,7 @@ static int ZephyrStream_TrySetTlsOption(int fd, int name, const void* value, siz
 static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self, int refusal);
 static void ZephyrStream_ReportTlsOpenFailure(
     struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
     uint16_t category,
     enum SolidSyslogTlsStreamErrors detail,
     int nativeErrno
@@ -87,6 +88,8 @@ static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream*
 static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static inline bool ZephyrStream_IsHandshakeFailure(const struct SolidSyslogZephyrStream* self, int connectErrno);
+static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* self, int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
@@ -373,6 +376,7 @@ static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self
     {
         ZephyrStream_ReportTlsOpenFailure(
             self,
+            SOLIDSYSLOG_SEVERITY_ERROR,
             SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
             SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
             refusal
@@ -384,6 +388,7 @@ static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self
 /* Once per run of the same detail, as a connect failure is. */
 static void ZephyrStream_ReportTlsOpenFailure(
     struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
     uint16_t category,
     enum SolidSyslogTlsStreamErrors detail,
     int nativeErrno
@@ -392,7 +397,7 @@ static void ZephyrStream_ReportTlsOpenFailure(
     SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
         &self->OpenHealth,
         &SolidSyslogZephyrStreamTlsErrorSource,
-        SOLIDSYSLOG_SEVERITY_ERROR,
+        severity,
         category,
         (int32_t) detail,
         (int32_t) nativeErrno
@@ -418,6 +423,7 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
     {
         ZephyrStream_ReportTlsOpenFailure(
             self,
+            SOLIDSYSLOG_SEVERITY_ERROR,
             SOLIDSYSLOG_CAT_BAD_CONFIG,
             SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_APPLIED,
             refusal
@@ -443,14 +449,9 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     {
         connected = ZephyrStream_WaitForConnectCompletion(self) && ZephyrStream_ReadDeferredConnectError(self);
     }
-    else if (ZephyrStream_IsTls(self) && (connectErrno == ECONNABORTED))
+    else if (ZephyrStream_IsHandshakeFailure(self, connectErrno))
     {
-        ZephyrStream_ReportTlsOpenFailure(
-            self,
-            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
-            SolidSyslogZephyrTlsRefusal_Detail(self->RefusalVerdict),
-            connectErrno
-        );
+        ZephyrStream_ReportHandshakeFailure(self, connectErrno);
     }
     else if (ZephyrStream_IsRemoteConnectError(connectErrno))
     {
@@ -475,6 +476,38 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
         /* connected outright - nothing to report */
     }
     return connected;
+}
+
+/* Zephyr runs the handshake inside the connect. It answers ECONNABORTED for
+ * one it abandoned and, on a non-blocking socket, EAGAIN for one that ran out
+ * of time. */
+static inline bool ZephyrStream_IsHandshakeFailure(const struct SolidSyslogZephyrStream* self, int connectErrno)
+{
+    return ZephyrStream_IsTls(self) && ((connectErrno == ECONNABORTED) || (connectErrno == EAGAIN));
+}
+
+static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* self, int connectErrno)
+{
+    if (connectErrno == EAGAIN)
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_SEVERITY_WARNING,
+            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_TIMEOUT,
+            connectErrno
+        );
+    }
+    else
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+            SolidSyslogZephyrTlsRefusal_Detail(self->RefusalVerdict),
+            connectErrno
+        );
+    }
 }
 
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
