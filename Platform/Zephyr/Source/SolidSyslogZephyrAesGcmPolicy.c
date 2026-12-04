@@ -155,7 +155,7 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
     size_t openedLength = 0U;
     (void) memcpy(self->Scratch, body, bodyLength);
     (void) memcpy(&self->Scratch[bodyLength], &record->Trailer[GCM_NONCE_SIZE], GCM_TAG_SIZE);
-    (void) psa_aead_decrypt(
+    psa_status_t status = psa_aead_decrypt(
         self->Config.Key,
         PSA_ALG_GCM,
         record->Trailer,
@@ -168,5 +168,10 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
         bodyLength,
         &openedLength
     );
-    return SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+    if (status == PSA_ERROR_INVALID_SIGNATURE)
+    {
+        result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED;
+    }
+    return result;
 }
