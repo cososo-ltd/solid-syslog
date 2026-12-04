@@ -61,3 +61,15 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, ACallbackZephyrWillNotTakeIsAnsweredWith
 
     LONGS_EQUAL(ENOPROTOOPT, SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict));
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, TheCallbackKeepsWhatZephyrFoundAndLeavesTheRefusalToZephyr)
+{
+    uint32_t flags = MBEDTLS_X509_BADCERT_NOT_TRUSTED;
+    SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict);
+    auto callback = reinterpret_cast<VerifyCallback>(Registered().cb);
+
+    LONGS_EQUAL(0, callback(Registered().ctx, nullptr, 0, &flags));
+
+    LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, verdict);
+    LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, flags);
+}
