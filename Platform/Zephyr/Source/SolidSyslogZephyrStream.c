@@ -12,6 +12,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
+#include <zephyr/net/tls_credentials.h>
 #include <zephyr/sys/fdtable.h>
 
 #include "SolidSyslogError.h"
@@ -61,6 +62,8 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     struct SolidSyslogZephyrStream* self,
     const struct net_sockaddr_in* sin
 );
+static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self);
@@ -97,6 +100,7 @@ void SolidSyslogZephyrStream_Initialise(
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
     self->Config.ConnectTimeoutContext = NULL;
     self->Config.Tls = NULL;
+    self->Tls = (struct SolidSyslogZephyrStreamTls) {0};
     self->Protocol = (int) NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
@@ -106,6 +110,7 @@ void SolidSyslogZephyrStream_Initialise(
     if ((config != NULL) && (config->Tls != NULL))
     {
         self->Protocol = (int) NET_IPPROTO_TLS_1_2;
+        self->Tls = *config->Tls;
     }
 }
 
@@ -272,7 +277,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 )
 {
-    bool connected = ZephyrStream_Connect(self, sin);
+    bool connected = ZephyrStream_PrepareTls(self) && ZephyrStream_Connect(self, sin);
     if (connected)
     {
         ZephyrStream_ApplySocketOptions(self->Fd);
@@ -282,6 +287,28 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
         ZephyrStream_CloseSocket(self);
     }
     return connected;
+}
+
+/* Everything Zephyr needs to know about the session goes in before the
+ * connect, which is where it runs the handshake. */
+static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
+{
+    if (ZephyrStream_IsTls(self))
+    {
+        (void) zsock_setsockopt(
+            self->Fd,
+            ZSOCK_SOL_TLS,
+            ZSOCK_TLS_SEC_TAG_LIST,
+            self->Tls.SecurityTags,
+            (net_socklen_t) (self->Tls.SecurityTagCount * sizeof(sec_tag_t))
+        );
+    }
+    return true;
+}
+
+static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
+{
+    return self->Protocol != (int) NET_IPPROTO_TCP;
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
