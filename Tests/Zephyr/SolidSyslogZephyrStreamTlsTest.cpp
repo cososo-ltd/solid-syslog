@@ -58,3 +58,12 @@ TEST(SolidSyslogZephyrStreamTls, OpenTakesATlsSocketWhoseMinimumVersionIsTls12)
 
     LONGS_EQUAL(NET_IPPROTO_TLS_1_2, ZephyrSocketFake_LastSocketProtocol());
 }
+
+TEST(SolidSyslogZephyrStreamTls, OpenHandsTheSocketTheSecurityTagsBeforeItConnects)
+{
+    CHECK_TRUE(CreateAndOpen());
+
+    LONGS_EQUAL(sizeof(tags), ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
+    MEMCMP_EQUAL(tags, ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST), sizeof(tags));
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
+}
