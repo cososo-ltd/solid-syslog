@@ -13,6 +13,10 @@
  * one that has Zephyr say what it found against the certificate, and one
  * that asks it nothing. */
 
+/* Has Zephyr leave what it finds against the peer's certificate in verdict,
+ * which must outlive the socket. Zero, or the errno Zephyr refused with. */
+int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict);
+
 /* The detail for a handshake Zephyr abandoned, given what was found. */
 enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict);
 

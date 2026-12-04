@@ -21,6 +21,7 @@ struct SolidSyslogZephyrStream
     int Fd;
     int Protocol;
     struct SolidSyslogZephyrStreamTls Tls;
+    uint32_t RefusalVerdict;
     struct SolidSyslogStreamOpenHealth OpenHealth;
 };
 

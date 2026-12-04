@@ -84,6 +84,7 @@ static void ZephyrStream_ReportTlsOpenFailure(
 );
 static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self);
@@ -121,6 +122,7 @@ void SolidSyslogZephyrStream_Initialise(
     self->Config.ConnectTimeoutContext = NULL;
     self->Config.Tls = NULL;
     self->Tls = (struct SolidSyslogZephyrStreamTls) {0};
+    self->RefusalVerdict = 0U;
     self->Protocol = (int) NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
@@ -322,7 +324,8 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
 {
     return !ZephyrStream_IsTls(self) || (ZephyrStream_ApplySecurityTags(self) &&
-                                         ZephyrStream_RequirePeerVerification(self) && ZephyrStream_ApplyPeerName(self));
+                                         ZephyrStream_RequirePeerVerification(self) && ZephyrStream_ApplyPeerName(self) &&
+                                         ZephyrStream_WatchForRefusal(self));
 }
 
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
@@ -405,6 +408,12 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
         );
     }
     return refusal == 0;
+}
+
+static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
+{
+    (void) SolidSyslogZephyrTlsRefusal_Watch(self->Fd, &self->RefusalVerdict);
+    return true;
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
