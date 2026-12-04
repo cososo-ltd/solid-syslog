@@ -136,6 +136,10 @@ static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, si
          * part of the write rather than something a caller arranges. */
         committed = ZephyrFsFile_Sync(self);
     }
+    else
+    {
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_WRITE_FAILED, (int) written);
+    }
     return committed;
 }
 
