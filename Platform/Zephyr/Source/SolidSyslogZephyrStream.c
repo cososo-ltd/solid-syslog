@@ -432,7 +432,7 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
         ZephyrStream_ReportTlsOpenFailure(
             self,
             SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
-            SolidSyslogZephyrTlsRefusal_Detail(0U),
+            SolidSyslogZephyrTlsRefusal_Detail(self->RefusalVerdict),
             connectErrno
         );
     }
