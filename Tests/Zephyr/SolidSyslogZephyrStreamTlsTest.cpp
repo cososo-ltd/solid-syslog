@@ -35,6 +35,21 @@ static const int TEST_DESCRIPTOR = 7;
         LONGS_EQUAL((descriptor), ZephyrSocketFake_LastClosedSocket()); \
     }
 
+// The Open that fails because Zephyr would not take a setting of the session:
+// nothing was connected, the socket went back, and the one event says which errno.
+#define CHECK_SESSION_REFUSED_BEFORE_THE_CONNECT(nativeCode)          \
+    {                                                                 \
+        LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());         \
+        CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);                    \
+        CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(                   \
+            SOLIDSYSLOG_SEVERITY_ERROR,                               \
+            &SolidSyslogZephyrStreamTlsErrorSource,                   \
+            SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,                   \
+            SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,         \
+            (nativeCode)                                              \
+        );                                                            \
+    }
+
 // clang-format on
 
 namespace
@@ -209,15 +224,7 @@ TEST(SolidSyslogZephyrStreamTls, TagsZephyrRefusesFailTheOpenBeforeItConnects)
 
     CHECK_FALSE(CreateAndOpen());
 
-    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
-    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
-    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogZephyrStreamTlsErrorSource,
-        SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
-        SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
-        ENOENT
-    );
+    CHECK_SESSION_REFUSED_BEFORE_THE_CONNECT(ENOENT);
 }
 
 TEST(SolidSyslogZephyrStreamTls, AVerificationModeZephyrRefusesFailsTheOpenBeforeItConnects)
@@ -226,15 +233,7 @@ TEST(SolidSyslogZephyrStreamTls, AVerificationModeZephyrRefusesFailsTheOpenBefor
 
     CHECK_FALSE(CreateAndOpen());
 
-    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
-    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
-    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogZephyrStreamTlsErrorSource,
-        SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
-        SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
-        EINVAL
-    );
+    CHECK_SESSION_REFUSED_BEFORE_THE_CONNECT(EINVAL);
 }
 
 TEST(SolidSyslogZephyrStreamTls, APeerNameZephyrRefusesFailsTheOpenBeforeItConnects)
@@ -309,15 +308,7 @@ TEST(SolidSyslogZephyrStreamTls, AWatchZephyrRefusesFailsTheOpenBeforeItConnects
 
     CHECK_FALSE(CreateAndOpen());
 
-    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
-    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
-    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogZephyrStreamTlsErrorSource,
-        SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
-        SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
-        ENOPROTOOPT
-    );
+    CHECK_SESSION_REFUSED_BEFORE_THE_CONNECT(ENOPROTOOPT);
 }
 
 TEST(SolidSyslogZephyrStreamTls, AStreamsVersionIsTheOneItsIntegratorKeeps)

@@ -32,10 +32,10 @@
  *
  *  - Open is bounded by Zephyr's CONFIG_NET_SOCKETS_CONNECT_TIMEOUT and then
  *    CONFIG_NET_SOCKETS_TLS_CONNECT_TIMEOUT, not by GetConnectTimeoutMs.
- *  - A handshake Zephyr abandons is reported under
+ *  - A handshake Zephyr abandons, or that runs out of time, is reported under
  *    SolidSyslogZephyrStreamTlsErrorSource, as are settings Zephyr will not
- *    take. A connection that is refused or times out is reported as a plain
- *    stream's is, and Zephyr does not say which of the two phases timed out.
+ *    take. A connection that is refused or not answered is reported as a
+ *    plain stream's is.
  *  - Version answers what the block's Version does.
  *
  *  Coalescing is off. Keepalive is on where the build has

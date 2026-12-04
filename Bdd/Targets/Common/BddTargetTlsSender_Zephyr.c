@@ -39,6 +39,8 @@ enum
     PEER_NAME_CAPACITY = 64
 };
 
+static const uint32_t MTLS_MODE_VERSION_BIT = 0x80000000U;
+
 /* Zephyr keeps the pointer it is given, and its PEM parser wants the
  * terminator the baked arrays do not carry. */
 static char caPem[sizeof(bdd_baked_ca_pem) + 1U];
@@ -48,6 +50,7 @@ static char clientKeyPem[sizeof(bdd_baked_client_key_pem) + 1U];
 
 static struct SolidSyslogStream* packStream;
 static bool packStreamIsCurrent;
+static bool packStreamIsFromThePool;
 static uint32_t settingsVersionAtCreate;
 static bool mtlsModeAtCreate;
 static sec_tag_t tags[TAG_CAPACITY];
@@ -62,6 +65,7 @@ static SolidSyslogSsize RedrawingStream_Read(struct SolidSyslogStream* base, voi
 static void RedrawingStream_Close(struct SolidSyslogStream* base);
 static uint32_t RedrawingStream_Version(struct SolidSyslogStream* base);
 static void DrawPackStream(void);
+static void ReturnPackStream(void);
 static size_t RegisterCredentials(void);
 static bool RegisterAnchors(void);
 static bool RegisterClientCredential(void);
@@ -89,6 +93,7 @@ struct SolidSyslogSender* BddTargetTlsSender_Create(struct SolidSyslogResolver* 
 
     packStream = SolidSyslogNullStream_Get();
     packStreamIsCurrent = false;
+    packStreamIsFromThePool = false;
     address = SolidSyslogZephyrAddress_Create();
 
     static struct SolidSyslogStreamSenderConfig senderConfig;
@@ -105,11 +110,8 @@ struct SolidSyslogSender* BddTargetTlsSender_Create(struct SolidSyslogResolver* 
 void BddTargetTlsSender_Destroy(void)
 {
     SolidSyslogStreamSender_Destroy(sender);
-    if (packStreamIsCurrent)
-    {
-        SolidSyslogZephyrStream_Destroy(packStream);
-        packStreamIsCurrent = false;
-    }
+    ReturnPackStream();
+    packStreamIsCurrent = false;
     SolidSyslogZephyrAddress_Destroy(address);
 }
 
@@ -134,10 +136,7 @@ static bool RedrawingStream_Open(struct SolidSyslogStream* base, const struct So
 
 static void DrawPackStream(void)
 {
-    if (packStreamIsCurrent)
-    {
-        SolidSyslogZephyrStream_Destroy(packStream);
-    }
+    ReturnPackStream();
     settingsVersionAtCreate = BddTargetTlsConfig_GetStreamVersion(NULL);
     mtlsModeAtCreate = BddTargetSwitchConfig_IsMtlsMode();
 
@@ -155,11 +154,23 @@ static void DrawPackStream(void)
     tls.SecurityTagCount = RegisterCredentials();
     tls.PeerHostname = ((name != NULL) && !optedOut) ? peerName : NULL;
     tls.VerifyPeerName = !optedOut;
-    tls.Version = DispatchEndpointVersion;
 
     struct SolidSyslogZephyrStreamConfig config = {.Tls = &tls};
     packStream = SolidSyslogZephyrStream_Create(&config);
     packStreamIsCurrent = true;
+    packStreamIsFromThePool = (packStream != SolidSyslogNullStream_Get());
+}
+
+/* A TLS block the pack refuses is answered with the shared Null stream, which
+ * is not the pool's to take back. */
+static void ReturnPackStream(void)
+{
+    if (packStreamIsFromThePool)
+    {
+        SolidSyslogZephyrStream_Destroy(packStream);
+        packStreamIsFromThePool = false;
+    }
+    packStream = SolidSyslogNullStream_Get();
 }
 
 /* Under the same two tags each time, so what a scenario rotates in replaces
@@ -248,12 +259,13 @@ static void RedrawingStream_Close(struct SolidSyslogStream* base)
     SolidSyslogStream_Close(packStream);
 }
 
-/* What the sender reads to decide whether to reconnect, which is what moves
- * when the harness changes a setting. */
+/* What the sender reads to decide whether to reconnect: it moves when the
+ * harness changes a TLS setting, and when it changes between tls and mtls. */
 static uint32_t RedrawingStream_Version(struct SolidSyslogStream* base)
 {
     (void) base;
-    return DispatchEndpointVersion(NULL);
+    uint32_t mode = BddTargetSwitchConfig_IsMtlsMode() ? MTLS_MODE_VERSION_BIT : 0U;
+    return BddTargetTlsConfig_GetStreamVersion(NULL) ^ mode;
 }
 
 /* tls and mtls share the one sender, and differ in the port they go to. */

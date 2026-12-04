@@ -155,8 +155,9 @@ to be verified. Zephyr negotiates TLS 1.3 where your build has it. Protocol
 versions above that floor, ciphersuites, curves and credential formats are
 your build's, in Kconfig.
 
-This is a different shape from a TLS library the stream drives, and it meets
-less of the [TLS obligations](../../tls.md) than one does. What differs:
+Zephyr drives the session and the stream only configures it, so the stream
+meets fewer of the [TLS obligations](../../tls.md) than one that drives a TLS
+library. What differs:
 
 - **No pinned fingerprints.** A peer is authorised by a chain to the trust
   anchors under the tags, and in no other way.
@@ -183,18 +184,17 @@ less of the [TLS obligations](../../tls.md) than one does. What differs:
   `CONFIG_NET_SOCKETS_CONNECT_TIMEOUT` for the connection and then up to
   `CONFIG_NET_SOCKETS_TLS_CONNECT_TIMEOUT` for the handshake. The stream's
   connect deadline does not apply. The thread that calls `SolidSyslog_Service`
-  waits that long on each attempt while the collector does not answer, and
-  Zephyr does not say which of the two ran out, so either is reported as a
-  connect that was not answered.
+  waits that long on each attempt while the collector does not answer. A
+  connection that is not answered is reported as a plain stream's is, and a
+  handshake that runs out of time as `HANDSHAKE_TIMEOUT`.
 - **Why a peer was refused is known only with
   `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL`.** With it the stream
   registers a certificate verification callback and names the refusal in the
   contract's order: untrusted, then expired or not yet valid, then wrongly
   named. Without it every refusal is `HANDSHAKE_REJECTED`. The peer is
   verified either way.
-- **Renegotiation is as your build has it.** The stream sets nothing. A build
-  configured through Zephyr's Kconfig builds its TLS library without
-  renegotiation,
+- **Renegotiation is your build's.** The stream sets nothing. A build
+  configured through Zephyr's Kconfig has a TLS library without renegotiation,
   and does not refuse a TLS 1.2 peer that does not acknowledge secure
   renegotiation.
 
@@ -391,7 +391,8 @@ one. [Error severity](../../error-severity.md) covers what each level means.
 - **A handshake Zephyr abandons raises `ERROR`** from the same source, in the
   category `SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED`, once per run of the
   same detail. A collector that refuses the device's own credential is
-  reported as `HANDSHAKE_REJECTED`.
+  reported as `HANDSHAKE_REJECTED`. A handshake that runs out of time raises
+  `WARNING`, as `HANDSHAKE_TIMEOUT`.
 - **A socket option Zephyr declines raises `WARNING`**, once per connection
   attempt however many were declined. The connection carries records. A build
   without `CONFIG_NET_TCP_KEEPALIVE` is not such a case, and raises nothing.

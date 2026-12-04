@@ -230,16 +230,17 @@ CONFIG_MBEDTLS_HEAP_SIZE=60000
 CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=7168
 ```
 
-with the ciphersuites your collector offers.
+Enable the ciphersuites your collector offers as well.
 [TLS is a socket type](index.md#tls-is-a-socket-type) has what the stream
 leaves to Zephyr and to your build.
 
 ## What will catch you out
 
-The default input buffer of Zephyr's TLS library is shorter than a
-collector's certificates usually are, and a handshake that meets a longer record fails with nothing to
-say why beyond `HANDSHAKE_REJECTED`. Raise `CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN`
-to hold the largest record your collector sends.
+A handshake record longer than the input buffer of Zephyr's TLS library fails
+the handshake, and the failure is reported as `HANDSHAKE_REJECTED` and nothing
+more. A collector's certificates can exceed the default buffer. Set
+`CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN` to hold the largest record your collector
+sends.
 
 A collector with an RSA certificate signs a TLS 1.3 handshake with RSA-PSS,
 which Zephyr's TLS library offers only with
