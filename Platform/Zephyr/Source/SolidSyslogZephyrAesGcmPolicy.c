@@ -26,6 +26,7 @@ void SolidSyslogZephyrAesGcmPolicy_Initialise(
 )
 {
     struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
+    self->Base.TrailerSize = 28;
     self->Config = *config;
     self->FaultReported = false;
 }
