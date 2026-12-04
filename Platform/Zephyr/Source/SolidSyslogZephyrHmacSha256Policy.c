@@ -85,7 +85,11 @@ static bool ZephyrHmacSha256Policy_SealRecord(
         &tagLength
     );
     bool sealed = (status == PSA_SUCCESS);
-    if (!sealed)
+    if (sealed)
+    {
+        self->FaultReported = false;
+    }
+    else
     {
         ZephyrHmacSha256Policy_ReportFault(self, SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED, status);
     }
