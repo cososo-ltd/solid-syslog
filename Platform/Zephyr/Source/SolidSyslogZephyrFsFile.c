@@ -52,9 +52,9 @@ static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
     fs_file_t_init(&self->Handle);
-    (void) fs_open(&self->Handle, path, ZEPHYRFSFILE_READ_WRITE_OR_CREATE);
-    self->IsOpen = true;
-    return true;
+    int result = fs_open(&self->Handle, path, ZEPHYRFSFILE_READ_WRITE_OR_CREATE);
+    self->IsOpen = (result == 0);
+    return self->IsOpen;
 }
 
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base)
