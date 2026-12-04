@@ -137,3 +137,14 @@ zephyr_add_test(SolidSyslogZephyrStreamTest
         ConfigLockFake
         ErrorHandlerFake
 )
+
+zephyr_add_test(SolidSyslogZephyrFsFileTest
+    SOURCES
+        SolidSyslogZephyrFsFileTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrFsFile.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrFsFileStatic.c
+        ${ZEPHYR_FAKES}/ZephyrFsFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)

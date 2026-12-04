@@ -1,0 +1,44 @@
+#include "TestUtils.h"
+#include "CppUTest/TestHarness.h"
+
+using namespace CososoTesting;
+
+#include <cerrno>
+
+#include "ErrorHandlerFake.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogFile.h"
+#include "SolidSyslogFileCategories.h"
+#include "SolidSyslogFileErrors.h"
+#include "SolidSyslogNullFile.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogZephyrFsFile.h"
+#include "SolidSyslogZephyrFsFileErrors.h"
+#include "ZephyrFsFake.h"
+
+#include <zephyr/fs/fs.h>
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrFsFile)
+{
+    struct SolidSyslogFile* file = nullptr;
+
+    void setup() override
+    {
+        ZephyrFsFake_Reset();
+        file = SolidSyslogZephyrFsFile_Create();
+    }
+
+    void teardown() override
+    {
+        SolidSyslogZephyrFsFile_Destroy(file);
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrFsFile, IsOpenIsFalseAfterCreate)
+{
+    CHECK_FALSE(SolidSyslogFile_IsOpen(file));
+}
