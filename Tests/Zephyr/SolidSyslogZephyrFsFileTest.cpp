@@ -143,3 +143,13 @@ TEST(SolidSyslogZephyrFsFile, ReadReturnsTheBytesRequested)
 
     MEMCMP_EQUAL(stored, into, sizeof(stored));
 }
+
+TEST(SolidSyslogZephyrFsFile, ReadFailsWhenFewerBytesAreAvailable)
+{
+    const unsigned char stored[] = {'a', 'b'};
+    unsigned char into[3] = {};
+    ZephyrFsFake_SetContent(stored, sizeof(stored));
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_FALSE(SolidSyslogFile_Read(file, into, sizeof(into)));
+}
