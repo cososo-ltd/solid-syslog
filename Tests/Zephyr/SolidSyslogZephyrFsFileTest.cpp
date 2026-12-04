@@ -199,3 +199,12 @@ TEST(SolidSyslogZephyrFsFile, WriteCommitsBeforeReportingSuccess)
 
     CALLED_FAKE(ZephyrFsFake_Sync, ONCE);
 }
+
+TEST(SolidSyslogZephyrFsFile, WriteFailsWhenTheSyncFails)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    ZephyrFsFake_SetSyncResult(-EIO);
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+
+    CHECK_FALSE(SolidSyslogFile_Write(file, record, sizeof(record)));
+}
