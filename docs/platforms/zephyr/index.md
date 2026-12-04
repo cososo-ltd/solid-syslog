@@ -23,6 +23,9 @@ stream calls. The pack is built and tested in CI against Zephyr 4.5.0. No
 other release is tested.
 <!-- tested-against: 4.5.0 -->
 
+The pack's headers are not held to C89, which Zephyr does not build an
+application at. The policies' headers include `<psa/crypto.h>`.
+
 `CONFIG_SOLIDSYSLOG=y` builds Core. Each class of the pack has a symbol of its
 own, which is on wherever what the class needs is on:
 

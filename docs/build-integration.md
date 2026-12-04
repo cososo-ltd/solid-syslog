@@ -488,6 +488,10 @@ pull request, so this is checked rather than asserted; run it yourself with
 `scripts/check_headers_c89.py`. Compiling each header on its own also means
 none of them depends on another being included first.
 
+A pack for a platform that does not build an application at C89 is outside this
+claim, and the lane skips its headers. The Zephyr pack is the one such pack: its
+headers may include Zephyr's own, which are not C89.
+
 One caveat, and it is about the library rather than the language: the headers
 use `<stdint.h>` and `<stdbool.h>`, which are C99 *library* headers a strict C89
 implementation need not supply. In practice toolchains of that vintage ship

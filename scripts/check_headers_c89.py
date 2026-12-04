@@ -20,6 +20,11 @@ The language is the whole claim. The headers include <stdint.h>, <stdbool.h> and
 implementation need not provide -- so "C89 language, given those headers" is the
 property, and a toolchain lacking them is out of scope here.
 
+A pack whose platform does not build an application at C89 is outside the claim.
+Its headers may include the platform's own, which are not C89 and are not in the
+image this runs in. Those packs are named in PACKS_OUTSIDE_THE_CLAIM, skipped,
+and counted in the output.
+
 Usage:
     scripts/check_headers_c89.py [--cc <compiler>] [--root <repo root>]
 
@@ -41,12 +46,26 @@ STANDARD = "c89"
 # private headers are excluded -- they are ours, and they are C99.
 PUBLIC_HEADER_GLOBS = ("Core/Interface/*.h", "Platform/*/Interface/*.h")
 
+# Packs for a platform that does not build an application at C89.
+PACKS_OUTSIDE_THE_CLAIM = ("Zephyr",)
+
+
+def is_outside_the_claim(root, header):
+    parts = header.relative_to(root).parts
+    return parts[0] == "Platform" and parts[1] in PACKS_OUTSIDE_THE_CLAIM
+
 
 def public_headers(root):
-    found = []
+    """The headers to check, and the headers of the packs outside the claim."""
+    checked = []
+    skipped = []
     for glob in PUBLIC_HEADER_GLOBS:
-        found.extend(sorted(root.glob(glob)))
-    return found
+        for header in sorted(root.glob(glob)):
+            if is_outside_the_claim(root, header):
+                skipped.append(header)
+            else:
+                checked.append(header)
+    return checked, skipped
 
 
 def include_directories(root):
@@ -90,7 +109,7 @@ def main():
     arguments = parser.parse_args()
 
     root = arguments.root.resolve()
-    headers = public_headers(root)
+    headers, skipped = public_headers(root)
     if not headers:
         print("no public headers found under %s" % root, file=sys.stderr)
         return 1
@@ -112,6 +131,10 @@ def main():
     print(
         "\n%d public headers checked against ISO %s, %d failed"
         % (len(headers), STANDARD.upper(), len(failures))
+    )
+    print(
+        "%d skipped, in packs outside the claim: %s"
+        % (len(skipped), ", ".join(PACKS_OUTSIDE_THE_CLAIM))
     )
     return 1 if failures else 0
 
