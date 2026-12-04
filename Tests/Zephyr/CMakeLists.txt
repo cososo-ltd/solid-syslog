@@ -183,3 +183,10 @@ zephyr_add_test(SolidSyslogZephyrTlsRefusalNoneTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalNone.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
 )
+
+zephyr_add_test(SolidSyslogZephyrTlsRefusalDetailTest
+    SOURCES
+        SolidSyslogZephyrTlsRefusalDetailTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalDetail.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+)
