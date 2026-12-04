@@ -7,6 +7,7 @@ using namespace CososoTesting;
 #include <zephyr/net/tls_credentials.h>
 
 #include <cerrno>
+#include <cstdint>
 
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
@@ -32,6 +33,22 @@ static const int TEST_DESCRIPTOR = 7;
         LONGS_EQUAL((descriptor), ZephyrSocketFake_LastClosedSocket()); \
     }
 
+// clang-format on
+
+namespace
+{
+void* const TEST_VERSION_CONTEXT = reinterpret_cast<void*>(0x5EEDU);
+uint32_t FakeVersion_ReturnValue = 0U;
+void* FakeVersion_LastContext = nullptr;
+
+extern "C" uint32_t FakeVersion(void* context)
+{
+    FakeVersion_LastContext = context;
+    return FakeVersion_ReturnValue;
+}
+} // namespace
+
+// clang-format off
 TEST_GROUP(SolidSyslogZephyrStreamTls)
 {
     sec_tag_t                                tags[2] = {11, 12};
@@ -299,4 +316,15 @@ TEST(SolidSyslogZephyrStreamTls, AWatchZephyrRefusesFailsTheOpenBeforeItConnects
         SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
         ENOPROTOOPT
     );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamsVersionIsTheOneItsIntegratorKeeps)
+{
+    tls.Version        = FakeVersion;
+    tls.VersionContext = TEST_VERSION_CONTEXT;
+    FakeVersion_ReturnValue = 3U;
+    Create();
+
+    LONGS_EQUAL(3U, SolidSyslogStream_Version(stream));
+    POINTERS_EQUAL(TEST_VERSION_CONTEXT, FakeVersion_LastContext);
 }
