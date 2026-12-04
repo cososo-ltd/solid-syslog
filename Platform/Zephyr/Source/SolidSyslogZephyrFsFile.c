@@ -32,6 +32,7 @@ static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, si
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
 static inline bool ZephyrFsFile_IsWholeTransfer(ssize_t transferred, size_t count);
+static inline bool ZephyrFsFile_Sync(struct SolidSyslogZephyrFsFile* self);
 
 void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
 {
@@ -130,5 +131,15 @@ static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, si
     /* The File contract makes a true return mean the bytes are on the media:
      * the BlockStore treats it as durable across power loss, so the sync is
      * part of the write rather than something a caller arranges. */
-    return fs_sync(&self->Handle) == 0;
+    return ZephyrFsFile_Sync(self);
+}
+
+static inline bool ZephyrFsFile_Sync(struct SolidSyslogZephyrFsFile* self)
+{
+    int result = fs_sync(&self->Handle);
+    if (result != 0)
+    {
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_SYNC_FAILED, result);
+    }
+    return result == 0;
 }
