@@ -302,6 +302,7 @@ static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
             self->Tls.SecurityTags,
             (net_socklen_t) (self->Tls.SecurityTagCount * sizeof(sec_tag_t))
         );
+        (void) ZephyrStream_TrySetOption(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY, ZSOCK_TLS_PEER_VERIFY_REQUIRED);
     }
     return true;
 }
