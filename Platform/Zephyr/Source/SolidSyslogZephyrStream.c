@@ -50,6 +50,7 @@ enum
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
+static uint32_t ZephyrStream_UnchangingVersion(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsSocketValid(int fd);
@@ -129,10 +130,15 @@ void SolidSyslogZephyrStream_Initialise(
         self->Config.GetConnectTimeoutMs = config->GetConnectTimeoutMs;
         self->Config.ConnectTimeoutContext = config->ConnectTimeoutContext;
     }
+    self->Tls.Version = ZephyrStream_UnchangingVersion;
     if ((config != NULL) && (config->Tls != NULL))
     {
         self->Protocol = (int) NET_IPPROTO_TLS_1_2;
         self->Tls = *config->Tls;
+        if (config->Tls->Version == NULL)
+        {
+            self->Tls.Version = ZephyrStream_UnchangingVersion;
+        }
         if (self->Tls.VerifyPeerName && (self->Tls.PeerHostname == NULL))
         {
             ZephyrStream_ReportTls(
@@ -155,6 +161,16 @@ static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context)
 {
     (void) context;
     return (uint32_t) SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS;
+}
+
+/* Null Object for a stream nothing about which moves at runtime: a plain
+ * socket, or a TLS one whose integrator installs no version. The destination
+ * axis travels on the sender's endpoint version, which it polls independently
+ * of this. */
+static uint32_t ZephyrStream_UnchangingVersion(void* context)
+{
+    (void) context;
+    return 0U;
 }
 
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config)
@@ -675,11 +691,8 @@ static void ZephyrStream_Close(struct SolidSyslogStream* base)
     ZephyrStream_CloseSocket(ZephyrStream_SelfFromBase(base));
 }
 
-/* Nothing about a plain TCP socket's own configuration moves at runtime. The
- * destination axis travels on the sender's endpoint version, which it polls
- * independently of this. */
 static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base)
 {
-    (void) base;
-    return 0U;
+    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    return self->Tls.Version(self->Tls.VersionContext);
 }

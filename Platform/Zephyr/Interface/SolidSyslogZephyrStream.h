@@ -38,11 +38,10 @@
 #include <zephyr/net/tls_credentials.h>
 
 #include "SolidSyslogExternC.h"
+#include "SolidSyslogStream.h"
 #include "SolidSyslogTcpConnectTimeoutFunction.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
-
-    struct SolidSyslogStream;
 
     /** What makes a SolidSyslogZephyrStream a TLS stream. */
     struct SolidSyslogZephyrStreamTls
@@ -53,6 +52,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         size_t SecurityTagCount; /**< How many tags SecurityTags holds. */
         const char* PeerHostname;
         bool VerifyPeerName;
+        SolidSyslogStreamVersionFunction Version;
+        void* VersionContext;
     };
 
     /** How long a SolidSyslogZephyrStream may wait on the collector. */
