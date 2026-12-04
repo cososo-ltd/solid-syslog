@@ -26,6 +26,7 @@ void SolidSyslogZephyrHmacSha256Policy_Initialise(
 )
 {
     struct SolidSyslogZephyrHmacSha256Policy* self = ZephyrHmacSha256Policy_SelfFromBase(base);
+    self->Base.TrailerSize = 32;
     self->Config = *config;
     self->FaultReported = false;
 }
