@@ -304,16 +304,9 @@ static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
             (net_socklen_t) (self->Tls.SecurityTagCount * sizeof(sec_tag_t))
         );
         (void) ZephyrStream_TrySetOption(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY, ZSOCK_TLS_PEER_VERIFY_REQUIRED);
-        if (self->Tls.PeerHostname != NULL)
-        {
-            (void) zsock_setsockopt(
-                self->Fd,
-                ZSOCK_SOL_TLS,
-                ZSOCK_TLS_HOSTNAME,
-                self->Tls.PeerHostname,
-                (net_socklen_t) strlen(self->Tls.PeerHostname)
-            );
-        }
+        const char* name = self->Tls.VerifyPeerName ? self->Tls.PeerHostname : NULL;
+        size_t nameLength = (name != NULL) ? strlen(name) : 0U;
+        (void) zsock_setsockopt(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME, name, (net_socklen_t) nameLength);
     }
     return true;
 }
