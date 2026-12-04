@@ -1,9 +1,11 @@
 # Zephyr BDD target
 
 The BDD target for Zephyr: the pipeline the other RTOS targets share, in
-`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP and TCP. It has
-no TLS sender, no clock and no store yet, so the harness runs the scenarios
-tagged `@udp` or `@tcp` less those that need any of them.
+`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP and TCP,
+addresses the collector by name, and takes its time from Zephyr's realtime
+clock, which the harness sets. It has no TLS sender and no store yet, so the
+harness runs the scenarios tagged `@udp` or `@tcp` less those that need
+either.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
@@ -22,9 +24,9 @@ a linker script or a driver source.
 | `CMakeLists.txt` | Names this repository as a Zephyr module, finds Zephyr through `ZEPHYR_BASE` and adds the pipeline's sources and this directory's to the `app` target Zephyr defines. It also writes the harness's mirror of the message size, and the record of what the build compiled against |
 | `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets, and the library with the tunables set for it |
 | `boards/mps2_an385.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
-| `main.c` | The sender over the Zephyr pack, and the hostname read from the network interface |
+| `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
 | `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, the end of a run, and Zephyr's fatal error handler |
-| `BddTargetBoardClock.c` | The board seam's clock, which the target does not have yet |
+| `BddTargetBoardClock.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
 | `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
 
 The pipeline's OS seam for Zephyr is `Bdd/Targets/Common/BddTargetOsPrimitives_Zephyr.c`,
@@ -56,9 +58,13 @@ target's ELF.
 
 - The network is the machine's emulated LAN9118 on QEMU's user-mode network,
   which `CONFIG_NET_QEMU_USER` selects. The target has the address QEMU gives
-  a guest, and reaches the collector at the gateway address, where QEMU
-  delivers what a guest sends to its host. It addresses the collector by that
-  number.
+  a guest, with QEMU's gateway as its route out.
+- The collector is addressed by its name, `syslog-ng`. The target asks QEMU's
+  DNS server at 10.0.2.3, which passes the question to the resolver of the
+  container QEMU runs in, and sends to the address that comes back.
+- The harness sets the clock with `set time` before a scenario's own
+  settings, and expects the HOSTNAME the runner names in
+  `BDD_TARGET_HOSTNAME`, which is the target's `CONFIG_NET_HOSTNAME`.
 - The machine has no entropy device, and Zephyr's network stack draws its port
   numbers from one, so the board's settings enable Zephyr's test generator.
   Zephyr warns at every build that it is not secure, which is true and is

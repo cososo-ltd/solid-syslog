@@ -739,10 +739,15 @@ for `struct timespec`, `clock_gettime` and `gmtime_r`. The cppcheck-misra run
 has no VxWorks headers on its path, so it resolves `<time.h>` to the host's
 glibc header and reports the same transitive inclusion.
 
+`Platform/Zephyr/Source/SolidSyslogZephyrClock.c` includes `<time.h>` for
+`struct timespec` and `gmtime_r`. The cppcheck-misra run has no Zephyr C
+library on its path either, and reports the same inclusion from the host's
+header.
+
 ### Scope
 
-`Platform/Posix/Source/` and `Platform/VxWorks64/Source/` - the files listed
-above. The deviation does not apply to Windows or FreeRTOS sources, which use
+`Platform/Posix/Source/`, `Platform/VxWorks64/Source/` and
+`Platform/Zephyr/Source/` - the files listed above. The deviation does not apply to Windows or FreeRTOS sources, which use
 their own platform clocks and do not include `<time.h>`.
 
 ### Rationale
@@ -759,6 +764,10 @@ the POSIX clock calls, and uses nothing from `<wchar.h>`. The finding is made
 against the host's header, not VxWorks', so whether the VxWorks header pulls in
 `<wchar.h>` is not something the analysis can show either way.
 
+The Zephyr clock is in that position too: Zephyr's clock header leaves
+`struct timespec` to `<time.h>`, the clock breaks the time down with
+`gmtime_r`, and it uses nothing from `<wchar.h>`.
+
 ### Risk and mitigation
 
 - **Direct `<wchar.h>` use.** A future direct `#include <wchar.h>`
@@ -773,6 +782,8 @@ against the host's header, not VxWorks', so whether the VxWorks header pulls in
   occurs on the target, which is harmless. As for the POSIX files, only the
   `<time.h>` include line is suppressed, so a direct `#include <wchar.h>`
   would still be reported.
+- **The Zephyr clock.** As for the VxWorks 6.4 clock: the finding is made
+  against the host's `<time.h>`, and only that include line is suppressed.
 
 ### Approval
 
@@ -781,6 +792,9 @@ Raised 2026-05-14, approved 2026-05-15 by the project owner, David Cozens. Recor
 
 The VxWorks 6.4 clock added 2026-10-04, approved by the project owner, David Cozens.
 Recorded under [S41.10](https://github.com/cososo-ltd/solid-syslog/issues/954).
+
+The Zephyr clock added 2026-12-03, approved by the project owner, David Cozens.
+Recorded under [S37.05](https://github.com/cososo-ltd/solid-syslog/issues/1338).
 
 ---
 

@@ -185,6 +185,7 @@ misra-c2012-21.10:Platform/Posix/Source/SolidSyslogPosixClock.c:8
 misra-c2012-21.10:Platform/Posix/Source/SolidSyslogPosixSleep.c:8
 misra-c2012-21.10:Platform/Posix/Source/SolidSyslogPosixSysUpTime.c:7
 misra-c2012-21.10:Platform/VxWorks64/Source/SolidSyslogVxWorks64Clock.c:12
+misra-c2012-21.10:Platform/Zephyr/Source/SolidSyslogZephyrClock.c:9
 
 # D.008 — Rule 21.6: <stdio.h> for SEEK_* constants only
 # See docs/misra-deviations.md#d008

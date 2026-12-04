@@ -43,6 +43,24 @@ zephyr_add_test(SolidSyslogZephyrSysUpTimeTest
         ${ZEPHYR_FAKES}/ZephyrKernelFake.c
 )
 
+# The clock breaks the time down with gmtime_r, which Zephyr's C library has
+# and Microsoft's does not, so the suite is not built there.
+if(NOT MSVC)
+    zephyr_add_test(SolidSyslogZephyrClockTest
+        SOURCES
+            SolidSyslogZephyrClockTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+    )
+endif()
+
+zephyr_add_test(SolidSyslogZephyrHostnameTest
+    SOURCES
+        SolidSyslogZephyrHostnameTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+)
+
 zephyr_add_test(SolidSyslogZephyrMutexTest
     SOURCES
         SolidSyslogZephyrMutexTest.cpp

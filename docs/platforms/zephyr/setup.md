@@ -26,11 +26,8 @@ CONFIG_NET_TCP=y
 CONFIG_NET_SOCKETS=y
 ```
 
-With those on, every class of the pack is built. The stream brings Zephyr's
-TCP keepalive into the build with it, which
-[you may turn off](index.md#keepalive-is-your-builds-choice).
 [What your build must enable](index.md#what-your-build-must-enable) has the
-symbol for each class and what it needs, for a build that wants fewer.
+symbol for each class and what it needs.
 
 ## Drawing the pieces
 
@@ -121,7 +118,16 @@ lands between Service returning and the wait is not missed.
 The resolver takes the destination host as you give it and applies your port
 to the answer. A numeric host resolves on the device, with nothing more built
 in. A name goes to Zephyr's DNS resolver, which needs `CONFIG_DNS_RESOLVER`
-and a server your device can reach.
+and a server your device can reach: one named in `CONFIG_DNS_SERVER1`, or one
+your DHCP lease supplies.
+
+## The time and the hostname
+
+`SolidSyslogZephyr_GetTimestamp` is the config's `Clock`. Set Zephyr's
+realtime clock with `sys_clock_settime` once you know the time; until then
+records carry no timestamp. `SolidSyslogZephyr_GetHostname` is the config's
+`GetHostname`, and reports
+[Zephyr's hostname](index.md#the-hostname-is-the-one-your-build-names).
 
 ## The one thing that will catch you out
 

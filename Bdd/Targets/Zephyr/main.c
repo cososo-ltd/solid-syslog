@@ -4,7 +4,7 @@
  * the interactive `set` handler, the Service thread and the console glue -
  * lives in Bdd/Targets/Common/BddTargetRtosPipeline, which the RTOS
  * targets share. This file keeps what is Zephyr's: the sender over the Zephyr
- * pack, and the RFC 5424 HOSTNAME read from the network interface.
+ * pack, and the pack's callback for the RFC 5424 HOSTNAME.
  *
  * Zephyr's network configuration library gives the interface its static
  * address before main() runs (prj.conf, and boards/ for the addresses), so
@@ -18,26 +18,17 @@
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsSender.h"
 
-#include "SolidSyslogHeaderField.h"
 #include "SolidSyslogStreamSender.h"
 #include "SolidSyslogSwitchingSender.h"
 #include "SolidSyslogUdpSender.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrDatagram.h"
+#include "SolidSyslogZephyrHostname.h"
 #include "SolidSyslogZephyrResolver.h"
 #include "SolidSyslogZephyrStream.h"
 
-#include <zephyr/net/net_if.h>
-#include <zephyr/net/net_ip.h>
-
 #include <stdbool.h>
 #include <stddef.h>
-#include <string.h>
-
-enum
-{
-    IPV4_TEXT_BYTES = sizeof("255.255.255.255")
-};
 
 static struct SolidSyslogResolver* resolver = NULL;
 static struct SolidSyslogDatagram* datagram = NULL;
@@ -49,17 +40,16 @@ static struct SolidSyslogSender* tcpSender = NULL;
 static struct SolidSyslogSender* switchingSender = NULL;
 
 static struct SolidSyslogSender* BuildSender(void);
-static void GetHostname(struct SolidSyslogHeaderField* field, void* context);
 static void TeardownNetwork(void);
 static bool HasNoStore(void);
 static void UnmountNothing(void);
 
-/* The collector is addressed by its number, the peer address the board's
- * settings give, until the target resolves a name. */
+/* The collector is addressed by the name the harness gives it, which the
+ * board's DNS server answers. */
 static const struct BddTargetRtosPipelineConfig pipelineConfig = {
-    .DefaultHost = CONFIG_NET_CONFIG_PEER_IPV4_ADDR,
+    .DefaultHost = "syslog-ng",
     .BuildSender = BuildSender,
-    .GetHostname = GetHostname,
+    .GetHostname = SolidSyslogZephyr_GetHostname,
     .TeardownNetwork = TeardownNetwork,
     .MountStore = HasNoStore,
     .UnmountStore = UnmountNothing,
@@ -128,18 +118,6 @@ static struct SolidSyslogSender* BuildSender(void)
     BddTargetSwitchConfig_SetByName("udp");
     switchingSender = SolidSyslogSwitchingSender_Create(&switchConfig);
     return switchingSender;
-}
-
-static void GetHostname(struct SolidSyslogHeaderField* field, void* context)
-{
-    /* RFC 5424 section 6.2.4 rung 2 (static IP), read back from the interface. */
-    char text[IPV4_TEXT_BYTES];
-    const struct net_in_addr* address = net_if_ipv4_get_global_addr(net_if_get_default(), NET_ADDR_PREFERRED);
-    (void) context;
-    if ((address != NULL) && (net_addr_ntop(NET_AF_INET, address, text, sizeof(text)) != NULL))
-    {
-        SolidSyslogHeaderField_PrintUsAscii(field, text, strlen(text));
-    }
 }
 
 static void TeardownNetwork(void)

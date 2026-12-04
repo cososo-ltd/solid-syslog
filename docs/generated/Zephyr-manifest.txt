@@ -17,8 +17,10 @@ Platform/Zephyr/Source/SolidSyslogZephyrAddress.c
 Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c
 Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounterStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrClock.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagramStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrHostname.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutex.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutexStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrResolver.c
