@@ -18,6 +18,8 @@ using namespace CososoTesting;
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogStream.h"
+#include "SolidSyslogStreamCategories.h"
+#include "SolidSyslogTcpStreamErrors.h"
 #include "SolidSyslogTlsStreamCategories.h"
 #include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogZephyrAddress.h"
@@ -334,4 +336,38 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoVersionNeverMoves)
     Create();
 
     LONGS_EQUAL(0U, SolidSyslogStream_Version(stream));
+}
+
+TEST(SolidSyslogZephyrStreamTls, ACollectorThatRefusesTheConnectionIsReportedAsAConnectFailure)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_REMOTE_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
+        ECONNREFUSED
+    );
+    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_DetailCallCount());
+}
+
+TEST(SolidSyslogZephyrStreamTls, APlainStreamAsksNothingOfTlsAndReportsAnAbortedConnectAsItsOwn)
+{
+    config.Tls = nullptr;
+    ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_STREAM_CONNECT_LOCAL_SEVERITY,
+        &SolidSyslogZephyrStreamErrorSource,
+        SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
+        SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED,
+        ECONNABORTED
+    );
+    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_WatchCallCount());
+    CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
 }
