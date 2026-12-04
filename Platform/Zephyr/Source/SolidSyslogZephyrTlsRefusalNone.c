@@ -11,7 +11,7 @@
 int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
 {
     (void) fd;
-    (void) verdict;
+    *verdict = 0U;
     return 0;
 }
 
