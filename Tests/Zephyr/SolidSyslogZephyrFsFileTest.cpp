@@ -375,3 +375,14 @@ TEST(SolidSyslogZephyrFsFile, TruncateLeavesThePositionAtTheStart)
     LONGS_EQUAL(FS_SEEK_SET, ZephyrFsFake_LastSeekWhence());
     CALLED_FAKE(ZephyrFsFake_Seek, TWICE);
 }
+
+TEST(SolidSyslogZephyrFsFile, TruncateThatFailsReportsTheFailedTruncateAndItsCode)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetTruncateResult(-EIO);
+
+    SolidSyslogFile_Truncate(file);
+
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_TRUNCATE_FAILED, -EIO);
+}
