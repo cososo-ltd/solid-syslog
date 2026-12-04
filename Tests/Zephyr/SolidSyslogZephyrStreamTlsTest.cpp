@@ -117,7 +117,7 @@ TEST(SolidSyslogZephyrStreamTls, OpenRequiresThePeerToBeVerified)
 
 TEST(SolidSyslogZephyrStreamTls, OpenNamesThePeerTheCertificateMustBeFor)
 {
-    tls.PeerHostname   = "collector.test";
+    tls.PeerHostname = "collector.test";
     tls.VerifyPeerName = true;
 
     CHECK_TRUE(CreateAndOpen());
@@ -132,7 +132,7 @@ TEST(SolidSyslogZephyrStreamTls, OpenNamesThePeerTheCertificateMustBeFor)
 
 TEST(SolidSyslogZephyrStreamTls, AStreamThatOptsOutOfTheNameCheckTellsZephyrToCheckNoName)
 {
-    tls.PeerHostname   = "collector.test";
+    tls.PeerHostname = "collector.test";
     tls.VerifyPeerName = false;
 
     CHECK_TRUE(CreateAndOpen());
@@ -145,7 +145,7 @@ TEST(SolidSyslogZephyrStreamTls, AStreamThatOptsOutOfTheNameCheckTellsZephyrToCh
 
 TEST(SolidSyslogZephyrStreamTls, AStreamThatDeclaresNoPeerNameSaysThePeerIsUnnamedAndStillOpens)
 {
-    tls.PeerHostname   = nullptr;
+    tls.PeerHostname = nullptr;
     tls.VerifyPeerName = true;
 
     CHECK_TRUE(CreateAndOpen());
@@ -239,7 +239,7 @@ TEST(SolidSyslogZephyrStreamTls, AVerificationModeZephyrRefusesFailsTheOpenBefor
 
 TEST(SolidSyslogZephyrStreamTls, APeerNameZephyrRefusesFailsTheOpenBeforeItConnects)
 {
-    tls.PeerHostname   = "collector.test";
+    tls.PeerHostname = "collector.test";
     tls.VerifyPeerName = true;
     ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME, EINVAL);
 
@@ -322,7 +322,7 @@ TEST(SolidSyslogZephyrStreamTls, AWatchZephyrRefusesFailsTheOpenBeforeItConnects
 
 TEST(SolidSyslogZephyrStreamTls, AStreamsVersionIsTheOneItsIntegratorKeeps)
 {
-    tls.Version        = FakeVersion;
+    tls.Version = FakeVersion;
     tls.VersionContext = TEST_VERSION_CONTEXT;
     FakeVersion_ReturnValue = 3U;
     Create();

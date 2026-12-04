@@ -12,16 +12,16 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
-/* Why Zephyr refused a peer. The build has one of two units behind this:
+    /* Why Zephyr refused a peer. The build has one of two units behind this:
  * one that has Zephyr say what it found against the certificate, and one
  * that asks it nothing. */
 
-/* Has Zephyr leave what it finds against the peer's certificate in verdict,
+    /* Has Zephyr leave what it finds against the peer's certificate in verdict,
  * which must outlive the socket. Zero, or the errno Zephyr refused with. */
-int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict);
+    int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict);
 
-/* The detail for a handshake Zephyr abandoned, given what was found. */
-enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict);
+    /* The detail for a handshake Zephyr abandoned, given what was found. */
+    enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict);
 
 SOLIDSYSLOG_EXTERN_C_END
 

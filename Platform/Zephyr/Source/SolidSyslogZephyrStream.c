@@ -339,9 +339,9 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
  * connect, which is where it runs the handshake. */
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
 {
-    return !ZephyrStream_IsTls(self) || (ZephyrStream_ApplySecurityTags(self) &&
-                                         ZephyrStream_RequirePeerVerification(self) && ZephyrStream_ApplyPeerName(self) &&
-                                         ZephyrStream_WatchForRefusal(self));
+    return !ZephyrStream_IsTls(self) ||
+           (ZephyrStream_ApplySecurityTags(self) && ZephyrStream_RequirePeerVerification(self) &&
+            ZephyrStream_ApplyPeerName(self) && ZephyrStream_WatchForRefusal(self));
 }
 
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
