@@ -15,6 +15,8 @@
 # Zephyr:
 Platform/Zephyr/Source/SolidSyslogZephyrAddress.c
 Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicy.c
+Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicyStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c
 Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounterStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrClock.c
@@ -22,6 +24,8 @@ Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagramStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrFsFile.c
 Platform/Zephyr/Source/SolidSyslogZephyrFsFileStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256Policy.c
+Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256PolicyStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrHostname.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutex.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutexStatic.c

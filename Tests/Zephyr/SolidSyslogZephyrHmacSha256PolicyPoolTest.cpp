@@ -147,7 +147,10 @@ TEST(SolidSyslogZephyrHmacSha256PolicyPool, DestroyOfStaleHandleReportsWarning)
 
 TEST(SolidSyslogZephyrHmacSha256PolicyPool, TheErrorSourceNamesItsDetailsThroughHmacSha256PolicyErrors)
 {
-    FUNCTIONPOINTERS_EQUAL(SolidSyslogHmacSha256PolicyErrors_Name, SolidSyslogZephyrHmacSha256PolicyErrorSource.DetailName);
+    FUNCTIONPOINTERS_EQUAL(
+        SolidSyslogHmacSha256PolicyErrors_Name,
+        SolidSyslogZephyrHmacSha256PolicyErrorSource.DetailName
+    );
 }
 
 TEST(SolidSyslogZephyrHmacSha256PolicyPool, ANullKeyIdReturnsNullFallback)

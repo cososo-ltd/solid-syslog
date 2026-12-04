@@ -16,10 +16,10 @@ extern "C"
     typedef uint32_t psa_algorithm_t;
 
 #define PSA_SUCCESS ((psa_status_t) 0)
-#define PSA_ERROR_GENERIC_ERROR ((psa_status_t) -132)
-#define PSA_ERROR_INVALID_HANDLE ((psa_status_t) -136)
-#define PSA_ERROR_BUFFER_TOO_SMALL ((psa_status_t) -138)
-#define PSA_ERROR_INVALID_SIGNATURE ((psa_status_t) -149)
+#define PSA_ERROR_GENERIC_ERROR ((psa_status_t) - 132)
+#define PSA_ERROR_INVALID_HANDLE ((psa_status_t) - 136)
+#define PSA_ERROR_BUFFER_TOO_SMALL ((psa_status_t) - 138)
+#define PSA_ERROR_INVALID_SIGNATURE ((psa_status_t) - 149)
 
 #define PSA_KEY_ID_NULL ((psa_key_id_t) 0)
 

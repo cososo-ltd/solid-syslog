@@ -11,8 +11,8 @@ replay-read. The policy owns a fixed-size *trailer* appended to each record;
 |---|---|---|---|---|
 | `SolidSyslogNullSecurityPolicy` | none | none | 0 B | no protection |
 | `SolidSyslogCrc16Policy` | checksum | none | 2 B | accidental-corruption detection |
-| `SolidSyslogOpenSslHmacSha256Policy` / `SolidSyslogMbedTlsHmacSha256Policy` / `SolidSyslogWolfSslHmacSha256Policy` | cryptographic | none | 32 B | tamper-evident records |
-| `SolidSyslogOpenSslAesGcmPolicy` / `SolidSyslogMbedTlsAesGcmPolicy` / `SolidSyslogWolfSslAesGcmPolicy` | cryptographic | AEAD | 28 B | encrypted and tamper-evident records |
+| `SolidSyslogOpenSslHmacSha256Policy` / `SolidSyslogMbedTlsHmacSha256Policy` / `SolidSyslogWolfSslHmacSha256Policy` / `SolidSyslogZephyrHmacSha256Policy` | cryptographic | none | 32 B | tamper-evident records |
+| `SolidSyslogOpenSslAesGcmPolicy` / `SolidSyslogMbedTlsAesGcmPolicy` / `SolidSyslogWolfSslAesGcmPolicy` / `SolidSyslogZephyrAesGcmPolicy` | cryptographic | AEAD | 28 B | encrypted and tamper-evident records |
 
 The library is the abstraction, not an algorithm catalogue: one HMAC variant and
 one AEAD variant are demonstrated. Other algorithms (ChaCha20-Poly1305,
@@ -36,8 +36,9 @@ treats it as one.
 
 ## AES-256-GCM
 
-Three implementations of one policy, `SolidSyslogOpenSslAesGcmPolicy`,
-`SolidSyslogMbedTlsAesGcmPolicy` and `SolidSyslogWolfSslAesGcmPolicy`, selected by which
+Implementations of one policy, `SolidSyslogOpenSslAesGcmPolicy`,
+`SolidSyslogMbedTlsAesGcmPolicy`, `SolidSyslogWolfSslAesGcmPolicy` and
+`SolidSyslogZephyrAesGcmPolicy`, selected by which
 crypto library your build already links rather than by which target you are on. All fill the same
 `SolidSyslogSecurityPolicy` slot and produce the same record format, so the
 choice is a build-time one and nothing above it changes. The
@@ -53,11 +54,14 @@ trailer is `nonce (12) ‖ tag (16)`.
   integrator's `SolidSyslogKeyFunction` and wiped after every operation -
   `OPENSSL_cleanse` on the OpenSSL policy, `mbedtls_platform_zeroize` on the Mbed TLS
   one, `wc_ForceZero` on the wolfSSL one. The key is never stored on the policy instance.
+  The Zephyr policy takes the id of a key PSA Crypto holds in place of the callback, and
+  never sees the key; [Zephyr](../platforms/zephyr/index.md#a-stored-record-is-sealed-under-a-key-psa-holds)
+  says what the key must permit.
 - Nonce: a fresh 12-byte random nonce per record, written into the trailer.
   The OpenSSL policy draws it from `RAND_bytes`; the Mbed TLS policy draws it from a
   seeded CTR-DRBG you inject as `Rng` and continue to own, because Mbed TLS has no
   context-free RNG, and the wolfSSL policy likewise from the initialised `WC_RNG` you
-  inject as `Rng`. Random (not counter-based) nonces carry no
+  inject as `Rng`, and the Zephyr policy from `psa_generate_random`. Random (not counter-based) nonces carry no
   cross-power-cycle counter state to lose, so a reboot cannot force the
   systematic reuse a reset counter would - provided each new DRBG instance is seeded
   from fresh entropy. On the Mbed TLS path that guarantee is yours: a CTR-DRBG
@@ -104,8 +108,8 @@ The library provides the cryptographic primitive and the abstraction. It does
 not provision, store, rotate, or destroy keys. The configured policy is what makes a
 record tamper-evident; key custody, rotation, audit of key use, and the product-level
 controls around them live in the integrator's product. The reference policies
-take a key-accessor callback so the key material's lifetime stays under the
-integrator's control.
+take a key-accessor callback, or on Zephyr the id of a key PSA Crypto holds, so the
+key material's lifetime stays under the integrator's control.
 
 Rotate the key, or change the policy, once the store has drained. A record names
 neither the key nor the policy that sealed it, so the store opens each stored record
