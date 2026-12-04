@@ -38,6 +38,14 @@ struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslo
             SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
         );
     }
+    else if ((config != NULL) && (config->Tls != NULL) && (config->Tls->SecurityTags == NULL))
+    {
+        ZephyrStream_ReportTls(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS
+        );
+    }
     else
     {
         handle = ZephyrStream_DrawFromPool(config);
