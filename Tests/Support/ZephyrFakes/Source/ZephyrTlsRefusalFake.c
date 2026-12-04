@@ -4,7 +4,10 @@
 
 #include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogZephyrTlsRefusal.h"
-#include "ZephyrSocketFake.h"
+
+/* The socket fake's, declared here so this file takes in none of the stand-in
+ * socket headers. */
+unsigned ZephyrSocketFake_ConnectCallCount(void);
 
 static enum SolidSyslogTlsStreamErrors refusalFakeDetail = SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
 static unsigned refusalFakeDetailCount;

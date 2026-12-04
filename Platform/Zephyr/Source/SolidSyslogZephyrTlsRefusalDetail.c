@@ -16,10 +16,8 @@
 #include "SolidSyslogMacros.h"
 #include "SolidSyslogTlsStreamErrors.h"
 
-typedef int (*ZephyrTlsRefusalVerifyFunction)(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags);
-
 SOLIDSYSLOG_STATIC_ASSERT(
-    sizeof(ZephyrTlsRefusalVerifyFunction) == sizeof(void*),
+    sizeof(void (*)(void)) == sizeof(void*),
     "a function pointer must fit where Zephyr keeps the callback"
 );
 
@@ -28,11 +26,11 @@ static inline bool ZephyrTlsRefusal_HasUnnamedFault(uint32_t verdict);
 
 int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
 {
-    ZephyrTlsRefusalVerifyFunction function = ZephyrTlsRefusal_KeepVerdict;
+    int (*function)(void*, mbedtls_x509_crt*, int, uint32_t*) = ZephyrTlsRefusal_KeepVerdict;
     struct zsock_tls_cert_verify_cb callback = {.cb = NULL, .ctx = verdict};
     /* Zephyr takes the function as an object pointer, which C does not
      * convert a function pointer to. */
-    (void) memcpy(&callback.cb, &function, sizeof(callback.cb));
+    (void) memcpy((void*) &callback.cb, (const void*) &function, sizeof(callback.cb));
     int rc = zsock_setsockopt(
         fd,
         ZSOCK_SOL_TLS,
@@ -43,7 +41,8 @@ int SolidSyslogZephyrTlsRefusal_Watch(int fd, uint32_t* verdict)
     return (rc == 0) ? 0 : errno;
 }
 
-/* cppcheck-suppress constParameterCallback -- the signature is the one Zephyr's TLS library calls a verification callback through. */
+/* NOLINTBEGIN(readability-non-const-parameter) -- the signature is the one Zephyr's TLS library calls a verification callback through. */
+/* cppcheck-suppress constParameterCallback -- the same. */
 static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags)
 {
     uint32_t* verdict = context;
@@ -52,6 +51,7 @@ static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certifi
     *verdict |= *flags;
     return 0;
 }
+/* NOLINTEND(readability-non-const-parameter) */
 
 /* What was found accumulates, so a compound verdict resolves by precedence:
  * an untrusted chain ahead of anything the certificate says about itself,

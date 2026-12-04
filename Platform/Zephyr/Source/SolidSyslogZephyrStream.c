@@ -124,7 +124,7 @@ void SolidSyslogZephyrStream_Initialise(
     self->Config.Tls = NULL;
     self->Tls = (struct SolidSyslogZephyrStreamTls) {0};
     self->RefusalVerdict = 0U;
-    self->Protocol = (int) NET_IPPROTO_TCP;
+    self->Protocol = NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
         self->Config.GetConnectTimeoutMs = config->GetConnectTimeoutMs;
@@ -133,7 +133,7 @@ void SolidSyslogZephyrStream_Initialise(
     self->Tls.Version = ZephyrStream_UnchangingVersion;
     if ((config != NULL) && (config->Tls != NULL))
     {
-        self->Protocol = (int) NET_IPPROTO_TLS_1_2;
+        self->Protocol = NET_IPPROTO_TLS_1_2;
         self->Tls = *config->Tls;
         if (config->Tls->Version == NULL)
         {
@@ -346,7 +346,7 @@ static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
 
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
 {
-    return self->Protocol != (int) NET_IPPROTO_TCP;
+    return self->Protocol != NET_IPPROTO_TCP;
 }
 
 static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self)

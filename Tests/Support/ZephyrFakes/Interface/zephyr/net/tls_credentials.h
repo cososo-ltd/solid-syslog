@@ -15,7 +15,11 @@ extern "C"
 
     typedef int sec_tag_t;
 
-#define SEC_TAG_TLS_INVALID (-1)
+    /* A macro upstream. */
+    enum
+    {
+        SEC_TAG_TLS_INVALID = -1
+    };
 
 #ifdef __cplusplus
 }

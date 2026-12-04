@@ -32,3 +32,12 @@ TEST(SolidSyslogZephyrTlsRefusalNone, WatchSucceedsAndAsksZephyrNothing)
 
     LONGS_EQUAL(0U, ZephyrSocketFake_SetSockOptCallCount());
 }
+
+TEST(SolidSyslogZephyrTlsRefusalNone, WatchLeavesNothingFoundAgainstThePeer)
+{
+    verdict = 0x8U;
+
+    SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict);
+
+    LONGS_EQUAL(0U, verdict);
+}
