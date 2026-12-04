@@ -46,6 +46,6 @@ static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certifi
     uint32_t* verdict = context;
     (void) certificate;
     (void) depth;
-    *verdict = *flags;
+    *verdict |= *flags;
     return 0;
 }
