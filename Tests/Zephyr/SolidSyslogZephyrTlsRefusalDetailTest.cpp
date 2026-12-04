@@ -139,3 +139,19 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsNamedAheadOfT
         SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_NOT_TRUSTED | MBEDTLS_X509_BADCERT_EXPIRED)
     );
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAheadOfANameThatDoesNotMatch)
+{
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID,
+        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH | MBEDTLS_X509_BADCERT_FUTURE)
+    );
+}
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, AFaultTheUnitDoesNotNameIsUntrustedWhateverElseWasFound)
+{
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,
+        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_REVOKED | MBEDTLS_X509_BADCERT_CN_MISMATCH)
+    );
+}
