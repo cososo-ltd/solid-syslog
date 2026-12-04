@@ -292,7 +292,7 @@ misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:358
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:401
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64File.c:142
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64File.c:162
-misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:49
+misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:48
 
 # D.015 — Rule 8.9: rollover state at file scope so a test can clear it
 # See docs/misra-deviations.md#d015
@@ -301,7 +301,7 @@ misra-c2012-8.9:Platform/CmsisRtos/Source/SolidSyslogCmsisRtosSysUpTime.c:19
 
 # D.018 — Rule 8.6: one function defined in each of two units a build chooses between
 # See docs/misra-deviations.md#d018
-misra-c2012-8.6:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:29
-misra-c2012-8.6:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:60
+misra-c2012-8.6:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:27
+misra-c2012-8.6:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:61
 misra-c2012-8.6:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalNone.c:11
 misra-c2012-8.6:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalNone.c:19

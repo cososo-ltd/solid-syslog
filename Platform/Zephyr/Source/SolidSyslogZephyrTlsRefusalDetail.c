@@ -51,6 +51,7 @@ static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certifi
     *verdict |= *flags;
     return 0;
 }
+
 /* NOLINTEND(readability-non-const-parameter) */
 
 /* What was found accumulates, so a compound verdict resolves by precedence:

@@ -1521,8 +1521,8 @@ two definitions of each function. No build links both.
 
 ### Scope
 
-The four definitions: `SolidSyslogZephyrTlsRefusalDetail.c:29` and `:60`, and
-`SolidSyslogZephyrTlsRefusalNone.c:11` and `:19`.
+The four definitions, two in each of the files named above.
+`misra_suppressions.txt` has their lines.
 
 This entry authorises those four and no other. Another pair of units a build
 chooses between is reviewed on its merits and either amends this entry with
