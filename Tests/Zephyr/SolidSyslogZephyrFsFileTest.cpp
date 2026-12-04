@@ -363,3 +363,15 @@ TEST(SolidSyslogZephyrFsFile, TruncateEmptiesTheFileAndLeavesItOpen)
     LONGS_EQUAL(0, ZephyrFsFake_LastTruncateLength());
     CHECK_TRUE(SolidSyslogFile_IsOpen(file));
 }
+
+TEST(SolidSyslogZephyrFsFile, TruncateLeavesThePositionAtTheStart)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    SolidSyslogFile_SeekTo(file, 128);
+
+    SolidSyslogFile_Truncate(file);
+
+    LONGS_EQUAL(0, ZephyrFsFake_LastSeekOffset());
+    LONGS_EQUAL(FS_SEEK_SET, ZephyrFsFake_LastSeekWhence());
+    CALLED_FAKE(ZephyrFsFake_Seek, TWICE);
+}
