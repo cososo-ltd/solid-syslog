@@ -96,3 +96,14 @@ TEST(SolidSyslogZephyrFsFile, CloseClosesTheOpenFile)
     CHECK_FALSE(SolidSyslogFile_IsOpen(file));
     CALLED_FAKE(ZephyrFsFake_Close, ONCE);
 }
+
+TEST(SolidSyslogZephyrFsFile, CloseThatFailsReportsTheFailedCloseAndItsCode)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetCloseResult(-EIO);
+
+    SolidSyslogFile_Close(file);
+
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_CLOSE_FAILED, -EIO);
+}
