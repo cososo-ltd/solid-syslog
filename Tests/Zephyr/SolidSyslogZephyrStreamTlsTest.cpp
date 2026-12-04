@@ -139,3 +139,18 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoSecurityTagsIsNotCreatedBecauseNo
         SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
     );
 }
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoTagsIsNotCreated)
+{
+    tls.SecurityTags = nullptr;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS
+    );
+}
