@@ -54,3 +54,10 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, WatchRegistersAVerificationCallbackThatI
     CHECK_TRUE(Registered().cb != nullptr);
     POINTERS_EQUAL(&verdict, Registered().ctx);
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, ACallbackZephyrWillNotTakeIsAnsweredWithItsErrno)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_CERT_VERIFY_CALLBACK, ENOPROTOOPT);
+
+    LONGS_EQUAL(ENOPROTOOPT, SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict));
+}
