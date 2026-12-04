@@ -412,6 +412,7 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
 
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
 {
+    self->RefusalVerdict = 0U;
     (void) SolidSyslogZephyrTlsRefusal_Watch(self->Fd, &self->RefusalVerdict);
     return true;
 }
