@@ -6,6 +6,8 @@ using namespace CososoTesting;
 #include <zephyr/net/socket.h>
 #include <zephyr/net/tls_credentials.h>
 
+#include <cerrno>
+
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "ZephyrSocketFake.h"
@@ -14,12 +16,21 @@ using namespace CososoTesting;
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogStream.h"
+#include "SolidSyslogTlsStreamCategories.h"
 #include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrStream.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 
 // clang-format off
+static const int TEST_DESCRIPTOR = 7;
+
+#define CHECK_SOCKET_CLOSED_ONCE(descriptor)                            \
+    {                                                                   \
+        LONGS_EQUAL(1U, ZephyrSocketFake_CloseCallCount());             \
+        LONGS_EQUAL((descriptor), ZephyrSocketFake_LastClosedSocket()); \
+    }
+
 TEST_GROUP(SolidSyslogZephyrStreamTls)
 {
     sec_tag_t                                tags[2] = {11, 12};
@@ -31,6 +42,7 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
     void setup() override
     {
         ZephyrSocketFake_Reset();
+        ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
         tls.SecurityTags     = tags;
         tls.SecurityTagCount = 2U;
         config.Tls           = &tls;
@@ -167,5 +179,22 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenATagThatNamesNothingIsNotCreated)
         &SolidSyslogZephyrStreamTlsErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, TagsZephyrRefusesFailTheOpenBeforeItConnects)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST, ENOENT);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
+        ENOENT
     );
 }
