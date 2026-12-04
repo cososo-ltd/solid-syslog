@@ -110,6 +110,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
             (void) memcpy(body, self->Scratch, bodyLength);
             (void) memcpy(&record->Trailer[GCM_NONCE_SIZE], &self->Scratch[bodyLength], GCM_TAG_SIZE);
             sealed = true;
+            self->FaultReported = false;
         }
         else
         {
