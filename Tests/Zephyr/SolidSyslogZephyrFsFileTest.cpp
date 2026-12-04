@@ -19,6 +19,17 @@ using namespace CososoTesting;
 
 #include <zephyr/fs/fs.h>
 
+// Asserts the call raised exactly the File fault naming this operation, with
+// the negative errno Zephyr answered behind it.
+#define CHECK_FAILURE_REPORTED_WITH_CODE(code, zephyrError) \
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(             \
+        SOLIDSYSLOG_SEVERITY_ERROR,                         \
+        &SolidSyslogZephyrFsFileErrorSource,                \
+        SOLIDSYSLOG_CAT_FILE_IO_FAILED,                     \
+        code,                                               \
+        zephyrError                                         \
+    )
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrFsFile)
 {
@@ -64,4 +75,14 @@ TEST(SolidSyslogZephyrFsFile, OpenThatFailsLeavesTheFileClosed)
 
     CHECK_FALSE(SolidSyslogFile_Open(file, "/lfs/test.log"));
     CHECK_FALSE(SolidSyslogFile_IsOpen(file));
+}
+
+TEST(SolidSyslogZephyrFsFile, OpenThatFailsReportsTheFailedOpenAndItsCode)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetOpenResult(-ENOSPC);
+
+    SolidSyslogFile_Open(file, "/lfs/test.log");
+
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_OPEN_FAILED, -ENOSPC);
 }
