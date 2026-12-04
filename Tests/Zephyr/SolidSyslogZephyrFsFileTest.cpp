@@ -414,3 +414,10 @@ TEST(SolidSyslogZephyrFsFile, ExistsIsFalseWhenThePathIsAbsent)
 
     CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
 }
+
+TEST(SolidSyslogZephyrFsFile, DeleteRemovesThePath)
+{
+    CHECK_TRUE(SolidSyslogFile_Delete(file, "/lfs/old.log"));
+
+    STRCMP_EQUAL("/lfs/old.log", ZephyrFsFake_LastUnlinkPath());
+}
