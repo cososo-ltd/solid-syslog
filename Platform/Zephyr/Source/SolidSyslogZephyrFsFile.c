@@ -127,5 +127,9 @@ static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, si
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
     (void) fs_write(&self->Handle, buf, count);
+    /* The File contract makes a true return mean the bytes are on the media:
+     * the BlockStore treats it as durable across power loss, so the sync is
+     * part of the write rather than something a caller arranges. */
+    (void) fs_sync(&self->Handle);
     return true;
 }
