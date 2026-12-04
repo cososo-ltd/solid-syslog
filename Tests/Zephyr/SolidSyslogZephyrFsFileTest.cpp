@@ -428,3 +428,10 @@ TEST(SolidSyslogZephyrFsFile, DeleteFailsOnAnError)
 
     CHECK_FALSE(SolidSyslogFile_Delete(file, "/lfs/old.log"));
 }
+
+TEST(SolidSyslogZephyrFsFile, DeleteSucceedsWhenThePathWasAlreadyAbsent)
+{
+    ZephyrFsFake_SetUnlinkResult(-ENOENT);
+
+    CHECK_TRUE(SolidSyslogFile_Delete(file, "/lfs/absent.log"));
+}
