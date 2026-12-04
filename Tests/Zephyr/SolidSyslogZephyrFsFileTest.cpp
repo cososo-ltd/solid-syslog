@@ -120,3 +120,14 @@ TEST(SolidSyslogZephyrFsFile, AClosedFileIsNotClosedAgain)
 
     CALLED_FAKE(ZephyrFsFake_Close, ONCE);
 }
+
+// Zephyr refuses to open a handle it still counts as open, and it counts one
+// whose close failed as open.
+TEST(SolidSyslogZephyrFsFile, AFileOpensAgainAfterACloseThatFailed)
+{
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ZephyrFsFake_SetCloseResult(-EIO);
+    SolidSyslogFile_Close(file);
+
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+}
