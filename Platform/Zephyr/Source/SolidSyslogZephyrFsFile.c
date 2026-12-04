@@ -66,6 +66,9 @@ static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct S
 
 void SolidSyslogZephyrFsFile_Cleanup(struct SolidSyslogFile* base)
 {
+    /* Close first: the slot is about to be reusable, and Zephyr would
+     * otherwise keep one of its open files for a handle nothing holds. */
+    ZephyrFsFile_Close(base);
     /* Overwrite the abstract base with the shared NullFile vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullFile_Get();
