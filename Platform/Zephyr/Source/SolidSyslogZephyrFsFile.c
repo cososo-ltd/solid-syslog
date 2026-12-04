@@ -4,6 +4,7 @@
 
 #include "SolidSyslogZephyrFsFile.h"
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -231,5 +232,7 @@ static bool ZephyrFsFile_Exists(struct SolidSyslogFile* base, const char* path)
 static bool ZephyrFsFile_Delete(struct SolidSyslogFile* base, const char* path)
 {
     (void) base;
-    return fs_unlink(path) == 0;
+    int result = fs_unlink(path);
+    /* The contract counts an absent path as removed. */
+    return (result == 0) || (result == -ENOENT);
 }
