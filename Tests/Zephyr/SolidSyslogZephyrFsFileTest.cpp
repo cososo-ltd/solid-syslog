@@ -153,3 +153,15 @@ TEST(SolidSyslogZephyrFsFile, ReadFailsWhenFewerBytesAreAvailable)
 
     CHECK_FALSE(SolidSyslogFile_Read(file, into, sizeof(into)));
 }
+
+TEST(SolidSyslogZephyrFsFile, ReadThatFailsReportsTheFailedReadAndItsCode)
+{
+    unsigned char into[3] = {};
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetReadResult(-EIO);
+
+    CHECK_FALSE(SolidSyslogFile_Read(file, into, sizeof(into)));
+
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_READ_FAILED, -EIO);
+}
