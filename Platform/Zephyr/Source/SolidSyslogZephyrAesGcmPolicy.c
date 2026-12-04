@@ -35,6 +35,11 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     struct SolidSyslogSecurityPolicy* base,
     const struct SolidSyslogSecurityRecord* record
 );
+static void ZephyrAesGcmPolicy_ReportFault(
+    uint16_t failureCategory,
+    enum SolidSyslogAesGcmPolicyErrors failureCode,
+    psa_status_t status
+);
 
 void SolidSyslogZephyrAesGcmPolicy_Initialise(
     struct SolidSyslogSecurityPolicy* base,
@@ -95,7 +100,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
         }
         else
         {
-            ZephyrAesGcmPolicy_ReportStatus(
+            ZephyrAesGcmPolicy_ReportFault(
                 SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
                 SOLIDSYSLOG_AES_GCM_POLICY_ERROR_ENCRYPT_FAILED,
                 status
@@ -104,11 +109,32 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     }
     else
     {
-        ZephyrAesGcmPolicy_ReportStatus(
+        ZephyrAesGcmPolicy_ReportFault(
             SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
             SOLIDSYSLOG_AES_GCM_POLICY_ERROR_NONCE_FAILED,
             status
         );
     }
     return sealed;
+}
+
+/* PSA answers PSA_ERROR_INVALID_HANDLE for a key it does not hold. */
+static void ZephyrAesGcmPolicy_ReportFault(
+    uint16_t failureCategory,
+    enum SolidSyslogAesGcmPolicyErrors failureCode,
+    psa_status_t status
+)
+{
+    if (status == PSA_ERROR_INVALID_HANDLE)
+    {
+        ZephyrAesGcmPolicy_ReportStatus(
+            SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE,
+            SOLIDSYSLOG_AES_GCM_POLICY_ERROR_KEY_UNAVAILABLE,
+            status
+        );
+    }
+    else
+    {
+        ZephyrAesGcmPolicy_ReportStatus(failureCategory, failureCode, status);
+    }
 }
