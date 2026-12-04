@@ -154,3 +154,18 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoTagsIsNotCreated)
         SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS
     );
 }
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenATagThatNamesNothingIsNotCreated)
+{
+    tags[1] = SEC_TAG_TLS_INVALID;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS
+    );
+}
