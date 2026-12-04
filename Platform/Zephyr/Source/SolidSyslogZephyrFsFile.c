@@ -4,6 +4,8 @@
 
 #include "SolidSyslogZephyrFsFile.h"
 
+#include <stdbool.h>
+
 #include "SolidSyslogError.h"
 #include "SolidSyslogFileDefinition.h"
 #include "SolidSyslogFileErrors.h"
@@ -12,11 +14,25 @@
 
 const struct SolidSyslogErrorSource SolidSyslogZephyrFsFileErrorSource = {"ZephyrFsFile", SolidSyslogFileErrors_Name};
 
+static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path);
+static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
+
+static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
+
 void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
 {
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
     /* Start from the Null vtable so any slot this adapter has not filled is a
      * safe no-op rather than a NULL dispatch. */
-    *base = *SolidSyslogNullFile_Get();
+    self->Base = *SolidSyslogNullFile_Get();
+    self->Base.Open = ZephyrFsFile_Open;
+    self->Base.IsOpen = ZephyrFsFile_IsOpen;
+    self->IsOpen = false;
+}
+
+static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base)
+{
+    return (struct SolidSyslogZephyrFsFile*) base;
 }
 
 void SolidSyslogZephyrFsFile_Cleanup(struct SolidSyslogFile* base)
@@ -24,4 +40,16 @@ void SolidSyslogZephyrFsFile_Cleanup(struct SolidSyslogFile* base)
     /* Overwrite the abstract base with the shared NullFile vtable so
      * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
     *base = *SolidSyslogNullFile_Get();
+}
+
+static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path)
+{
+    (void) path;
+    ZephyrFsFile_SelfFromBase(base)->IsOpen = true;
+    return true;
+}
+
+static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base)
+{
+    return ZephyrFsFile_SelfFromBase(base)->IsOpen;
 }

@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGZEPHYRFSFILEPRIVATE_H
 #define SOLIDSYSLOGZEPHYRFSFILEPRIVATE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogError.h"
@@ -15,6 +16,7 @@
 struct SolidSyslogZephyrFsFile
 {
     struct SolidSyslogFile Base;
+    bool IsOpen;
 };
 
 void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base);
