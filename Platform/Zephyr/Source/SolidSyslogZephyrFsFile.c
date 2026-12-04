@@ -106,6 +106,12 @@ static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t co
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
     ssize_t read = fs_read(&self->Handle, buf, count);
+    /* A short read answers a count, which the store judges; a failure answers
+     * a negative errno. The contract fails them the same way. */
+    if (read < 0)
+    {
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_READ_FAILED, (int) read);
+    }
     return ZephyrFsFile_IsWholeTransfer(read, count);
 }
 
