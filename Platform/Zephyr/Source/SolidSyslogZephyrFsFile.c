@@ -29,6 +29,7 @@ static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t count);
 static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, size_t count);
 static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset);
+static bool ZephyrFsFile_Size(struct SolidSyslogFile* base, size_t* size);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
@@ -47,6 +48,7 @@ void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
     self->Base.Read = ZephyrFsFile_Read;
     self->Base.Write = ZephyrFsFile_Write;
     self->Base.SeekTo = ZephyrFsFile_SeekTo;
+    self->Base.Size = ZephyrFsFile_Size;
     self->IsOpen = false;
 }
 
@@ -172,4 +174,15 @@ static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset)
     {
         ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_SEEK_FAILED, result);
     }
+}
+
+/* Zephyr has no call for an open file's length, so the file is sought to its
+ * end and asked where that is. The position is left there: the File contract
+ * has the consumer seek before each transfer. */
+static bool ZephyrFsFile_Size(struct SolidSyslogFile* base, size_t* size)
+{
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
+    (void) fs_seek(&self->Handle, 0, FS_SEEK_END);
+    *size = (size_t) fs_tell(&self->Handle);
+    return true;
 }
