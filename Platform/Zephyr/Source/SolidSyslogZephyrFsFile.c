@@ -32,6 +32,7 @@ static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset);
 static bool ZephyrFsFile_Size(struct SolidSyslogFile* base, size_t* size);
 static void ZephyrFsFile_Truncate(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_Exists(struct SolidSyslogFile* base, const char* path);
+static bool ZephyrFsFile_Delete(struct SolidSyslogFile* base, const char* path);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
@@ -53,6 +54,7 @@ void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
     self->Base.Size = ZephyrFsFile_Size;
     self->Base.Truncate = ZephyrFsFile_Truncate;
     self->Base.Exists = ZephyrFsFile_Exists;
+    self->Base.Delete = ZephyrFsFile_Delete;
     self->IsOpen = false;
 }
 
@@ -224,4 +226,11 @@ static bool ZephyrFsFile_Exists(struct SolidSyslogFile* base, const char* path)
     (void) base;
     struct fs_dirent entry;
     return fs_stat(path, &entry) == 0;
+}
+
+static bool ZephyrFsFile_Delete(struct SolidSyslogFile* base, const char* path)
+{
+    (void) base;
+    (void) fs_unlink(path);
+    return true;
 }
