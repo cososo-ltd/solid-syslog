@@ -28,6 +28,7 @@ static void ZephyrFsFile_Close(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t count);
 static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, size_t count);
+static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
@@ -45,6 +46,7 @@ void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
     self->Base.IsOpen = ZephyrFsFile_IsOpen;
     self->Base.Read = ZephyrFsFile_Read;
     self->Base.Write = ZephyrFsFile_Write;
+    self->Base.SeekTo = ZephyrFsFile_SeekTo;
     self->IsOpen = false;
 }
 
@@ -160,4 +162,10 @@ static inline bool ZephyrFsFile_Sync(struct SolidSyslogZephyrFsFile* self)
         ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_SYNC_FAILED, result);
     }
     return result == 0;
+}
+
+static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset)
+{
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
+    (void) fs_seek(&self->Handle, (off_t) offset, FS_SEEK_SET);
 }
