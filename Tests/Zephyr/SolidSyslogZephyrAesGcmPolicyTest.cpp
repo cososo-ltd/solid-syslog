@@ -46,3 +46,12 @@ TEST(SolidSyslogZephyrAesGcmPolicy, TrailerSizeIsTwentyEight)
 {
     LONGS_EQUAL(28, policy->TrailerSize);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, SealDrawsATwelveByteNonceFromPsaIntoTheTrailer)
+{
+    policy->SealRecord(policy, &record);
+
+    CALLED_FAKE(ZephyrPsaFake_GenerateRandom, ONCE);
+    POINTERS_EQUAL(trailer, ZephyrPsaFake_LastGenerateRandomOutput());
+    LONGS_EQUAL(12, ZephyrPsaFake_LastGenerateRandomSize());
+}
