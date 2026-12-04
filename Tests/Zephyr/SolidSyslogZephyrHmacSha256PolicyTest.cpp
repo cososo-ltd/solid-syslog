@@ -56,3 +56,27 @@ TEST(SolidSyslogZephyrHmacSha256Policy, SealAsksPsaForAnHmacSha256OfTheContentIn
     POINTERS_EQUAL(trailer, ZephyrPsaFake_LastMacComputeMac());
     LONGS_EQUAL(32, ZephyrPsaFake_LastMacComputeMacSize());
 }
+
+// Asserts the policy raised exactly this fault, with PSA's status behind it.
+#define CHECK_FAULT_REPORTED(category, code, status)   \
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(        \
+        SOLIDSYSLOG_SEVERITY_ERROR,                    \
+        &SolidSyslogZephyrHmacSha256PolicyErrorSource, \
+        category,                                      \
+        code,                                          \
+        status                                         \
+    )
+
+TEST(SolidSyslogZephyrHmacSha256Policy, ASealPsaFailsIsReportedWithItsStatus)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacComputeResult(PSA_ERROR_GENERIC_ERROR);
+
+    CHECK_FALSE(policy->SealRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+        SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED,
+        PSA_ERROR_GENERIC_ERROR
+    );
+}
