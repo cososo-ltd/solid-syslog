@@ -198,3 +198,20 @@ TEST(SolidSyslogZephyrStreamTls, TagsZephyrRefusesFailTheOpenBeforeItConnects)
         ENOENT
     );
 }
+
+TEST(SolidSyslogZephyrStreamTls, AVerificationModeZephyrRefusesFailsTheOpenBeforeItConnects)
+{
+    ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY, EINVAL);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
+        EINVAL
+    );
+}
