@@ -253,3 +253,17 @@ TEST(SolidSyslogZephyrAesGcmPolicy, AKeyThatStaysUnavailableIsReportedOnce)
 
     CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, AnOpenedRecordEndsTheRunSoTheNextFaultIsReportedAgain)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+    policy->OpenRecord(policy, &record);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_SUCCESS);
+    policy->OpenRecord(policy, &record);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+
+    policy->OpenRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
