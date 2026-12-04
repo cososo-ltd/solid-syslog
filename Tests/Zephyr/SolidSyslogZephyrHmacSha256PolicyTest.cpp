@@ -117,3 +117,17 @@ TEST(SolidSyslogZephyrHmacSha256Policy, ATagPsaFindsWrongIsRejectedAndNotReporte
 
     CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, AnOpenPsaFailsCouldNotRunAndIsReportedWithItsStatus)
+{
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetMacVerifyResult(PSA_ERROR_GENERIC_ERROR);
+
+    LONGS_EQUAL(SOLIDSYSLOG_SECURITY_POLICY_OPEN_COULD_NOT_RUN, policy->OpenRecord(policy, &record));
+
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED,
+        SOLIDSYSLOG_HMAC_SHA256_POLICY_ERROR_HMAC_FAILED,
+        PSA_ERROR_GENERIC_ERROR
+    );
+}
