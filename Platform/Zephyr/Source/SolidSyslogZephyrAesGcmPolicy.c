@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "SolidSyslogError.h"
+#include "SolidSyslogSecurityPolicyCategories.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
 #include "SolidSyslogZephyrAesGcmPolicyErrors.h"
 #include "SolidSyslogZephyrAesGcmPolicyPrivate.h"
@@ -68,22 +69,35 @@ static bool ZephyrAesGcmPolicy_SealRecord(
     struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
     uint8_t* body = &record->Content[record->HeaderLength];
     size_t bodyLength = (size_t) record->ContentLength - (size_t) record->HeaderLength;
-    size_t sealedLength = 0U;
-    (void) psa_generate_random(record->Trailer, GCM_NONCE_SIZE);
-    (void) psa_aead_encrypt(
-        self->Config.Key,
-        PSA_ALG_GCM,
-        record->Trailer,
-        GCM_NONCE_SIZE,
-        record->Content,
-        record->HeaderLength,
-        body,
-        bodyLength,
-        self->Scratch,
-        sizeof self->Scratch,
-        &sealedLength
-    );
-    (void) memcpy(body, self->Scratch, bodyLength);
-    (void) memcpy(&record->Trailer[GCM_NONCE_SIZE], &self->Scratch[bodyLength], GCM_TAG_SIZE);
-    return true;
+    bool sealed = false;
+    psa_status_t status = psa_generate_random(record->Trailer, GCM_NONCE_SIZE);
+    if (status == PSA_SUCCESS)
+    {
+        size_t sealedLength = 0U;
+        (void) psa_aead_encrypt(
+            self->Config.Key,
+            PSA_ALG_GCM,
+            record->Trailer,
+            GCM_NONCE_SIZE,
+            record->Content,
+            record->HeaderLength,
+            body,
+            bodyLength,
+            self->Scratch,
+            sizeof self->Scratch,
+            &sealedLength
+        );
+        (void) memcpy(body, self->Scratch, bodyLength);
+        (void) memcpy(&record->Trailer[GCM_NONCE_SIZE], &self->Scratch[bodyLength], GCM_TAG_SIZE);
+        sealed = true;
+    }
+    else
+    {
+        ZephyrAesGcmPolicy_ReportStatus(
+            SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+            SOLIDSYSLOG_AES_GCM_POLICY_ERROR_NONCE_FAILED,
+            status
+        );
+    }
+    return sealed;
 }
