@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.5.0...v0.6.0) (2026-12-04)
+
+
+### Features
+
+* S37.02 SolidSyslog Core builds as a Zephyr module, configured from Kconfig ([#1356](https://github.com/cososo-ltd/solid-syslog/issues/1356)) ([0a07e66](https://github.com/cososo-ltd/solid-syslog/commit/0a07e66192c1906003ff5db2235376a028f90799))
+* S37.03 the Zephyr target runs the shared pipeline over the Zephyr pack and passes the UDP scenarios ([#1363](https://github.com/cososo-ltd/solid-syslog/issues/1363)) ([e8acecf](https://github.com/cososo-ltd/solid-syslog/commit/e8acecfc32a577e3a10378980dae1745a28a5226))
+* S37.04 the Zephyr target sends over TCP ([#1365](https://github.com/cososo-ltd/solid-syslog/issues/1365)) ([09ba8f3](https://github.com/cososo-ltd/solid-syslog/commit/09ba8f3f53c3b377f572cd2469d0d8d2e2ac2914))
+* S37.05 the Zephyr target resolves the collector by name, reports its hostname and takes the time from Zephyr's clock ([#1368](https://github.com/cososo-ltd/solid-syslog/issues/1368)) ([48aef64](https://github.com/cososo-ltd/solid-syslog/commit/48aef644380ee926be213e34f288cb1a841e28e7))
+* S37.06 the Zephyr target's store survives a restart on QEMU ([#1369](https://github.com/cososo-ltd/solid-syslog/issues/1369)) ([ba4437c](https://github.com/cososo-ltd/solid-syslog/commit/ba4437c30f6cb3f830ffb52ff572c57da6bc1199))
+* S37.07 the Zephyr pack seals and encrypts stored records through PSA Crypto ([#1371](https://github.com/cososo-ltd/solid-syslog/issues/1371)) ([2dc70d4](https://github.com/cososo-ltd/solid-syslog/commit/2dc70d41a5fb63e04e016294e189e09354456f02))
+
 ## [0.5.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.4.0...v0.5.0) (2026-11-28)
 
 The 0.5.0 release lets the block store keep its blocks
