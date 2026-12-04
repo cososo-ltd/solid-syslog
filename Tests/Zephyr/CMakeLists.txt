@@ -134,6 +134,7 @@ zephyr_add_test(SolidSyslogZephyrStreamTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        ${ZEPHYR_FAKES}/ZephyrTlsRefusalFake.c
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake

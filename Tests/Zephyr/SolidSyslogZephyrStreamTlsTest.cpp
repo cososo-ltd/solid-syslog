@@ -11,6 +11,7 @@ using namespace CososoTesting;
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "ZephyrSocketFake.h"
+#include "ZephyrTlsRefusalFake.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullStream.h"
@@ -43,6 +44,7 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
     {
         ZephyrSocketFake_Reset();
         ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+        ZephyrTlsRefusalFake_Reset();
         tls.SecurityTags     = tags;
         tls.SecurityTagCount = 2U;
         config.Tls           = &tls;
@@ -232,5 +234,22 @@ TEST(SolidSyslogZephyrStreamTls, APeerNameZephyrRefusesFailsTheOpenBeforeItConne
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_APPLIED,
         EINVAL
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AHandshakeZephyrAbandonsFailsTheOpenWithTheRefusalsDetail)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
+    ZephyrTlsRefusalFake_SetDetail(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED,
+        ECONNABORTED
     );
 }
