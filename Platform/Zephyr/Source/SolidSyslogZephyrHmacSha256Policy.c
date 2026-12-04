@@ -140,6 +140,7 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrHmacSha256Policy_OpenRecor
     if (status == PSA_SUCCESS)
     {
         result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+        self->FaultReported = false;
     }
     else if (status == PSA_ERROR_INVALID_SIGNATURE)
     {
