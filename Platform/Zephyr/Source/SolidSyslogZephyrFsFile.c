@@ -182,7 +182,17 @@ static void ZephyrFsFile_SeekTo(struct SolidSyslogFile* base, size_t offset)
 static bool ZephyrFsFile_Size(struct SolidSyslogFile* base, size_t* size)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
-    (void) fs_seek(&self->Handle, 0, FS_SEEK_END);
-    *size = (size_t) fs_tell(&self->Handle);
-    return true;
+    off_t length = fs_seek(&self->Handle, 0, FS_SEEK_END);
+    if (length == 0)
+    {
+        length = fs_tell(&self->Handle);
+    }
+    /* Either call answers a negative errno when it fails. */
+    bool known = length >= 0;
+    if (!known)
+    {
+        ZephyrFsFile_ReportFailure(SOLIDSYSLOG_FILE_ERROR_SIZE_FAILED, (int) length);
+    }
+    *size = known ? (size_t) length : 0U;
+    return known;
 }
