@@ -126,16 +126,19 @@ def _set_line_order_key(flag):
 
 
 # The emulated board: mps2-an385 / Cortex-M3 / 16 MiB / LAN9118
-# NIC / -serial stdio for the CMSDK UART. -icount keeps virtual
-# time decoupled from host load so timing-sensitive scenarios are
-# deterministic under CI noise.
+# NIC / -serial stdio for the CMSDK UART. -icount counts guest time in
+# instructions, so the code the target runs takes the same guest time
+# however loaded the host is. sleep=on makes an idle guest wait in real
+# time: the collector and QEMU's own network answer in real time, and a
+# guest that skipped its idle time would run its deadlines out ahead of
+# them. It only matters to a target that idles its CPU.
 _QEMU_BASE_ARGS = [
     "qemu-system-arm",
     "-M", "mps2-an385",
     "-m", "16M",
     "-display", "none",
     "-serial", "stdio",
-    "-icount", "shift=auto,sleep=off,align=off",
+    "-icount", "shift=auto,sleep=on,align=off",
     "-netdev", "user,id=net0",
     "-net", "nic,netdev=net0,model=lan9118",
     # Semihosting opens the FatFs disk image and (when --halt-exit fires)
