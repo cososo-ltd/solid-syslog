@@ -41,3 +41,8 @@ TEST_GROUP(SolidSyslogZephyrAesGcmPolicy)
 };
 
 // clang-format on
+
+TEST(SolidSyslogZephyrAesGcmPolicy, TrailerSizeIsTwentyEight)
+{
+    LONGS_EQUAL(28, policy->TrailerSize);
+}
