@@ -331,3 +331,19 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ASealOfABodyLargerThanThePolicySealsFailsAnd
         PSA_ERROR_BUFFER_TOO_SMALL
     );
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, ARecordTooLargeToHaveBeenSealedEndsTheRunSoTheNextFaultIsReportedAgain)
+{
+    static uint8_t                          tooLarge[2 + SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1];
+    const struct SolidSyslogSecurityRecord  sealable = record;
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadDecryptResult(PSA_ERROR_INVALID_HANDLE);
+    policy->OpenRecord(policy, &record);
+    record = {tooLarge, sizeof tooLarge, 2, trailer};
+    policy->OpenRecord(policy, &record);
+    record = sealable;
+
+    policy->OpenRecord(policy, &record);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
