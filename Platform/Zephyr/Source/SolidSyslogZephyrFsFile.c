@@ -27,6 +27,7 @@ static bool ZephyrFsFile_Open(struct SolidSyslogFile* base, const char* path);
 static void ZephyrFsFile_Close(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base);
 static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t count);
+static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, size_t count);
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
@@ -42,6 +43,7 @@ void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
     self->Base.Close = ZephyrFsFile_Close;
     self->Base.IsOpen = ZephyrFsFile_IsOpen;
     self->Base.Read = ZephyrFsFile_Read;
+    self->Base.Write = ZephyrFsFile_Write;
     self->IsOpen = false;
 }
 
@@ -119,4 +121,11 @@ static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t co
 static inline bool ZephyrFsFile_IsWholeTransfer(ssize_t transferred, size_t count)
 {
     return (transferred >= 0) && ((size_t) transferred == count);
+}
+
+static bool ZephyrFsFile_Write(struct SolidSyslogFile* base, const void* buf, size_t count)
+{
+    struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
+    (void) fs_write(&self->Handle, buf, count);
+    return true;
 }
