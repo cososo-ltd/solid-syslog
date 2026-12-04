@@ -1,0 +1,27 @@
+#include "CppUTest/TestHarness.h"
+
+#include <cstdint>
+
+#include "ZephyrSocketFake.h"
+#include "SolidSyslogTlsStreamErrors.h"
+#include "SolidSyslogZephyrTlsRefusal.h"
+
+static const int TEST_DESCRIPTOR = 7;
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrTlsRefusalNone)
+{
+    uint32_t verdict = 0U;
+
+    void setup() override
+    {
+        ZephyrSocketFake_Reset();
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrTlsRefusalNone, EveryRefusalIsARejectedHandshake)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, SolidSyslogZephyrTlsRefusal_Detail(0x8U));
+}

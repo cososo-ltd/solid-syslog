@@ -175,3 +175,11 @@ zephyr_add_test(SolidSyslogZephyrAesGcmPolicyTest
         ConfigLockFake
         ErrorHandlerFake
 )
+
+# The two units a build chooses between for why Zephyr refused a peer.
+zephyr_add_test(SolidSyslogZephyrTlsRefusalNoneTest
+    SOURCES
+        SolidSyslogZephyrTlsRefusalNoneTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalNone.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+)
