@@ -128,3 +128,19 @@ TEST(SolidSyslogZephyrAesGcmPolicy, ANoncePsaCannotDrawFailsTheSealAndIsReported
         PSA_ERROR_GENERIC_ERROR
     );
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, AnEncryptionPsaFailsFailsTheSealLeavesTheBodyAloneAndIsReported)
+{
+    const uint8_t untouched[] = {0x10, 0x20, 0x30, 0x40, 0x50, 0x60};
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrPsaFake_SetAeadEncryptResult(PSA_ERROR_GENERIC_ERROR);
+
+    CHECK_FALSE(policy->SealRecord(policy, &record));
+
+    MEMCMP_EQUAL(untouched, content, sizeof untouched);
+    CHECK_FAULT_REPORTED(
+        SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED,
+        SOLIDSYSLOG_AES_GCM_POLICY_ERROR_ENCRYPT_FAILED,
+        PSA_ERROR_GENERIC_ERROR
+    );
+}
