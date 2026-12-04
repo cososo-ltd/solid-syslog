@@ -319,7 +319,9 @@ static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
             self->Tls.SecurityTags,
             self->Tls.SecurityTagCount * sizeof(sec_tag_t)
         );
-        (void) ZephyrStream_TrySetOption(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY, ZSOCK_TLS_PEER_VERIFY_REQUIRED);
+        int verification = ZSOCK_TLS_PEER_VERIFY_REQUIRED;
+        prepared = prepared &&
+                   ZephyrStream_SetTlsOption(self, ZSOCK_TLS_PEER_VERIFY, &verification, sizeof(verification));
         const char* name = self->Tls.VerifyPeerName ? self->Tls.PeerHostname : NULL;
         size_t nameLength = (name != NULL) ? strlen(name) : 0U;
         (void) zsock_setsockopt(self->Fd, ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME, name, (net_socklen_t) nameLength);
