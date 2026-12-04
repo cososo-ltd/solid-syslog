@@ -73,3 +73,16 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, TheCallbackKeepsWhatZephyrFoundAndLeaves
     LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, verdict);
     LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, flags);
 }
+
+TEST(SolidSyslogZephyrTlsRefusalDetail, TheVerdictGathersWhatIsFoundAgainstEveryCertificateOfTheChain)
+{
+    uint32_t issuerFlags = MBEDTLS_X509_BADCERT_EXPIRED;
+    uint32_t peerFlags = MBEDTLS_X509_BADCERT_CN_MISMATCH;
+    SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict);
+    auto callback = reinterpret_cast<VerifyCallback>(Registered().cb);
+
+    callback(Registered().ctx, nullptr, 1, &issuerFlags);
+    callback(Registered().ctx, nullptr, 0, &peerFlags);
+
+    LONGS_EQUAL(MBEDTLS_X509_BADCERT_EXPIRED | MBEDTLS_X509_BADCERT_CN_MISMATCH, verdict);
+}
