@@ -57,3 +57,11 @@ TEST(SolidSyslogZephyrFsFile, OpenPassesThePathAndAsksToReadWriteAndCreate)
     STRCMP_EQUAL("/lfs/records.log", ZephyrFsFake_LastOpenPath());
     LONGS_EQUAL(FS_O_RDWR | FS_O_CREATE, ZephyrFsFake_LastOpenFlags());
 }
+
+TEST(SolidSyslogZephyrFsFile, OpenThatFailsLeavesTheFileClosed)
+{
+    ZephyrFsFake_SetOpenResult(-ENOSPC);
+
+    CHECK_FALSE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    CHECK_FALSE(SolidSyslogFile_IsOpen(file));
+}
