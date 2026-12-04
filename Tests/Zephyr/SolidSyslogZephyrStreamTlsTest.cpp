@@ -67,3 +67,11 @@ TEST(SolidSyslogZephyrStreamTls, OpenHandsTheSocketTheSecurityTagsBeforeItConnec
     MEMCMP_EQUAL(tags, ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST), sizeof(tags));
     LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
 }
+
+TEST(SolidSyslogZephyrStreamTls, OpenRequiresThePeerToBeVerified)
+{
+    CHECK_TRUE(CreateAndOpen());
+
+    LONGS_EQUAL(ZSOCK_TLS_PEER_VERIFY_REQUIRED, ZephyrSocketFake_SetSockOptValue(ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY));
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY));
+}
