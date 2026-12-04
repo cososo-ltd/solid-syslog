@@ -103,6 +103,12 @@ void BddTargetRtosPipeline_Sleep(uint32_t milliseconds);
 #define BDD_TARGET_SERVICE_STACK_BYTES 8192U
 #endif
 
+/* What the store's file names start with. A target whose filesystem is
+ * reached under a mount point puts that in front on its command line. */
+#ifndef BDD_TARGET_STORE_PATH_PREFIX
+#define BDD_TARGET_STORE_PATH_PREFIX "/STORE"
+#endif
+
 /* Entry points for the two shared threads. The Service thread self-registers
  * its handle, so neither needs the caller to plumb anything. */
 void BddTargetRtosPipeline_InteractiveTask(void* argument);

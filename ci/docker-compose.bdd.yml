@@ -399,9 +399,10 @@ services:
   # the Zephyr image, which carries QEMU and Behave beside the workspace the
   # target was built against.
   #
-  # The target sends over UDP and TCP and has no TLS and no store, so the
-  # runner takes the @udp and @tcp scenarios less those that need more. The
-  # harness sets its clock, so it runs @rtc and not @no_rtc.
+  # The target sends over UDP and TCP and keeps its store in files, and has no
+  # TLS and no keyed at-rest policy, so the runner takes the @udp and @tcp
+  # scenarios less those that need more. The harness sets its clock, so it
+  # runs @rtc and not @no_rtc.
   syslog-ng-zephyr:
     image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
     volumes:
@@ -454,7 +455,7 @@ services:
       # tells it the time, and it reports CONFIG_NET_HOSTNAME as its name.
       - BDD_TARGET_SET_TIME=1
       - BDD_TARGET_HOSTNAME=zephyr-bdd-target
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @tls and not @mtls and not @store and (@udp or @tcp)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @tls and not @mtls and not @hmac and not @aesgcm and (@udp or @tcp)' Bdd/features/
 
 volumes:
   bdd-output-linux:

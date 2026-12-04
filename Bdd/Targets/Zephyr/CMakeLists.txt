@@ -17,6 +17,8 @@ target_sources(app PRIVATE
     main.c
     BddTargetBoard.c
     BddTargetBoardClock.c
+    BddTargetDisk.c
+    BddTargetStore.c
     Stdio.c
     ../Common/BddTargetBlockFiles.c
     ../Common/BddTargetCustomSd.c
@@ -36,6 +38,9 @@ target_sources(app PRIVATE
 )
 
 target_include_directories(app PRIVATE ../Common)
+
+# The store's files are under the mount point BddTargetStore names.
+target_compile_definitions(app PRIVATE BDD_TARGET_STORE_PATH_PREFIX="/lfs/STORE")
 
 # The harness reads the message size the target was built with from this
 # mirror, as it does for every target. The root build writes it for the others.

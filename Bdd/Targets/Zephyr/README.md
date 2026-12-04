@@ -3,8 +3,9 @@
 The BDD target for Zephyr: the pipeline the other RTOS targets share, in
 `Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP and TCP,
 addresses the collector by name, and takes its time from Zephyr's realtime
-clock, which the harness sets. It has no TLS sender and no store yet, so the
-harness runs the scenarios tagged `@udp` or `@tcp` less those that need
+clock, which the harness sets. Its store is in files on LittleFS, through the
+pack's file class. It has no TLS sender and no keyed at-rest policy yet, so
+the harness runs the scenarios tagged `@udp` or `@tcp` less those that need
 either.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
@@ -27,6 +28,8 @@ a linker script or a driver source.
 | `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
 | `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, the end of a run, and Zephyr's fatal error handler |
 | `BddTargetBoardClock.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
+| `BddTargetStore.c` | The pipeline's store seam: LittleFS mounted at `/lfs` over the disk, and the pack's file class |
+| `BddTargetDisk.c` | The disk on a machine with none: a file on the host, behind Zephyr's disk-access API |
 | `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
 
 The pipeline's OS seam for Zephyr is `Bdd/Targets/Common/BddTargetOsPrimitives_Zephyr.c`,
@@ -69,6 +72,10 @@ target's ELF.
   numbers from one, so the board's settings enable Zephyr's test generator.
   Zephyr warns at every build that it is not secure, which is true and is
   accepted for an emulated board.
+- The machine has no disk. The target's is `solidsyslog-disk.img` in QEMU's
+  working directory, read and written by semihosting, so a store laid down by
+  one run of the target is there for the next. Zephyr formats it at the first
+  mount, and the harness removes it around each scenario.
 - The console is polled a byte at a time, as the other QEMU targets' are.
 - A run ends through semihosting, which `CONFIG_SEMIHOST` builds in and QEMU
   turns into its own exit status. A fatal error Zephyr raises is written to

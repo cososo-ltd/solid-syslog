@@ -20,6 +20,8 @@ Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounterStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrClock.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagramStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrFsFile.c
+Platform/Zephyr/Source/SolidSyslogZephyrFsFileStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrHostname.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutex.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutexStatic.c
