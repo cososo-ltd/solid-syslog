@@ -80,3 +80,16 @@ TEST(SolidSyslogZephyrAesGcmPolicy, SealEncryptsTheBodyUnderTheKeyWithTheHeaderA
     MEMCMP_EQUAL(body, call->Input, sizeof body);
     CHECK_FALSE(call->InputAndOutputOverlap);
 }
+
+TEST(SolidSyslogZephyrAesGcmPolicy, SealLeavesTheCiphertextOverTheBodyAndTheTagAfterTheNonce)
+{
+    const uint8_t sealed[] = {0x10, 0x20, 0x30 ^ 0xFF, 0x40 ^ 0xFF, 0x50 ^ 0xFF, 0x60 ^ 0xFF};
+    uint8_t expectedTrailer[28];
+    memset(expectedTrailer, ZEPHYR_PSA_FAKE_RANDOM_BYTE, 12);
+    memset(&expectedTrailer[12], ZEPHYR_PSA_FAKE_TAG_BYTE, 16);
+
+    policy->SealRecord(policy, &record);
+
+    MEMCMP_EQUAL(sealed, content, sizeof sealed);
+    MEMCMP_EQUAL(expectedTrailer, trailer, sizeof expectedTrailer);
+}
