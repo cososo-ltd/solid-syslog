@@ -30,6 +30,7 @@ static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t co
 
 static inline struct SolidSyslogZephyrFsFile* ZephyrFsFile_SelfFromBase(struct SolidSyslogFile* base);
 static inline void ZephyrFsFile_ReportFailure(enum SolidSyslogFileErrors code, int nativeCode);
+static inline bool ZephyrFsFile_IsWholeTransfer(ssize_t transferred, size_t count);
 
 void SolidSyslogZephyrFsFile_Initialise(struct SolidSyslogFile* base)
 {
@@ -104,6 +105,12 @@ static bool ZephyrFsFile_IsOpen(struct SolidSyslogFile* base)
 static bool ZephyrFsFile_Read(struct SolidSyslogFile* base, void* buf, size_t count)
 {
     struct SolidSyslogZephyrFsFile* self = ZephyrFsFile_SelfFromBase(base);
-    (void) fs_read(&self->Handle, buf, count);
-    return true;
+    ssize_t read = fs_read(&self->Handle, buf, count);
+    return ZephyrFsFile_IsWholeTransfer(read, count);
+}
+
+/* fs_read and fs_write answer a negative errno, or how many bytes moved. */
+static inline bool ZephyrFsFile_IsWholeTransfer(ssize_t transferred, size_t count)
+{
+    return (transferred >= 0) && ((size_t) transferred == count);
 }
