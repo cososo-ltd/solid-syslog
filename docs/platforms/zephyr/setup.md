@@ -1,7 +1,7 @@
 # Zephyr setup
 
 Wiring the pack into a Zephyr application so that a logger can send over UDP
-or TCP and keep its store in files.
+or TCP and keep its store in files, sealed or encrypted.
 [Zephyr](index.md) covers what the pack fills and what your build must enable;
 the config fields are documented on the structs themselves. This page is the
 wiring.
@@ -146,6 +146,48 @@ struct SolidSyslogBlockDevice* device = SolidSyslogFileBlockDevice_Create(file, 
 mount. [A file is a path under your mount](index.md#a-file-is-a-path-under-your-mount)
 says what the file needs of it.
 
+## Sealing the store
+
+Turn PSA Crypto on with the algorithm and key type each policy needs, import
+or provision the key, and give the policy its id:
+
+```text
+CONFIG_PSA_CRYPTO=y
+CONFIG_PSA_WANT_ALG_GCM=y
+CONFIG_PSA_WANT_KEY_TYPE_AES=y
+```
+
+```c
+#include <psa/crypto.h>
+
+#include "SolidSyslogZephyrAesGcmPolicy.h"
+
+psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+psa_set_key_type(&attributes, PSA_KEY_TYPE_AES);
+psa_set_key_bits(&attributes, 256);
+psa_set_key_algorithm(&attributes, PSA_ALG_GCM);
+psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_ENCRYPT | PSA_KEY_USAGE_DECRYPT);
+
+psa_key_id_t key = PSA_KEY_ID_NULL;
+psa_status_t status = psa_import_key(&attributes, keyBytes, 32, &key);
+
+struct SolidSyslogSecurityPolicy* policy = NULL;
+if (status == PSA_SUCCESS)
+{
+    const struct SolidSyslogZephyrAesGcmPolicyConfig config = {key};
+    policy = SolidSyslogZephyrAesGcmPolicy_Create(&config);
+}
+```
+
+Do not create the store when the import fails.
+[When it does not work](index.md#when-it-does-not-work) has what a policy
+created without a key is, and what else makes one.
+
+The policy goes into the block store's config. `SolidSyslogZephyrHmacSha256Policy`
+is wired the same way, under an HMAC key.
+[A stored record is sealed under a key PSA holds](index.md#a-stored-record-is-sealed-under-a-key-psa-holds)
+has what each key must permit and who starts PSA.
+
 ## What will catch you out
 
 `SolidSyslog_Log` takes the buffer's mutex, and a `k_mutex` may not be locked
@@ -157,6 +199,17 @@ mount fails for any reason, unless the mount carries `FS_MOUNT_FLAG_NO_FORMAT`. 
 can then cost the records the store was holding. Set the flag once the volume
 has been formatted, and format a new one yourself with `fs_mkfs`, which
 `CONFIG_FILE_SYSTEM_MKFS` builds.
+
+A provider that has no entropy device to seed from can still build. Where
+`CONFIG_MBEDTLS_PSA_CRYPTO_LEGACY_RNG` is the random source and the board has
+no entropy driver, Zephyr selects `CONFIG_TEST_RANDOM_GENERATOR` and warns at
+build time that it is not secure. The AES-256-GCM policy's nonces are then
+predictable, and a nonce that repeats under one key breaks the encryption.
+Give the board an entropy driver before you ship.
+
+Zephyr starts that provider on the main thread's stack, before `main`. Seeding
+its generator can need more than Zephyr's default `CONFIG_MAIN_STACK_SIZE`,
+and an overflow there shows as a fault at boot and not as a PSA status.
 
 ## When it does not work
 

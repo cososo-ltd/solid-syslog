@@ -3,10 +3,12 @@
 # one list.
 set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ADDRESS
+    AES_GCM_POLICY
     ATOMIC_COUNTER
     CLOCK
     DATAGRAM
     FS_FILE
+    HMAC_SHA256_POLICY
     HOSTNAME
     MUTEX
     RESOLVER
@@ -17,6 +19,11 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
 set(SOLIDSYSLOG_ZEPHYR_ADDRESS_SOURCES
     SolidSyslogZephyrAddress.c
     SolidSyslogZephyrAddressStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY_SOURCES
+    SolidSyslogZephyrAesGcmPolicy.c
+    SolidSyslogZephyrAesGcmPolicyStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
@@ -36,6 +43,11 @@ set(SOLIDSYSLOG_ZEPHYR_DATAGRAM_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_FS_FILE_SOURCES
     SolidSyslogZephyrFsFile.c
     SolidSyslogZephyrFsFileStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY_SOURCES
+    SolidSyslogZephyrHmacSha256Policy.c
+    SolidSyslogZephyrHmacSha256PolicyStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_HOSTNAME_SOURCES

@@ -1,15 +1,16 @@
 # Zephyr
 
-`Platform/Zephyr/` wraps the Zephyr kernel, its sockets API and its filesystem
-layer
+`Platform/Zephyr/` wraps the Zephyr kernel, its sockets API, its filesystem
+layer and PSA Crypto
 ([Zephyr documentation](https://docs.zephyrproject.org/latest/)). A Zephyr
 application takes it through the repository's Zephyr module, which compiles
 each class your Kconfig selects in your own build, against your Zephyr
 workspace and its configuration.
 
-Fills the Mutex, AtomicCounter, Resolver, Datagram, Stream and File
-[roles](../../roles/index.md), plus the address handle a transport reads back
-to send and the sysUpTime, clock and hostname callbacks. It ships no TLS. The
+Fills the Mutex, AtomicCounter, Resolver, Datagram, Stream, File and
+SecurityPolicy [roles](../../roles/index.md), plus the address handle a
+transport reads back to send and the sysUpTime, clock and hostname callbacks.
+It ships no TLS. The
 [capability matrix](../index.md) shows which platform fills what.
 
 ## What it ships
@@ -21,6 +22,9 @@ Zephyr 4.4 or later: that release gave the socket constants the `ZSOCK_` and
 stream calls. The pack is built and tested in CI against Zephyr 4.5.0. No
 other release is tested.
 <!-- tested-against: 4.5.0 -->
+
+The pack's headers are not held to C89, which Zephyr does not build an
+application at. The policies' headers include `<psa/crypto.h>`.
 
 `CONFIG_SOLIDSYSLOG=y` builds Core. Each class of the pack has a symbol of its
 own, which is on wherever what the class needs is on:
@@ -37,6 +41,8 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the TCP stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_FS_FILE` | the file | `FILE_SYSTEM` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY` | the HMAC-SHA256 policy | `PSA_CRYPTO`, `PSA_WANT_ALG_HMAC`, `PSA_WANT_ALG_SHA_256` and `PSA_WANT_KEY_TYPE_HMAC` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY` | the AES-256-GCM policy | `PSA_CRYPTO`, `PSA_WANT_ALG_GCM` and `PSA_WANT_KEY_TYPE_AES` |
 
 A class whose needs are off is not built, so asking for it is a link error
 rather than a silent no-op. A class that is built and never created costs
@@ -208,6 +214,39 @@ thread's stack, which holds a name of `MAX_FILE_NAME` characters: 255 where
 `CONFIG_FILE_SYSTEM_LITTLEFS` is on, and up to that with FAT long file names.
 Allow for it on every thread that reaches the store.
 
+## A stored record is sealed under a key PSA holds
+
+The two keyed policies seal and open through PSA Crypto, so they work over
+whichever provider your build selects, and need no TLS library from this
+library. [At-rest cryptography](../../security/at-rest-cryptography.md) has
+the record format, which is the one every keyed policy writes.
+
+Each policy takes the id of a key you imported or provisioned, and nothing
+else. The key never leaves PSA, and the policy never reads its attributes, so
+what the key permits is yours to set:
+
+| Policy | Key type | Algorithm | Usage |
+|---|---|---|---|
+| HMAC-SHA256 | `PSA_KEY_TYPE_HMAC` | `PSA_ALG_HMAC(PSA_ALG_SHA_256)` | `PSA_KEY_USAGE_SIGN_MESSAGE` and `PSA_KEY_USAGE_VERIFY_MESSAGE` |
+| AES-256-GCM | `PSA_KEY_TYPE_AES`, 256 bits | `PSA_ALG_GCM` | `PSA_KEY_USAGE_ENCRYPT` and `PSA_KEY_USAGE_DECRYPT` |
+
+The policies never call `psa_crypto_init`. Where your provider is the one
+`CONFIG_PSA_CRYPTO_PROVIDER_MBEDTLS` builds, Zephyr calls it before `main`
+unless you turn `CONFIG_MBEDTLS_INIT` off. With any other provider, or with
+that symbol off, call it yourself before the first record is stored. That
+holds for Zephyr 4.4.0 and 4.5.0.
+
+The AES-256-GCM policy draws a 12-byte nonce for each record with
+`psa_generate_random`, so the nonce is as random as your provider's generator.
+It encrypts and decrypts with PSA's single-call AEAD functions and gives them
+separate input and output buffers, because a provider need not accept one
+buffer for both. Each policy therefore keeps a buffer of
+`SOLIDSYSLOG_MAX_MESSAGE_SIZE` and sixteen bytes, in static memory and not on
+a stack.
+
+The HMAC-SHA256 policy has PSA compute the tag on a seal and verify it on an
+open, so the comparison is PSA's.
+
 ## Beside Zephyr's own log backend
 
 Zephyr ships a log backend, `CONFIG_LOG_BACKEND_NET`, which sends what an
@@ -290,8 +329,22 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   either: each answers false.
 - **A close that fails leaves the file closed** as far as the library is
   concerned, reported once, and the file opens again afterwards.
-- **A `CRITICAL` at create time** means a pool ran out. A mutex, resolver,
-  datagram, stream or file then falls back to its Null object: the mutex guards
-  nothing, nothing is resolved or sent, and no file opens. An atomic counter falls back to
-  one that always answers 1, and an address to a shared slot. Raise the pool
-  size that reported it.
+- **A key PSA does not hold raises `ERROR`**, in the category
+  `SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE`, when PSA answers
+  `PSA_ERROR_INVALID_HANDLE`. A record offered for sealing meanwhile is not
+  stored, and a stored record waits, with those behind it, until the key is
+  there.
+- **Any other refusal by PSA raises `ERROR`**, as
+  `SOLIDSYSLOG_CAT_SECURITY_POLICY_SEAL_FAILED` or
+  `SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED`. A key whose attributes do not
+  permit the operation is such a refusal, and so is a PSA that was never
+  started. The event carries PSA's status. A policy reports the first fault of
+  a run, and the next record it seals, opens or rejects ends the run.
+- **A record PSA finds altered raises nothing from the policy.** The store
+  steps past it and reports the loss.
+- **A `CRITICAL` at create time** means a pool ran out, or a policy was given
+  no key id. A mutex, resolver, datagram, stream, file or policy then falls
+  back to its Null object: the mutex guards nothing, nothing is resolved or
+  sent, no file opens, and the store keeps its records unsealed and in clear.
+  An atomic counter falls back to one that always answers 1, and an address to
+  a shared slot. Raise the pool size that reported it, or supply the key.

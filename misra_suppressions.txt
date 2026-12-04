@@ -108,9 +108,11 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:36
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:56
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicy.c:79
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c:40
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:69
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrFsFile.c:64
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256Policy.c:68
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:107
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75

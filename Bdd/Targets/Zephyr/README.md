@@ -4,9 +4,9 @@ The BDD target for Zephyr: the pipeline the other RTOS targets share, in
 `Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP and TCP,
 addresses the collector by name, and takes its time from Zephyr's realtime
 clock, which the harness sets. Its store is in files on LittleFS, through the
-pack's file class. It has no TLS sender and no keyed at-rest policy yet, so
-the harness runs the scenarios tagged `@udp` or `@tcp` less those that need
-either.
+pack's file class, sealed or encrypted through the pack's PSA Crypto policies
+where a scenario asks. It has no TLS sender yet, so the harness runs the
+scenarios tagged `@udp` or `@tcp` less those that need one.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
@@ -71,7 +71,15 @@ target's ELF.
 - The machine has no entropy device, and Zephyr's network stack draws its port
   numbers from one, so the board's settings enable Zephyr's test generator.
   Zephyr warns at every build that it is not secure, which is true and is
-  accepted for an emulated board.
+  accepted for an emulated board. The PSA provider seeds from the same
+  generator, so the AES-256-GCM policy's nonces are not random here.
+- The keyed policies run under the demo key the other targets use, imported
+  into PSA by `Bdd/Targets/Common/BddTargetSecurityPolicy_Zephyr.c`. PSA
+  cannot withhold a key it holds, so `set key withheld` has the key destroyed
+  and `set key available` has it imported again, which PSA gives the same id.
+  Both happen on the service thread, ahead of the pack's policy.
+- Zephyr starts the PSA provider on the main thread's stack, which the
+  target's settings raise for it.
 - The machine has no disk. The target's is `solidsyslog-disk.img` in QEMU's
   working directory, read and written by semihosting, so a store laid down by
   one run of the target is there for the next. Zephyr formats it at the first
