@@ -53,9 +53,17 @@ static int ZephyrTlsRefusal_KeepVerdict(void* context, mbedtls_x509_crt* certifi
 enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verdict)
 {
     enum SolidSyslogTlsStreamErrors detail = SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
-    if (verdict != 0U)
+    if (verdict == (uint32_t) MBEDTLS_X509_BADCERT_EXPIRED)
+    {
+        detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED;
+    }
+    else if (verdict != 0U)
     {
         detail = SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED;
+    }
+    else
+    {
+        /* Rejected by the peer or the protocol; nothing found names it. */
     }
     return detail;
 }
