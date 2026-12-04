@@ -14,6 +14,8 @@ enum
 {
     SECTOR_BYTES = 512,
     SECTOR_COUNT = 16384,
+    /* A file has no erase block, so a sector stands for one. */
+    SECTORS_PER_ERASE_BLOCK = 1,
     DISK_BYTES = SECTOR_COUNT * SECTOR_BYTES
 };
 
@@ -152,8 +154,10 @@ static int Ioctl(struct disk_info* disk, uint8_t command, void* buffer)
             *(uint32_t*) buffer = (uint32_t) SECTOR_COUNT;
             break;
         case DISK_IOCTL_GET_SECTOR_SIZE:
-        case DISK_IOCTL_GET_ERASE_BLOCK_SZ:
             *(uint32_t*) buffer = (uint32_t) SECTOR_BYTES;
+            break;
+        case DISK_IOCTL_GET_ERASE_BLOCK_SZ:
+            *(uint32_t*) buffer = (uint32_t) SECTORS_PER_ERASE_BLOCK;
             break;
         case DISK_IOCTL_CTRL_SYNC:
         case DISK_IOCTL_CTRL_INIT:
