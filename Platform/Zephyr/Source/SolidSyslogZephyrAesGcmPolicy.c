@@ -168,10 +168,22 @@ static enum SolidSyslogSecurityPolicyOpenResult ZephyrAesGcmPolicy_OpenRecord(
         bodyLength,
         &openedLength
     );
-    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
-    if (status == PSA_ERROR_INVALID_SIGNATURE)
+    enum SolidSyslogSecurityPolicyOpenResult result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_COULD_NOT_RUN;
+    if (status == PSA_SUCCESS)
+    {
+        result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_OPENED;
+    }
+    else if (status == PSA_ERROR_INVALID_SIGNATURE)
     {
         result = SOLIDSYSLOG_SECURITY_POLICY_OPEN_REJECTED;
+    }
+    else
+    {
+        ZephyrAesGcmPolicy_ReportFault(
+            SOLIDSYSLOG_CAT_SECURITY_POLICY_OPEN_FAILED,
+            SOLIDSYSLOG_AES_GCM_POLICY_ERROR_DECRYPT_FAILED,
+            status
+        );
     }
     return result;
 }
