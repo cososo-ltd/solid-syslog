@@ -43,3 +43,16 @@ TEST(SolidSyslogZephyrHmacSha256Policy, TrailerSizeIsThirtyTwo)
 {
     LONGS_EQUAL(32, policy->TrailerSize);
 }
+
+TEST(SolidSyslogZephyrHmacSha256Policy, SealAsksPsaForAnHmacSha256OfTheContentIntoTheTrailer)
+{
+    CHECK_TRUE(policy->SealRecord(policy, &record));
+
+    CALLED_FAKE(ZephyrPsaFake_MacCompute, ONCE);
+    LONGS_EQUAL(0x1234, ZephyrPsaFake_LastMacComputeKey());
+    LONGS_EQUAL(PSA_ALG_HMAC(PSA_ALG_SHA_256), ZephyrPsaFake_LastMacComputeAlgorithm());
+    POINTERS_EQUAL(content, ZephyrPsaFake_LastMacComputeInput());
+    LONGS_EQUAL(sizeof content, ZephyrPsaFake_LastMacComputeInputLength());
+    POINTERS_EQUAL(trailer, ZephyrPsaFake_LastMacComputeMac());
+    LONGS_EQUAL(32, ZephyrPsaFake_LastMacComputeMacSize());
+}
