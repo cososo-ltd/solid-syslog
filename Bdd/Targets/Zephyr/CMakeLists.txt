@@ -30,7 +30,7 @@ target_sources(app PRIVATE
     ../Common/BddTargetLanguage.c
     ../Common/BddTargetMessageSettings.c
     ../Common/BddTargetOsPrimitives_Zephyr.c
-    ../Common/BddTargetSecurityPolicy_Core.c
+    ../Common/BddTargetSecurityPolicy_Zephyr.c
     ../Common/BddTargetStoreSettings.c
     ../Common/BddTargetSwitchConfig.c
     ../Common/BddTargetTlsConfig.c

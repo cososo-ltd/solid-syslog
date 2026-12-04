@@ -92,6 +92,25 @@ config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	  Build SolidSyslogZephyrFsFile, which fills the File role over
 	  whichever filesystem is mounted where its path points.
 
+config SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY
+	bool "HMAC-SHA256 at-rest policy over PSA Crypto"
+	default y
+	depends on PSA_CRYPTO
+	depends on PSA_WANT_ALG_HMAC && PSA_WANT_ALG_SHA_256 && PSA_WANT_KEY_TYPE_HMAC
+	help
+	  Build SolidSyslogZephyrHmacSha256Policy, which fills the
+	  SecurityPolicy role under a key PSA holds.
+
+config SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY
+	bool "AES-256-GCM at-rest policy over PSA Crypto"
+	default y
+	depends on PSA_CRYPTO
+	depends on PSA_WANT_ALG_GCM && PSA_WANT_KEY_TYPE_AES
+	help
+	  Build SolidSyslogZephyrAesGcmPolicy, which fills the SecurityPolicy
+	  role under a key PSA holds. Each policy keeps a buffer of
+	  SOLIDSYSLOG_MAX_MESSAGE_SIZE and sixteen bytes.
+
 endmenu
 
 # One symbol for each of the library's tunables that a Zephyr build reads.
@@ -283,6 +302,20 @@ config SOLIDSYSLOG_FILE_POOL_SIZE
 	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
 	help
 	  Sets SOLIDSYSLOG_FILE_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_HMAC_SHA256_POLICY_POOL_SIZE
+	int "HMAC-SHA256 policies"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY
+	help
+	  Sets SOLIDSYSLOG_HMAC_SHA256_POLICY_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_AES_GCM_POLICY_POOL_SIZE
+	int "AES-256-GCM policies"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY
+	help
+	  Sets SOLIDSYSLOG_AES_GCM_POLICY_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 endmenu
 
