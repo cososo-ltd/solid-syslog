@@ -229,3 +229,15 @@ TEST(SolidSyslogZephyrFsFile, WriteFailsWhenFewerBytesAreAccepted)
 
     CHECK_FALSE(SolidSyslogFile_Write(file, record, sizeof(record)));
 }
+
+TEST(SolidSyslogZephyrFsFile, WriteThatFailsReportsTheFailedWriteAndItsCode)
+{
+    const unsigned char record[] = {'r', 'e', 'c'};
+    CHECK_TRUE(SolidSyslogFile_Open(file, "/lfs/test.log"));
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrFsFake_SetWriteResult(-ENOSPC);
+
+    SolidSyslogFile_Write(file, record, sizeof(record));
+
+    CHECK_FAILURE_REPORTED_WITH_CODE(SOLIDSYSLOG_FILE_ERROR_WRITE_FAILED, -ENOSPC);
+}
