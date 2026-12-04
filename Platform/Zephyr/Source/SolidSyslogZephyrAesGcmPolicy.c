@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogSecurityPolicyDefinition.h"
@@ -65,7 +66,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
 )
 {
     struct SolidSyslogZephyrAesGcmPolicy* self = ZephyrAesGcmPolicy_SelfFromBase(base);
-    const uint8_t* body = &record->Content[record->HeaderLength];
+    uint8_t* body = &record->Content[record->HeaderLength];
     size_t bodyLength = (size_t) record->ContentLength - (size_t) record->HeaderLength;
     size_t sealedLength = 0U;
     (void) psa_generate_random(record->Trailer, GCM_NONCE_SIZE);
@@ -82,5 +83,7 @@ static bool ZephyrAesGcmPolicy_SealRecord(
         sizeof self->Scratch,
         &sealedLength
     );
+    (void) memcpy(body, self->Scratch, bodyLength);
+    (void) memcpy(&record->Trailer[GCM_NONCE_SIZE], &self->Scratch[bodyLength], GCM_TAG_SIZE);
     return true;
 }
