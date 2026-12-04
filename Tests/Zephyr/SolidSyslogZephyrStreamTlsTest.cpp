@@ -11,6 +11,7 @@ using namespace CososoTesting;
 #include "ZephyrSocketFake.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogNullStream.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogStream.h"
 #include "SolidSyslogTlsStreamErrors.h"
@@ -121,5 +122,20 @@ TEST(SolidSyslogZephyrStreamTls, AStreamThatDeclaresNoPeerNameSaysThePeerIsUnnam
         &SolidSyslogZephyrStreamTlsErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_SET
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoSecurityTagsIsNotCreatedBecauseNothingCouldAuthoriseThePeer)
+{
+    tls.SecurityTagCount = 0U;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
     );
 }
