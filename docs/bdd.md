@@ -54,7 +54,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API) | `behave-cmsis-lwip` | `syslog-ng-cmsis-lwip`, same shape |
 | CMSIS-RTOS2 (lwIP Sockets API), wolfSSL | `behave-cmsis-lwip-wolfssl` | `syslog-ng-cmsis-lwip-wolfssl`, same shape |
 | CMSIS-RTOS2 (lwIP Sockets API), with its store on raw flash | `behave-cmsis-lwip-norflash` - the target built by the `cmsis-cross-lwip-norflash` preset, running the `@store` scenarios and no others | `syslog-ng-cmsis-lwip-norflash`, same shape |
-| Zephyr | `behave-zephyr` (the Zephyr image carries QEMU + Behave), running the `@udp` and `@tcp` scenarios the target's roles can meet | `syslog-ng-zephyr`, same shape |
+| Zephyr | `behave-zephyr` (the Zephyr image carries QEMU + Behave), running the scenarios the target's roles can meet | `syslog-ng-zephyr`, same shape |
 | Windows | `behave` on the runner | `otelcol-contrib` (no compose; runner-direct) |
 | VxWorks 6.4 | `behave` natively on the development machine, driving QEMU on a build machine through the VxWorks 6.4 runner (`Bdd/Targets/VxWorks64/Run-VxWorks64Bdd.ps1`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | FreeRTOS (lwIP Raw API) on the NUCLEO-F767ZI | `behave` natively on the development machine, driving the board over its serial port and resetting it through its debug probe (`Bdd/Targets/Boards/NucleoF767zi/Run-NucleoF767ziBdd.ps1 -Target lwip`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
@@ -174,6 +174,8 @@ etc.) without rewriting feature tags.
 | `@requires_message_size_1500` | Scenario requires `SOLIDSYSLOG_MAX_MESSAGE_SIZE` to be at least 1500 bytes - used by the UDP path-MTU clipping feature, which has to drive an oversized payload through `EMSGSIZE`. The library default is below that by design, so the Linux and Windows targets are built against the tunable override that supplies it (`tunable-override-debug` / `msvc-tunable-override`); the QEMU targets run at the default, so the gate skips the feature there. |
 | `@hmac` | Needs an HMAC-SHA256 at-rest policy wired in the target, so a record sealed on write is verified on replay-read. Carried alongside `@store`, and excluded on VxWorks 6.4, which carries no TLS library to provide the policy. |
 | `@aesgcm` | Needs an AES-256-GCM at-rest policy wired in the target - authenticated encryption rather than integrity alone. Carried alongside `@store`, and excluded on VxWorks 6.4, which carries no TLS library to provide it. |
+| `@pins` | Needs a TLS stream that authorises a peer by certificate fingerprint. Excluded on the Zephyr target, whose stream does not. |
+| `@cipher` | Needs a TLS stream that takes a cipher policy. Excluded on the Zephyr target, whose stream does not. |
 | `@tls13` | Scenario asserts the handshake against a server that refuses everything below TLS 1.3, so delivery alone proves the version negotiated. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):

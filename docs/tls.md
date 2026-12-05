@@ -7,6 +7,11 @@ standard, or [writing a TLS `Stream` of your own](tls-porting.md).
 The obligations here are the contract. What each shipped TLS platform does, and
 where it differs, is on its own page; the
 [capability matrix](platforms/index.md) shows which platforms fill the role.
+One of them fills it with its operating system's TLS sockets, which the stream
+configures and does not drive. It authorises no peer by fingerprint, takes no
+cipher policy, does not announce when credentials are released, and leaves
+the handshake's deadline to the operating system;
+[its page](platforms/zephyr/index.md#tls-is-a-socket-type) has the rest.
 
 ## Delivery is preferred to silence
 

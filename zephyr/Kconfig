@@ -75,14 +75,29 @@ config SOLIDSYSLOG_ZEPHYR_DATAGRAM
 	  Build SolidSyslogZephyrDatagram, which fills the Datagram role.
 
 config SOLIDSYSLOG_ZEPHYR_STREAM
-	bool "TCP stream over a socket"
+	bool "TCP and TLS stream over a socket"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_ADDRESS && NET_SOCKETS && NET_TCP
 	imply NET_TCP_KEEPALIVE
 	help
 	  Build SolidSyslogZephyrStream, which fills the Stream role. It turns
 	  NET_TCP_KEEPALIVE on unless your configuration turns it off, and
-	  asks for keepalive only where that is on.
+	  asks for keepalive only where that is on. A stream given security
+	  tags is a TLS stream, which needs NET_SOCKETS_SOCKOPT_TLS.
+
+config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL
+	bool "Say why a TLS peer was refused"
+	default y
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM && NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK
+	help
+	  Have a TLS stream register a certificate verification callback, so
+	  that a refused peer is reported as untrusted, expired, not yet valid
+	  or wrongly named. Without it every refusal is reported as a rejected
+	  handshake. The peer is verified either way.
+
+config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_NONE
+	def_bool y
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM && !SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL
 
 config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	bool "File over the filesystem layer"

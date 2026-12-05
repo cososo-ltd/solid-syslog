@@ -13,6 +13,8 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     MUTEX
     RESOLVER
     STREAM
+    STREAM_TLS_REFUSAL_DETAIL
+    STREAM_TLS_REFUSAL_NONE
     SYS_UP_TIME
 )
 
@@ -67,6 +69,15 @@ set(SOLIDSYSLOG_ZEPHYR_RESOLVER_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_STREAM_SOURCES
     SolidSyslogZephyrStream.c
     SolidSyslogZephyrStreamStatic.c
+)
+
+# A build has one of these two, which define the same functions.
+set(SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL_SOURCES
+    SolidSyslogZephyrTlsRefusalDetail.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_NONE_SOURCES
+    SolidSyslogZephyrTlsRefusalNone.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME_SOURCES

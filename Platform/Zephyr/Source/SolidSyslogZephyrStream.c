@@ -8,10 +8,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
+#include <zephyr/net/tls_credentials.h>
 #include <zephyr/sys/fdtable.h>
 
 #include "SolidSyslogError.h"
@@ -21,14 +23,22 @@
 #include "SolidSyslogStreamDefinition.h"
 #include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogTcpStreamErrors.h"
+#include "SolidSyslogTlsStreamCategories.h"
+#include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
+#include "SolidSyslogZephyrTlsRefusal.h"
 
 const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
     "ZephyrStream",
     SolidSyslogTcpStreamErrors_Name
+};
+
+const struct SolidSyslogErrorSource SolidSyslogZephyrStreamTlsErrorSource = {
+    "ZephyrStreamTls",
+    SolidSyslogTlsStreamErrors_Name
 };
 
 struct SolidSyslogAddress;
@@ -40,6 +50,7 @@ enum
 
 static inline struct SolidSyslogZephyrStream* ZephyrStream_SelfFromBase(struct SolidSyslogStream* base);
 static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context);
+static uint32_t ZephyrStream_UnchangingVersion(void* context);
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config);
 static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsSocketValid(int fd);
@@ -61,7 +72,24 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     struct SolidSyslogZephyrStream* self,
     const struct net_sockaddr_in* sin
 );
+static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self);
+static int ZephyrStream_TrySetTlsOption(int fd, int name, const void* value, size_t size);
+static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self, int refusal);
+static void ZephyrStream_ReportTlsOpenFailure(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors detail,
+    int nativeErrno
+);
+static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static inline bool ZephyrStream_IsHandshakeFailure(const struct SolidSyslogZephyrStream* self, int connectErrno);
+static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* self, int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_DeadlineMs(const struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsWritable(const struct zsock_pollfd* waited);
@@ -96,9 +124,32 @@ void SolidSyslogZephyrStream_Initialise(
     self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
     self->Config.ConnectTimeoutContext = NULL;
+    self->Config.Tls = NULL;
+    self->Tls = (struct SolidSyslogZephyrStreamTls) {0};
+    self->RefusalVerdict = 0U;
+    self->Protocol = NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
-        self->Config = *config;
+        self->Config.GetConnectTimeoutMs = config->GetConnectTimeoutMs;
+        self->Config.ConnectTimeoutContext = config->ConnectTimeoutContext;
+    }
+    self->Tls.Version = ZephyrStream_UnchangingVersion;
+    if ((config != NULL) && (config->Tls != NULL))
+    {
+        self->Protocol = NET_IPPROTO_TLS_1_2;
+        self->Tls = *config->Tls;
+        if (config->Tls->Version == NULL)
+        {
+            self->Tls.Version = ZephyrStream_UnchangingVersion;
+        }
+        if (self->Tls.VerifyPeerName && (self->Tls.PeerHostname == NULL))
+        {
+            ZephyrStream_ReportTls(
+                SOLIDSYSLOG_SEVERITY_WARNING,
+                SOLIDSYSLOG_CAT_BAD_CONFIG,
+                SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_SET
+            );
+        }
     }
 }
 
@@ -113,6 +164,16 @@ static uint32_t ZephyrStream_NullConnectTimeoutGetter(void* context)
 {
     (void) context;
     return (uint32_t) SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS;
+}
+
+/* Null Object for a stream nothing about which moves at runtime: a plain
+ * socket, or a TLS one whose integrator installs no version. The destination
+ * axis travels on the sender's endpoint version, which it polls independently
+ * of this. */
+static uint32_t ZephyrStream_UnchangingVersion(void* context)
+{
+    (void) context;
+    return 0U;
 }
 
 static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZephyrStreamConfig* config)
@@ -181,7 +242,7 @@ static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* se
  * is bounded, and Read never waits. */
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
 {
-    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TCP);
+    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, self->Protocol);
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int socketErrno = ZephyrStream_IsSocketValid(self->Fd) ? 0 : errno;
@@ -265,7 +326,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 )
 {
-    bool connected = ZephyrStream_Connect(self, sin);
+    bool connected = ZephyrStream_PrepareTls(self) && ZephyrStream_Connect(self, sin);
     if (connected)
     {
         ZephyrStream_ApplySocketOptions(self->Fd);
@@ -275,6 +336,106 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
         ZephyrStream_CloseSocket(self);
     }
     return connected;
+}
+
+/* Everything Zephyr needs to know about the session goes in before the
+ * connect, which is where it runs the handshake. */
+static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
+{
+    return !ZephyrStream_IsTls(self) ||
+           (ZephyrStream_ApplySecurityTags(self) && ZephyrStream_RequirePeerVerification(self) &&
+            ZephyrStream_ApplyPeerName(self) && ZephyrStream_WatchForRefusal(self));
+}
+
+static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
+{
+    return self->Protocol != NET_IPPROTO_TCP;
+}
+
+static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self)
+{
+    int refusal = ZephyrStream_TrySetTlsOption(
+        self->Fd,
+        ZSOCK_TLS_SEC_TAG_LIST,
+        self->Tls.SecurityTags,
+        self->Tls.SecurityTagCount * sizeof(sec_tag_t)
+    );
+    return ZephyrStream_SessionTookSetting(self, refusal);
+}
+
+/* Zero when Zephyr took the option, and otherwise the errno it left. */
+static int ZephyrStream_TrySetTlsOption(int fd, int name, const void* value, size_t size)
+{
+    int rc = zsock_setsockopt(fd, ZSOCK_SOL_TLS, name, value, (net_socklen_t) size);
+    return (rc == 0) ? 0 : errno;
+}
+
+static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self, int refusal)
+{
+    if (refusal != 0)
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_TLS_STREAM_INIT_FAILED,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_SESSION_INIT_FAILED,
+            refusal
+        );
+    }
+    return refusal == 0;
+}
+
+/* Once per run of the same detail, as a connect failure is. */
+static void ZephyrStream_ReportTlsOpenFailure(
+    struct SolidSyslogZephyrStream* self,
+    enum SolidSyslogSeverity severity,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors detail,
+    int nativeErrno
+)
+{
+    SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
+        &self->OpenHealth,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        severity,
+        category,
+        (int32_t) detail,
+        (int32_t) nativeErrno
+    );
+}
+
+static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self)
+{
+    int verification = ZSOCK_TLS_PEER_VERIFY_REQUIRED;
+    int refusal = ZephyrStream_TrySetTlsOption(self->Fd, ZSOCK_TLS_PEER_VERIFY, &verification, sizeof(verification));
+    return ZephyrStream_SessionTookSetting(self, refusal);
+}
+
+/* Zephyr checks the certificate against the name it is given, and against no
+ * name when it is given none. The name is read each time, so one the
+ * integrator changes applies at the next connection. */
+static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
+{
+    const char* name = self->Tls.VerifyPeerName ? self->Tls.PeerHostname : NULL;
+    size_t nameLength = (name != NULL) ? strlen(name) : 0U;
+    int refusal = ZephyrStream_TrySetTlsOption(self->Fd, ZSOCK_TLS_HOSTNAME, name, nameLength);
+    if (refusal != 0)
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_SERVER_NAME_NOT_APPLIED,
+            refusal
+        );
+    }
+    return refusal == 0;
+}
+
+static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
+{
+    self->RefusalVerdict = 0U;
+    return ZephyrStream_SessionTookSetting(self, SolidSyslogZephyrTlsRefusal_Watch(self->Fd, &self->RefusalVerdict));
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
@@ -287,6 +448,10 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
     if (connectErrno == EINPROGRESS)
     {
         connected = ZephyrStream_WaitForConnectCompletion(self) && ZephyrStream_ReadDeferredConnectError(self);
+    }
+    else if (ZephyrStream_IsHandshakeFailure(self, connectErrno))
+    {
+        ZephyrStream_ReportHandshakeFailure(self, connectErrno);
     }
     else if (ZephyrStream_IsRemoteConnectError(connectErrno))
     {
@@ -311,6 +476,38 @@ static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const str
         /* connected outright - nothing to report */
     }
     return connected;
+}
+
+/* Zephyr runs the handshake inside the connect. It answers ECONNABORTED for
+ * one it abandoned and, on a non-blocking socket, EAGAIN for one that ran out
+ * of time. */
+static inline bool ZephyrStream_IsHandshakeFailure(const struct SolidSyslogZephyrStream* self, int connectErrno)
+{
+    return ZephyrStream_IsTls(self) && ((connectErrno == ECONNABORTED) || (connectErrno == EAGAIN));
+}
+
+static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* self, int connectErrno)
+{
+    if (connectErrno == EAGAIN)
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_SEVERITY_WARNING,
+            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_TIMEOUT,
+            connectErrno
+        );
+    }
+    else
+    {
+        ZephyrStream_ReportTlsOpenFailure(
+            self,
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+            SolidSyslogZephyrTlsRefusal_Detail(self->RefusalVerdict),
+            connectErrno
+        );
+    }
 }
 
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self)
@@ -527,11 +724,8 @@ static void ZephyrStream_Close(struct SolidSyslogStream* base)
     ZephyrStream_CloseSocket(ZephyrStream_SelfFromBase(base));
 }
 
-/* Nothing about a plain TCP socket's own configuration moves at runtime. The
- * destination axis travels on the sender's endpoint version, which it polls
- * independently of this. */
 static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base)
 {
-    (void) base;
-    return 0U;
+    const struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    return self->Tls.Version(self->Tls.VersionContext);
 }

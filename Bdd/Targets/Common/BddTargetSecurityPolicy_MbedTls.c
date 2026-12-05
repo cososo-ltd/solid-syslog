@@ -8,6 +8,7 @@
 #include "BddTargetKey.h"
 #include "BddTargetStoreSettings.h"
 #include "BddTargetTlsSender.h"
+#include "BddTargetTlsSenderRng.h"
 #include "SolidSyslogCrc16Policy.h"
 #include "SolidSyslogMbedTlsAesGcmPolicy.h"
 #include "SolidSyslogMbedTlsHmacSha256Policy.h"

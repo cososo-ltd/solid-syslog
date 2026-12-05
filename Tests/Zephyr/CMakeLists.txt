@@ -128,11 +128,13 @@ zephyr_add_test(SolidSyslogZephyrDatagramTest
 zephyr_add_test(SolidSyslogZephyrStreamTest
     SOURCES
         SolidSyslogZephyrStreamTest.cpp
+        SolidSyslogZephyrStreamTlsTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        ${ZEPHYR_FAKES}/ZephyrTlsRefusalFake.c
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
@@ -172,4 +174,19 @@ zephyr_add_test(SolidSyslogZephyrAesGcmPolicyTest
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
+)
+
+# The two units a build chooses between for why Zephyr refused a peer.
+zephyr_add_test(SolidSyslogZephyrTlsRefusalNoneTest
+    SOURCES
+        SolidSyslogZephyrTlsRefusalNoneTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalNone.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+)
+
+zephyr_add_test(SolidSyslogZephyrTlsRefusalDetailTest
+    SOURCES
+        SolidSyslogZephyrTlsRefusalDetailTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalDetail.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
 )

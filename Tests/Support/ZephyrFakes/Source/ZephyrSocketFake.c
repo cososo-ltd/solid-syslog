@@ -89,11 +89,20 @@ static int socketFakeRecvSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static size_t socketFakeRecvSize;
 static int socketFakeRecvFlags;
 
+enum
+{
+    SOCKET_FAKE_OPTION_BYTES = 64
+};
+
 struct SocketFakeOption
 {
+    const void* Pointer;
+    size_t Size;
     int Level;
     int Name;
     int Value;
+    unsigned ConnectCount;
+    uint8_t Bytes[SOCKET_FAKE_OPTION_BYTES];
 };
 
 static struct SocketFakeOption socketFakeOptionsSet[SOCKET_FAKE_OPTION_CAPACITY];
@@ -706,6 +715,34 @@ int ZephyrSocketFake_SetSockOptValue(int level, int optname)
     return (found != NULL) ? found->Value : -1;
 }
 
+const void* ZephyrSocketFake_SetSockOptPointer(int level, int optname)
+{
+    const struct SocketFakeOption* found =
+        SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname);
+    return (found != NULL) ? found->Pointer : NULL;
+}
+
+size_t ZephyrSocketFake_SetSockOptSize(int level, int optname)
+{
+    const struct SocketFakeOption* found =
+        SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname);
+    return (found != NULL) ? found->Size : 0U;
+}
+
+const void* ZephyrSocketFake_SetSockOptBytes(int level, int optname)
+{
+    const struct SocketFakeOption* found =
+        SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname);
+    return (found != NULL) ? found->Bytes : NULL;
+}
+
+unsigned ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(int level, int optname)
+{
+    const struct SocketFakeOption* found =
+        SocketFake_FindOption(socketFakeOptionsSet, SocketFake_OptionsRecorded(), level, optname);
+    return (found != NULL) ? found->ConnectCount : 0U;
+}
+
 unsigned ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt(void)
 {
     return socketFakeConnectCountAtFirstSetSockOpt;
@@ -723,7 +760,15 @@ int zsock_setsockopt(int sock, int level, int optname, const void* optval, net_s
         slot->Level = level;
         slot->Name = optname;
         slot->Value = -1;
-        if (optlen == sizeof(int))
+        slot->Pointer = optval;
+        slot->Size = optlen;
+        slot->ConnectCount = socketFakeConnectCount;
+        (void) memset(slot->Bytes, 0, sizeof(slot->Bytes));
+        if (optval != NULL)
+        {
+            (void) memcpy(slot->Bytes, optval, (optlen < sizeof(slot->Bytes)) ? optlen : sizeof(slot->Bytes));
+        }
+        if ((optval != NULL) && (optlen == sizeof(int)))
         {
             (void) memcpy(&slot->Value, optval, sizeof(int));
         }
