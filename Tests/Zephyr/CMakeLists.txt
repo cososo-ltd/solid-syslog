@@ -176,7 +176,7 @@ zephyr_add_test(SolidSyslogZephyrAesGcmPolicyTest
         ErrorHandlerFake
 )
 
-# The two units a build chooses between for why Zephyr refused a peer.
+# The two bodies a build chooses between for why Zephyr refused a peer.
 zephyr_add_test(SolidSyslogZephyrTlsRefusalNoneTest
     SOURCES
         SolidSyslogZephyrTlsRefusalNoneTest.cpp
@@ -189,4 +189,7 @@ zephyr_add_test(SolidSyslogZephyrTlsRefusalDetailTest
         SolidSyslogZephyrTlsRefusalDetailTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalDetail.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+)
+target_compile_definitions(SolidSyslogZephyrTlsRefusalDetailTest PRIVATE
+    CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL=1
 )

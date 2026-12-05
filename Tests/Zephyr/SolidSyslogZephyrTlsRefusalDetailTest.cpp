@@ -13,6 +13,8 @@
 
 static const int TEST_DESCRIPTOR = 7;
 
+#define CHECK_REFUSAL_DETAIL(expected, flags) LONGS_EQUAL((expected), SolidSyslogZephyrTlsRefusal_Detail(flags))
+
 extern "C"
 {
     using VerifyCallback = int (*)(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags);
@@ -89,69 +91,57 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, TheVerdictGathersWhatIsFoundAgainstEvery
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, ARefusalWithNothingFoundAgainstTheCertificateIsARejectedHandshake)
 {
-    LONGS_EQUAL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, SolidSyslogZephyrTlsRefusal_Detail(0U));
+    CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, 0U);
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsUntrusted)
 {
-    LONGS_EQUAL(
-        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_NOT_TRUSTED)
-    );
+    CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED, MBEDTLS_X509_BADCERT_NOT_TRUSTED);
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, AnExpiredCertificateIsNamedAsExpired)
 {
-    LONGS_EQUAL(
-        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_EXPIRED)
-    );
+    CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED, MBEDTLS_X509_BADCERT_EXPIRED);
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAsNotYetValid)
 {
-    LONGS_EQUAL(
-        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_FUTURE)
-    );
+    CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID, MBEDTLS_X509_BADCERT_FUTURE);
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateForAnotherNameIsNamedAsMismatched)
 {
-    LONGS_EQUAL(
-        SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH)
-    );
+    CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED, MBEDTLS_X509_BADCERT_CN_MISMATCH);
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, TheDatesACertificateCarriesAreNamedAheadOfANameThatDoesNotMatch)
 {
-    LONGS_EQUAL(
+    CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH | MBEDTLS_X509_BADCERT_EXPIRED)
+        MBEDTLS_X509_BADCERT_CN_MISMATCH | MBEDTLS_X509_BADCERT_EXPIRED
     );
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsNamedAheadOfTheDatesTheCertificateCarries)
 {
-    LONGS_EQUAL(
+    CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_NOT_TRUSTED | MBEDTLS_X509_BADCERT_EXPIRED)
+        MBEDTLS_X509_BADCERT_NOT_TRUSTED | MBEDTLS_X509_BADCERT_EXPIRED
     );
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAheadOfANameThatDoesNotMatch)
 {
-    LONGS_EQUAL(
+    CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_CN_MISMATCH | MBEDTLS_X509_BADCERT_FUTURE)
+        MBEDTLS_X509_BADCERT_CN_MISMATCH | MBEDTLS_X509_BADCERT_FUTURE
     );
 }
 
 TEST(SolidSyslogZephyrTlsRefusalDetail, AFaultTheUnitDoesNotNameIsUntrustedWhateverElseWasFound)
 {
-    LONGS_EQUAL(
+    CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,
-        SolidSyslogZephyrTlsRefusal_Detail(MBEDTLS_X509_BADCERT_REVOKED | MBEDTLS_X509_BADCERT_CN_MISMATCH)
+        MBEDTLS_X509_BADCERT_REVOKED | MBEDTLS_X509_BADCERT_CN_MISMATCH
     );
 }

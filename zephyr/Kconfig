@@ -95,10 +95,6 @@ config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL
 	  or wrongly named. Without it every refusal is reported as a rejected
 	  handshake. The peer is verified either way.
 
-config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_NONE
-	def_bool y
-	depends on SOLIDSYSLOG_ZEPHYR_STREAM && !SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL
-
 config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	bool "File over the filesystem layer"
 	default y

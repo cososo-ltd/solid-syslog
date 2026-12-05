@@ -4,6 +4,8 @@
 
 #include "SolidSyslogZephyrTlsRefusal.h"
 
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL)
+
 #include <stdint.h>
 
 #include "SolidSyslogTlsStreamErrors.h"
@@ -21,3 +23,5 @@ enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsRefusal_Detail(uint32_t verd
     (void) verdict;
     return SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL */

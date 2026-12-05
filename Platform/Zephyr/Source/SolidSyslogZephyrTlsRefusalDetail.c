@@ -4,6 +4,8 @@
 
 #include "SolidSyslogZephyrTlsRefusal.h"
 
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL)
+
 #include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -94,3 +96,5 @@ static inline bool ZephyrTlsRefusal_HasUnnamedFault(uint32_t verdict)
                            (uint32_t) MBEDTLS_X509_BADCERT_FUTURE;
     return (verdict & ~named) != 0U;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL */

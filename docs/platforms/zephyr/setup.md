@@ -222,6 +222,9 @@ Do not create the stream when the credential is not registered. For mutual
 TLS, register the client certificate and its key under a second tag and name
 both.
 
+A collector that presents a self-signed certificate needs no certificate
+authority: register that certificate as the trust anchor.
+
 ```text
 CONFIG_NET_SOCKETS_SOCKOPT_TLS=y
 CONFIG_NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK=y
