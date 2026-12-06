@@ -130,6 +130,7 @@ zephyr_add_test(SolidSyslogZephyrStreamTest
         SolidSyslogZephyrStreamTest.cpp
         SolidSyslogZephyrStreamTlsTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamPinned.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c

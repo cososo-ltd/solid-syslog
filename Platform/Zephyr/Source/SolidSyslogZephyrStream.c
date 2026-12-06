@@ -121,7 +121,9 @@ static uint32_t ZephyrStream_Version(struct SolidSyslogStream* base);
 
 void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogStream* base,
-    const struct SolidSyslogZephyrStreamConfig* config
+    const struct SolidSyslogZephyrStreamConfig* config,
+    const char* const * fingerprints,
+    size_t fingerprintCount
 )
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
@@ -136,6 +138,8 @@ void SolidSyslogZephyrStream_Initialise(
     self->Config.ConnectTimeoutContext = NULL;
     self->Config.Tls = NULL;
     self->Tls = (struct SolidSyslogZephyrStreamTls) {0};
+    self->Fingerprints = fingerprints;
+    self->FingerprintCount = fingerprintCount;
     self->Inspection = (struct SolidSyslogZephyrTlsPeerInspection) {0};
     self->Protocol = NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
@@ -388,8 +392,8 @@ static bool ZephyrStream_PrepareInspection(struct SolidSyslogZephyrStream* self)
     bool anchored =
         SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(self->Tls.SecurityTags, self->Tls.SecurityTagCount);
     self->Inspection = (struct SolidSyslogZephyrTlsPeerInspection) {
-        .Fingerprints = self->Tls.Fingerprints,
-        .FingerprintCount = self->Tls.FingerprintCount,
+        .Fingerprints = self->Fingerprints,
+        .FingerprintCount = self->FingerprintCount,
         .ChainWaived = !anchored,
     };
     return ZephyrStream_FingerprintsAreWellFormed(self) && ZephyrStream_PeerIsAuthorisable(self);
@@ -398,7 +402,7 @@ static bool ZephyrStream_PrepareInspection(struct SolidSyslogZephyrStream* self)
 static bool ZephyrStream_FingerprintsAreWellFormed(struct SolidSyslogZephyrStream* self)
 {
     enum SolidSyslogTlsFingerprintListState state =
-        SolidSyslogTlsFingerprint_InspectList(self->Tls.Fingerprints, self->Tls.FingerprintCount);
+        SolidSyslogTlsFingerprint_InspectList(self->Fingerprints, self->FingerprintCount);
     if (state == SOLIDSYSLOG_TLS_FINGERPRINT_LIST_MALFORMED)
     {
         ZephyrStream_ReportTlsOpenFault(

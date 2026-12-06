@@ -29,8 +29,8 @@
  *  the block's security tags and peer name before it connects. Zephyr runs
  *  the handshake inside the connect and holds the credentials: the stream
  *  sees tags and never key material. Zephyr verifies the peer where a tag
- *  holds a trust anchor, and the stream does where none does and the block
- *  has fingerprints. What differs:
+ *  holds a trust anchor, and the stream does where none does and it was
+ *  created with fingerprints. What differs:
  *
  *  - Open is bounded by Zephyr's CONFIG_NET_SOCKETS_CONNECT_TIMEOUT and then
  *    CONFIG_NET_SOCKETS_TLS_CONNECT_TIMEOUT, not by GetConnectTimeoutMs.
@@ -59,9 +59,8 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
-    /** What makes a SolidSyslogZephyrStream a TLS stream, and what authorises
-     *  its peer: trust anchors registered under the tags, fingerprints, or
-     *  both. */
+    /** What makes a SolidSyslogZephyrStream a TLS stream, and the tags whose
+     *  trust anchors authorise its peer. */
     struct SolidSyslogZephyrStreamTls
     {
         /** The security tags the credentials are registered under, in Zephyr's
@@ -69,13 +68,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  refuses a block with SEC_TAG_TLS_INVALID among them. */
         const sec_tag_t* SecurityTags;
         size_t SecurityTagCount; /**< How many tags SecurityTags holds. */
-        /** The certificates the peer may present, each as a fingerprint in the
-         *  RFC 5425 section 4.2.2 form SolidSyslogTlsFingerprint.h describes.
-         *  Borrowed and read at each Open. Create refuses a count with no
-         *  list behind it, a NULL entry, and any fingerprint in a build
-         *  without CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION. */
-        const char* const * Fingerprints;
-        size_t FingerprintCount; /**< How many fingerprints Fingerprints holds. */
         /** The name the peer's certificate must be for. Borrowed and read at
          *  each Open, so a name changed in place applies at the next
          *  connection. NULL declares no name: the certificate is checked
@@ -106,8 +98,24 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /** Draw a stream from the pool; @p config may be NULL. An exhausted pool,
      *  or a TLS block Create refuses, falls back to the shared NullStream. A
-     *  TLS block with neither tags nor fingerprints is one. */
+     *  TLS block with no tags is one. */
     struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslogZephyrStreamConfig* config);
+    /** Create, for a TLS stream whose peer must present one of the
+     *  certificates @p fingerprints names, each in the RFC 5425 section 4.2.2
+     *  form SolidSyslogTlsFingerprint.h describes. The list is borrowed and
+     *  read at each Open. With tags as well, the peer must satisfy both; with
+     *  none, the fingerprints alone authorise it. Refused as Create refuses,
+     *  and also for a config with no TLS block, a count with no list behind
+     *  it, and a NULL entry.
+     *
+     *  Defined only in a build with
+     *  CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION, so a build
+     *  without it that calls this does not link. */
+    struct SolidSyslogStream* SolidSyslogZephyrStream_CreatePinned(
+        const struct SolidSyslogZephyrStreamConfig* config,
+        const char* const * fingerprints,
+        size_t fingerprintCount
+    );
     /** Release the pool slot and close the socket. */
     void SolidSyslogZephyrStream_Destroy(struct SolidSyslogStream * base);
 
