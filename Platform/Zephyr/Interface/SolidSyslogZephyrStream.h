@@ -27,8 +27,10 @@
  *
  *  A TLS stream takes a TLS socket in place of the TCP one and hands Zephyr
  *  the block's security tags and peer name before it connects. Zephyr runs
- *  the handshake inside the connect, verifies the peer, and holds the
- *  credentials: the stream sees tags and never key material. What differs:
+ *  the handshake inside the connect and holds the credentials: the stream
+ *  sees tags and never key material. Zephyr verifies the peer where a tag
+ *  holds a trust anchor, and the stream does where none does and the block
+ *  has fingerprints. What differs:
  *
  *  - Open is bounded by Zephyr's CONFIG_NET_SOCKETS_CONNECT_TIMEOUT and then
  *    CONFIG_NET_SOCKETS_TLS_CONNECT_TIMEOUT, not by GetConnectTimeoutMs.

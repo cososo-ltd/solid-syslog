@@ -225,6 +225,26 @@ both.
 A collector that presents a self-signed certificate needs no certificate
 authority: register that certificate as the trust anchor.
 
+To authorise the collector by the fingerprint of its certificate, give the
+block the fingerprints. With a trust anchor registered the collector must
+satisfy both. With none, the fingerprint alone authorises it, and the stream
+needs no tags and no credential registered:
+
+```c
+static const char* const fingerprints[] = {
+    "sha-256:5E:9A:..." /* the collector certificate's SHA-256, as 32 hex pairs */
+};
+static const struct SolidSyslogZephyrStreamTls tls = {
+    .Fingerprints = fingerprints,
+    .FingerprintCount = 1,
+    .PeerHostname = "collector.example.com",
+    .VerifyPeerName = true,
+};
+```
+
+A fingerprint changes when the collector's certificate is renewed, so list the
+next certificate's beside the current one before the renewal.
+
 ```text
 CONFIG_NET_SOCKETS_SOCKOPT_TLS=y
 CONFIG_NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK=y
