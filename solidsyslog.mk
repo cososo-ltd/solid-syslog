@@ -30,7 +30,13 @@ SOLIDSYSLOG_UNKNOWN := $(strip $(foreach p,$(SOLIDSYSLOG_PLATFORMS), \
 	$(if $(wildcard $(SOLIDSYSLOG_DIR)/Platform/$(p)/Source),,$(p))))
 ifneq ($(SOLIDSYSLOG_UNKNOWN),)
 $(error SOLIDSYSLOG_PLATFORMS names an unknown platform: $(SOLIDSYSLOG_UNKNOWN). Available: \
-$(notdir $(patsubst %/,%,$(dir $(wildcard $(SOLIDSYSLOG_DIR)/Platform/*/Source)))))
+$(filter-out Zephyr,$(notdir $(patsubst %/,%,$(dir $(wildcard $(SOLIDSYSLOG_DIR)/Platform/*/Source))))))
+endif
+
+# The Zephyr pack takes its sources from Kconfig, which only Zephyr's own build
+# reads. Every file of it at once is not a build of it.
+ifneq ($(filter Zephyr,$(SOLIDSYSLOG_PLATFORMS)),)
+$(error SOLIDSYSLOG_PLATFORMS names Zephyr, which builds only as a Zephyr module. See docs/build-integration.md)
 endif
 
 SOLIDSYSLOG_CORE_SRCS     := $(wildcard $(SOLIDSYSLOG_DIR)/Core/Source/*.c)

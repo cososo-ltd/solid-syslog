@@ -154,11 +154,13 @@ static void DrawPackStream(void)
     tls.SecurityTagCount = RegisterCredentials();
     tls.PeerHostname = ((name != NULL) && !optedOut) ? peerName : NULL;
     tls.VerifyPeerName = !optedOut;
-    tls.Fingerprints = BddTargetTlsConfig_GetPeerFingerprints();
-    tls.FingerprintCount = BddTargetTlsConfig_GetPeerFingerprintCount();
 
     struct SolidSyslogZephyrStreamConfig config = {.Tls = &tls};
-    packStream = SolidSyslogZephyrStream_Create(&config);
+    packStream = SolidSyslogZephyrStream_CreatePinned(
+        &config,
+        BddTargetTlsConfig_GetPeerFingerprints(),
+        BddTargetTlsConfig_GetPeerFingerprintCount()
+    );
     packStreamIsCurrent = true;
     packStreamIsFromThePool = (packStream != SolidSyslogNullStream_Get());
 }

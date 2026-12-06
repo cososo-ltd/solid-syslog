@@ -225,22 +225,28 @@ both.
 A collector that presents a self-signed certificate needs no certificate
 authority: register that certificate as the trust anchor.
 
-To authorise the collector by the fingerprint of its certificate, give the
-block the fingerprints. With a trust anchor registered the collector must
-satisfy both. With none, the fingerprint alone authorises it, and the stream
-needs no tags and no credential registered:
+To authorise the collector by the fingerprint of its certificate, create the
+stream with `SolidSyslogZephyrStream_CreatePinned` and give it the
+fingerprints. With a trust anchor registered the collector must satisfy both.
+With none, the fingerprint alone authorises it, and the stream needs no tags
+and no credential registered:
 
 ```c
 static const char* const fingerprints[] = {
     "sha-256:5E:9A:..." /* the collector certificate's SHA-256, as 32 hex pairs */
 };
 static const struct SolidSyslogZephyrStreamTls tls = {
-    .Fingerprints = fingerprints,
-    .FingerprintCount = 1,
     .PeerHostname = "collector.example.com",
     .VerifyPeerName = true,
 };
+static const struct SolidSyslogZephyrStreamConfig config = {.Tls = &tls};
+
+struct SolidSyslogStream* stream = SolidSyslogZephyrStream_CreatePinned(&config, fingerprints, 1);
 ```
+
+`SolidSyslogZephyrStream_CreatePinned` is built only with
+`CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`. A build without it
+that calls the function fails at link with an undefined reference to it.
 
 A fingerprint changes when the collector's certificate is renewed, so list the
 next certificate's beside the current one before the renewal.

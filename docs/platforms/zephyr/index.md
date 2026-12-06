@@ -169,19 +169,20 @@ Zephyr whether any of its tags holds a certificate authority's certificate:
   peer is closed.
 - **Where none does and the stream has no fingerprints, it does not connect.**
 
-Fingerprints need `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`, and
-are hashed through PSA Crypto: `PSA_WANT_ALG_SHA_256`, and
+Fingerprints are given to `SolidSyslogZephyrStream_CreatePinned`, which is
+built only with `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`, so a
+build without it cannot give a stream any. They are hashed through PSA Crypto: `PSA_WANT_ALG_SHA_256`, and
 `PSA_WANT_ALG_SHA_1` for a `sha-1` fingerprint.
 
 Zephyr drives the session and the stream only configures it, so the stream
 meets fewer of the [TLS obligations](../../tls.md) than one that drives a TLS
 library. What differs:
 
-- **A TLS block with neither tags nor fingerprints is refused at Create**, and
-  the stream falls back to the Null object. So is one with
+- **A TLS stream with neither tags nor fingerprints is refused at Create**,
+  and the stream falls back to the Null object. So is one with
   `SEC_TAG_TLS_INVALID` among its tags, one whose fingerprint count has no
-  list behind it or whose list has a NULL entry, and one with fingerprints in
-  a build without the peer inspection.
+  list behind it or whose list has a NULL entry, and fingerprints given with
+  no TLS block.
 - **Whether a trust anchor is registered is known only with the peer
   inspection.** Without it the stream always requires Zephyr to verify, and
   tags that hold no trust anchor are not told apart from an untrusted peer:

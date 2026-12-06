@@ -285,7 +285,8 @@ flag sets and archive step:
 `SOLIDSYSLOG_PLATFORMS` takes the same vocabulary as the CMake variable of that name.
 Naming no platform yields Core alone. Naming one that does not exist is an error that
 lists the ones that do, rather than a build that quietly omits every adapter it was
-supposed to bring.
+supposed to bring. Naming `Zephyr` is an error too: that pack builds only as a
+[Zephyr module](#zephyr).
 
 Core and the platform sources are listed separately because they compile differently.
 Core builds against the library's own headers; the platform sources must see your flags

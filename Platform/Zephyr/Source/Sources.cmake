@@ -1,6 +1,6 @@
 # The Zephyr pack's sources, named relative to this directory and grouped by
-# the class they build. Every build of the pack includes this file, so there is
-# one list.
+# the Kconfig symbol that builds them. Every build of the pack includes this
+# file, so there is one list.
 set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ADDRESS
     AES_GCM_POLICY
@@ -13,6 +13,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     MUTEX
     RESOLVER
     STREAM
+    STREAM_TLS_PEER_INSPECTION
     SYS_UP_TIME
 )
 
@@ -69,6 +70,12 @@ set(SOLIDSYSLOG_ZEPHYR_STREAM_SOURCES
     SolidSyslogZephyrStreamStatic.c
     SolidSyslogZephyrTlsPeerInspectionCallback.c
     SolidSyslogZephyrTlsPeerInspectionNone.c
+)
+
+# The constructor that takes fingerprints, so that a build which cannot check
+# one does not link a call to it.
+set(SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION_SOURCES
+    SolidSyslogZephyrStreamPinned.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME_SOURCES

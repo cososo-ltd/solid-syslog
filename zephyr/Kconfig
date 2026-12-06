@@ -95,9 +95,9 @@ config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION
 	  needs PSA_WANT_ALG_SHA_256 and for a sha-1 fingerprint
 	  PSA_WANT_ALG_SHA_1, and a refused peer is reported as untrusted,
 	  expired, not yet valid, wrongly named or matching no fingerprint.
-	  Without it a stream given fingerprints is not created, a peer is
-	  authorised by trust anchor alone, and every refusal is reported as a
-	  rejected handshake.
+	  Without it SolidSyslogZephyrStream_CreatePinned is not built, a peer
+	  is authorised by trust anchor alone, and every refusal is reported
+	  as a rejected handshake.
 
 config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	bool "File over the filesystem layer"

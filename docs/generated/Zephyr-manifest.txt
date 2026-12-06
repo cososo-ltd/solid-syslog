@@ -35,6 +35,7 @@ Platform/Zephyr/Source/SolidSyslogZephyrStream.c
 Platform/Zephyr/Source/SolidSyslogZephyrStreamStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspectionCallback.c
 Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspectionNone.c
+Platform/Zephyr/Source/SolidSyslogZephyrStreamPinned.c
 Platform/Zephyr/Source/SolidSyslogZephyrSysUpTime.c
 
 ## Include directories
