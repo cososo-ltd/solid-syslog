@@ -248,6 +248,12 @@ struct SolidSyslogStream* stream = SolidSyslogZephyrStream_CreatePinned(&config,
 `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`. A build without it
 that calls the function fails at link with an undefined reference to it.
 
+That symbol needs `CONFIG_MBEDTLS_HAVE_TIME_DATE`, so that a fingerprint does
+not authorise a certificate outside its validity period. A device with no
+clock to check against sets
+`CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_NO_VALIDITY_CHECK` in its place, and
+then accepts an expired certificate that matches.
+
 A fingerprint changes when the collector's certificate is renewed, so list the
 next certificate's beside the current one before the renewal.
 
