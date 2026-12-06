@@ -515,7 +515,24 @@ TEST(SolidSyslogZephyrStreamTls, AConnectionTheInspectionDidNotPassIsClosedWhere
     );
 }
 
-TEST(SolidSyslogZephyrStreamTls, WhereZephyrVerifiesThePeerItsConnectionStandsWhateverTheInspectionSays)
+TEST(SolidSyslogZephyrStreamTls, APinnedConnectionTheInspectionDidNotPassIsClosedThoughZephyrVerifiedThePeer)
+{
+    ZephyrTlsPeerInspectionFake_SetPassed(false);
+    pins = fingerprints;
+    pinCount = 1U;
+
+    CHECK_FALSE(CreateAndOpen());
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, WhereZephyrVerifiesAPeerWithNoFingerprintsItsConnectionStandsWhateverTheInspectionSays)
 {
     ZephyrTlsPeerInspectionFake_SetPassed(false);
 
