@@ -6,7 +6,10 @@
 #define SOLIDSYSLOGZEPHYRTLSPEERINSPECTION_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+
+#include <zephyr/net/tls_credentials.h>
 
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogTlsStreamErrors.h"
@@ -18,8 +21,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * Zephyr show it the peer's certificates, and one that asks it nothing. */
     struct SolidSyslogZephyrTlsPeerInspection
     {
+        const char* const * Fingerprints; /* One of which the peer's certificate must match, where there are any. */
+        size_t FingerprintCount;
+        bool ChainWaived; /* No trust anchor: Zephyr is not asked to verify, and the inspection refuses for it. */
         uint32_t Found; /* What Zephyr found against the peer's certificates. */
+        bool Passed; /* The peer's own certificate was seen and nothing refused it. */
     };
+
+    /* Whether any of the tags holds a certificate authority's certificate. */
+    bool SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(const sec_tag_t* tags, size_t count);
 
     /* Whether this build can be shown the peer's certificates at all. */
     bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void);

@@ -23,6 +23,7 @@
 #include "SolidSyslogStreamDefinition.h"
 #include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogTcpStreamErrors.h"
+#include "SolidSyslogTlsFingerprint.h"
 #include "SolidSyslogTlsStreamCategories.h"
 #include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogTunables.h"
@@ -72,8 +73,17 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     struct SolidSyslogZephyrStream* self,
     const struct net_sockaddr_in* sin
 );
+static bool ZephyrStream_InspectionStands(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_PrepareInspection(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_FingerprintsAreWellFormed(struct SolidSyslogZephyrStream* self);
+static void ZephyrStream_ReportTlsOpenFault(
+    struct SolidSyslogZephyrStream* self,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors detail
+);
+static bool ZephyrStream_PeerIsAuthorisable(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self);
 static int ZephyrStream_TrySetTlsOption(int fd, int name, const void* value, size_t size);
 static bool ZephyrStream_SessionTookSetting(struct SolidSyslogZephyrStream* self, int refusal);
@@ -84,7 +94,7 @@ static void ZephyrStream_ReportTlsOpenFailure(
     enum SolidSyslogTlsStreamErrors detail,
     int nativeErrno
 );
-static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self);
+static bool ZephyrStream_ApplyPeerVerification(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
@@ -326,7 +336,8 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 )
 {
-    bool connected = ZephyrStream_PrepareTls(self) && ZephyrStream_Connect(self, sin);
+    bool connected =
+        ZephyrStream_PrepareTls(self) && ZephyrStream_Connect(self, sin) && ZephyrStream_InspectionStands(self);
     if (connected)
     {
         ZephyrStream_ApplySocketOptions(self->Fd);
@@ -338,13 +349,29 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     return connected;
 }
 
+/* Where the chain was waived the inspection is the only thing that verified
+ * the peer, so a handshake that completed without it passing is not kept. */
+static bool ZephyrStream_InspectionStands(struct SolidSyslogZephyrStream* self)
+{
+    bool stands = !ZephyrStream_IsTls(self) || !self->Inspection.ChainWaived || self->Inspection.Passed;
+    if (!stands)
+    {
+        ZephyrStream_ReportTlsOpenFault(
+            self,
+            SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED
+        );
+    }
+    return stands;
+}
+
 /* Everything Zephyr needs to know about the session goes in before the
  * connect, which is where it runs the handshake. */
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self)
 {
-    return !ZephyrStream_IsTls(self) ||
-           (ZephyrStream_ApplySecurityTags(self) && ZephyrStream_RequirePeerVerification(self) &&
-            ZephyrStream_ApplyPeerName(self) && ZephyrStream_WatchForRefusal(self));
+    return !ZephyrStream_IsTls(self) || (ZephyrStream_PrepareInspection(self) && ZephyrStream_ApplySecurityTags(self) &&
+                                         ZephyrStream_ApplyPeerVerification(self) && ZephyrStream_ApplyPeerName(self) &&
+                                         ZephyrStream_WatchForRefusal(self));
 }
 
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self)
@@ -352,14 +379,93 @@ static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self
     return self->Protocol != NET_IPPROTO_TCP;
 }
 
+/* What authorises the peer is settled before Zephyr is asked for anything:
+ * the fingerprints as they stand now, and whether a trust anchor is
+ * registered now. With no anchor the chain cannot be asked for, so the
+ * inspection verifies the peer in Zephyr's place. */
+static bool ZephyrStream_PrepareInspection(struct SolidSyslogZephyrStream* self)
+{
+    bool anchored =
+        SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(self->Tls.SecurityTags, self->Tls.SecurityTagCount);
+    self->Inspection = (struct SolidSyslogZephyrTlsPeerInspection) {
+        .Fingerprints = self->Tls.Fingerprints,
+        .FingerprintCount = self->Tls.FingerprintCount,
+        .ChainWaived = !anchored,
+    };
+    return ZephyrStream_FingerprintsAreWellFormed(self) && ZephyrStream_PeerIsAuthorisable(self);
+}
+
+static bool ZephyrStream_FingerprintsAreWellFormed(struct SolidSyslogZephyrStream* self)
+{
+    enum SolidSyslogTlsFingerprintListState state =
+        SolidSyslogTlsFingerprint_InspectList(self->Tls.Fingerprints, self->Tls.FingerprintCount);
+    if (state == SOLIDSYSLOG_TLS_FINGERPRINT_LIST_MALFORMED)
+    {
+        ZephyrStream_ReportTlsOpenFault(
+            self,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED
+        );
+    }
+    else if (state == SOLIDSYSLOG_TLS_FINGERPRINT_LIST_USES_SHA1)
+    {
+        ZephyrStream_ReportTls(
+            SOLIDSYSLOG_SEVERITY_WARNING,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_SHA1
+        );
+    }
+    else
+    {
+        /* well formed - nothing to report */
+    }
+    return state != SOLIDSYSLOG_TLS_FINGERPRINT_LIST_MALFORMED;
+}
+
+/* A fault that is the stream's own finding, with no errno behind it. Once per
+ * run of the same detail, as a connect failure is. */
+static void ZephyrStream_ReportTlsOpenFault(
+    struct SolidSyslogZephyrStream* self,
+    uint16_t category,
+    enum SolidSyslogTlsStreamErrors detail
+)
+{
+    SolidSyslogStreamOpenHealth_ReportFailure(
+        &self->OpenHealth,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        category,
+        (int32_t) detail
+    );
+}
+
+static bool ZephyrStream_PeerIsAuthorisable(struct SolidSyslogZephyrStream* self)
+{
+    bool authorisable = !self->Inspection.ChainWaived || (self->Inspection.FingerprintCount > 0U);
+    if (!authorisable)
+    {
+        ZephyrStream_ReportTlsOpenFault(
+            self,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
+        );
+    }
+    return authorisable;
+}
+
+/* A stream authorised by fingerprint alone may have no tags at all. */
 static bool ZephyrStream_ApplySecurityTags(struct SolidSyslogZephyrStream* self)
 {
-    int refusal = ZephyrStream_TrySetTlsOption(
-        self->Fd,
-        ZSOCK_TLS_SEC_TAG_LIST,
-        self->Tls.SecurityTags,
-        self->Tls.SecurityTagCount * sizeof(sec_tag_t)
-    );
+    int refusal = 0;
+    if (self->Tls.SecurityTagCount > 0U)
+    {
+        refusal = ZephyrStream_TrySetTlsOption(
+            self->Fd,
+            ZSOCK_TLS_SEC_TAG_LIST,
+            self->Tls.SecurityTags,
+            self->Tls.SecurityTagCount * sizeof(sec_tag_t)
+        );
+    }
     return ZephyrStream_SessionTookSetting(self, refusal);
 }
 
@@ -404,9 +510,11 @@ static void ZephyrStream_ReportTlsOpenFailure(
     );
 }
 
-static bool ZephyrStream_RequirePeerVerification(struct SolidSyslogZephyrStream* self)
+/* Zephyr refuses a required verification outright where no trust anchor is
+ * registered, before a fingerprint could be consulted. */
+static bool ZephyrStream_ApplyPeerVerification(struct SolidSyslogZephyrStream* self)
 {
-    int verification = ZSOCK_TLS_PEER_VERIFY_REQUIRED;
+    int verification = self->Inspection.ChainWaived ? ZSOCK_TLS_PEER_VERIFY_OPTIONAL : ZSOCK_TLS_PEER_VERIFY_REQUIRED;
     int refusal = ZephyrStream_TrySetTlsOption(self->Fd, ZSOCK_TLS_PEER_VERIFY, &verification, sizeof(verification));
     return ZephyrStream_SessionTookSetting(self, refusal);
 }
@@ -434,7 +542,6 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
 
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
 {
-    self->Inspection = (struct SolidSyslogZephyrTlsPeerInspection) {0};
     return ZephyrStream_SessionTookSetting(self, SolidSyslogZephyrTlsPeerInspection_Watch(self->Fd, &self->Inspection));
 }
 

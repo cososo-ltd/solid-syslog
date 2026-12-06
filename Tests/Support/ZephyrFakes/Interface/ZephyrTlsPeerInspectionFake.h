@@ -2,10 +2,12 @@
 #define ZEPHYRTLSPEERINSPECTIONFAKE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogTlsStreamErrors.h"
+#include "SolidSyslogZephyrTlsPeerInspection.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
@@ -15,6 +17,18 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /* Whether the build can inspect a peer. Defaults to true. */
     void ZephyrTlsPeerInspectionFake_SetAvailable(bool available);
+
+    /* Whether a trust anchor is registered under the tags asked about.
+     * Defaults to true. */
+    void ZephyrTlsPeerInspectionFake_SetAnchorRegistered(bool registered);
+    const sec_tag_t* ZephyrTlsPeerInspectionFake_LastTagsAskedAbout(void);
+    size_t ZephyrTlsPeerInspectionFake_LastTagCountAskedAbout(void);
+
+    /* Whether Watch leaves the inspection passed, as a handshake that
+     * authorised the peer would. Defaults to true. */
+    void ZephyrTlsPeerInspectionFake_SetPassed(bool passed);
+    /* The inspection as the caller handed it to the last Watch. */
+    const struct SolidSyslogZephyrTlsPeerInspection* ZephyrTlsPeerInspectionFake_InspectionAtLastWatch(void);
 
     /* The detail the next refusal is given. Defaults to HANDSHAKE_REJECTED. */
     void ZephyrTlsPeerInspectionFake_SetDetail(enum SolidSyslogTlsStreamErrors detail);
