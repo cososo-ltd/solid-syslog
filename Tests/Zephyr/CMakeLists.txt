@@ -188,7 +188,9 @@ zephyr_add_test(SolidSyslogZephyrTlsPeerInspectionCallbackTest
     SOURCES
         SolidSyslogZephyrTlsPeerInspectionCallbackTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionCallback.c
+        ${ZEPHYR_FAKES}/ZephyrPsaFake.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        ${ZEPHYR_FAKES}/ZephyrTlsCredentialsFake.c
 )
 target_compile_definitions(SolidSyslogZephyrTlsPeerInspectionCallbackTest PRIVATE
     CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1

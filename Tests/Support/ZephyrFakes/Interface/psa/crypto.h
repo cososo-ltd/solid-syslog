@@ -16,6 +16,7 @@ extern "C"
     typedef uint32_t psa_algorithm_t;
 
 #define PSA_SUCCESS ((psa_status_t) 0)
+#define PSA_ERROR_NOT_SUPPORTED ((psa_status_t) - 134)
 #define PSA_ERROR_GENERIC_ERROR ((psa_status_t) - 132)
 #define PSA_ERROR_INVALID_HANDLE ((psa_status_t) - 136)
 #define PSA_ERROR_BUFFER_TOO_SMALL ((psa_status_t) - 138)
@@ -23,6 +24,7 @@ extern "C"
 
 #define PSA_KEY_ID_NULL ((psa_key_id_t) 0)
 
+#define PSA_ALG_SHA_1 ((psa_algorithm_t) 0x02000005)
 #define PSA_ALG_SHA_256 ((psa_algorithm_t) 0x02000009)
 #define PSA_ALG_HMAC(hash) ((psa_algorithm_t) (0x03800000U | ((hash) & 0x000000ffU)))
 #define PSA_ALG_GCM ((psa_algorithm_t) 0x05500200)
@@ -47,6 +49,15 @@ extern "C"
     );
 
     psa_status_t psa_generate_random(uint8_t* output, size_t output_size);
+
+    psa_status_t psa_hash_compute(
+        psa_algorithm_t alg,
+        const uint8_t* input,
+        size_t input_length,
+        uint8_t* hash,
+        size_t hash_size,
+        size_t* hash_length
+    );
 
     psa_status_t psa_aead_encrypt(
         psa_key_id_t key,

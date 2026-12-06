@@ -11,6 +11,7 @@ enum
 {
     ZEPHYR_PSA_FAKE_MAC_BYTE = 0xA5,
     ZEPHYR_PSA_FAKE_RANDOM_BYTE = 0xC0,
+    ZEPHYR_PSA_FAKE_HASH_BYTE = 0x5C,
     ZEPHYR_PSA_FAKE_CIPHER_MASK = 0xFF,
     ZEPHYR_PSA_FAKE_TAG_BYTE = 0x7A,
     ZEPHYR_PSA_FAKE_TAG_BYTES = 16,
@@ -49,6 +50,14 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const uint8_t* ZephyrPsaFake_LastGenerateRandomOutput(void);
     size_t ZephyrPsaFake_LastGenerateRandomSize(void);
     void ZephyrPsaFake_SetGenerateRandomResult(int32_t status);
+
+    /** psa_hash_compute fills the hash with ZEPHYR_PSA_FAKE_HASH_BYTE, to the
+     *  length of the algorithm asked for. */
+    unsigned ZephyrPsaFake_HashComputeCallCount(void);
+    uint32_t ZephyrPsaFake_LastHashComputeAlgorithm(void);
+    const uint8_t* ZephyrPsaFake_LastHashComputeInput(void);
+    size_t ZephyrPsaFake_LastHashComputeInputLength(void);
+    void ZephyrPsaFake_SetHashComputeResult(int32_t status);
 
     /** What one AEAD call was given. The nonce and the input are copies, taken
      *  before the output is written. */
