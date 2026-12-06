@@ -53,11 +53,6 @@ static inline uint32_t ZephyrTlsPeerInspection_FaultsThatRefuse(
 static enum SolidSyslogTlsStreamErrors ZephyrTlsPeerInspection_DetailForFaults(uint32_t verdict);
 static inline bool ZephyrTlsPeerInspection_HasUnnamedFault(uint32_t verdict);
 
-bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void)
-{
-    return true;
-}
-
 bool SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(const sec_tag_t* tags, size_t count)
 {
     bool registered = false;

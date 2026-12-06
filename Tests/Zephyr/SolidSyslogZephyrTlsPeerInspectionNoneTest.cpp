@@ -47,11 +47,6 @@ TEST(SolidSyslogZephyrTlsPeerInspectionNone, WatchLeavesNothingFoundAgainstThePe
     LONGS_EQUAL(0U, inspection.Found);
 }
 
-TEST(SolidSyslogZephyrTlsPeerInspectionNone, ABuildWithoutTheCallbackCannotInspectAPeer)
-{
-    CHECK_FALSE(SolidSyslogZephyrTlsPeerInspection_IsAvailable());
-}
-
 TEST(SolidSyslogZephyrTlsPeerInspectionNone, ATrustAnchorIsTakenAsRegisteredSoZephyrAlwaysVerifies)
 {
     CHECK_TRUE(SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(nullptr, 0U));

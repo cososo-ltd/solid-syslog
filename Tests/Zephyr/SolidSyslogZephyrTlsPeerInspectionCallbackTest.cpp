@@ -191,11 +191,6 @@ TEST(SolidSyslogZephyrTlsPeerInspectionCallback, AFaultTheUnitDoesNotNameIsUntru
     );
 }
 
-TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ABuildWithTheCallbackCanInspectAPeer)
-{
-    CHECK_TRUE(SolidSyslogZephyrTlsPeerInspection_IsAvailable());
-}
-
 TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ATagHoldingACertificateAuthorityIsATrustAnchor)
 {
     ZephyrTlsCredentialsFake_SetCaResult(12, -EFBIG);

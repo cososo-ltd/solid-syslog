@@ -14,11 +14,6 @@
 
 #include "SolidSyslogTlsStreamErrors.h"
 
-bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void)
-{
-    return false;
-}
-
 /* Nothing here could verify a peer in Zephyr's place, so Zephyr is always
  * asked to, and refuses where it has no anchor. */
 bool SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(const sec_tag_t* tags, size_t count)

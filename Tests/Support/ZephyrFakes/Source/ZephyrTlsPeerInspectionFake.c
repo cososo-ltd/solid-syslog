@@ -20,7 +20,6 @@ static unsigned inspectionFakeWatchCount;
 static int inspectionFakeWatchedSocket = -1;
 static uint32_t inspectionFakeVerdictAtWatch;
 static unsigned inspectionFakeConnectCountAtWatch;
-static bool inspectionFakeAvailable = true;
 static bool inspectionFakeAnchorRegistered = true;
 static const sec_tag_t* inspectionFakeTagsAskedAbout;
 static size_t inspectionFakeTagCountAskedAbout;
@@ -38,7 +37,6 @@ void ZephyrTlsPeerInspectionFake_Reset(void)
     inspectionFakeWatchedSocket = -1;
     inspectionFakeVerdictAtWatch = 0;
     inspectionFakeConnectCountAtWatch = 0;
-    inspectionFakeAvailable = true;
     inspectionFakeAnchorRegistered = true;
     inspectionFakeTagsAskedAbout = NULL;
     inspectionFakeTagCountAskedAbout = 0;
@@ -76,16 +74,6 @@ void ZephyrTlsPeerInspectionFake_SetPassed(bool passed)
 const struct SolidSyslogZephyrTlsPeerInspection* ZephyrTlsPeerInspectionFake_InspectionAtLastWatch(void)
 {
     return &inspectionFakeAtWatch;
-}
-
-void ZephyrTlsPeerInspectionFake_SetAvailable(bool available)
-{
-    inspectionFakeAvailable = available;
-}
-
-bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void)
-{
-    return inspectionFakeAvailable;
 }
 
 void ZephyrTlsPeerInspectionFake_SetWatchResult(int result)

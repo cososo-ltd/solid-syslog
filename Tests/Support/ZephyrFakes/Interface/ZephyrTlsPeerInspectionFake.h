@@ -16,7 +16,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void ZephyrTlsPeerInspectionFake_Reset(void);
 
     /* Whether the build can inspect a peer. Defaults to true. */
-    void ZephyrTlsPeerInspectionFake_SetAvailable(bool available);
 
     /* Whether a trust anchor is registered under the tags asked about.
      * Defaults to true. */

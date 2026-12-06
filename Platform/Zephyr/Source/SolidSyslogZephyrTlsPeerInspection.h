@@ -33,9 +33,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /* Whether any of the tags holds a certificate authority's certificate. */
     bool SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(const sec_tag_t* tags, size_t count);
 
-    /* Whether this build can be shown the peer's certificates at all. */
-    bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void);
-
     /* Has Zephyr report to inspection during the handshake on fd. The
      * inspection must outlive the socket. Zero, or the errno Zephyr refused
      * with. */
