@@ -74,6 +74,8 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
 {
     sec_tag_t                                tags[2] = {11, 12};
     const char*                              fingerprints[2] = {TEST_SHA256_FINGERPRINT, TEST_OTHER_SHA256_FINGERPRINT};
+    const char* const*                       pins     = nullptr;
+    size_t                                   pinCount = 0U;
     struct SolidSyslogZephyrStreamTls        tls     = {};
     struct SolidSyslogZephyrStreamConfig     config  = {};
     struct SolidSyslogStream*                stream  = nullptr;
@@ -99,7 +101,8 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
 
     void Create()
     {
-        stream = SolidSyslogZephyrStream_Create(&config);
+        stream = (pinCount > 0U) ? SolidSyslogZephyrStream_CreatePinned(&config, pins, pinCount)
+                                 : SolidSyslogZephyrStream_Create(&config);
     }
 
     [[nodiscard]] bool CreateAndOpen()
@@ -197,8 +200,8 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenFingerprintsAndNoTagsIsCreated)
 {
     tls.SecurityTags = nullptr;
     tls.SecurityTagCount = 0U;
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 1U;
+    pins = fingerprints;
+    pinCount = 1U;
 
     Create();
 
@@ -208,8 +211,8 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenFingerprintsAndNoTagsIsCreated)
 
 TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoFingerprintsIsNotCreated)
 {
-    tls.Fingerprints = nullptr;
-    tls.FingerprintCount = 1U;
+    pins = nullptr;
+    pinCount = 1U;
 
     Create();
 
@@ -225,8 +228,8 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoFingerprintsIsNotCreated
 TEST(SolidSyslogZephyrStreamTls, AStreamGivenAFingerprintListWithAHoleInItIsNotCreated)
 {
     fingerprints[1] = nullptr;
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 2U;
+    pins = fingerprints;
+    pinCount = 2U;
 
     Create();
 
@@ -239,21 +242,40 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenAFingerprintListWithAHoleInItIsNotC
     );
 }
 
-TEST(SolidSyslogZephyrStreamTls, AStreamGivenFingerprintsInABuildThatCannotInspectThePeerIsNotCreated)
+TEST(SolidSyslogZephyrStreamTls, APinnedStreamGivenNoTlsBlockIsNotCreated)
 {
-    ZephyrTlsPeerInspectionFake_SetAvailable(false);
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 1U;
+    config.Tls = nullptr;
 
-    Create();
+    stream = SolidSyslogZephyrStream_CreatePinned(&config, fingerprints, 1U);
 
     POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
         &SolidSyslogZephyrStreamTlsErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
-        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_DIGEST_UNAVAILABLE
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CONFIG
     );
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedStreamGivenNoConfigIsNotCreated)
+{
+    stream = SolidSyslogZephyrStream_CreatePinned(nullptr, fingerprints, 1U);
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CONFIG
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedStreamGivenNoFingerprintsIsAuthorisedByItsTagsAlone)
+{
+    stream = SolidSyslogZephyrStream_CreatePinned(&config, nullptr, 0U);
+
+    CHECK_TRUE(stream != SolidSyslogNullStream_Get());
+    LONGS_EQUAL(0U, ErrorHandlerFake_HandleCallCount());
 }
 
 TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoTagsIsNotCreated)
@@ -382,8 +404,8 @@ TEST(SolidSyslogZephyrStreamTls, AWatchZephyrRefusesFailsTheOpenBeforeItConnects
 TEST(SolidSyslogZephyrStreamTls, AFingerprintThatIsNotWellFormedFailsTheOpenBeforeItConnects)
 {
     fingerprints[0] = "sha-256:00:01";
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 1U;
+    pins = fingerprints;
+    pinCount = 1U;
 
     CHECK_FALSE(CreateAndOpen());
 
@@ -400,8 +422,8 @@ TEST(SolidSyslogZephyrStreamTls, AFingerprintThatIsNotWellFormedFailsTheOpenBefo
 TEST(SolidSyslogZephyrStreamTls, ASha1FingerprintIsObjectedToAndTheStreamStillOpens)
 {
     fingerprints[0] = "sha-1:00:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13";
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 1U;
+    pins = fingerprints;
+    pinCount = 1U;
 
     CHECK_TRUE(CreateAndOpen());
 
@@ -424,8 +446,8 @@ TEST(SolidSyslogZephyrStreamTls, OpenAsksWhetherATrustAnchorIsRegisteredUnderIts
 TEST(SolidSyslogZephyrStreamTls, APinnedPeerWithNoTrustAnchorIsVerifiedByTheInspectionAndNotByZephyr)
 {
     ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 2U;
+    pins = fingerprints;
+    pinCount = 2U;
 
     CHECK_TRUE(CreateAndOpen());
 
@@ -435,8 +457,8 @@ TEST(SolidSyslogZephyrStreamTls, APinnedPeerWithNoTrustAnchorIsVerifiedByTheInsp
 
 TEST(SolidSyslogZephyrStreamTls, TheInspectionIsHandedTheFingerprintsThePeerMayMatch)
 {
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 2U;
+    pins = fingerprints;
+    pinCount = 2U;
 
     CHECK_TRUE(CreateAndOpen());
 
@@ -450,8 +472,8 @@ TEST(SolidSyslogZephyrStreamTls, AStreamWithNoTagsHandsZephyrNoTagList)
     ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
     tls.SecurityTags = nullptr;
     tls.SecurityTagCount = 0U;
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 1U;
+    pins = fingerprints;
+    pinCount = 1U;
 
     CHECK_TRUE(CreateAndOpen());
 
@@ -478,8 +500,8 @@ TEST(SolidSyslogZephyrStreamTls, AConnectionTheInspectionDidNotPassIsClosedWhere
 {
     ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
     ZephyrTlsPeerInspectionFake_SetPassed(false);
-    tls.Fingerprints = fingerprints;
-    tls.FingerprintCount = 1U;
+    pins = fingerprints;
+    pinCount = 1U;
 
     CHECK_FALSE(CreateAndOpen());
 
