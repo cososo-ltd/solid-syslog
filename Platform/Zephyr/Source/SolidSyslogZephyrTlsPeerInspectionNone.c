@@ -6,9 +6,27 @@
 
 #if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION)
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/net/tls_credentials.h>
+
 #include "SolidSyslogTlsStreamErrors.h"
+
+bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void)
+{
+    return false;
+}
+
+/* Nothing here could verify a peer in Zephyr's place, so Zephyr is always
+ * asked to, and refuses where it has no anchor. */
+bool SolidSyslogZephyrTlsPeerInspection_AnchorIsRegistered(const sec_tag_t* tags, size_t count)
+{
+    (void) tags;
+    (void) count;
+    return true;
+}
 
 int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, struct SolidSyslogZephyrTlsPeerInspection* inspection)
 {

@@ -12,6 +12,7 @@
 #include <zephyr/net/tls_credentials.h>
 
 #include "SolidSyslogExternC.h"
+#include "SolidSyslogTlsFingerprint.h"
 #include "SolidSyslogTlsStreamErrors.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
@@ -26,6 +27,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         bool ChainWaived; /* No trust anchor: Zephyr is not asked to verify, and the inspection refuses for it. */
         uint32_t Found; /* What Zephyr found against the peer's certificates. */
         bool Passed; /* The peer's own certificate was seen and nothing refused it. */
+        enum SolidSyslogTlsAuthorisation PinVerdict; /* How the peer's certificate fared against the fingerprints. */
     };
 
     /* Whether any of the tags holds a certificate authority's certificate. */
