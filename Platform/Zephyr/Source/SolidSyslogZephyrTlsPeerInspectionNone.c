@@ -10,17 +10,19 @@
 
 #include "SolidSyslogTlsStreamErrors.h"
 
-int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, uint32_t* verdict)
+int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, struct SolidSyslogZephyrTlsPeerInspection* inspection)
 {
     (void) fd;
-    *verdict = 0U;
+    inspection->Found = 0U;
     return 0;
 }
 
 /* Nothing was asked of Zephyr, so there is nothing to tell refusals apart by. */
-enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsPeerInspection_Detail(uint32_t verdict)
+enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsPeerInspection_Detail(
+    const struct SolidSyslogZephyrTlsPeerInspection* inspection
+)
 {
-    (void) verdict;
+    (void) inspection;
     return SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
 }
 

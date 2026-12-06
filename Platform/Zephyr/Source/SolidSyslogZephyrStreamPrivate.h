@@ -13,6 +13,7 @@
 #include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogZephyrStream.h"
 #include "SolidSyslogZephyrStreamErrors.h"
+#include "SolidSyslogZephyrTlsPeerInspection.h"
 
 struct SolidSyslogZephyrStream
 {
@@ -21,7 +22,7 @@ struct SolidSyslogZephyrStream
     int Fd;
     int Protocol;
     struct SolidSyslogZephyrStreamTls Tls;
-    uint32_t RefusalVerdict;
+    struct SolidSyslogZephyrTlsPeerInspection Inspection;
     struct SolidSyslogStreamOpenHealth OpenHealth;
 };
 

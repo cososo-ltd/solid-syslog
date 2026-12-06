@@ -126,7 +126,7 @@ void SolidSyslogZephyrStream_Initialise(
     self->Config.ConnectTimeoutContext = NULL;
     self->Config.Tls = NULL;
     self->Tls = (struct SolidSyslogZephyrStreamTls) {0};
-    self->RefusalVerdict = 0U;
+    self->Inspection = (struct SolidSyslogZephyrTlsPeerInspection) {0};
     self->Protocol = NET_IPPROTO_TCP;
     if (ZephyrStream_ConfigProvidesGetter(config) == true)
     {
@@ -434,11 +434,8 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
 
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
 {
-    self->RefusalVerdict = 0U;
-    return ZephyrStream_SessionTookSetting(
-        self,
-        SolidSyslogZephyrTlsPeerInspection_Watch(self->Fd, &self->RefusalVerdict)
-    );
+    self->Inspection = (struct SolidSyslogZephyrTlsPeerInspection) {0};
+    return ZephyrStream_SessionTookSetting(self, SolidSyslogZephyrTlsPeerInspection_Watch(self->Fd, &self->Inspection));
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
@@ -507,7 +504,7 @@ static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* 
             self,
             SOLIDSYSLOG_SEVERITY_ERROR,
             SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
-            SolidSyslogZephyrTlsPeerInspection_Detail(self->RefusalVerdict),
+            SolidSyslogZephyrTlsPeerInspection_Detail(&self->Inspection),
             connectErrno
         );
     }

@@ -13,7 +13,13 @@
 
 static const int TEST_DESCRIPTOR = 7;
 
-#define CHECK_REFUSAL_DETAIL(expected, flags) LONGS_EQUAL((expected), SolidSyslogZephyrTlsPeerInspection_Detail(flags))
+// clang-format off
+#define CHECK_REFUSAL_DETAIL(expected, flags)                                              \
+    {                                                                                      \
+        inspection.Found = (flags);                                                        \
+        LONGS_EQUAL((expected), SolidSyslogZephyrTlsPeerInspection_Detail(&inspection));   \
+    }
+// clang-format on
 
 extern "C"
 {
@@ -23,7 +29,7 @@ extern "C"
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrTlsPeerInspectionCallback)
 {
-    uint32_t verdict = 0U;
+    struct SolidSyslogZephyrTlsPeerInspection inspection = {};
 
     void setup() override
     {
@@ -46,7 +52,7 @@ TEST_GROUP(SolidSyslogZephyrTlsPeerInspectionCallback)
 
 TEST(SolidSyslogZephyrTlsPeerInspectionCallback, WatchRegistersAVerificationCallbackThatIsHandedTheVerdict)
 {
-    LONGS_EQUAL(0, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict));
+    LONGS_EQUAL(0, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &inspection));
 
     LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSetSockOptSocket());
     LONGS_EQUAL(
@@ -54,25 +60,25 @@ TEST(SolidSyslogZephyrTlsPeerInspectionCallback, WatchRegistersAVerificationCall
         ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_CERT_VERIFY_CALLBACK)
     );
     CHECK_TRUE(Registered().cb != nullptr);
-    POINTERS_EQUAL(&verdict, Registered().ctx);
+    POINTERS_EQUAL(&inspection, Registered().ctx);
 }
 
 TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ACallbackZephyrWillNotTakeIsAnsweredWithItsErrno)
 {
     ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_CERT_VERIFY_CALLBACK, ENOPROTOOPT);
 
-    LONGS_EQUAL(ENOPROTOOPT, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict));
+    LONGS_EQUAL(ENOPROTOOPT, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &inspection));
 }
 
 TEST(SolidSyslogZephyrTlsPeerInspectionCallback, TheCallbackKeepsWhatZephyrFoundAndLeavesTheRefusalToZephyr)
 {
     uint32_t flags = MBEDTLS_X509_BADCERT_NOT_TRUSTED;
-    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict);
+    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &inspection);
     auto callback = reinterpret_cast<VerifyCallback>(Registered().cb);
 
     LONGS_EQUAL(0, callback(Registered().ctx, nullptr, 0, &flags));
 
-    LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, verdict);
+    LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, inspection.Found);
     LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, flags);
 }
 
@@ -80,13 +86,13 @@ TEST(SolidSyslogZephyrTlsPeerInspectionCallback, TheVerdictGathersWhatIsFoundAga
 {
     uint32_t issuerFlags = MBEDTLS_X509_BADCERT_EXPIRED;
     uint32_t peerFlags = MBEDTLS_X509_BADCERT_CN_MISMATCH;
-    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict);
+    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &inspection);
     auto callback = reinterpret_cast<VerifyCallback>(Registered().cb);
 
     callback(Registered().ctx, nullptr, 1, &issuerFlags);
     callback(Registered().ctx, nullptr, 0, &peerFlags);
 
-    LONGS_EQUAL(MBEDTLS_X509_BADCERT_EXPIRED | MBEDTLS_X509_BADCERT_CN_MISMATCH, verdict);
+    LONGS_EQUAL(MBEDTLS_X509_BADCERT_EXPIRED | MBEDTLS_X509_BADCERT_CN_MISMATCH, inspection.Found);
 }
 
 TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ARefusalWithNothingFoundAgainstTheCertificateIsARejectedHandshake)

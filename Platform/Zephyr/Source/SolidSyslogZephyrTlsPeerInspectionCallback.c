@@ -31,10 +31,10 @@ static int ZephyrTlsPeerInspection_KeepVerdict(
 );
 static inline bool ZephyrTlsPeerInspection_HasUnnamedFault(uint32_t verdict);
 
-int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, uint32_t* verdict)
+int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, struct SolidSyslogZephyrTlsPeerInspection* inspection)
 {
     int (*function)(void*, mbedtls_x509_crt*, int, uint32_t*) = ZephyrTlsPeerInspection_KeepVerdict;
-    struct zsock_tls_cert_verify_cb callback = {.cb = NULL, .ctx = verdict};
+    struct zsock_tls_cert_verify_cb callback = {.cb = NULL, .ctx = inspection};
     /* Zephyr takes the function as an object pointer, which C does not
      * convert a function pointer to. */
     (void) memcpy((void*) &callback.cb, (const void*) &function, sizeof(callback.cb));
@@ -52,10 +52,10 @@ int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, uint32_t* verdict)
 /* cppcheck-suppress constParameterCallback -- the same. */
 static int ZephyrTlsPeerInspection_KeepVerdict(void* context, mbedtls_x509_crt* certificate, int depth, uint32_t* flags)
 {
-    uint32_t* verdict = context;
+    struct SolidSyslogZephyrTlsPeerInspection* inspection = context;
     (void) certificate;
     (void) depth;
-    *verdict |= *flags;
+    inspection->Found |= *flags;
     return 0;
 }
 
@@ -65,8 +65,11 @@ static int ZephyrTlsPeerInspection_KeepVerdict(void* context, mbedtls_x509_crt* 
  * an untrusted chain ahead of anything the certificate says about itself,
  * because a certificate no anchor vouches for is not made acceptable by the
  * dates it carries; and the dates ahead of the name. */
-enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsPeerInspection_Detail(uint32_t verdict)
+enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsPeerInspection_Detail(
+    const struct SolidSyslogZephyrTlsPeerInspection* inspection
+)
 {
+    uint32_t verdict = inspection->Found;
     enum SolidSyslogTlsStreamErrors detail = SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED;
     if (verdict == 0U)
     {

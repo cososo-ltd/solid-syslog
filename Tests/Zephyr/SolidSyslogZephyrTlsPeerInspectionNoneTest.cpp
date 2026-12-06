@@ -11,7 +11,7 @@ static const int TEST_DESCRIPTOR = 7;
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrTlsPeerInspectionNone)
 {
-    uint32_t verdict = 0U;
+    struct SolidSyslogZephyrTlsPeerInspection inspection = {};
 
     void setup() override
     {
@@ -23,21 +23,26 @@ TEST_GROUP(SolidSyslogZephyrTlsPeerInspectionNone)
 
 TEST(SolidSyslogZephyrTlsPeerInspectionNone, EveryRefusalIsARejectedHandshake)
 {
-    LONGS_EQUAL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, SolidSyslogZephyrTlsPeerInspection_Detail(0x8U));
+    inspection.Found = 0x8U;
+
+    LONGS_EQUAL(
+        SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED,
+        SolidSyslogZephyrTlsPeerInspection_Detail(&inspection)
+    );
 }
 
 TEST(SolidSyslogZephyrTlsPeerInspectionNone, WatchSucceedsAndAsksZephyrNothing)
 {
-    LONGS_EQUAL(0, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict));
+    LONGS_EQUAL(0, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &inspection));
 
     LONGS_EQUAL(0U, ZephyrSocketFake_SetSockOptCallCount());
 }
 
 TEST(SolidSyslogZephyrTlsPeerInspectionNone, WatchLeavesNothingFoundAgainstThePeer)
 {
-    verdict = 0x8U;
+    inspection.Found = 0x8U;
 
-    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict);
+    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &inspection);
 
-    LONGS_EQUAL(0U, verdict);
+    LONGS_EQUAL(0U, inspection.Found);
 }

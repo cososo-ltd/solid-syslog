@@ -62,13 +62,13 @@ unsigned ZephyrTlsPeerInspectionFake_ConnectCallsBeforeLastWatch(void)
     return inspectionFakeConnectCountAtWatch;
 }
 
-int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, uint32_t* verdict)
+int SolidSyslogZephyrTlsPeerInspection_Watch(int fd, struct SolidSyslogZephyrTlsPeerInspection* inspection)
 {
     inspectionFakeWatchCount++;
     inspectionFakeWatchedSocket = fd;
-    inspectionFakeVerdictAtWatch = *verdict;
+    inspectionFakeVerdictAtWatch = inspection->Found;
     inspectionFakeConnectCountAtWatch = ZephyrSocketFake_ConnectCallCount();
-    *verdict = inspectionFakeVerdictFound;
+    inspection->Found = inspectionFakeVerdictFound;
     return inspectionFakeWatchResult;
 }
 
@@ -87,9 +87,11 @@ uint32_t ZephyrTlsPeerInspectionFake_LastVerdictAskedAbout(void)
     return inspectionFakeVerdictAskedAbout;
 }
 
-enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsPeerInspection_Detail(uint32_t verdict)
+enum SolidSyslogTlsStreamErrors SolidSyslogZephyrTlsPeerInspection_Detail(
+    const struct SolidSyslogZephyrTlsPeerInspection* inspection
+)
 {
     inspectionFakeDetailCount++;
-    inspectionFakeVerdictAskedAbout = verdict;
+    inspectionFakeVerdictAskedAbout = inspection->Found;
     return inspectionFakeDetail;
 }
