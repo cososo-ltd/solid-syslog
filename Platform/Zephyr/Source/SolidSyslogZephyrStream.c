@@ -74,6 +74,7 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     const struct net_sockaddr_in* sin
 );
 static bool ZephyrStream_InspectionStands(struct SolidSyslogZephyrStream* self);
+static inline bool ZephyrStream_InspectionMustPass(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_PrepareTls(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsTls(const struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_PrepareInspection(struct SolidSyslogZephyrStream* self);
@@ -353,11 +354,12 @@ static bool ZephyrStream_ConnectOrCloseOnFailure(
     return connected;
 }
 
-/* Where the chain was waived the inspection is the only thing that verified
- * the peer, so a handshake that completed without it passing is not kept. */
+/* A handshake can complete without the peer's certificate being shown to the
+ * inspection. Where the inspection is the only thing that verified the peer,
+ * or the only thing that matched it to a fingerprint, that one is not kept. */
 static bool ZephyrStream_InspectionStands(struct SolidSyslogZephyrStream* self)
 {
-    bool stands = !ZephyrStream_IsTls(self) || !self->Inspection.ChainWaived || self->Inspection.Passed;
+    bool stands = !ZephyrStream_InspectionMustPass(self) || self->Inspection.Passed;
     if (!stands)
     {
         ZephyrStream_ReportTlsOpenFault(
@@ -367,6 +369,11 @@ static bool ZephyrStream_InspectionStands(struct SolidSyslogZephyrStream* self)
         );
     }
     return stands;
+}
+
+static inline bool ZephyrStream_InspectionMustPass(const struct SolidSyslogZephyrStream* self)
+{
+    return ZephyrStream_IsTls(self) && (self->Inspection.ChainWaived || (self->Inspection.FingerprintCount > 0U));
 }
 
 /* Everything Zephyr needs to know about the session goes in before the
