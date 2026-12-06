@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGZEPHYRTLSPEERINSPECTION_H
 #define SOLIDSYSLOGZEPHYRTLSPEERINSPECTION_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogExternC.h"
@@ -19,6 +20,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     {
         uint32_t Found; /* What Zephyr found against the peer's certificates. */
     };
+
+    /* Whether this build can be shown the peer's certificates at all. */
+    bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void);
 
     /* Has Zephyr report to inspection during the handshake on fd. The
      * inspection must outlive the socket. Zero, or the errno Zephyr refused

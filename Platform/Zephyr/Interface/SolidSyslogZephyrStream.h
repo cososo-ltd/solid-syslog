@@ -57,16 +57,23 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
-    /** What makes a SolidSyslogZephyrStream a TLS stream. The peer is always
-     *  verified against the trust anchors registered under the tags. */
+    /** What makes a SolidSyslogZephyrStream a TLS stream, and what authorises
+     *  its peer: trust anchors registered under the tags, fingerprints, or
+     *  both. */
     struct SolidSyslogZephyrStreamTls
     {
         /** The security tags the credentials are registered under, in Zephyr's
          *  own type. Borrowed: the array must outlive the stream. Create
-         *  refuses a block with no tags, or with SEC_TAG_TLS_INVALID among
-         *  them. */
+         *  refuses a block with SEC_TAG_TLS_INVALID among them. */
         const sec_tag_t* SecurityTags;
         size_t SecurityTagCount; /**< How many tags SecurityTags holds. */
+        /** The certificates the peer may present, each as a fingerprint in the
+         *  RFC 5425 section 4.2.2 form SolidSyslogTlsFingerprint.h describes.
+         *  Borrowed and read at each Open. Create refuses a count with no
+         *  list behind it, a NULL entry, and any fingerprint in a build
+         *  without CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION. */
+        const char* const * Fingerprints;
+        size_t FingerprintCount; /**< How many fingerprints Fingerprints holds. */
         /** The name the peer's certificate must be for. Borrowed and read at
          *  each Open, so a name changed in place applies at the next
          *  connection. NULL declares no name: the certificate is checked
@@ -96,7 +103,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     };
 
     /** Draw a stream from the pool; @p config may be NULL. An exhausted pool,
-     *  or a TLS block Create refuses, falls back to the shared NullStream. */
+     *  or a TLS block Create refuses, falls back to the shared NullStream. A
+     *  TLS block with neither tags nor fingerprints is one. */
     struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslogZephyrStreamConfig* config);
     /** Release the pool slot and close the socket. */
     void SolidSyslogZephyrStream_Destroy(struct SolidSyslogStream * base);

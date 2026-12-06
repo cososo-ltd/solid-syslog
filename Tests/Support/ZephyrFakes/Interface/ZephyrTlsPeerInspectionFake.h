@@ -1,6 +1,7 @@
 #ifndef ZEPHYRTLSPEERINSPECTIONFAKE_H
 #define ZEPHYRTLSPEERINSPECTIONFAKE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogExternC.h"
@@ -11,6 +12,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /* Stands in for whichever of the pack's refusal units a build has, so the
      * stream's tests see what it asks of one. */
     void ZephyrTlsPeerInspectionFake_Reset(void);
+
+    /* Whether the build can inspect a peer. Defaults to true. */
+    void ZephyrTlsPeerInspectionFake_SetAvailable(bool available);
 
     /* The detail the next refusal is given. Defaults to HANDSHAKE_REJECTED. */
     void ZephyrTlsPeerInspectionFake_SetDetail(enum SolidSyslogTlsStreamErrors detail);

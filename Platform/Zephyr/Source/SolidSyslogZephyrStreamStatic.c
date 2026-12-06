@@ -15,10 +15,12 @@
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogPoolAllocator.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTlsFingerprint.h"
 #include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
+#include "SolidSyslogZephyrTlsPeerInspection.h"
 
 struct SolidSyslogStream;
 
@@ -44,17 +46,25 @@ struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslo
     return handle;
 }
 
-/* Checked here once, so Open hands Zephyr the tags as they stand. */
+/* Checked here once, so Open reads the tags and the fingerprints as they stand. */
 static bool ZephyrStream_TlsIsUsable(const struct SolidSyslogZephyrStreamTls* tls)
 {
     bool usable = false;
-    if (tls->SecurityTagCount == 0U)
+    if ((tls->SecurityTagCount == 0U) && (tls->FingerprintCount == 0U))
     {
         ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION);
     }
     else if (!ZephyrStream_EveryTagNamesSomething(tls))
     {
         ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS);
+    }
+    else if (!SolidSyslogTlsFingerprint_ListIsPresent(tls->Fingerprints, tls->FingerprintCount))
+    {
+        ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED);
+    }
+    else if ((tls->FingerprintCount > 0U) && !SolidSyslogZephyrTlsPeerInspection_IsAvailable())
+    {
+        ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_DIGEST_UNAVAILABLE);
     }
     else
     {
@@ -70,7 +80,7 @@ static inline void ZephyrStream_ReportBadTls(enum SolidSyslogTlsStreamErrors cod
 
 static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrStreamTls* tls)
 {
-    bool everyTagNamesSomething = (tls->SecurityTags != NULL);
+    bool everyTagNamesSomething = (tls->SecurityTags != NULL) || (tls->SecurityTagCount == 0U);
     for (size_t index = 0U; everyTagNamesSomething && (index < tls->SecurityTagCount); index++)
     {
         everyTagNamesSomething = (tls->SecurityTags[index] != SEC_TAG_TLS_INVALID);

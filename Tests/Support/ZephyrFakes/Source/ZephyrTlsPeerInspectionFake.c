@@ -1,5 +1,6 @@
 #include "ZephyrTlsPeerInspectionFake.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogTlsStreamErrors.h"
@@ -18,6 +19,7 @@ static unsigned inspectionFakeWatchCount;
 static int inspectionFakeWatchedSocket = -1;
 static uint32_t inspectionFakeVerdictAtWatch;
 static unsigned inspectionFakeConnectCountAtWatch;
+static bool inspectionFakeAvailable = true;
 
 void ZephyrTlsPeerInspectionFake_Reset(void)
 {
@@ -30,6 +32,17 @@ void ZephyrTlsPeerInspectionFake_Reset(void)
     inspectionFakeWatchedSocket = -1;
     inspectionFakeVerdictAtWatch = 0;
     inspectionFakeConnectCountAtWatch = 0;
+    inspectionFakeAvailable = true;
+}
+
+void ZephyrTlsPeerInspectionFake_SetAvailable(bool available)
+{
+    inspectionFakeAvailable = available;
+}
+
+bool SolidSyslogZephyrTlsPeerInspection_IsAvailable(void)
+{
+    return inspectionFakeAvailable;
 }
 
 void ZephyrTlsPeerInspectionFake_SetWatchResult(int result)
