@@ -12,7 +12,7 @@ using namespace CososoTesting;
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "ZephyrSocketFake.h"
-#include "ZephyrTlsRefusalFake.h"
+#include "ZephyrTlsPeerInspectionFake.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullStream.h"
@@ -78,7 +78,7 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
     {
         ZephyrSocketFake_Reset();
         ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
-        ZephyrTlsRefusalFake_Reset();
+        ZephyrTlsPeerInspectionFake_Reset();
         tls.SecurityTags     = tags;
         tls.SecurityTagCount = 2U;
         config.Tls           = &tls;
@@ -258,7 +258,7 @@ TEST(SolidSyslogZephyrStreamTls, APeerNameZephyrRefusesFailsTheOpenBeforeItConne
 TEST(SolidSyslogZephyrStreamTls, AHandshakeZephyrAbandonsFailsTheOpenWithTheRefusalsDetail)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
-    ZephyrTlsRefusalFake_SetDetail(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED);
+    ZephyrTlsPeerInspectionFake_SetDetail(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED);
 
     CHECK_FALSE(CreateAndOpen());
 
@@ -276,35 +276,35 @@ TEST(SolidSyslogZephyrStreamTls, OpenHasTheRefusalWatchedOnItsSocketBeforeItConn
 {
     CHECK_TRUE(CreateAndOpen());
 
-    LONGS_EQUAL(1U, ZephyrTlsRefusalFake_WatchCallCount());
-    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrTlsRefusalFake_LastWatchedSocket());
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_ConnectCallsBeforeLastWatch());
+    LONGS_EQUAL(1U, ZephyrTlsPeerInspectionFake_WatchCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrTlsPeerInspectionFake_LastWatchedSocket());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_ConnectCallsBeforeLastWatch());
 }
 
 TEST(SolidSyslogZephyrStreamTls, TheRefusalsDetailIsAskedForWithWhatWasFoundAgainstThePeer)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
-    ZephyrTlsRefusalFake_SetVerdictFound(0x8U);
+    ZephyrTlsPeerInspectionFake_SetVerdictFound(0x8U);
 
     CHECK_FALSE(CreateAndOpen());
 
-    LONGS_EQUAL(0x8U, ZephyrTlsRefusalFake_LastVerdictAskedAbout());
+    LONGS_EQUAL(0x8U, ZephyrTlsPeerInspectionFake_LastVerdictAskedAbout());
 }
 
 TEST(SolidSyslogZephyrStreamTls, EachOpenStartsWithNothingFoundAgainstThePeer)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
-    ZephyrTlsRefusalFake_SetVerdictFound(0x8U);
+    ZephyrTlsPeerInspectionFake_SetVerdictFound(0x8U);
     CHECK_FALSE(CreateAndOpen());
 
     CHECK_FALSE(SolidSyslogStream_Open(stream, address));
 
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_VerdictAtLastWatch());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_VerdictAtLastWatch());
 }
 
 TEST(SolidSyslogZephyrStreamTls, AWatchZephyrRefusesFailsTheOpenBeforeItConnects)
 {
-    ZephyrTlsRefusalFake_SetWatchResult(ENOPROTOOPT);
+    ZephyrTlsPeerInspectionFake_SetWatchResult(ENOPROTOOPT);
 
     CHECK_FALSE(CreateAndOpen());
 
@@ -342,7 +342,7 @@ TEST(SolidSyslogZephyrStreamTls, ACollectorThatRefusesTheConnectionIsReportedAsA
         SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
         ECONNREFUSED
     );
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_DetailCallCount());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_DetailCallCount());
 }
 
 TEST(SolidSyslogZephyrStreamTls, APlainStreamAsksNothingOfTlsAndReportsAnAbortedConnectAsItsOwn)
@@ -359,7 +359,7 @@ TEST(SolidSyslogZephyrStreamTls, APlainStreamAsksNothingOfTlsAndReportsAnAborted
         SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED,
         ECONNABORTED
     );
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_WatchCallCount());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_WatchCallCount());
     CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
 }
 
@@ -377,5 +377,5 @@ TEST(SolidSyslogZephyrStreamTls, AHandshakeThatRunsOutOfTimeIsReportedAsAHandsha
         SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_TIMEOUT,
         EAGAIN
     );
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_DetailCallCount());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_DetailCallCount());
 }

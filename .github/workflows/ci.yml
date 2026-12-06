@@ -1217,7 +1217,7 @@ jobs:
           -DTICK_TYPE_WIDTH_64_BITS=2
           -DconfigTICK_TYPE_WIDTH_IN_BITS=1
           -DKEEP_PEER_CERT=1
-          -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL=1
+          -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1
           -ICore/Interface
           -ICore/Source
           -IPlatform/StdAtomic/Interface
@@ -1328,7 +1328,7 @@ jobs:
             -DTICK_TYPE_WIDTH_64_BITS=2 \
             -DconfigTICK_TYPE_WIDTH_IN_BITS=1 \
             -DKEEP_PEER_CERT=1 \
-            -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL=1 \
+            -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1 \
             -DMAXHOSTNAMELEN=256 \
             -DINET_ADDR_LEN=18 \
             -ICore/Interface \
@@ -1403,7 +1403,7 @@ jobs:
             -DTICK_TYPE_WIDTH_64_BITS=2 \
             -DconfigTICK_TYPE_WIDTH_IN_BITS=1 \
             -DKEEP_PEER_CERT=1 \
-            -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL=1 \
+            -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1 \
             -DMAXHOSTNAMELEN=256 \
             -DINET_ADDR_LEN=18 \
             -ICore/Interface \

@@ -29,7 +29,7 @@
 #include "SolidSyslogZephyrAddressPrivate.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 #include "SolidSyslogZephyrStreamPrivate.h"
-#include "SolidSyslogZephyrTlsRefusal.h"
+#include "SolidSyslogZephyrTlsPeerInspection.h"
 
 const struct SolidSyslogErrorSource SolidSyslogZephyrStreamErrorSource = {
     "ZephyrStream",
@@ -435,7 +435,10 @@ static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self)
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
 {
     self->RefusalVerdict = 0U;
-    return ZephyrStream_SessionTookSetting(self, SolidSyslogZephyrTlsRefusal_Watch(self->Fd, &self->RefusalVerdict));
+    return ZephyrStream_SessionTookSetting(
+        self,
+        SolidSyslogZephyrTlsPeerInspection_Watch(self->Fd, &self->RefusalVerdict)
+    );
 }
 
 static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
@@ -504,7 +507,7 @@ static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* 
             self,
             SOLIDSYSLOG_SEVERITY_ERROR,
             SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
-            SolidSyslogZephyrTlsRefusal_Detail(self->RefusalVerdict),
+            SolidSyslogZephyrTlsPeerInspection_Detail(self->RefusalVerdict),
             connectErrno
         );
     }

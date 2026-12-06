@@ -85,7 +85,7 @@ config SOLIDSYSLOG_ZEPHYR_STREAM
 	  asks for keepalive only where that is on. A stream given security
 	  tags is a TLS stream, which needs NET_SOCKETS_SOCKOPT_TLS.
 
-config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL
+config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION
 	bool "Say why a TLS peer was refused"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM && NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK

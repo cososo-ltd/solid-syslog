@@ -9,11 +9,11 @@
 
 #include "ZephyrSocketFake.h"
 #include "SolidSyslogTlsStreamErrors.h"
-#include "SolidSyslogZephyrTlsRefusal.h"
+#include "SolidSyslogZephyrTlsPeerInspection.h"
 
 static const int TEST_DESCRIPTOR = 7;
 
-#define CHECK_REFUSAL_DETAIL(expected, flags) LONGS_EQUAL((expected), SolidSyslogZephyrTlsRefusal_Detail(flags))
+#define CHECK_REFUSAL_DETAIL(expected, flags) LONGS_EQUAL((expected), SolidSyslogZephyrTlsPeerInspection_Detail(flags))
 
 extern "C"
 {
@@ -21,7 +21,7 @@ extern "C"
 }
 
 // clang-format off
-TEST_GROUP(SolidSyslogZephyrTlsRefusalDetail)
+TEST_GROUP(SolidSyslogZephyrTlsPeerInspectionCallback)
 {
     uint32_t verdict = 0U;
 
@@ -44,9 +44,9 @@ TEST_GROUP(SolidSyslogZephyrTlsRefusalDetail)
 
 // clang-format on
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, WatchRegistersAVerificationCallbackThatIsHandedTheVerdict)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, WatchRegistersAVerificationCallbackThatIsHandedTheVerdict)
 {
-    LONGS_EQUAL(0, SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict));
+    LONGS_EQUAL(0, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict));
 
     LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastSetSockOptSocket());
     LONGS_EQUAL(
@@ -57,17 +57,17 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, WatchRegistersAVerificationCallbackThatI
     POINTERS_EQUAL(&verdict, Registered().ctx);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, ACallbackZephyrWillNotTakeIsAnsweredWithItsErrno)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ACallbackZephyrWillNotTakeIsAnsweredWithItsErrno)
 {
     ZephyrSocketFake_SetSetSockOptFailure(ZSOCK_SOL_TLS, ZSOCK_TLS_CERT_VERIFY_CALLBACK, ENOPROTOOPT);
 
-    LONGS_EQUAL(ENOPROTOOPT, SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict));
+    LONGS_EQUAL(ENOPROTOOPT, SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict));
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, TheCallbackKeepsWhatZephyrFoundAndLeavesTheRefusalToZephyr)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, TheCallbackKeepsWhatZephyrFoundAndLeavesTheRefusalToZephyr)
 {
     uint32_t flags = MBEDTLS_X509_BADCERT_NOT_TRUSTED;
-    SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict);
+    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict);
     auto callback = reinterpret_cast<VerifyCallback>(Registered().cb);
 
     LONGS_EQUAL(0, callback(Registered().ctx, nullptr, 0, &flags));
@@ -76,11 +76,11 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, TheCallbackKeepsWhatZephyrFoundAndLeaves
     LONGS_EQUAL(MBEDTLS_X509_BADCERT_NOT_TRUSTED, flags);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, TheVerdictGathersWhatIsFoundAgainstEveryCertificateOfTheChain)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, TheVerdictGathersWhatIsFoundAgainstEveryCertificateOfTheChain)
 {
     uint32_t issuerFlags = MBEDTLS_X509_BADCERT_EXPIRED;
     uint32_t peerFlags = MBEDTLS_X509_BADCERT_CN_MISMATCH;
-    SolidSyslogZephyrTlsRefusal_Watch(TEST_DESCRIPTOR, &verdict);
+    SolidSyslogZephyrTlsPeerInspection_Watch(TEST_DESCRIPTOR, &verdict);
     auto callback = reinterpret_cast<VerifyCallback>(Registered().cb);
 
     callback(Registered().ctx, nullptr, 1, &issuerFlags);
@@ -89,32 +89,32 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, TheVerdictGathersWhatIsFoundAgainstEvery
     LONGS_EQUAL(MBEDTLS_X509_BADCERT_EXPIRED | MBEDTLS_X509_BADCERT_CN_MISMATCH, verdict);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, ARefusalWithNothingFoundAgainstTheCertificateIsARejectedHandshake)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ARefusalWithNothingFoundAgainstTheCertificateIsARejectedHandshake)
 {
     CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED, 0U);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsUntrusted)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, AChainThatReachesNoAnchorIsUntrusted)
 {
     CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED, MBEDTLS_X509_BADCERT_NOT_TRUSTED);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, AnExpiredCertificateIsNamedAsExpired)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, AnExpiredCertificateIsNamedAsExpired)
 {
     CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED, MBEDTLS_X509_BADCERT_EXPIRED);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAsNotYetValid)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ACertificateNotValidYetIsNamedAsNotYetValid)
 {
     CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID, MBEDTLS_X509_BADCERT_FUTURE);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateForAnotherNameIsNamedAsMismatched)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ACertificateForAnotherNameIsNamedAsMismatched)
 {
     CHECK_REFUSAL_DETAIL(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED, MBEDTLS_X509_BADCERT_CN_MISMATCH);
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, TheDatesACertificateCarriesAreNamedAheadOfANameThatDoesNotMatch)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, TheDatesACertificateCarriesAreNamedAheadOfANameThatDoesNotMatch)
 {
     CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_EXPIRED,
@@ -122,7 +122,7 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, TheDatesACertificateCarriesAreNamedAhead
     );
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsNamedAheadOfTheDatesTheCertificateCarries)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, AChainThatReachesNoAnchorIsNamedAheadOfTheDatesTheCertificateCarries)
 {
     CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,
@@ -130,7 +130,7 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, AChainThatReachesNoAnchorIsNamedAheadOfT
     );
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAheadOfANameThatDoesNotMatch)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, ACertificateNotValidYetIsNamedAheadOfANameThatDoesNotMatch)
 {
     CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_NOT_YET_VALID,
@@ -138,7 +138,7 @@ TEST(SolidSyslogZephyrTlsRefusalDetail, ACertificateNotValidYetIsNamedAheadOfANa
     );
 }
 
-TEST(SolidSyslogZephyrTlsRefusalDetail, AFaultTheUnitDoesNotNameIsUntrustedWhateverElseWasFound)
+TEST(SolidSyslogZephyrTlsPeerInspectionCallback, AFaultTheUnitDoesNotNameIsUntrustedWhateverElseWasFound)
 {
     CHECK_REFUSAL_DETAIL(
         SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_CERTIFICATE_UNTRUSTED,

@@ -41,7 +41,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL` | the reason a TLS peer was refused | the stream and `NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION` | the reason a TLS peer was refused | the stream and `NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_FS_FILE` | the file | `FILE_SYSTEM` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY` | the HMAC-SHA256 policy | `PSA_CRYPTO`, `PSA_WANT_ALG_HMAC`, `PSA_WANT_ALG_SHA_256` and `PSA_WANT_KEY_TYPE_HMAC` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY` | the AES-256-GCM policy | `PSA_CRYPTO`, `PSA_WANT_ALG_GCM` and `PSA_WANT_KEY_TYPE_AES` |
@@ -188,7 +188,7 @@ library. What differs:
   connection that is not answered is reported as a plain stream's is, and a
   handshake that runs out of time as `HANDSHAKE_TIMEOUT`.
 - **Why a peer was refused is known only with
-  `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL`.** With it the stream
+  `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`.** With it the stream
   registers a certificate verification callback and names the refusal in the
   contract's order: untrusted, then expired or not yet valid, then wrongly
   named. Without it every refusal is `HANDSHAKE_REJECTED`. The peer is
