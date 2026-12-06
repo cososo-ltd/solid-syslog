@@ -284,6 +284,14 @@ hands a `struct LogRequest*` to the scratch's `WithScratch` as its
 so the cast only ever meets the pointer the logger supplied. Accepted
 under S38.01 (#633).
 
+The Zephyr pack's TLS refusal unit has the same round trip with a scalar
+behind it. It registers a certificate verification callback with Zephyr
+and gives it the address of a `uint32_t` in the stream's pool slot as the
+context. The callback casts the `void*` back to `uint32_t*` to record
+what Zephyr found. Zephyr passes the pointer through unchanged, so the
+cast only ever meets the pointer the stream supplied. Accepted under
+S37.08 (#1341).
+
 A second 11.5 sub-case the library leans on is the
 `void* ↔ const uint8_t*` cast in `SolidSyslogUdpSender` when trimming
 codepoint-boundary bytes from the caller's `const void*` buffer, a

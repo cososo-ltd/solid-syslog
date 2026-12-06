@@ -131,6 +131,13 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     bool ZephyrSocketFake_SetSockOptWasCalled(int level, int optname);
     /* The value the option was last set to, or -1 if it never was. */
     int ZephyrSocketFake_SetSockOptValue(int level, int optname);
+    /* What the option was last set from: the caller's pointer, the size it
+     * gave, and a copy of the first bytes. NULL and zero if it never was. */
+    const void* ZephyrSocketFake_SetSockOptPointer(int level, int optname);
+    size_t ZephyrSocketFake_SetSockOptSize(int level, int optname);
+    const void* ZephyrSocketFake_SetSockOptBytes(int level, int optname);
+    /* How many zsock_connect calls came before the option was last set. */
+    unsigned ZephyrSocketFake_ConnectCallsBeforeSetSockOpt(int level, int optname);
     /* How many zsock_connect calls came before the first zsock_setsockopt. */
     unsigned ZephyrSocketFake_ConnectCallsBeforeFirstSetSockOpt(void);
 

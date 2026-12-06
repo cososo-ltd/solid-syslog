@@ -188,7 +188,75 @@ is wired the same way, under an HMAC key.
 [A stored record is sealed under a key PSA holds](index.md#a-stored-record-is-sealed-under-a-key-psa-holds)
 has what each key must permit and who starts PSA.
 
+## Sending over TLS
+
+Register the credentials with Zephyr, then give the stream the tags. The
+stream's header brings in Zephyr's credentials API:
+
+```c
+#include "SolidSyslogZephyrStream.h"
+
+enum
+{
+    COLLECTOR_CA_TAG = 1
+};
+
+static const sec_tag_t tags[] = {COLLECTOR_CA_TAG};
+static const struct SolidSyslogZephyrStreamTls tls = {
+    .SecurityTags = tags,
+    .SecurityTagCount = 1,
+    .PeerHostname = "collector.example.com",
+    .VerifyPeerName = true,
+};
+
+int rc = tls_credential_add(COLLECTOR_CA_TAG, TLS_CREDENTIAL_CA_CERTIFICATE, caCertificate, caCertificateSize);
+struct SolidSyslogStream* stream = NULL;
+if (rc == 0)
+{
+    struct SolidSyslogZephyrStreamConfig config = {.Tls = &tls};
+    stream = SolidSyslogZephyrStream_Create(&config);
+}
+```
+
+Do not create the stream when the credential is not registered. For mutual
+TLS, register the client certificate and its key under a second tag and name
+both.
+
+A collector that presents a self-signed certificate needs no certificate
+authority: register that certificate as the trust anchor.
+
+```text
+CONFIG_NET_SOCKETS_SOCKOPT_TLS=y
+CONFIG_NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK=y
+CONFIG_MBEDTLS_ENABLE_HEAP=y
+CONFIG_MBEDTLS_HEAP_SIZE=60000
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=7168
+```
+
+Enable the ciphersuites your collector offers as well.
+[TLS is a socket type](index.md#tls-is-a-socket-type) has what the stream
+leaves to Zephyr and to your build.
+
 ## What will catch you out
+
+A handshake record longer than the input buffer of Zephyr's TLS library fails
+the handshake, and the failure is reported as `HANDSHAKE_REJECTED` and nothing
+more. A collector's certificates can exceed the default buffer. Set
+`CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN` to hold the largest record your collector
+sends.
+
+A collector with an RSA certificate signs a TLS 1.3 handshake with RSA-PSS,
+which Zephyr's TLS library offers only with
+`CONFIG_MBEDTLS_X509_RSASSA_PSS_SUPPORT`, and that builds only with
+`CONFIG_PSA_WANT_ALG_RSA_OAEP`. Without them the collector refuses the
+handshake. A certificate's validity period is checked only with
+`CONFIG_MBEDTLS_HAVE_TIME_DATE`, against Zephyr's realtime clock, so set the
+clock first.
+
+Each socket takes one of the network stack's connections. A build that
+resolves by DNS and holds a datagram, a TCP stream and a TLS stream can need
+more than Zephyr's default `CONFIG_NET_MAX_CONN` and `CONFIG_NET_MAX_CONTEXTS`,
+and a stream that cannot get one reports a connect that did not start.
 
 `SolidSyslog_Log` takes the buffer's mutex, and a `k_mutex` may not be locked
 in an interrupt handler. Log from threads. Where an interrupt has something to

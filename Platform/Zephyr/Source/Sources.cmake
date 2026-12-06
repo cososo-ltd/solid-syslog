@@ -67,6 +67,8 @@ set(SOLIDSYSLOG_ZEPHYR_RESOLVER_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_STREAM_SOURCES
     SolidSyslogZephyrStream.c
     SolidSyslogZephyrStreamStatic.c
+    SolidSyslogZephyrTlsRefusalDetail.c
+    SolidSyslogZephyrTlsRefusalNone.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME_SOURCES

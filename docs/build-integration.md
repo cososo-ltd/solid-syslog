@@ -353,9 +353,8 @@ module adds nothing: no source is compiled and no include path is set.
 
 The module builds the [Zephyr pack](platforms/zephyr/index.md) with Core. Each class
 of the pack has a Kconfig symbol, on wherever what the class needs is on, and the
-pack's headers join Core's on the include path. A role the pack does not fill yet, a
-file among them, is one you implement through its [extension point](porting.md), or
-leave to its Null object. The rest of the pack is the work of
+pack's headers join Core's on the include path. A role the pack does not fill is one
+you implement through its [extension point](porting.md), or leave to its Null object. The rest of the pack is the work of
 [#694](https://github.com/cososo-ltd/solid-syslog/issues/694).
 
 ### Tunables from Kconfig

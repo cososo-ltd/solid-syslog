@@ -1,12 +1,14 @@
 # Zephyr BDD target
 
 The BDD target for Zephyr: the pipeline the other RTOS targets share, in
-`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP and TCP,
-addresses the collector by name, and takes its time from Zephyr's realtime
+`Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP, TCP, TLS and
+mutual TLS, addresses the collector by name, and takes its time from Zephyr's realtime
 clock, which the harness sets. Its store is in files on LittleFS, through the
 pack's file class, sealed or encrypted through the pack's PSA Crypto policies
-where a scenario asks. It has no TLS sender yet, so the harness runs the
-scenarios tagged `@udp` or `@tcp` less those that need one.
+where a scenario asks. Its TLS sender registers the test credentials with
+Zephyr and draws a new stream from the pack when the harness changes a TLS
+setting. The harness leaves out the scenarios tagged `@pins` or `@cipher`,
+which the pack's stream does not offer.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
