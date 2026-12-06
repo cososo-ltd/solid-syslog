@@ -86,14 +86,18 @@ config SOLIDSYSLOG_ZEPHYR_STREAM
 	  tags is a TLS stream, which needs NET_SOCKETS_SOCKOPT_TLS.
 
 config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION
-	bool "Say why a TLS peer was refused"
+	bool "Inspect a TLS peer's certificate"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM && NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK
 	help
-	  Have a TLS stream register a certificate verification callback, so
-	  that a refused peer is reported as untrusted, expired, not yet valid
-	  or wrongly named. Without it every refusal is reported as a rejected
-	  handshake. The peer is verified either way.
+	  Have a TLS stream register a certificate verification callback. With
+	  it a stream can authorise its peer by certificate fingerprint, which
+	  needs PSA_WANT_ALG_SHA_256 and for a sha-1 fingerprint
+	  PSA_WANT_ALG_SHA_1, and a refused peer is reported as untrusted,
+	  expired, not yet valid, wrongly named or matching no fingerprint.
+	  Without it a stream given fingerprints is not created, a peer is
+	  authorised by trust anchor alone, and every refusal is reported as a
+	  rejected handshake.
 
 config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	bool "File over the filesystem layer"
