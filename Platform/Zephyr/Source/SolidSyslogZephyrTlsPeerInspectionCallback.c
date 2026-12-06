@@ -108,7 +108,7 @@ static int ZephyrTlsPeerInspection_Inspect(void* context, mbedtls_x509_crt* cert
     struct SolidSyslogZephyrTlsPeerInspection* inspection = context;
     int verdict = 0;
     inspection->Found |= *flags;
-    if (depth == (int) ZEPHYR_TLS_PEER_INSPECTION_PEERS_OWN_DEPTH)
+    if (depth == ZEPHYR_TLS_PEER_INSPECTION_PEERS_OWN_DEPTH)
     {
         inspection->Passed = ZephyrTlsPeerInspection_PeerPasses(inspection, certificate);
         verdict = inspection->Passed ? 0 : MBEDTLS_ERR_X509_FATAL_ERROR;

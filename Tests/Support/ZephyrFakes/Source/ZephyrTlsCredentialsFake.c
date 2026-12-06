@@ -7,7 +7,8 @@
 
 enum
 {
-    CREDENTIALS_FAKE_TAGS = 4
+    CREDENTIALS_FAKE_TAGS = 4,
+    CREDENTIALS_FAKE_CERTIFICATE_BYTES = 567
 };
 
 static int credentialsFakeTag[CREDENTIALS_FAKE_TAGS];
@@ -63,6 +64,11 @@ int tls_credential_get(sec_tag_t tag, enum tls_credential_type type, void* cred,
         {
             result = credentialsFakeResult[index];
         }
+    }
+    if (result == -EFBIG)
+    {
+        /* As Zephyr does: the room the credential would have needed. */
+        *credlen = (size_t) CREDENTIALS_FAKE_CERTIFICATE_BYTES;
     }
     return result;
 }

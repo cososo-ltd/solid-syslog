@@ -17,7 +17,7 @@ extern "C"
 
 /* Macros because they are macros upstream. */
 /* NOLINTBEGIN(cppcoreguidelines-macro-to-enum,modernize-macro-to-enum) */
-#define MBEDTLS_ERR_X509_FATAL_ERROR -0x3000
+#define MBEDTLS_ERR_X509_FATAL_ERROR (-0x3000)
 #define MBEDTLS_X509_BADCERT_EXPIRED 0x01
 #define MBEDTLS_X509_BADCERT_REVOKED 0x02
 #define MBEDTLS_X509_BADCERT_CN_MISMATCH 0x04
