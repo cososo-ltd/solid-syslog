@@ -28,6 +28,10 @@ using namespace CososoTesting;
 
 // clang-format off
 static const int TEST_DESCRIPTOR = 7;
+static const char* const TEST_SHA256_FINGERPRINT =
+    "sha-256:00:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13:14:15:16:17:18:19:1A:1B:1C:1D:1E:1F";
+static const char* const TEST_OTHER_SHA256_FINGERPRINT =
+    "sha-256:FF:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13:14:15:16:17:18:19:1A:1B:1C:1D:1E:1F";
 
 #define CHECK_SOCKET_CLOSED_ONCE(descriptor)                            \
     {                                                                   \
@@ -69,6 +73,7 @@ extern "C" uint32_t FakeVersion(void* context)
 TEST_GROUP(SolidSyslogZephyrStreamTls)
 {
     sec_tag_t                                tags[2] = {11, 12};
+    const char*                              fingerprints[2] = {TEST_SHA256_FINGERPRINT, TEST_OTHER_SHA256_FINGERPRINT};
     struct SolidSyslogZephyrStreamTls        tls     = {};
     struct SolidSyslogZephyrStreamConfig     config  = {};
     struct SolidSyslogStream*                stream  = nullptr;
@@ -173,7 +178,7 @@ TEST(SolidSyslogZephyrStreamTls, AStreamThatDeclaresNoPeerNameSaysThePeerIsUnnam
     );
 }
 
-TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoSecurityTagsIsNotCreatedBecauseNothingCouldAuthoriseThePeer)
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenNeitherTagsNorFingerprintsIsNotCreatedBecauseNothingCouldAuthoriseThePeer)
 {
     tls.SecurityTagCount = 0U;
 
@@ -185,6 +190,69 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoSecurityTagsIsNotCreatedBecauseNo
         &SolidSyslogZephyrStreamTlsErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenFingerprintsAndNoTagsIsCreated)
+{
+    tls.SecurityTags = nullptr;
+    tls.SecurityTagCount = 0U;
+    tls.Fingerprints = fingerprints;
+    tls.FingerprintCount = 1U;
+
+    Create();
+
+    CHECK_TRUE(stream != SolidSyslogNullStream_Get());
+    LONGS_EQUAL(0U, ErrorHandlerFake_HandleCallCount());
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoFingerprintsIsNotCreated)
+{
+    tls.Fingerprints = nullptr;
+    tls.FingerprintCount = 1U;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenAFingerprintListWithAHoleInItIsNotCreated)
+{
+    fingerprints[1] = nullptr;
+    tls.Fingerprints = fingerprints;
+    tls.FingerprintCount = 2U;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenFingerprintsInABuildThatCannotInspectThePeerIsNotCreated)
+{
+    ZephyrTlsPeerInspectionFake_SetAvailable(false);
+    tls.Fingerprints = fingerprints;
+    tls.FingerprintCount = 1U;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_DIGEST_UNAVAILABLE
     );
 }
 
