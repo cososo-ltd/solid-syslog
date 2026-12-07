@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGZEPHYRDATAGRAMPRIVATE_H
 #define SOLIDSYSLOGZEPHYRDATAGRAMPRIVATE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogDatagramDefinition.h"
@@ -18,6 +19,7 @@ struct SolidSyslogZephyrDatagram
     struct SolidSyslogDatagram Base;
     struct SolidSyslogZephyrDatagramConfig Config;
     int Fd;
+    bool Connected;
 };
 
 void SolidSyslogZephyrDatagram_Initialise(

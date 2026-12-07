@@ -44,6 +44,10 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
+static inline void ZephyrDatagram_ConnectIfNeeded(
+    struct SolidSyslogZephyrDatagram* self,
+    const struct net_sockaddr_in* sin
+);
 
 void SolidSyslogZephyrDatagram_Initialise(
     struct SolidSyslogDatagram* base,
@@ -62,6 +66,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->Base.MaxPayload = ZephyrDatagram_MaxPayload;
     self->Base.Close = ZephyrDatagram_Close;
     self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
+    self->Connected = false;
 }
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -110,9 +115,9 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     const struct SolidSyslogAddress* addr
 )
 {
-    const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
-    (void) zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+    ZephyrDatagram_ConnectIfNeeded(self, sin);
     ssize_t sent = zsock_sendto(
         self->Fd,
         buffer,
@@ -131,6 +136,18 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
                                          : SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
     }
     return result;
+}
+
+static inline void ZephyrDatagram_ConnectIfNeeded(
+    struct SolidSyslogZephyrDatagram* self,
+    const struct net_sockaddr_in* sin
+)
+{
+    if (!self->Connected)
+    {
+        (void) zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+        self->Connected = true;
+    }
 }
 
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
