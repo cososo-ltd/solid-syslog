@@ -277,6 +277,17 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsWhatTheGetterStatesWhateverTheStackA
     LONGS_EQUAL(1200, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheStackAnswerWhenTheGetterAnswersZero)
+{
+    recreateWithGetter(nullptr);
+    FakeGetPayloadLimit_ReturnValue = 0U;
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+    ZephyrSocketFake_SetIpMtu(1500);
+
+    LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, OpenIsRefusedWhenTheStackWillNotGiveASocket)
 {
     ZephyrSocketFake_SetSocketResult(-1);
