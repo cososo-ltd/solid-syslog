@@ -219,11 +219,10 @@ On each:
 On each image with a store, the store scenarios pass too, and 2,000 messages
 over UDP and 2,000 over TCP arrive once each and in order through it.
 
-On both FreeRTOS images and the first CMSIS-RTOS2 one, with the network cable
-removed and replaced, the target reports the link down and up, and a message
-sent afterwards arrives. The second CMSIS-RTOS2 image has the network code of
-the first, and the cable was not pulled on it. It has not yet been pulled on
-the Zephyr image.
+On every image but the second CMSIS-RTOS2 one, with the network cable removed
+and replaced, the target reports the link down and up, and a message sent
+afterwards arrives. The second CMSIS-RTOS2 image has the network code of the
+first, and the cable was not pulled on it.
 
 Not run on the board:
 
