@@ -333,6 +333,14 @@ TEST(SolidSyslogZephyrDatagram, SendToReportsOversizeWhenTheDatagramIsTooLongFor
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, SendTo());
 }
 
+TEST(SolidSyslogZephyrDatagram, SendToReportsOversizeWhenTheDatagramIsLongerThanTheInterfaceCarries)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetSendToFailure(ENOMEM);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, SendTo());
+}
+
 TEST(SolidSyslogZephyrDatagram, SendToReportsFailureWhenTheStackHasNoBufferForIt)
 {
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
