@@ -44,6 +44,7 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
+static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno);
 static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline void ZephyrDatagram_ConnectIfNeeded(
@@ -134,10 +135,17 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
     if (sent < 0)
     {
-        result = (sendErrno == EMSGSIZE) ? SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE
-                                         : SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
+        result = ZephyrDatagram_IsRefusedForSize(sendErrno) ? SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE
+                                                            : SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
     }
     return result;
+}
+
+/* ENOMEM is the stack's answer for a datagram longer than the interface
+ * carries; EMSGSIZE is the same on a socket set not to fragment. */
+static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno)
+{
+    return (sendErrno == EMSGSIZE) || (sendErrno == ENOMEM);
 }
 
 static inline void ZephyrDatagram_ConnectIfNeeded(
