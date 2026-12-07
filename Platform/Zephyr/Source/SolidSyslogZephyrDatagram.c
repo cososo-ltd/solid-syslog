@@ -44,6 +44,7 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
+static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
@@ -154,14 +155,25 @@ static inline void ZephyrDatagram_ConnectIfNeeded(
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    size_t result = 0U;
-    if (self->Config.GetPayloadLimit == NULL)
+    size_t result = ZephyrDatagram_StatedLimit(self);
+    if (result == 0U)
     {
         result = ZephyrDatagram_StackLimit(self);
     }
     if (result == 0U)
     {
-        result = SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
+        result = SolidSyslogUdpPayload_Stated(NULL, NULL);
+    }
+    return result;
+}
+
+/* Zero where the config states no limit. */
+static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self)
+{
+    size_t result = 0U;
+    if (self->Config.GetPayloadLimit != NULL)
+    {
+        result = self->Config.GetPayloadLimit(self->Config.PayloadLimitContext);
     }
     return result;
 }
@@ -174,8 +186,8 @@ static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDat
     {
         int mtu = 0;
         net_socklen_t mtuSize = (net_socklen_t) sizeof(mtu);
-        (void) zsock_getsockopt(self->Fd, NET_IPPROTO_IP, ZSOCK_IP_MTU, &mtu, &mtuSize);
-        if (mtu > 0)
+        int rc = zsock_getsockopt(self->Fd, NET_IPPROTO_IP, ZSOCK_IP_MTU, &mtu, &mtuSize);
+        if ((rc == 0) && (mtu > 0))
         {
             result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
         }
