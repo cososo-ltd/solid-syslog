@@ -166,12 +166,15 @@ static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self)
 {
     size_t result = 0U;
-    int mtu = 0;
-    net_socklen_t mtuSize = (net_socklen_t) sizeof(mtu);
-    (void) zsock_getsockopt(self->Fd, NET_IPPROTO_IP, ZSOCK_IP_MTU, &mtu, &mtuSize);
-    if (mtu > 0)
+    if (self->Connected)
     {
-        result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
+        int mtu = 0;
+        net_socklen_t mtuSize = (net_socklen_t) sizeof(mtu);
+        (void) zsock_getsockopt(self->Fd, NET_IPPROTO_IP, ZSOCK_IP_MTU, &mtu, &mtuSize);
+        if (mtu > 0)
+        {
+            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
+        }
     }
     return result;
 }
