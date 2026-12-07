@@ -112,6 +112,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 {
     const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
+    (void) zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
     ssize_t sent = zsock_sendto(
         self->Fd,
         buffer,
