@@ -170,6 +170,17 @@ TEST(SolidSyslogZephyrDatagram, SendToConnectsAgainOnceTheDatagramHasBeenClosedA
     CALLED_FAKE(ZephyrSocketFake_Connect, TWICE);
 }
 
+TEST(SolidSyslogZephyrDatagram, ARefusedConnectIsTriedAgainOnTheNextSend)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+    (void) SendTo();
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, TWICE);
+}
+
 TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
 {
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
