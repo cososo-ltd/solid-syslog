@@ -22,9 +22,9 @@ import sys
 import time
 
 from nucleo_f767zi import (
-    hostname_sent,
     build_directory,
     check_image,
+    hostname_sent,
     image_under_test,
     open_board,
     output_to_prompt,
