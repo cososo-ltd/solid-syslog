@@ -7,8 +7,8 @@ the board.
 .DESCRIPTION
 -Target is mandatory and selects the image: lwip (FreeRTOS + lwIP Raw), cmsis
 (CMSIS-RTOS2 + lwIP Sockets), cmsis-norflash (the same, with its store
-directly on the flash) or plustcp (FreeRTOS-Plus-TCP). Everything below
-applies to all four.
+directly on the flash), plustcp (FreeRTOS-Plus-TCP) or zephyr (Zephyr).
+Everything below applies to all of them unless it names one.
 
 Behave runs natively on this machine. Each scenario starts the target by
 resetting the board through the ST-LINK's debug probe, and drives it over the
@@ -16,7 +16,7 @@ ST-LINK's virtual COM port. Before the first scenario the run checks that the
 board's banner names the image requested and the commit checked out here, so a
 run cannot pass against a different image.
 
-The image is built in the cross image CI uses, read from
+The image is built in the image CI builds it in, read from
 .github/workflows/ci.yml, so Docker must be running. The board's addresses
 depend on the network it is cabled to and are not in the repository: give them
 here, or in the environment variables the parameters default to. Tracked files
@@ -35,9 +35,11 @@ Nothing else may hold that port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
 The tag filter excludes TLS (@tls), which has not been run on the board. Each
-image keeps its store on a medium that survives a reset (a MicroSD card under
-lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash), so the run
-wipes it before each scenario that uses a store (@store). The board has a real-time clock, which the
+image but zephyr keeps its store on a medium that survives a reset (a MicroSD
+card under lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash),
+so the run wipes it before each scenario that uses a store (@store). The
+zephyr image has no store on the board, so its filter excludes @store and
+-FileStore is refused. The board has a real-time clock, which the
 run sets before the first scenario, so the @rtc scenarios run and the @no_rtc
 scenarios do not. A scenario tagged @nucleof767ziwip is waiting on a capability
 the board does not have yet.
@@ -59,12 +61,13 @@ the image's interval, in seconds, and is how a medium's rate is found.
 .\Run-NucleoF767ziBdd.ps1 -Target cmsis -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target cmsis-norflash -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target plustcp -BoardAddress <board address> -CollectorAddress <this machine's address>
+.\Run-NucleoF767ziBdd.ps1 -Target zephyr -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target lwip -SkipBuild -Paths Bdd/features/prival.feature
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('lwip', 'cmsis', 'cmsis-norflash', 'plustcp')]
+    [ValidateSet('lwip', 'cmsis', 'cmsis-norflash', 'plustcp', 'zephyr')]
     [string] $Target,
     [string] $BoardAddress = $env:NUCLEO_F767ZI_BOARD_ADDRESS,
     [string] $CollectorAddress = $env:NUCLEO_F767ZI_COLLECTOR_ADDRESS,
@@ -85,28 +88,50 @@ $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $tags = '(@udp or @tcp) and not @tls and not @no_rtc and not @wip and not @nucleof767ziwip and not @host_store and not @host_buffer and not @passthrough'
 $collectorPort = 5514
 $healthUri = 'http://127.0.0.1:13133/'
-# For each image: its preset, the target's directory under the build tree, the
-# target name (also the image's file name), the name in its banner (the
-# preset's SOLIDSYSLOG_BDD_TARGET), and the seconds a sustained run leaves
-# between file-store messages. The interval is one the image's store was
-# found to keep up with. For the flash, docs/roles/flash-store-costs.md has
-# what was tried and what was not kept up with.
+# For each image: the image it is built in, as .github/workflows/ci.yml names
+# it; the directory it is built in, and its ELF there; the name in its banner;
+# the name it sends as its HOSTNAME, where that is not its address; the tag of
+# the scenarios it cannot run, beyond those no image on the board can; and the
+# seconds a sustained run leaves between file-store messages, which is empty
+# for an image with no store. The interval is one the image's store was found
+# to keep up with. For the flash, docs/roles/flash-store-costs.md has what was
+# tried and what was not kept up with.
+#
+# An image the repository's own CMake builds has a preset and a build target.
+# The Zephyr image is a Zephyr application, built by west for a board.
 $images = @{
-    lwip  = @{ Preset = 'nucleo-f767zi-lwip'; Directory = 'Bdd/Targets/FreeRtosLwip'; Name = 'SolidSyslogBddTargetLwip'; Banner = 'FREERTOS_LWIP'; FileStoreInterval = '0.05' }
-    cmsis = @{ Preset = 'nucleo-f767zi-cmsis-lwip'; Directory = 'Bdd/Targets/CmsisLwip'; Name = 'SolidSyslogBddTargetCmsis'; Banner = 'CMSIS_LWIP'; FileStoreInterval = '0.25' }
-    'cmsis-norflash' = @{ Preset = 'nucleo-f767zi-cmsis-lwip-norflash'; Directory = 'Bdd/Targets/CmsisLwip'; Name = 'SolidSyslogBddTargetCmsis'; Banner = 'CMSIS_LWIP_NOR_FLASH'; FileStoreInterval = '0.05' }
-    plustcp = @{ Preset = 'nucleo-f767zi-plustcp'; Directory = 'Bdd/Targets/FreeRtos'; Name = 'SolidSyslogBddTarget'; Banner = 'FREERTOS_PLUSTCP'; FileStoreInterval = '0.05' }
+    lwip  = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip'; BuildTarget = 'SolidSyslogBddTargetLwip'
+        BuildDirectory = 'build/nucleo-f767zi-lwip'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
+        Banner = 'FREERTOS_LWIP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+    cmsis = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip'; BuildTarget = 'SolidSyslogBddTargetCmsis'
+        BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
+        Banner = 'CMSIS_LWIP'; Hostname = ''; Without = ''; FileStoreInterval = '0.25' }
+    'cmsis-norflash' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip-norflash'; BuildTarget = 'SolidSyslogBddTargetCmsis'
+        BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip-norflash'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
+        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+    plustcp = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-plustcp'; BuildTarget = 'SolidSyslogBddTarget'
+        BuildDirectory = 'build/nucleo-f767zi-plustcp'; Elf = 'Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf'
+        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+    zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
+        BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; Without = '@store'; FileStoreInterval = '' }
 }
+$zephyrBoard = 'nucleo_f767zi'
+$zephyrApplication = 'Bdd/Targets/Zephyr'
 $preset = $images[$Target].Preset
-$buildTarget = $images[$Target].Name
-$buildDirectory = "build/$preset"
-$image = "$buildDirectory/$($images[$Target].Directory)/$buildTarget.elf"
+$buildTarget = $images[$Target].BuildTarget
+$buildDirectory = $images[$Target].BuildDirectory
+$image = "$buildDirectory/$($images[$Target].Elf)"
+if ($images[$Target].Without)
+    {
+    $tags += " and not $($images[$Target].Without)"
+    }
 # The tree's path inside the build container, which the CMake cache records.
 $mount = '/workspaces/solid-syslog'
 # Environment the run sets for the steps, restored when it ends. Left set,
 # BDD_TARGET would send a later run that names no target to this board, and
 # the serial port would override detection after the board has moved ports.
-$runEnvironment = @('BDD_TARGET', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
+$runEnvironment = @('BDD_TARGET', 'BDD_TARGET_HOSTNAME', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
     'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
     'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_TCP_PORTS')
 
@@ -146,20 +171,31 @@ function Build-Image
         {
         throw 'A build needs -BoardAddress and -CollectorAddress, the addresses of the board and of this machine on the test network.'
         }
+    $builder = $images[$Target].Builder
     $workflow = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot '.github\workflows\ci.yml')
-    if ($workflow -notmatch 'ghcr\.io/cososo-ltd/cpputest-freertos-cross@sha256:[0-9a-f]{64}')
+    if ($workflow -notmatch "ghcr\.io/cososo-ltd/$builder@sha256:[0-9a-f]{64}")
         {
-        throw 'The cross image was not found in .github/workflows/ci.yml'
+        throw "The $builder image was not found in .github/workflows/ci.yml"
         }
-    $crossImage = $Matches[0]
-    $configure = "cmake --preset $preset -DSOLIDSYSLOG_BDD_BOARD_IP=$BoardAddress -DSOLIDSYSLOG_BDD_BOARD_ORACLE=$CollectorAddress"
+    $builderImage = $Matches[0]
+    $addresses = "-DSOLIDSYSLOG_BDD_BOARD_IP=$BoardAddress -DSOLIDSYSLOG_BDD_BOARD_ORACLE=$CollectorAddress"
     if ($Netmask)
         {
-        $configure += " -DSOLIDSYSLOG_BDD_BOARD_NETMASK=$Netmask"
+        $addresses += " -DSOLIDSYSLOG_BDD_BOARD_NETMASK=$Netmask"
         }
     if ($Gateway)
         {
-        $configure += " -DSOLIDSYSLOG_BDD_BOARD_GATEWAY=$Gateway"
+        $addresses += " -DSOLIDSYSLOG_BDD_BOARD_GATEWAY=$Gateway"
+        }
+    # A Zephyr build is made from nothing each time, so that one for another
+    # network cannot leave its addresses behind.
+    $build = if ($preset)
+        {
+        "cmake --preset $preset $addresses && cmake --build --preset $preset --target $buildTarget"
+        }
+    else
+        {
+        "west build -p always -b $zephyrBoard -d $buildDirectory $zephyrApplication -- $addresses"
         }
     # Runs as root with every directory trusted, as the CI lane does: the tree
     # belongs to this machine's user, and the build asks git for the commit. A
@@ -168,8 +204,8 @@ function Build-Image
     $ErrorActionPreference = 'Continue'
     & docker run --rm --user root `
         -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e 'GIT_CONFIG_VALUE_0=*' `
-        -v "${repositoryRoot}:$mount" -w $mount $crossImage `
-        sh -c "$configure && cmake --build --preset $preset --target $buildTarget"
+        -v "${repositoryRoot}:$mount" -w $mount $builderImage `
+        sh -c $build
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0)
         {
@@ -209,6 +245,10 @@ foreach ($name in $runEnvironment)
     }
 try
     {
+    if ($FileStore -and (-not $images[$Target].FileStoreInterval))
+        {
+        throw "The $Target image has no store on the board, so it has no file-store run."
+        }
     if (@(& git status --porcelain --untracked-files=no).Count -gt 0)
         {
         throw 'A tracked file has changes that are not committed, so an image built here is of no commit; commit them first.'
@@ -232,23 +272,36 @@ try
         }
 
     # The steps size their payloads from the target's build-time tunables.
-    # Every preset's configure overwrites the module they read, so it is
-    # regenerated here for this build by the same rule: the library's default,
-    # unless the build's user tunables file sets the value.
-    $defaults = Get-Content -Raw -LiteralPath 'Core\Interface\SolidSyslogTunablesDefaults.h'
-    if ($defaults -notmatch '#define\s+SOLIDSYSLOG_MAX_MESSAGE_SIZE\s+(\d+)')
+    # Every build's configure overwrites the module they read, so it is
+    # regenerated here for this build by the same rule. A Zephyr build has the
+    # value in its configuration. Any other has the library's default, unless
+    # the build's user tunables file sets the value.
+    if ($preset)
         {
-        throw 'SOLIDSYSLOG_MAX_MESSAGE_SIZE was not found in SolidSyslogTunablesDefaults.h'
-        }
-    $maxMessageSize = $Matches[1]
-    $cache = Get-Content -Raw -LiteralPath "$buildDirectory/CMakeCache.txt"
-    if ($cache -match '(?m)^SOLIDSYSLOG_USER_TUNABLES_FILE:\w+=(\S+)')
-        {
-        $userTunables = Get-Content -Raw -LiteralPath $Matches[1].Replace("$mount/", '')
-        if ($userTunables -match '#define\s+SOLIDSYSLOG_MAX_MESSAGE_SIZE\s+(\d+)')
+        $defaults = Get-Content -Raw -LiteralPath 'Core\Interface\SolidSyslogTunablesDefaults.h'
+        if ($defaults -notmatch '#define\s+SOLIDSYSLOG_MAX_MESSAGE_SIZE\s+(\d+)')
             {
-            $maxMessageSize = $Matches[1]
+            throw 'SOLIDSYSLOG_MAX_MESSAGE_SIZE was not found in SolidSyslogTunablesDefaults.h'
             }
+        $maxMessageSize = $Matches[1]
+        $cache = Get-Content -Raw -LiteralPath "$buildDirectory/CMakeCache.txt"
+        if ($cache -match '(?m)^SOLIDSYSLOG_USER_TUNABLES_FILE:\w+=(\S+)')
+            {
+            $userTunables = Get-Content -Raw -LiteralPath $Matches[1].Replace("$mount/", '')
+            if ($userTunables -match '#define\s+SOLIDSYSLOG_MAX_MESSAGE_SIZE\s+(\d+)')
+                {
+                $maxMessageSize = $Matches[1]
+                }
+            }
+        }
+    else
+        {
+        $configuration = Get-Content -Raw -LiteralPath "$buildDirectory/zephyr/.config"
+        if ($configuration -notmatch '(?m)^CONFIG_SOLIDSYSLOG_MAX_MESSAGE_SIZE=(\d+)')
+            {
+            throw "CONFIG_SOLIDSYSLOG_MAX_MESSAGE_SIZE was not found in $buildDirectory/zephyr/.config"
+            }
+        $maxMessageSize = $Matches[1]
         }
     (Get-Content -Raw -LiteralPath 'Bdd\features\steps\solidsyslog_tunables.py.in').Replace('@SOLIDSYSLOG_BDD_MAX_MESSAGE_SIZE@', $maxMessageSize) |
         Set-Content -NoNewline -Encoding utf8 -LiteralPath 'Bdd\features\steps\solidsyslog_tunables.py'
@@ -257,6 +310,8 @@ try
     $env:NUCLEO_F767ZI_SERIAL_PORT = $SerialPort
     $env:NUCLEO_F767ZI_BUILD_DIR = $buildDirectory
     $env:NUCLEO_F767ZI_IMAGE = $images[$Target].Banner
+    # Empty for an image that sends its address, which removes the variable.
+    $env:BDD_TARGET_HOSTNAME = $images[$Target].Hostname
     $env:STM32_PROGRAMMER_CLI = $programmer
     $env:ORACLE_FORMAT = 'otel-jsonl'
     $env:RECEIVED_LOG = 'Bdd/output/received.jsonl'

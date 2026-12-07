@@ -22,9 +22,9 @@ import sys
 import time
 
 from nucleo_f767zi import (
-    board_address_in,
     build_directory,
     check_image,
+    hostname_sent,
     image_under_test,
     open_board,
     output_to_prompt,
@@ -178,7 +178,7 @@ def main(count, store, file_store_interval_seconds):
     try:
         check_image(output_to_prompt(console, _BOOT_TIMEOUT_SECONDS), image_under_test(), commit)
         with open(os.path.join(build_directory(), "CMakeCache.txt"), encoding="utf-8") as cache:
-            sent = message_as_sent(board_address_in(cache.read()))
+            sent = message_as_sent(hostname_sent(cache.read()))
         tell_the_time(console, _ANSWER_TIMEOUT_SECONDS)
         interval_seconds = 0
         medium_before = None

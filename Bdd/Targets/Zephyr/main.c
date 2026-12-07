@@ -44,10 +44,10 @@ static struct SolidSyslogSender* switchingSender = NULL;
 static struct SolidSyslogSender* BuildSender(void);
 static void TeardownNetwork(void);
 
-/* The collector is addressed by the name the harness gives it, which the
- * board's DNS server answers. */
+/* The collector is addressed as the build says: by the name the harness gives
+ * it where the board has a DNS server to ask, and by its address otherwise. */
 static const struct BddTargetRtosPipelineConfig pipelineConfig = {
-    .DefaultHost = "syslog-ng",
+    .DefaultHost = BDD_TARGET_COLLECTOR_HOST,
     .BuildSender = BuildSender,
     .GetHostname = SolidSyslogZephyr_GetHostname,
     .TeardownNetwork = TeardownNetwork,

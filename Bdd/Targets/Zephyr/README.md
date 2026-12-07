@@ -11,8 +11,10 @@ setting. The harness leaves out the scenarios tagged `@cipher`, which the
 pack's stream does not offer.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
-QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)
-has the build commands.
+QEMU against its own syslog-ng oracle. `build-nucleo-zephyr` builds it for
+ST's NUCLEO-F767ZI, where it is run by hand.
+[`docs/builds.md`](../../../docs/builds.md#zephyr---west-build) has the build
+commands.
 
 ## A Zephyr application
 
@@ -24,13 +26,20 @@ a linker script or a driver source.
 
 | File | What it is |
 |---|---|
-| `CMakeLists.txt` | Names this repository as a Zephyr module, finds Zephyr through `ZEPHYR_BASE` and adds the pipeline's sources and this directory's to the `app` target Zephyr defines. It also writes the harness's mirror of the message size, and the record of what the build compiled against |
+| `CMakeLists.txt` | Names this repository as a Zephyr module, finds Zephyr through `ZEPHYR_BASE` and adds the pipeline's sources and this directory's to the `app` target Zephyr defines. It chooses the files that differ by board, writes the addresses of a board that is given them when it is built, the harness's mirror of the message size, and the record of what the build compiled against |
 | `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets, and the library with the tunables set for it |
-| `boards/mps2_an385.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
+| `boards/<board>.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
+| `boards/<board>.overlay` | What the target changes in Zephyr's devicetree for one board, found the same way |
 | `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
-| `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, the end of a run, and Zephyr's fatal error handler |
-| `BddTargetBoardClock.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
+| `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, written by polling and received under interrupt, and Zephyr's fatal error handler |
+| `BddTargetBoardRun_Semihosting.c` | The end of a run under an emulator, through semihosting |
+| `BddTargetBoardRun_Console.c` | A run on a board with only its console: a banner at the start, and an exit line and a halt at the end |
+| `BddTargetBoardClock_System.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
+| `BddTargetBoardClock_Rtc.c` | The same on a board with a real-time clock, which keeps the time through a reset |
+| `BddTargetLink.c` | A console line for each change of the network link |
+| `BddTargetCollectorWarmUp.c` | On a board cabled to a real network, finds the way to the collector before the prompt |
 | `BddTargetStore.c` | The pipeline's store seam: LittleFS mounted at `/lfs` over the disk, and the pack's file class |
+| `BddTargetStore_None.c` | The store seam on a board with no medium for a store |
 | `BddTargetDisk.c` | The disk on a machine with none: a file on the host, behind Zephyr's disk-access API |
 | `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
 
@@ -40,6 +49,11 @@ beside the other kernels' implementations.
 The board is named when building, with `west build -b mps2/an385`, and what
 hardware it has comes from the devicetree Zephyr ships for it. The console's
 UART and the Ethernet controller are found there and not in this directory.
+
+Where two boards need different code, each has a whole file and
+`CMakeLists.txt` adds one of them, by what the board's settings build in:
+`CONFIG_SEMIHOST` for how a run ends and where the store is, and `CONFIG_RTC`
+for the clock. No source file tests which board it is built for.
 
 The library reaches the application as a Zephyr module. `CMakeLists.txt` adds
 the repository's root to `EXTRA_ZEPHYR_MODULES`, Zephyr reads
@@ -86,10 +100,52 @@ target's ELF.
   working directory, read and written by semihosting, so a store laid down by
   one run of the target is there for the next. Zephyr formats it at the first
   mount, and the harness removes it around each scenario.
-- The console is polled a byte at a time, as the other QEMU targets' are.
 - A run ends through semihosting, which `CONFIG_SEMIHOST` builds in and QEMU
   turns into its own exit status. A fatal error Zephyr raises is written to
   the console as `[board] fault:` and ends the run with status 3.
+
+## On the NUCLEO-F767ZI
+
+The same application, built with `west build -b nucleo_f767zi`. Zephyr's own
+drivers reach the board's console, Ethernet MAC and PHY, real-time clock and
+hardware random number generator, so none of the board's code under
+[`Bdd/Targets/Boards/NucleoF767zi/`](../Boards/NucleoF767zi/README.md) is in
+the image. That page has the board's run script and its target checklist.
+
+- The build takes the board's addresses in the variables the board's other
+  images take, after `--` on the `west build` line, and defaults them to the
+  same documentation addresses. `SOLIDSYSLOG_BDD_BOARD_MAC` is not read:
+  Zephyr's driver makes a locally administered hardware address from the
+  part's unique id.
+- The network has no DNS server, so the collector is addressed by the address
+  the build was given.
+- The target sends `zephyr-bdd-target` as its HOSTNAME, as it does under QEMU,
+  where the board's other images send their address.
+- A run starts with the banner the board's other images show, naming the image
+  as `ZEPHYR`. It is shown before Zephyr configures the network.
+- Zephyr holds `main()` back until the link is up, for five seconds at most.
+  The target then opens a TCP connection to the collector and closes it, to
+  have the collector's hardware address before the prompt. While the
+  collector does not answer it tries again, and gives up at the first attempt
+  that fails more than five seconds in. The prompt follows either way. Zephyr
+  asks once for the address of a datagram's next hop and drops the datagram
+  if no answer comes, and a run sends as soon as it has a prompt.
+- Zephyr cuts the debug port while the part sleeps, and sleeps whenever it is
+  idle. `CONFIG_STM32_ENABLE_DEBUG_SLEEP_STOP` keeps the port, so that the
+  probe can reset the board.
+- Each change of the link is a console line, `[board] link up` or
+  `[board] link down`.
+- `set time` sets the board's real-time clock, through Zephyr's driver for it,
+  and Zephyr's realtime clock with it. After a reset the target sets the
+  realtime clock from the real-time clock, if that has been set since the
+  board was powered. The overlay runs the real-time clock from the board's
+  32.768 kHz crystal.
+- The image has no store. `set store file` answers `set: invalid` and the
+  target stays on the store it started with.
+- A run ends with `exit: ok`, or `exit: failed` and its status with the red
+  LED lit, and the part halts until it is reset. A fatal error Zephyr raises
+  is a `[board] fault:` line first.
+- TLS is linked, and has not been run on the board.
 
 ## Running it
 

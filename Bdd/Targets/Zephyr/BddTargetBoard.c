@@ -1,13 +1,13 @@
 /* Zephyr behind the board seam - see BddTargetBoard.h.
  *
- * The console is the UART devicetree chooses as zephyr,console, polled, so the
- * same code serves whichever board the build names. A fatal error Zephyr
- * raises is reported through BddTargetBoard_Fault. The run ends through
- * semihosting, which the emulator turns into its own exit status. */
+ * The console is the UART devicetree chooses as zephyr,console, so the same
+ * code serves whichever board the build names. It is written by polling and
+ * received under interrupt, because a line sent whole arrives faster than a
+ * thread can poll for it. A fatal error Zephyr raises is reported through
+ * BddTargetBoard_Fault. How a run ends is the board's, in
+ * BddTargetBoardRun_*.c. */
 #include "BddTargetBoard.h"
-#include "BddTargetOsPrimitives.h"
 
-#include <zephyr/arch/common/semihost.h>
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
@@ -15,18 +15,17 @@
 #include <zephyr/kernel.h>
 
 #include <stddef.h>
-#include <stdint.h>
 #include <string.h>
 
 enum
 {
-    CONSOLE_POLL_MILLISECONDS = 1,
-    FAULT_EXIT_STATUS = 3,
-    /* SYS_EXIT_EXTENDED and ADP_Stopped_ApplicationExit, from the ARM
-     * semihosting specification. Zephyr's own list of operations has no exit. */
-    SEMIHOSTING_EXIT_EXTENDED = 0x20,
-    SEMIHOSTING_APPLICATION_EXIT = 0x20026
+    RECEIVED_CAPACITY = 512,
+    FAULT_EXIT_STATUS = 3
 };
+
+/* What the interrupt has received and the interactive thread has not yet
+ * read. A byte that arrives with it full is dropped. */
+K_MSGQ_DEFINE(received, sizeof(unsigned char), RECEIVED_CAPACITY, 1);
 
 static const struct device* const console = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
 
@@ -38,10 +37,27 @@ static const char* const FATAL_REASONS[] = {
     "kernel panic",
 };
 
+static void Receive(const struct device* uart, void* context);
 static inline const char* FatalReasonName(unsigned int reason);
 
 void BddTargetBoard_Init(void)
 {
+    (void) uart_irq_callback_user_data_set(console, Receive, NULL);
+    uart_irq_rx_enable(console);
+}
+
+static void Receive(const struct device* uart, void* context)
+{
+    (void) context;
+    uart_irq_update(uart);
+    while (uart_irq_rx_ready(uart) > 0)
+    {
+        unsigned char byte = 0U;
+        if (uart_fifo_read(uart, &byte, 1) == 1)
+        {
+            (void) k_msgq_put(&received, &byte, K_NO_WAIT);
+        }
+    }
 }
 
 void BddTargetBoard_ConsoleWrite(const char* text, size_t length)
@@ -54,23 +70,9 @@ void BddTargetBoard_ConsoleWrite(const char* text, size_t length)
 
 char BddTargetBoard_ConsoleRead(void)
 {
-    unsigned char received = 0U;
-    while (uart_poll_in(console, &received) != 0)
-    {
-        BddTargetOsPrimitives_Sleep(CONSOLE_POLL_MILLISECONDS);
-    }
-    return (char) received;
-}
-
-void BddTargetBoard_Exit(int status)
-{
-    /* The one semihosting exit that carries a status: the second argument
-     * points to a { reason, subcode } block. */
-    uint32_t arguments[2] = {SEMIHOSTING_APPLICATION_EXIT, (uint32_t) status};
-    (void) semihost_exec((enum semihost_instr) SEMIHOSTING_EXIT_EXTENDED, arguments);
-    for (;;)
-    {
-    }
+    unsigned char byte = 0U;
+    (void) k_msgq_get(&received, &byte, K_FOREVER);
+    return (char) byte;
 }
 
 void BddTargetBoard_Fault(const char* what, const char* where)

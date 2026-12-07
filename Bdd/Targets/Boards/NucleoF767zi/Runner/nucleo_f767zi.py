@@ -320,3 +320,10 @@ def board_address_in(cache):
     if not address:
         raise RuntimeError("SOLIDSYSLOG_BDD_BOARD_IP is not in the build's CMakeCache.txt")
     return address.group(1)
+
+
+# Returns the HOSTNAME the image sends, given its build's CMakeCache.txt: the
+# address it was built with, unless the run names one in BDD_TARGET_HOSTNAME
+# for an image that reports a name of its own.
+def hostname_sent(cache):
+    return os.environ.get("BDD_TARGET_HOSTNAME") or board_address_in(cache)

@@ -208,13 +208,16 @@ recorded on the pull request.
 | CMSIS-RTOS2 (lwIP Sockets API) | The same | LittleFS on a W25Q128 NOR flash, over SPI |
 | CMSIS-RTOS2 (lwIP Sockets API), a second image | The same | The block store directly on that flash, with no filesystem |
 | FreeRTOS (FreeRTOS-Plus-TCP) | The same, under the network interface FreeRTOS-Plus-TCP ships for the STM32 MACs | FreeRTOS-Plus-FAT on the MicroSD card |
+| Zephyr | The same, under Zephyr's own driver | None |
 
 On each:
 
-- The UDP, TCP and store scenarios pass, and the `@rtc` scenarios against the
+- The UDP and TCP scenarios pass, and the `@rtc` scenarios against the
   board's real-time clock. [Feature tags](#feature-tags) lists what is excluded.
-- 10,000 messages over UDP and 10,000 over TCP arrive once each and in order,
-  and 2,000 over each do so through the store.
+- 10,000 messages over UDP and 10,000 over TCP arrive once each and in order.
+
+On each image with a store, the store scenarios pass too, and 2,000 messages
+over UDP and 2,000 over TCP arrive once each and in order through it.
 
 On every image but the second CMSIS-RTOS2 one, with the network cable removed
 and replaced, the target reports the link down and up, and a message sent
@@ -223,8 +226,8 @@ first, and the cable was not pulled on it.
 
 Not run on the board:
 
-- TLS. It is linked, and the board's hardware random number generator is not
-  wired in.
+- TLS, on any image. It is linked in each, and the images built over the
+  board's own code do not have its hardware random number generator wired in.
 - Loss of power during a write. The scenarios that stand in for a power cut
   shut the target down cleanly and reset it, and the media stay powered.
 - Flash or card wear over a product's life. The runs are minutes long, on one

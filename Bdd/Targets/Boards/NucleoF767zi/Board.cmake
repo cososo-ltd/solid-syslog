@@ -116,29 +116,9 @@ configure_file(
 
 # --- Build commit -------------------------------------------------------------
 #
-# The commit goes into the banner, so the checklist can tell which build is on
-# the board. It is the commit checked out, which on a pull request is CI's
-# merge of the branch into main. It is read at configure time, which in CI is
-# every build. A tree with a tracked file changed since that commit is marked
-# "-dirty", because the image is then not a build of the commit it names.
-find_package(Git QUIET)
-set(BDD_BOARD_BUILD_COMMIT "unknown")
-if(GIT_EXECUTABLE)
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_SOURCE_DIR}" rev-parse --short=10 HEAD
-        OUTPUT_VARIABLE bdd_board_commit OUTPUT_STRIP_TRAILING_WHITESPACE
-        RESULT_VARIABLE bdd_board_commit_result ERROR_QUIET)
-    if(bdd_board_commit_result EQUAL 0)
-        set(BDD_BOARD_BUILD_COMMIT "${bdd_board_commit}")
-        execute_process(
-            COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_SOURCE_DIR}" status --porcelain --untracked-files=no
-            OUTPUT_VARIABLE bdd_board_changes OUTPUT_STRIP_TRAILING_WHITESPACE
-            RESULT_VARIABLE bdd_board_changes_result ERROR_QUIET)
-        if(NOT bdd_board_changes_result EQUAL 0 OR bdd_board_changes)
-            string(APPEND BDD_BOARD_BUILD_COMMIT "-dirty")
-        endif()
-    endif()
-endif()
+# BuildCommit.cmake says what the commit is and when it is read.
+include(${CMAKE_CURRENT_LIST_DIR}/../BuildCommit.cmake)
+bdd_board_build_commit(BDD_BOARD_BUILD_COMMIT "${CMAKE_SOURCE_DIR}")
 
 # Only the file that prints the banner reads the commit, so only it is rebuilt
 # when the commit changes. The bring-up image sets its own.

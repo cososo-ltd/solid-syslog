@@ -9,6 +9,33 @@ cmake_minimum_required(VERSION 3.28.0)
 # SolidSyslog reaches this application as a Zephyr module, named by path.
 list(APPEND EXTRA_ZEPHYR_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../..)
 
+# The collector is addressed by name where the board has a DNS server to ask.
+set(bdd_collector_host "syslog-ng")
+
+# A board on a real network takes a static address, which depends on the
+# network it is cabled to. Each address is a cache variable, as it is for the
+# board's other images, and reaches Zephyr as a configuration fragment written
+# into the build tree, so that no address is ever committed. The defaults are
+# from 192.0.2.0/24, the block RFC 5737 reserves for documentation, so an image
+# built without them - CI's - reaches nothing. With no DNS server the collector
+# is addressed by its address.
+if(BOARD MATCHES "^nucleo_f767zi")
+    set(SOLIDSYSLOG_BDD_BOARD_IP "192.0.2.2" CACHE STRING "The board's own IPv4 address")
+    set(SOLIDSYSLOG_BDD_BOARD_NETMASK "255.255.255.0" CACHE STRING "The board's IPv4 netmask")
+    set(SOLIDSYSLOG_BDD_BOARD_GATEWAY "192.0.2.1" CACHE STRING "The board's IPv4 gateway")
+    set(SOLIDSYSLOG_BDD_BOARD_ORACLE "192.0.2.1" CACHE STRING
+        "The IPv4 address the board reaches the syslog collector at")
+    set(bdd_board_addresses ${CMAKE_CURRENT_BINARY_DIR}/bdd-board-addresses.conf)
+    file(WRITE ${bdd_board_addresses}
+        "CONFIG_NET_CONFIG_MY_IPV4_ADDR=\"${SOLIDSYSLOG_BDD_BOARD_IP}\"\n"
+        "CONFIG_NET_CONFIG_MY_IPV4_NETMASK=\"${SOLIDSYSLOG_BDD_BOARD_NETMASK}\"\n"
+        "CONFIG_NET_CONFIG_MY_IPV4_GW=\"${SOLIDSYSLOG_BDD_BOARD_GATEWAY}\"\n")
+    list(APPEND EXTRA_CONF_FILE ${bdd_board_addresses})
+    set(bdd_collector_host "${SOLIDSYSLOG_BDD_BOARD_ORACLE}")
+    # The name in the banner, which the board's runner reads.
+    set(bdd_board_name "NUCLEO-F767ZI")
+endif()
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(SolidSyslogBddTargetZephyr LANGUAGES C)
 
@@ -16,9 +43,7 @@ project(SolidSyslogBddTargetZephyr LANGUAGES C)
 target_sources(app PRIVATE
     main.c
     BddTargetBoard.c
-    BddTargetBoardClock.c
-    BddTargetDisk.c
-    BddTargetStore.c
+    BddTargetLink.c
     Stdio.c
     ../Common/BddTargetBlockFiles.c
     ../Common/BddTargetCustomSd.c
@@ -39,6 +64,32 @@ target_sources(app PRIVATE
 )
 
 target_include_directories(app PRIVATE ../Common)
+target_compile_definitions(app PRIVATE BDD_TARGET_COLLECTOR_HOST="${bdd_collector_host}")
+
+# What differs from board to board is a whole file, chosen by what the board's
+# configuration builds in. Under an emulator a run ends through semihosting,
+# and the store's disk is a file on the host reached the same way. A board
+# with neither starts a run with a banner and ends it with a line on its
+# console, has no medium for a store, and is cabled to a network on which it
+# finds the collector before it shows its prompt.
+if(CONFIG_SEMIHOST)
+    target_sources(app PRIVATE BddTargetBoardRun_Semihosting.c BddTargetDisk.c BddTargetStore.c)
+else()
+    target_sources(app PRIVATE BddTargetBoardRun_Console.c BddTargetStore_None.c BddTargetCollectorWarmUp.c)
+    # Only the file that prints the banner reads the commit, so only it is
+    # rebuilt when the commit changes.
+    include(${CMAKE_CURRENT_LIST_DIR}/../Boards/BuildCommit.cmake)
+    bdd_board_build_commit(bdd_board_build_commit "${CMAKE_CURRENT_LIST_DIR}")
+    set_source_files_properties(BddTargetBoardRun_Console.c PROPERTIES COMPILE_DEFINITIONS
+        "BDD_TARGET_BOARD_NAME=\"${bdd_board_name}\";BDD_TARGET_BOARD_IMAGE=\"ZEPHYR\";BDD_TARGET_BOARD_BUILD_COMMIT=\"${bdd_board_build_commit}\"")
+endif()
+
+# A board with a real-time clock keeps the time through a reset.
+if(CONFIG_RTC)
+    target_sources(app PRIVATE BddTargetBoardClock_Rtc.c)
+else()
+    target_sources(app PRIVATE BddTargetBoardClock_System.c)
+endif()
 
 # The target has no filesystem to read the test credentials from, so each is
 # baked into the image as a byte array.
