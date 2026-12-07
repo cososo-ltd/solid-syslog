@@ -288,6 +288,36 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheStackAnswerWhenTheGetterAnswersZe
     LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableWhenTheStackRefusesTheOption)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+    ZephyrSocketFake_SetIpMtu(1500);
+    ZephyrSocketFake_SetGetSockOptFailure(ENOPROTOOPT);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableWhenTheStackAnswersAnMtuThatIsNotOne)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+    ZephyrSocketFake_SetIpMtu(-1);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+    CALLED_FAKE(ZephyrSocketFake_GetSockOpt, ONCE);
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableOnceTheDatagramIsClosed)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+    ZephyrSocketFake_SetIpMtu(1500);
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, OpenIsRefusedWhenTheStackWillNotGiveASocket)
 {
     ZephyrSocketFake_SetSocketResult(-1);
