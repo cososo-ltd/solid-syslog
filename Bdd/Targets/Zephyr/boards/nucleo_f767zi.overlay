@@ -1,0 +1,21 @@
+/* ST's NUCLEO-F767ZI, beyond what Zephyr's own description of the board
+ * gives. */
+
+/ {
+	aliases {
+		/* LD3, lit when a run ends in failure. */
+		bdd-failed-led = &red_led;
+	};
+};
+
+/* The real-time clock runs from the board's 32.768 kHz crystal, where
+ * Zephyr's description of the board runs it from the part's internal
+ * oscillator. */
+&clk_lse {
+	status = "okay";
+};
+
+&rtc {
+	clocks = <&rcc STM32_CLOCK(APB1, 28)>,
+		 <&rcc STM32_SRC_LSE RTC_SEL(1)>;
+};
