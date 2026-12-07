@@ -148,6 +148,16 @@ TEST(SolidSyslogZephyrDatagram, TheFirstSendToConnectsTheSocketToTheDestination)
     LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastConnectAddressLength());
 }
 
+TEST(SolidSyslogZephyrDatagram, ASecondSendToDoesNotConnectAgain)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, ONCE);
+}
+
 TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
 {
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
