@@ -226,8 +226,8 @@ first, and the cable was not pulled on it.
 
 Not run on the board:
 
-- TLS. It is linked, and the board's hardware random number generator is not
-  wired in.
+- TLS, on any image. It is linked in each, and the images built over the
+  board's own code do not have its hardware random number generator wired in.
 - Loss of power during a write. The scenarios that stand in for a power cut
   shut the target down cleanly and reset it, and the media stay powered.
 - Flash or card wear over a product's life. The runs are minutes long, on one

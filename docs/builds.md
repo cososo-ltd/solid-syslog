@@ -315,6 +315,7 @@ network the board is cabled to:
 docker compose -f .devcontainer/docker-compose.yml run --rm zephyr-target \
     west build -b nucleo_f767zi -d build/zephyr-nucleo-f767zi Bdd/Targets/Zephyr -- \
     -DSOLIDSYSLOG_BDD_BOARD_IP=<board address> \
+    -DSOLIDSYSLOG_BDD_BOARD_NETMASK=<netmask> \
     -DSOLIDSYSLOG_BDD_BOARD_ORACLE=<collector address>
 ```
 
@@ -327,8 +328,8 @@ The application names this repository as a Zephyr module, by path, and
 [Adding it to your build](build-integration.md#zephyr) describes the module.
 
 The target is the pipeline the other RTOS targets share, over the Zephyr pack.
-`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs the UDP and TCP scenarios
-against it under QEMU. `Bdd/Targets/Zephyr/README.md` has the command that
+`build-zephyr` builds it, and `bdd-zephyr-syslogng` runs its scenarios against
+it under QEMU. `Bdd/Targets/Zephyr/README.md` has the command that
 runs the pair.
 
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`

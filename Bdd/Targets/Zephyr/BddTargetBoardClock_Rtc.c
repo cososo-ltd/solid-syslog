@@ -49,8 +49,9 @@ bool BddTargetBoardClock_Set(uint32_t secondsSinceEpoch)
     time_t seconds = (time_t) secondsSinceEpoch;
     struct rtc_time calendar = {0};
     (void) gmtime_r(&seconds, rtc_time_to_tm(&calendar));
-    isSet = (rtc_set_time(rtc, &calendar) == 0) && SetRealtime(seconds, 0);
-    return isSet;
+    bool ok = (rtc_set_time(rtc, &calendar) == 0) && SetRealtime(seconds, 0);
+    isSet = isSet || ok;
+    return ok;
 }
 
 bool BddTargetBoardClock_IsSet(void)

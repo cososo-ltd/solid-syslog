@@ -49,15 +49,15 @@ void BddTargetBoard_Exit(int status)
     char text[EXIT_TEXT_BYTES] = {0};
     int formatted =
         failed ? snprintf(text, sizeof(text), EXIT_FAILED_FORMAT, status) : snprintf(text, sizeof(text), "%s", EXIT_OK);
-    if ((formatted > 0) && ((size_t) formatted < sizeof(text)))
-    {
-        BddTargetBoard_ConsoleWrite(text, (size_t) formatted);
-    }
     if (failed)
     {
         (void) gpio_pin_configure_dt(&failedLed, GPIO_OUTPUT_ACTIVE);
     }
     (void) irq_lock();
+    if ((formatted > 0) && ((size_t) formatted < sizeof(text)))
+    {
+        BddTargetBoard_ConsoleWrite(text, (size_t) formatted);
+    }
     for (;;)
     {
     }

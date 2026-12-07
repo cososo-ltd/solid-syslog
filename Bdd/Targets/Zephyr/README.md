@@ -124,9 +124,10 @@ the image. That page has the board's run script and its target checklist.
 - A run starts with the banner the board's other images show, naming the image
   as `ZEPHYR`. It is shown before Zephyr configures the network.
 - Zephyr holds `main()` back until the link is up, for five seconds at most.
-  The target then opens a TCP connection to the collector and closes it, for
-  five seconds at most, so that the collector's hardware address is known
-  before the prompt. Zephyr asks once for the address of a datagram's next
+  The target then opens a TCP connection to the collector and closes it, so
+  that the collector's hardware address is known before the prompt. It tries
+  again until the collector answers, and makes no new attempt once five
+  seconds have passed. Zephyr asks once for the address of a datagram's next
   hop and drops the datagram if no answer comes, and a run sends as soon as it
   has a prompt.
 - Zephyr cuts the debug port while the part sleeps, and sleeps whenever it is
