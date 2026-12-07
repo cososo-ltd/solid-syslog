@@ -134,6 +134,20 @@ TEST(SolidSyslogZephyrDatagram, SendToAsksTheStackNotToWait)
     LONGS_EQUAL(ZSOCK_MSG_DONTWAIT, ZephyrSocketFake_LastSendToFlags());
 }
 
+TEST(SolidSyslogZephyrDatagram, TheFirstSendToConnectsTheSocketToTheDestination)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, ONCE);
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastConnectSocket());
+    LONGS_EQUAL(net_htons(TEST_PORT), ZephyrSocketFake_LastConnectAddress()->sin_port);
+    LONGS_EQUAL(net_htonl(TEST_IPV4), ZephyrSocketFake_LastConnectAddress()->sin_addr.s_addr);
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastConnectAddressLength());
+}
+
 TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
 {
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
