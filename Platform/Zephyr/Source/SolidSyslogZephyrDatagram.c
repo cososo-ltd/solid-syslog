@@ -163,5 +163,6 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
     {
         (void) zsock_close(self->Fd);
         self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
+        self->Connected = false;
     }
 }
