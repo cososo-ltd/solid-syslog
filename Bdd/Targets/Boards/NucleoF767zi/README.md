@@ -10,7 +10,9 @@ development machine with the board attached, and each run is recorded against
 the [target checklist](#target-checklist).
 [One command](#running-the-bdd-scenarios) runs the BDD scenarios.
 
-This directory is the board's side of the board seam.
+This directory is the board's side of the board seam, for the images the
+repository's own CMake builds. The [Zephyr image](#the-zephyr-image) takes
+nothing from it but the run script and the checklist.
 [`../Board.cmake`](../Board.cmake) states what a board supplies to the build,
 and the `BddTargetBoard*.h` headers in [`../../Common/`](../../Common/) state
 what it supplies to the code.
@@ -58,8 +60,9 @@ image pins them, and the build reads them from `STM32F7_HAL_DRIVER_PATH` and
 | [CMSIS-RTOS2 + lwIP Sockets](../../CmsisLwip/README.md) | `nucleo-f767zi-cmsis-lwip` | `SolidSyslogBddTargetCmsis` | `build-nucleo-cmsisrtos-lwipsocket` | `solid-syslog-nucleo-f767zi-cmsis-lwip` |
 | [CMSIS-RTOS2 + lwIP Sockets](../../CmsisLwip/README.md), store on raw flash | `nucleo-f767zi-cmsis-lwip-norflash` | `SolidSyslogBddTargetCmsis` | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `solid-syslog-nucleo-f767zi-cmsis-lwip-norflash` |
 | [FreeRTOS-Plus-TCP](../../FreeRtos/README.md) | `nucleo-f767zi-plustcp` | `SolidSyslogBddTarget` | `build-nucleo-freertos-plustcp` | `solid-syslog-nucleo-f767zi-plustcp` |
+| [Zephyr](#the-zephyr-image) | - | - | `build-nucleo-zephyr` | `solid-syslog-nucleo-f767zi-zephyr` |
 
-All five build in the `cpputest-freertos-cross` image.
+The first five build in the `cpputest-freertos-cross` image.
 [`docs/builds.md`](../../../../docs/builds.md) gives each preset's commands and
 where its ELF lands. The bring-up build leaves a raw `.bin` beside its ELF. The
 two CMSIS-RTOS2 images are built over Mbed TLS. The wolfSSL build of that
@@ -76,8 +79,25 @@ cmake --preset nucleo-f767zi-lwip \
     -DSOLIDSYSLOG_BDD_BOARD_ORACLE=<collector address>
 ```
 
-What the rest of this page says of the BDD target applies to all four images
-unless it names one.
+What the rest of this page says of the BDD target applies to those four images
+unless it names one. [The Zephyr image](#the-zephyr-image) says what holds for
+the fifth.
+
+## The Zephyr image
+
+The [Zephyr BDD target](../../Zephyr/README.md#on-the-nucleo-f767zi) is a
+Zephyr application, built with `west build` in the `zephyr` image and over
+Zephyr's own drivers for the board. Its page says how it takes its addresses,
+what it shows on the console and what it does not have on the board.
+[`docs/builds.md`](../../../../docs/builds.md#zephyr---west-build) has its
+build command.
+
+On this page the [tools](#tools-on-the-development-machine),
+[flash](#flash), [reset](#reset), [console](#console) settings,
+[collector](#collector), [run script](#running-the-bdd-scenarios),
+[pin plan](#pin-plan) for the board itself and
+[target checklist](#target-checklist) apply to it. The sections on the
+network, caches, clock, disk and flash describe the other images.
 
 ## Network
 
@@ -488,22 +508,23 @@ PowerShell at the root of the repository:
 .\Bdd\Targets\Boards\NucleoF767zi\Run-NucleoF767ziBdd.ps1 -Target lwip -BoardAddress <board address> -CollectorAddress <this machine's address>
 ```
 
-The script builds the image from the commit checked out, in the cross image CI
-uses, writes it to the board, starts the collector and runs Behave.
+The script builds the image from the commit checked out, in the image CI
+builds it in, writes it to the board, starts the collector and runs Behave.
 
 | Parameter | Meaning |
 |---|---|
-| `-Target` | Required. `lwip` for the FreeRTOS + lwIP Raw image, `cmsis` for CMSIS-RTOS2 + lwIP Sockets, `cmsis-norflash` for the same with its store on raw flash, `plustcp` for FreeRTOS-Plus-TCP |
+| `-Target` | Required. `lwip` for the FreeRTOS + lwIP Raw image, `cmsis` for CMSIS-RTOS2 + lwIP Sockets, `cmsis-norflash` for the same with its store on raw flash, `plustcp` for FreeRTOS-Plus-TCP, `zephyr` for Zephyr |
 | `-Netmask`, `-Gateway` | The other two [network](#network) settings. Each of the four can be left in an environment variable, which the script's help names |
 | `-SerialPort` | The console's port, where it is not to be found by ST's USB vendor id |
 | `-SkipBuild` | Writes the image already built |
 | `-Paths` | Runs only the features given |
 | `-SustainedRun <count>` | Runs no scenario, and sends that many messages over UDP and then over TCP |
-| `-FileStore` | With `-SustainedRun`, sends every message through a file store on the image's medium, which the run wipes first |
+| `-FileStore` | With `-SustainedRun`, sends every message through a file store on the image's medium, which the run wipes first. Refused for an image with no store |
 | `-FileStoreInterval <seconds>` | The pace of a file-store run, in place of the image's own |
 
 The scenarios are those tagged `@udp` or `@tcp`, less what the board
-[does not have yet](#what-the-board-does-not-have-yet). The run sets the
+[does not have yet](#what-the-board-does-not-have-yet), and less `@store` for
+an image with no store. The run sets the
 board's clock, so it runs the `@rtc` scenarios and not the `@no_rtc` ones. The
 script holds the tag filter.
 
@@ -724,6 +745,10 @@ change to all of them.
 | CMSIS-RTOS2 + lwIP Sockets | `build-nucleo-cmsisrtos-lwipsocket` | `-Target cmsis` | LittleFS on the W25Q128 flash |
 | CMSIS-RTOS2 + lwIP Sockets, store on raw flash | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `-Target cmsis-norflash` | The block store directly on the W25Q128 flash |
 | FreeRTOS-Plus-TCP | `build-nucleo-freertos-plustcp` | `-Target plustcp` | FreeRTOS-Plus-FAT on the MicroSD card |
+| Zephyr | `build-nucleo-zephyr` | `-Target zephyr` | None |
+
+For an image with no store, step 5 and the file-store run of step 6 are
+recorded as not run.
 
 The board is cabled to the test network, with a MicroSD card in its breakout
 and the flash breakout wired. Its ST-LINK has

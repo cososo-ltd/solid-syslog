@@ -2808,6 +2808,46 @@ jobs:
           path: Bdd/features/steps/solidsyslog_tunables.py
           retention-days: 1
 
+  # The Zephyr BDD target for the NUCLEO-F767ZI: the application build-zephyr
+  # builds for QEMU, for ST's board and Zephyr's own drivers for it. Built with
+  # the documentation addresses, so the image reaches nothing, and never run
+  # here: the board's target checklist is run by hand.
+  build-nucleo-zephyr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/cososo-ltd/zephyr@sha256:c490ecbc3d93ce2b5cabd27315b727affffb5aa04304f2f23af87e64f595a53b # sha-705a965
+      options: --user root
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: '*'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the Zephyr BDD target for the NUCLEO-F767ZI
+        run: west build -b nucleo_f767zi -d build/zephyr-nucleo-f767zi Bdd/Targets/Zephyr
+
+      - name: Assert the image's banner names the commit built
+        run: |
+          grep --text --quiet "BDD target on NUCLEO-F767ZI, image ZEPHYR, commit $(git rev-parse --short=10 HEAD)" \
+            build/zephyr-nucleo-f767zi/zephyr/zephyr.elf
+
+      - name: Upload the NUCLEO-F767ZI Zephyr BDD target ELF
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: solid-syslog-nucleo-f767zi-zephyr
+          path: |
+            build/zephyr-nucleo-f767zi/zephyr/zephyr.elf
+            build/zephyr-nucleo-f767zi/solidsyslog-versions.json
+          if-no-files-found: error
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 7 }}
+          compression-level: 0
+
   # Runs that ELF under QEMU on user-mode networking, beside its own syslog-ng,
   # through the scenarios the target's transports and roles can meet: those
   # tagged @udp, less the ones that also need TCP, TLS, a clock or a store.
@@ -3084,7 +3124,7 @@ jobs:
 
   summary:
     if: always() && github.event_name == 'pull_request'
-    needs: [unit-linux-gcc, unit-linux-gcc-tunables, unit-linux-clang, unit-linux-gcc-release, build-c99, build-c89-headers, unit-linux-gcc-sanitize, unit-linux-clang-coverage, analyze-tidy, analyze-tidy-embedded, analyze-cppcheck, analyze-format, analyze-markdown, analyze-spdx, analyze-iwyu, tools-vxworks64-runner, tools-nucleo-f767zi-runner,bdd-linux-openssl-syslogng, bdd-linux-openssl-syslogng-passthrough, build-linux-wolfssl, bdd-linux-wolfssl-syslogng, unit-windows-msvc, bdd-windows-openssl-otel, integration-linux-openssl, integration-linux-mbedtls, integration-linux-wolfssl, integration-linux-littlefs, integration-windows-openssl, build-freertos-plustcp-mbedtls-plusfat, bdd-freertos-plustcp-mbedtls-plusfat-syslogng, build-freertos-lwipraw-mbedtls-fatfs, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-littlefs, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng, build-cmsisrtos-lwipsocket-wolfssl-littlefs, bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-norflash, bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng, build-nucleo-bringup, build-nucleo-freertos-lwipraw, build-nucleo-cmsisrtos-lwipsocket, build-nucleo-cmsisrtos-lwipsocket-norflash, build-nucleo-freertos-plustcp, build-zephyr, bdd-zephyr-syslogng, analyze-manifest, smoke-linux, smoke-freertos-lwipraw]
+    needs: [unit-linux-gcc, unit-linux-gcc-tunables, unit-linux-clang, unit-linux-gcc-release, build-c99, build-c89-headers, unit-linux-gcc-sanitize, unit-linux-clang-coverage, analyze-tidy, analyze-tidy-embedded, analyze-cppcheck, analyze-format, analyze-markdown, analyze-spdx, analyze-iwyu, tools-vxworks64-runner, tools-nucleo-f767zi-runner,bdd-linux-openssl-syslogng, bdd-linux-openssl-syslogng-passthrough, build-linux-wolfssl, bdd-linux-wolfssl-syslogng, unit-windows-msvc, bdd-windows-openssl-otel, integration-linux-openssl, integration-linux-mbedtls, integration-linux-wolfssl, integration-linux-littlefs, integration-windows-openssl, build-freertos-plustcp-mbedtls-plusfat, bdd-freertos-plustcp-mbedtls-plusfat-syslogng, build-freertos-lwipraw-mbedtls-fatfs, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-littlefs, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng, build-cmsisrtos-lwipsocket-wolfssl-littlefs, bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-norflash, bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng, build-nucleo-bringup, build-nucleo-freertos-lwipraw, build-nucleo-cmsisrtos-lwipsocket, build-nucleo-cmsisrtos-lwipsocket-norflash, build-nucleo-freertos-plustcp, build-zephyr, bdd-zephyr-syslogng, build-nucleo-zephyr, analyze-manifest, smoke-linux, smoke-freertos-lwipraw]
     runs-on: ubuntu-latest
     permissions:
       contents: read
