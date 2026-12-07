@@ -27,6 +27,11 @@ static unsigned psaFakeGenerateRandomCount;
 static const uint8_t* psaFakeGenerateRandomOutput;
 static size_t psaFakeGenerateRandomSize;
 static psa_status_t psaFakeGenerateRandomResult;
+static unsigned psaFakeHashComputeCount;
+static psa_algorithm_t psaFakeHashComputeAlgorithm;
+static const uint8_t* psaFakeHashComputeInput;
+static size_t psaFakeHashComputeInputLength;
+static psa_status_t psaFakeHashComputeResult;
 static unsigned psaFakeAeadEncryptCount;
 static struct ZephyrPsaFakeAeadCall psaFakeAeadEncrypt;
 static psa_status_t psaFakeAeadEncryptResult;
@@ -70,6 +75,11 @@ void ZephyrPsaFake_Reset(void)
     psaFakeGenerateRandomOutput = NULL;
     psaFakeGenerateRandomSize = 0;
     psaFakeGenerateRandomResult = PSA_SUCCESS;
+    psaFakeHashComputeCount = 0;
+    psaFakeHashComputeAlgorithm = 0;
+    psaFakeHashComputeInput = NULL;
+    psaFakeHashComputeInputLength = 0;
+    psaFakeHashComputeResult = PSA_SUCCESS;
     psaFakeAeadEncryptCount = 0;
     (void) memset(&psaFakeAeadEncrypt, 0, sizeof psaFakeAeadEncrypt);
     psaFakeAeadEncryptResult = PSA_SUCCESS;
@@ -262,6 +272,64 @@ psa_status_t psa_generate_random(uint8_t* output, size_t output_size)
         (void) memset(output, ZEPHYR_PSA_FAKE_RANDOM_BYTE, output_size);
     }
     return psaFakeGenerateRandomResult;
+}
+
+unsigned ZephyrPsaFake_HashComputeCallCount(void)
+{
+    return psaFakeHashComputeCount;
+}
+
+uint32_t ZephyrPsaFake_LastHashComputeAlgorithm(void)
+{
+    return psaFakeHashComputeAlgorithm;
+}
+
+const uint8_t* ZephyrPsaFake_LastHashComputeInput(void)
+{
+    return psaFakeHashComputeInput;
+}
+
+size_t ZephyrPsaFake_LastHashComputeInputLength(void)
+{
+    return psaFakeHashComputeInputLength;
+}
+
+void ZephyrPsaFake_SetHashComputeResult(int32_t status)
+{
+    psaFakeHashComputeResult = status;
+}
+
+psa_status_t psa_hash_compute(
+    psa_algorithm_t alg,
+    const uint8_t* input,
+    size_t input_length,
+    uint8_t* hash,
+    size_t hash_size,
+    size_t* hash_length
+)
+{
+    enum
+    {
+        SHA1_BYTES = 20,
+        SHA256_BYTES = 32
+    };
+
+    size_t length = (alg == PSA_ALG_SHA_1) ? (size_t) SHA1_BYTES : (size_t) SHA256_BYTES;
+    psa_status_t status = psaFakeHashComputeResult;
+    psaFakeHashComputeCount++;
+    psaFakeHashComputeAlgorithm = alg;
+    psaFakeHashComputeInput = input;
+    psaFakeHashComputeInputLength = input_length;
+    if ((status == PSA_SUCCESS) && (hash_size < length))
+    {
+        status = PSA_ERROR_BUFFER_TOO_SMALL;
+    }
+    if (status == PSA_SUCCESS)
+    {
+        (void) memset(hash, ZEPHYR_PSA_FAKE_HASH_BYTE, length);
+        *hash_length = length;
+    }
+    return status;
 }
 
 psa_status_t psa_aead_encrypt(

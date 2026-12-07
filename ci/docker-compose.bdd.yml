@@ -455,7 +455,7 @@ services:
       # tells it the time, and it reports CONFIG_NET_HOSTNAME as its name.
       - BDD_TARGET_SET_TIME=1
       - BDD_TARGET_HOSTNAME=zephyr-bdd-target
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @pins and not @cipher and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
 volumes:
   bdd-output-linux:

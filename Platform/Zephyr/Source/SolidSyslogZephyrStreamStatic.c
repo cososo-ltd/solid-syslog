@@ -15,6 +15,7 @@
 #include "SolidSyslogNullStream.h"
 #include "SolidSyslogPoolAllocator.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTlsFingerprint.h"
 #include "SolidSyslogTlsStreamErrors.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrStreamErrors.h"
@@ -22,10 +23,18 @@
 
 struct SolidSyslogStream;
 
-static bool ZephyrStream_TlsIsUsable(const struct SolidSyslogZephyrStreamTls* tls);
+static bool ZephyrStream_TlsIsUsable(
+    const struct SolidSyslogZephyrStreamTls* tls,
+    const char* const * fingerprints,
+    size_t fingerprintCount
+);
 static inline void ZephyrStream_ReportBadTls(enum SolidSyslogTlsStreamErrors code);
 static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrStreamTls* tls);
-static struct SolidSyslogStream* ZephyrStream_DrawFromPool(const struct SolidSyslogZephyrStreamConfig* config);
+static struct SolidSyslogStream* ZephyrStream_DrawFromPool(
+    const struct SolidSyslogZephyrStreamConfig* config,
+    const char* const * fingerprints,
+    size_t fingerprintCount
+);
 static inline size_t ZephyrStream_IndexFromHandle(const struct SolidSyslogStream* base);
 static inline void ZephyrStream_CleanupAtIndex(size_t index, void* context);
 
@@ -35,26 +44,43 @@ static struct SolidSyslogPoolAllocator ZephyrStream_Allocator = {ZephyrStream_In
 
 struct SolidSyslogStream* SolidSyslogZephyrStream_Create(const struct SolidSyslogZephyrStreamConfig* config)
 {
+    return SolidSyslogZephyrStream_CreateWithFingerprints(config, NULL, 0U);
+}
+
+struct SolidSyslogStream* SolidSyslogZephyrStream_CreateWithFingerprints(
+    const struct SolidSyslogZephyrStreamConfig* config,
+    const char* const * fingerprints,
+    size_t fingerprintCount
+)
+{
     struct SolidSyslogStream* handle = SolidSyslogNullStream_Get();
     const struct SolidSyslogZephyrStreamTls* tls = (config != NULL) ? config->Tls : NULL;
-    if ((tls == NULL) || ZephyrStream_TlsIsUsable(tls))
+    if ((tls == NULL) || ZephyrStream_TlsIsUsable(tls, fingerprints, fingerprintCount))
     {
-        handle = ZephyrStream_DrawFromPool(config);
+        handle = ZephyrStream_DrawFromPool(config, fingerprints, fingerprintCount);
     }
     return handle;
 }
 
-/* Checked here once, so Open hands Zephyr the tags as they stand. */
-static bool ZephyrStream_TlsIsUsable(const struct SolidSyslogZephyrStreamTls* tls)
+/* Checked here once, so Open reads the tags and the fingerprints as they stand. */
+static bool ZephyrStream_TlsIsUsable(
+    const struct SolidSyslogZephyrStreamTls* tls,
+    const char* const * fingerprints,
+    size_t fingerprintCount
+)
 {
     bool usable = false;
-    if (tls->SecurityTagCount == 0U)
+    if ((tls->SecurityTagCount == 0U) && (fingerprintCount == 0U))
     {
         ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION);
     }
     else if (!ZephyrStream_EveryTagNamesSomething(tls))
     {
         ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CREDENTIALS);
+    }
+    else if (!SolidSyslogTlsFingerprint_ListIsPresent(fingerprints, fingerprintCount))
+    {
+        ZephyrStream_ReportBadTls(SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED);
     }
     else
     {
@@ -70,7 +96,7 @@ static inline void ZephyrStream_ReportBadTls(enum SolidSyslogTlsStreamErrors cod
 
 static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrStreamTls* tls)
 {
-    bool everyTagNamesSomething = (tls->SecurityTags != NULL);
+    bool everyTagNamesSomething = (tls->SecurityTags != NULL) || (tls->SecurityTagCount == 0U);
     for (size_t index = 0U; everyTagNamesSomething && (index < tls->SecurityTagCount); index++)
     {
         everyTagNamesSomething = (tls->SecurityTags[index] != SEC_TAG_TLS_INVALID);
@@ -78,13 +104,17 @@ static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrSt
     return everyTagNamesSomething;
 }
 
-static struct SolidSyslogStream* ZephyrStream_DrawFromPool(const struct SolidSyslogZephyrStreamConfig* config)
+static struct SolidSyslogStream* ZephyrStream_DrawFromPool(
+    const struct SolidSyslogZephyrStreamConfig* config,
+    const char* const * fingerprints,
+    size_t fingerprintCount
+)
 {
     size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrStream_Allocator);
     struct SolidSyslogStream* handle = SolidSyslogNullStream_Get();
     if (SolidSyslogPoolAllocator_IndexIsValid(&ZephyrStream_Allocator, index) == true)
     {
-        SolidSyslogZephyrStream_Initialise(&ZephyrStream_Pool[index].Base, config);
+        SolidSyslogZephyrStream_Initialise(&ZephyrStream_Pool[index].Base, config, fingerprints, fingerprintCount);
         handle = &ZephyrStream_Pool[index].Base;
     }
     else

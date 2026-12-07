@@ -107,6 +107,7 @@ extern "C"
 #define ZSOCK_TLS_PEER_VERIFY 5
 #define ZSOCK_TLS_CERT_VERIFY_CALLBACK 20
 
+#define ZSOCK_TLS_PEER_VERIFY_OPTIONAL 1
 #define ZSOCK_TLS_PEER_VERIFY_REQUIRED 2
 
     struct zsock_tls_cert_verify_cb

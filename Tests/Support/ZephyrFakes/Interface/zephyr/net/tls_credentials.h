@@ -8,6 +8,8 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_NET_TLS_CREDENTIALS_H_
 #define ZEPHYR_FAKES_ZEPHYR_NET_TLS_CREDENTIALS_H_
 
+#include <stddef.h>
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -20,6 +22,16 @@ extern "C"
     {
         SEC_TAG_TLS_INVALID = -1
     };
+
+    enum tls_credential_type
+    {
+        TLS_CREDENTIAL_NONE,
+        TLS_CREDENTIAL_CA_CERTIFICATE,
+        TLS_CREDENTIAL_PUBLIC_CERTIFICATE,
+        TLS_CREDENTIAL_PRIVATE_KEY
+    };
+
+    int tls_credential_get(sec_tag_t tag, enum tls_credential_type type, void* cred, size_t* credlen);
 
 #ifdef __cplusplus
 }

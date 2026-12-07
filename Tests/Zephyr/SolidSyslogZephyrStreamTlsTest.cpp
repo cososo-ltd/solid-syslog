@@ -12,7 +12,7 @@ using namespace CososoTesting;
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "ZephyrSocketFake.h"
-#include "ZephyrTlsRefusalFake.h"
+#include "ZephyrTlsPeerInspectionFake.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullStream.h"
@@ -28,6 +28,10 @@ using namespace CososoTesting;
 
 // clang-format off
 static const int TEST_DESCRIPTOR = 7;
+static const char* const TEST_SHA256_FINGERPRINT =
+    "sha-256:00:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13:14:15:16:17:18:19:1A:1B:1C:1D:1E:1F";
+static const char* const TEST_OTHER_SHA256_FINGERPRINT =
+    "sha-256:FF:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13:14:15:16:17:18:19:1A:1B:1C:1D:1E:1F";
 
 #define CHECK_SOCKET_CLOSED_ONCE(descriptor)                            \
     {                                                                   \
@@ -69,6 +73,9 @@ extern "C" uint32_t FakeVersion(void* context)
 TEST_GROUP(SolidSyslogZephyrStreamTls)
 {
     sec_tag_t                                tags[2] = {11, 12};
+    const char*                              fingerprints[2] = {TEST_SHA256_FINGERPRINT, TEST_OTHER_SHA256_FINGERPRINT};
+    const char* const*                       pins     = nullptr;
+    size_t                                   pinCount = 0U;
     struct SolidSyslogZephyrStreamTls        tls     = {};
     struct SolidSyslogZephyrStreamConfig     config  = {};
     struct SolidSyslogStream*                stream  = nullptr;
@@ -78,7 +85,7 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
     {
         ZephyrSocketFake_Reset();
         ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
-        ZephyrTlsRefusalFake_Reset();
+        ZephyrTlsPeerInspectionFake_Reset();
         tls.SecurityTags     = tags;
         tls.SecurityTagCount = 2U;
         config.Tls           = &tls;
@@ -94,7 +101,8 @@ TEST_GROUP(SolidSyslogZephyrStreamTls)
 
     void Create()
     {
-        stream = SolidSyslogZephyrStream_Create(&config);
+        stream = (pinCount > 0U) ? SolidSyslogZephyrStream_CreatePinned(&config, pins, pinCount)
+                                 : SolidSyslogZephyrStream_Create(&config);
     }
 
     [[nodiscard]] bool CreateAndOpen()
@@ -173,7 +181,7 @@ TEST(SolidSyslogZephyrStreamTls, AStreamThatDeclaresNoPeerNameSaysThePeerIsUnnam
     );
 }
 
-TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoSecurityTagsIsNotCreatedBecauseNothingCouldAuthoriseThePeer)
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenNeitherTagsNorFingerprintsIsNotCreatedBecauseNothingCouldAuthoriseThePeer)
 {
     tls.SecurityTagCount = 0U;
 
@@ -186,6 +194,88 @@ TEST(SolidSyslogZephyrStreamTls, AStreamGivenNoSecurityTagsIsNotCreatedBecauseNo
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
     );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenFingerprintsAndNoTagsIsCreated)
+{
+    tls.SecurityTags = nullptr;
+    tls.SecurityTagCount = 0U;
+    pins = fingerprints;
+    pinCount = 1U;
+
+    Create();
+
+    CHECK_TRUE(stream != SolidSyslogNullStream_Get());
+    LONGS_EQUAL(0U, ErrorHandlerFake_HandleCallCount());
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoFingerprintsIsNotCreated)
+{
+    pins = nullptr;
+    pinCount = 1U;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamGivenAFingerprintListWithAHoleInItIsNotCreated)
+{
+    fingerprints[1] = nullptr;
+    pins = fingerprints;
+    pinCount = 2U;
+
+    Create();
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedStreamGivenNoTlsBlockIsNotCreated)
+{
+    config.Tls = nullptr;
+
+    stream = SolidSyslogZephyrStream_CreatePinned(&config, fingerprints, 1U);
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CONFIG
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedStreamGivenNoConfigIsNotCreated)
+{
+    stream = SolidSyslogZephyrStream_CreatePinned(nullptr, fingerprints, 1U);
+
+    POINTERS_EQUAL(SolidSyslogNullStream_Get(), stream);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NULL_CONFIG
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedStreamGivenNoFingerprintsIsAuthorisedByItsTagsAlone)
+{
+    stream = SolidSyslogZephyrStream_CreatePinned(&config, nullptr, 0U);
+
+    CHECK_TRUE(stream != SolidSyslogNullStream_Get());
+    LONGS_EQUAL(0U, ErrorHandlerFake_HandleCallCount());
 }
 
 TEST(SolidSyslogZephyrStreamTls, AStreamGivenACountAndNoTagsIsNotCreated)
@@ -258,7 +348,7 @@ TEST(SolidSyslogZephyrStreamTls, APeerNameZephyrRefusesFailsTheOpenBeforeItConne
 TEST(SolidSyslogZephyrStreamTls, AHandshakeZephyrAbandonsFailsTheOpenWithTheRefusalsDetail)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
-    ZephyrTlsRefusalFake_SetDetail(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED);
+    ZephyrTlsPeerInspectionFake_SetDetail(SOLIDSYSLOG_TLS_STREAM_ERROR_PEER_NAME_MISMATCHED);
 
     CHECK_FALSE(CreateAndOpen());
 
@@ -276,39 +366,177 @@ TEST(SolidSyslogZephyrStreamTls, OpenHasTheRefusalWatchedOnItsSocketBeforeItConn
 {
     CHECK_TRUE(CreateAndOpen());
 
-    LONGS_EQUAL(1U, ZephyrTlsRefusalFake_WatchCallCount());
-    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrTlsRefusalFake_LastWatchedSocket());
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_ConnectCallsBeforeLastWatch());
+    LONGS_EQUAL(1U, ZephyrTlsPeerInspectionFake_WatchCallCount());
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrTlsPeerInspectionFake_LastWatchedSocket());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_ConnectCallsBeforeLastWatch());
 }
 
 TEST(SolidSyslogZephyrStreamTls, TheRefusalsDetailIsAskedForWithWhatWasFoundAgainstThePeer)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
-    ZephyrTlsRefusalFake_SetVerdictFound(0x8U);
+    ZephyrTlsPeerInspectionFake_SetVerdictFound(0x8U);
 
     CHECK_FALSE(CreateAndOpen());
 
-    LONGS_EQUAL(0x8U, ZephyrTlsRefusalFake_LastVerdictAskedAbout());
+    LONGS_EQUAL(0x8U, ZephyrTlsPeerInspectionFake_LastVerdictAskedAbout());
 }
 
 TEST(SolidSyslogZephyrStreamTls, EachOpenStartsWithNothingFoundAgainstThePeer)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
-    ZephyrTlsRefusalFake_SetVerdictFound(0x8U);
+    ZephyrTlsPeerInspectionFake_SetVerdictFound(0x8U);
     CHECK_FALSE(CreateAndOpen());
 
     CHECK_FALSE(SolidSyslogStream_Open(stream, address));
 
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_VerdictAtLastWatch());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_VerdictAtLastWatch());
 }
 
 TEST(SolidSyslogZephyrStreamTls, AWatchZephyrRefusesFailsTheOpenBeforeItConnects)
 {
-    ZephyrTlsRefusalFake_SetWatchResult(ENOPROTOOPT);
+    ZephyrTlsPeerInspectionFake_SetWatchResult(ENOPROTOOPT);
 
     CHECK_FALSE(CreateAndOpen());
 
     CHECK_SESSION_REFUSED_BEFORE_THE_CONNECT(ENOPROTOOPT);
+}
+
+TEST(SolidSyslogZephyrStreamTls, AFingerprintThatIsNotWellFormedFailsTheOpenBeforeItConnects)
+{
+    fingerprints[0] = "sha-256:00:01";
+    pins = fingerprints;
+    pinCount = 1U;
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_MALFORMED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, ASha1FingerprintIsObjectedToAndTheStreamStillOpens)
+{
+    fingerprints[0] = "sha-1:00:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13";
+    pins = fingerprints;
+    pinCount = 1U;
+
+    CHECK_TRUE(CreateAndOpen());
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_FINGERPRINT_SHA1
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, OpenAsksWhetherATrustAnchorIsRegisteredUnderItsTags)
+{
+    CHECK_TRUE(CreateAndOpen());
+
+    POINTERS_EQUAL(tags, ZephyrTlsPeerInspectionFake_LastTagsAskedAbout());
+    LONGS_EQUAL(2U, ZephyrTlsPeerInspectionFake_LastTagCountAskedAbout());
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedPeerWithNoTrustAnchorIsVerifiedByTheInspectionAndNotByZephyr)
+{
+    ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
+    pins = fingerprints;
+    pinCount = 2U;
+
+    CHECK_TRUE(CreateAndOpen());
+
+    LONGS_EQUAL(ZSOCK_TLS_PEER_VERIFY_OPTIONAL, ZephyrSocketFake_SetSockOptValue(ZSOCK_SOL_TLS, ZSOCK_TLS_PEER_VERIFY));
+    CHECK_TRUE(ZephyrTlsPeerInspectionFake_InspectionAtLastWatch()->ChainWaived);
+}
+
+TEST(SolidSyslogZephyrStreamTls, TheInspectionIsHandedTheFingerprintsThePeerMayMatch)
+{
+    pins = fingerprints;
+    pinCount = 2U;
+
+    CHECK_TRUE(CreateAndOpen());
+
+    POINTERS_EQUAL(fingerprints, ZephyrTlsPeerInspectionFake_InspectionAtLastWatch()->Fingerprints);
+    LONGS_EQUAL(2U, ZephyrTlsPeerInspectionFake_InspectionAtLastWatch()->FingerprintCount);
+    CHECK_FALSE(ZephyrTlsPeerInspectionFake_InspectionAtLastWatch()->ChainWaived);
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamWithNoTagsHandsZephyrNoTagList)
+{
+    ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
+    tls.SecurityTags = nullptr;
+    tls.SecurityTagCount = 0U;
+    pins = fingerprints;
+    pinCount = 1U;
+
+    CHECK_TRUE(CreateAndOpen());
+
+    CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
+}
+
+TEST(SolidSyslogZephyrStreamTls, AStreamWithNeitherATrustAnchorNorFingerprintsDoesNotConnect)
+{
+    ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_NO_PEER_AUTHORISATION
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, AConnectionTheInspectionDidNotPassIsClosedWhereItAloneVerifiesThePeer)
+{
+    ZephyrTlsPeerInspectionFake_SetAnchorRegistered(false);
+    ZephyrTlsPeerInspectionFake_SetPassed(false);
+    pins = fingerprints;
+    pinCount = 1U;
+
+    CHECK_FALSE(CreateAndOpen());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_ConnectCallCount());
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, APinnedConnectionTheInspectionDidNotPassIsClosedThoughZephyrVerifiedThePeer)
+{
+    ZephyrTlsPeerInspectionFake_SetPassed(false);
+    pins = fingerprints;
+    pinCount = 1U;
+
+    CHECK_FALSE(CreateAndOpen());
+
+    CHECK_SOCKET_CLOSED_ONCE(TEST_DESCRIPTOR);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrStreamTlsErrorSource,
+        SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED,
+        SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_REJECTED
+    );
+}
+
+TEST(SolidSyslogZephyrStreamTls, WhereZephyrVerifiesAPeerWithNoFingerprintsItsConnectionStandsWhateverTheInspectionSays)
+{
+    ZephyrTlsPeerInspectionFake_SetPassed(false);
+
+    CHECK_TRUE(CreateAndOpen());
 }
 
 TEST(SolidSyslogZephyrStreamTls, AStreamsVersionIsTheOneItsIntegratorKeeps)
@@ -342,7 +570,7 @@ TEST(SolidSyslogZephyrStreamTls, ACollectorThatRefusesTheConnectionIsReportedAsA
         SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_REFUSED,
         ECONNREFUSED
     );
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_DetailCallCount());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_DetailCallCount());
 }
 
 TEST(SolidSyslogZephyrStreamTls, APlainStreamAsksNothingOfTlsAndReportsAnAbortedConnectAsItsOwn)
@@ -359,7 +587,7 @@ TEST(SolidSyslogZephyrStreamTls, APlainStreamAsksNothingOfTlsAndReportsAnAborted
         SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED,
         ECONNABORTED
     );
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_WatchCallCount());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_WatchCallCount());
     CHECK_FALSE(ZephyrSocketFake_SetSockOptWasCalled(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
 }
 
@@ -377,5 +605,5 @@ TEST(SolidSyslogZephyrStreamTls, AHandshakeThatRunsOutOfTimeIsReportedAsAHandsha
         SOLIDSYSLOG_TLS_STREAM_ERROR_HANDSHAKE_TIMEOUT,
         EAGAIN
     );
-    LONGS_EQUAL(0U, ZephyrTlsRefusalFake_DetailCallCount());
+    LONGS_EQUAL(0U, ZephyrTlsPeerInspectionFake_DetailCallCount());
 }

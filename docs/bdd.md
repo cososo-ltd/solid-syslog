@@ -174,7 +174,7 @@ etc.) without rewriting feature tags.
 | `@requires_message_size_1500` | Scenario requires `SOLIDSYSLOG_MAX_MESSAGE_SIZE` to be at least 1500 bytes - used by the UDP path-MTU clipping feature, which has to drive an oversized payload through `EMSGSIZE`. The library default is below that by design, so the Linux and Windows targets are built against the tunable override that supplies it (`tunable-override-debug` / `msvc-tunable-override`); the QEMU targets run at the default, so the gate skips the feature there. |
 | `@hmac` | Needs an HMAC-SHA256 at-rest policy wired in the target, so a record sealed on write is verified on replay-read. Carried alongside `@store`, and excluded on VxWorks 6.4, which carries no TLS library to provide the policy. |
 | `@aesgcm` | Needs an AES-256-GCM at-rest policy wired in the target - authenticated encryption rather than integrity alone. Carried alongside `@store`, and excluded on VxWorks 6.4, which carries no TLS library to provide it. |
-| `@pins` | Needs a TLS stream that authorises a peer by certificate fingerprint. Excluded on the Zephyr target, whose stream does not. |
+| `@pins` | Needs a TLS stream that authorises a peer by certificate fingerprint. |
 | `@cipher` | Needs a TLS stream that takes a cipher policy. Excluded on the Zephyr target, whose stream does not. |
 | `@tls13` | Scenario asserts the handshake against a server that refuses everything below TLS 1.3, so delivery alone proves the version negotiated. |
 

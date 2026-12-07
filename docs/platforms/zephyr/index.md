@@ -41,7 +41,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL` | the reason a TLS peer was refused | the stream and `NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION` | authorising a TLS peer by fingerprint, and the reason one was refused | the stream, `NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK`, and `MBEDTLS_HAVE_TIME_DATE` or `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_NO_VALIDITY_CHECK` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_FS_FILE` | the file | `FILE_SYSTEM` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY` | the HMAC-SHA256 policy | `PSA_CRYPTO`, `PSA_WANT_ALG_HMAC`, `PSA_WANT_ALG_SHA_256` and `PSA_WANT_KEY_TYPE_HMAC` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY` | the AES-256-GCM policy | `PSA_CRYPTO`, `PSA_WANT_ALG_GCM` and `PSA_WANT_KEY_TYPE_AES` |
@@ -144,27 +144,49 @@ the connection ends the wait at once.
 ## TLS is a socket type
 
 A stream whose config carries a TLS block takes a Zephyr TLS socket in place
-of a TCP one. Zephyr runs the handshake inside the connect, verifies the peer
-and holds the credentials. You register the trust anchors, and a client
-certificate and key for mutual TLS, with `tls_credential_add`, and give the
-stream the security tags they are under. Key material never reaches the
-library.
+of a TCP one. Zephyr runs the handshake inside the connect and holds the
+credentials. You register the trust anchors, and a client certificate and key
+for mutual TLS, with `tls_credential_add`, and give the stream the security
+tags they are under. Key material never reaches the library.
 
-The stream asks Zephyr for a minimum of TLS 1.2 and always requires the peer
-to be verified. Zephyr negotiates TLS 1.3 where your build has it. Protocol
-versions above that floor, ciphersuites, curves and credential formats are
-your build's, in Kconfig.
+The stream asks Zephyr for a minimum of TLS 1.2. Zephyr negotiates TLS 1.3
+where your build has it. Protocol versions above that floor, ciphersuites,
+curves and credential formats are your build's, in Kconfig.
+
+The peer is authorised by a trust anchor, by a certificate fingerprint, or by
+both, and a stream with both requires both. At each Open the stream asks
+Zephyr whether any of its tags holds a certificate authority's certificate:
+
+- **Where one does, Zephyr verifies the peer.** The stream requires
+  verification, and with fingerprints it also refuses a peer whose certificate
+  matches none of them.
+- **Where none does and the stream has fingerprints, the stream verifies the
+  peer.** Zephyr refuses a required verification that has no trust anchor, so
+  the stream asks for an optional one and refuses the peer itself, from the
+  certificate verification callback: for a certificate that matches no
+  fingerprint, for one outside its validity period, and for one that is not
+  for the declared name. A connection made without the callback passing the
+  peer is closed.
+- **Where none does and the stream has no fingerprints, it does not connect.**
+
+Fingerprints are given to `SolidSyslogZephyrStream_CreatePinned`, which is
+built only with `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`, so a
+build without it cannot give a stream any. They are hashed through PSA Crypto: `PSA_WANT_ALG_SHA_256`, and
+`PSA_WANT_ALG_SHA_1` for a `sha-1` fingerprint.
 
 Zephyr drives the session and the stream only configures it, so the stream
 meets fewer of the [TLS obligations](../../tls.md) than one that drives a TLS
 library. What differs:
 
-- **No pinned fingerprints.** A peer is authorised by a chain to the trust
-  anchors under the tags, and in no other way.
-- **A TLS block with no tags is refused at Create**, as is one with
-  `SEC_TAG_TLS_INVALID` among them, and the stream falls back to the Null
-  object. Tags that hold no trust anchor are not told apart from an untrusted
-  peer: Zephyr refuses the handshake.
+- **A TLS stream with neither tags nor fingerprints is refused at Create**,
+  and the stream falls back to the Null object. So is one with
+  `SEC_TAG_TLS_INVALID` among its tags, one whose fingerprint count has no
+  list behind it or whose list has a NULL entry, and fingerprints given with
+  no TLS block.
+- **Whether a trust anchor is registered is known only with the peer
+  inspection.** Without it the stream always requires Zephyr to verify, and
+  tags that hold no trust anchor are not told apart from an untrusted peer:
+  Zephyr refuses the handshake.
 - **The peer name is fixed at Create as declared, undeclared or opted out.**
   The name itself is read at each Open. A stream that declares none says so
   once, at Create. Whether the name is also sent as the server name indication
@@ -188,11 +210,12 @@ library. What differs:
   connection that is not answered is reported as a plain stream's is, and a
   handshake that runs out of time as `HANDSHAKE_TIMEOUT`.
 - **Why a peer was refused is known only with
-  `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL`.** With it the stream
+  `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION`.** With it the stream
   registers a certificate verification callback and names the refusal in the
-  contract's order: untrusted, then expired or not yet valid, then wrongly
-  named. Without it every refusal is `HANDSHAKE_REJECTED`. The peer is
-  verified either way.
+  contract's order: a fingerprint that matched nothing or could not be
+  computed, then untrusted, then expired or not yet valid, then wrongly named.
+  Without it every refusal is `HANDSHAKE_REJECTED`. The peer is verified
+  either way.
 - **Renegotiation is your build's.** The stream sets nothing. A build
   configured through Zephyr's Kconfig has a TLS library without renegotiation,
   and does not refuse a TLS 1.2 peer that does not acknowledge secure
@@ -388,6 +411,12 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   `SolidSyslogZephyrStreamTlsErrorSource`, and that Open fails. A tag with
   nothing registered under it is such a case. The event carries Zephyr's
   errno.
+- **A stream with neither a trust anchor nor fingerprints raises `ERROR`** from
+  the same source, in the category `SOLIDSYSLOG_CAT_BAD_CONFIG`, as
+  `NO_PEER_AUTHORISATION`, and that Open fails without connecting. A
+  fingerprint that is not well formed does the same, as
+  `FINGERPRINT_MALFORMED`. A `sha-1` fingerprint raises `WARNING` at each
+  Open, as `FINGERPRINT_SHA1`, and the connection is made.
 - **A handshake Zephyr abandons raises `ERROR`** from the same source, in the
   category `SOLIDSYSLOG_CAT_TLS_STREAM_HANDSHAKE_FAILED`, once per run of the
   same detail. A collector that refuses the device's own credential is

@@ -7,8 +7,8 @@ clock, which the harness sets. Its store is in files on LittleFS, through the
 pack's file class, sealed or encrypted through the pack's PSA Crypto policies
 where a scenario asks. Its TLS sender registers the test credentials with
 Zephyr and draws a new stream from the pack when the harness changes a TLS
-setting. The harness leaves out the scenarios tagged `@pins` or `@cipher`,
-which the pack's stream does not offer.
+setting. The harness leaves out the scenarios tagged `@cipher`, which the
+pack's stream does not offer.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build)

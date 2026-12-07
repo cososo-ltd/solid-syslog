@@ -114,7 +114,7 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:69
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrFsFile.c:64
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256Policy.c:68
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:158
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:173
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMessageQueueBuffer.c:370
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
@@ -142,7 +142,7 @@ misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:756
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1075
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
 misra-c2012-11.5:Core/Source/SolidSyslog.c:953
-misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsRefusalDetail.c:50
+misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspectionCallback.c:103
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
 # See docs/misra-deviations.md#d003

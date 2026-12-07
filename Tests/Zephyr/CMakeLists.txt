@@ -130,11 +130,12 @@ zephyr_add_test(SolidSyslogZephyrStreamTest
         SolidSyslogZephyrStreamTest.cpp
         SolidSyslogZephyrStreamTlsTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamPinned.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
-        ${ZEPHYR_FAKES}/ZephyrTlsRefusalFake.c
+        ${ZEPHYR_FAKES}/ZephyrTlsPeerInspectionFake.c
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
@@ -177,19 +178,21 @@ zephyr_add_test(SolidSyslogZephyrAesGcmPolicyTest
 )
 
 # The two bodies a build chooses between for why Zephyr refused a peer.
-zephyr_add_test(SolidSyslogZephyrTlsRefusalNoneTest
+zephyr_add_test(SolidSyslogZephyrTlsPeerInspectionNoneTest
     SOURCES
-        SolidSyslogZephyrTlsRefusalNoneTest.cpp
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalNone.c
+        SolidSyslogZephyrTlsPeerInspectionNoneTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
 )
 
-zephyr_add_test(SolidSyslogZephyrTlsRefusalDetailTest
+zephyr_add_test(SolidSyslogZephyrTlsPeerInspectionCallbackTest
     SOURCES
-        SolidSyslogZephyrTlsRefusalDetailTest.cpp
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsRefusalDetail.c
+        SolidSyslogZephyrTlsPeerInspectionCallbackTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionCallback.c
+        ${ZEPHYR_FAKES}/ZephyrPsaFake.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        ${ZEPHYR_FAKES}/ZephyrTlsCredentialsFake.c
 )
-target_compile_definitions(SolidSyslogZephyrTlsRefusalDetailTest PRIVATE
-    CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL=1
+target_compile_definitions(SolidSyslogZephyrTlsPeerInspectionCallbackTest PRIVATE
+    CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1
 )

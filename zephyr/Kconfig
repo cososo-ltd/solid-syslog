@@ -85,15 +85,29 @@ config SOLIDSYSLOG_ZEPHYR_STREAM
 	  asks for keepalive only where that is on. A stream given security
 	  tags is a TLS stream, which needs NET_SOCKETS_SOCKOPT_TLS.
 
-config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_REFUSAL_DETAIL
-	bool "Say why a TLS peer was refused"
+config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_NO_VALIDITY_CHECK
+	bool "Inspect a TLS peer's certificate without checking its dates"
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM && !MBEDTLS_HAVE_TIME_DATE
+	help
+	  Without MBEDTLS_HAVE_TIME_DATE the TLS library does not check a
+	  certificate's validity period, so an expired certificate that
+	  matches a fingerprint is accepted. Say y only where the device has
+	  no clock to check against and that is acceptable.
+
+config SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION
+	bool "Inspect a TLS peer's certificate"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM && NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK
+	depends on MBEDTLS_HAVE_TIME_DATE || SOLIDSYSLOG_ZEPHYR_STREAM_TLS_NO_VALIDITY_CHECK
 	help
-	  Have a TLS stream register a certificate verification callback, so
-	  that a refused peer is reported as untrusted, expired, not yet valid
-	  or wrongly named. Without it every refusal is reported as a rejected
-	  handshake. The peer is verified either way.
+	  Have a TLS stream register a certificate verification callback. With
+	  it a stream can authorise its peer by certificate fingerprint, which
+	  needs PSA_WANT_ALG_SHA_256 and for a sha-1 fingerprint
+	  PSA_WANT_ALG_SHA_1, and a refused peer is reported as untrusted,
+	  expired, not yet valid, wrongly named or matching no fingerprint.
+	  Without it SolidSyslogZephyrStream_CreatePinned is not built, a peer
+	  is authorised by trust anchor alone, and every refusal is reported
+	  as a rejected handshake.
 
 config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	bool "File over the filesystem layer"

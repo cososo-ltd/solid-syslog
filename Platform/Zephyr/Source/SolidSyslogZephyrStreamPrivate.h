@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGZEPHYRSTREAMPRIVATE_H
 #define SOLIDSYSLOGZEPHYRSTREAMPRIVATE_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "SolidSyslogError.h"
@@ -13,6 +14,7 @@
 #include "SolidSyslogStreamOpenHealth.h"
 #include "SolidSyslogZephyrStream.h"
 #include "SolidSyslogZephyrStreamErrors.h"
+#include "SolidSyslogZephyrTlsPeerInspection.h"
 
 struct SolidSyslogZephyrStream
 {
@@ -21,13 +23,23 @@ struct SolidSyslogZephyrStream
     int Fd;
     int Protocol;
     struct SolidSyslogZephyrStreamTls Tls;
-    uint32_t RefusalVerdict;
+    const char* const * Fingerprints;
+    size_t FingerprintCount;
+    struct SolidSyslogZephyrTlsPeerInspection Inspection;
     struct SolidSyslogStreamOpenHealth OpenHealth;
 };
 
+/* Create, for a stream whose peer may be authorised by fingerprint. */
+struct SolidSyslogStream* SolidSyslogZephyrStream_CreateWithFingerprints(
+    const struct SolidSyslogZephyrStreamConfig* config,
+    const char* const * fingerprints,
+    size_t fingerprintCount
+);
 void SolidSyslogZephyrStream_Initialise(
     struct SolidSyslogStream* base,
-    const struct SolidSyslogZephyrStreamConfig* config
+    const struct SolidSyslogZephyrStreamConfig* config,
+    const char* const * fingerprints,
+    size_t fingerprintCount
 );
 void SolidSyslogZephyrStream_Cleanup(struct SolidSyslogStream* base);
 
