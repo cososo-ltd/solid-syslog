@@ -256,6 +256,16 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheStackMtuLessTheHeadersOnceTheSock
     LONGS_EQUAL(ZSOCK_IP_MTU, ZephyrSocketFake_LastGetSockOptName());
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadDoesNotAskTheStackBeforeTheSocketIsConnected)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetIpMtu(1500);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+
+    CALLED_FAKE(ZephyrSocketFake_GetSockOpt, NEVER);
+}
+
 TEST(SolidSyslogZephyrDatagram, OpenIsRefusedWhenTheStackWillNotGiveASocket)
 {
     ZephyrSocketFake_SetSocketResult(-1);
