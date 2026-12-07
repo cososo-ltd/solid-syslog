@@ -398,6 +398,10 @@ class HostnameTest(unittest.TestCase):
 
             self.assertEqual("192.0.2.2", nucleo_f767zi.hostname_sent(self.CACHE))
 
+    def test_an_image_the_run_gives_a_name_for_sends_that_name(self):
+        with unittest.mock.patch.dict(os.environ, {"BDD_TARGET_HOSTNAME": "zephyr-bdd-target"}):
+            self.assertEqual("zephyr-bdd-target", nucleo_f767zi.hostname_sent(self.CACHE))
+
 
 # The record is taken at the port, ahead of the pipe and threads the run reads
 # through.
