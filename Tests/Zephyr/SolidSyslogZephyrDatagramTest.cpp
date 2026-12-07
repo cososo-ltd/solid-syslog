@@ -95,6 +95,15 @@ TEST_GROUP(SolidSyslogZephyrDatagram)
     {
         return SolidSyslogDatagram_SendTo(datagram, TEST_PAYLOAD, TEST_PAYLOAD_SIZE, address);
     }
+
+    /* Open the datagram and send once, which connects its socket, on a stack
+       that then reports this MTU for it. */
+    void connectWhereTheStackReportsAnMtuOf(int mtu) const
+    {
+        CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+        (void) SendTo();
+        ZephyrSocketFake_SetIpMtu(mtu);
+    }
 };
 
 // clang-format on
@@ -132,6 +141,63 @@ TEST(SolidSyslogZephyrDatagram, SendToAsksTheStackNotToWait)
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
 
     LONGS_EQUAL(ZSOCK_MSG_DONTWAIT, ZephyrSocketFake_LastSendToFlags());
+}
+
+TEST(SolidSyslogZephyrDatagram, TheFirstSendToConnectsTheSocketToTheDestination)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, ONCE);
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastConnectSocket());
+    LONGS_EQUAL(net_htons(TEST_PORT), ZephyrSocketFake_LastConnectAddress()->sin_port);
+    LONGS_EQUAL(net_htonl(TEST_IPV4), ZephyrSocketFake_LastConnectAddress()->sin_addr.s_addr);
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in), ZephyrSocketFake_LastConnectAddressLength());
+}
+
+TEST(SolidSyslogZephyrDatagram, ASecondSendToDoesNotConnectAgain)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, ONCE);
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToConnectsAgainOnceTheDatagramHasBeenClosedAndReopened)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+    SolidSyslogDatagram_Close(datagram);
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, TWICE);
+}
+
+TEST(SolidSyslogZephyrDatagram, ARefusedConnectIsTriedAgainOnTheNextSend)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+    (void) SendTo();
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, TWICE);
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToStillSendsWhenTheConnectIsRefused)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
 }
 
 TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
@@ -185,6 +251,70 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableWhenTheGetterAnswersZ
     LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheStackMtuLessTheHeadersOnceTheSocketIsConnected)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    connectWhereTheStackReportsAnMtuOf(1500);
+
+    LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
+
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastGetSockOptSocket());
+    LONGS_EQUAL(NET_IPPROTO_IP, ZephyrSocketFake_LastGetSockOptLevel());
+    LONGS_EQUAL(ZSOCK_IP_MTU, ZephyrSocketFake_LastGetSockOptName());
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadDoesNotAskTheStackBeforeTheSocketIsConnected)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetIpMtu(1500);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+
+    CALLED_FAKE(ZephyrSocketFake_GetSockOpt, NEVER);
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsWhatTheGetterStatesWhateverTheStackAnswers)
+{
+    recreateWithGetter(nullptr);
+    FakeGetPayloadLimit_ReturnValue = 1200U;
+    connectWhereTheStackReportsAnMtuOf(1500);
+
+    LONGS_EQUAL(1200, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheStackAnswerWhenTheGetterAnswersZero)
+{
+    recreateWithGetter(nullptr);
+    FakeGetPayloadLimit_ReturnValue = 0U;
+    connectWhereTheStackReportsAnMtuOf(1500);
+
+    LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableWhenTheStackRefusesTheOption)
+{
+    connectWhereTheStackReportsAnMtuOf(1500);
+    ZephyrSocketFake_SetGetSockOptFailure(ENOPROTOOPT);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableWhenTheStackAnswersANegativeMtu)
+{
+    connectWhereTheStackReportsAnMtuOf(-1);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+    CALLED_FAKE(ZephyrSocketFake_GetSockOpt, ONCE);
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableOnceTheDatagramIsClosed)
+{
+    connectWhereTheStackReportsAnMtuOf(1500);
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, OpenIsRefusedWhenTheStackWillNotGiveASocket)
 {
     ZephyrSocketFake_SetSocketResult(-1);
@@ -196,6 +326,14 @@ TEST(SolidSyslogZephyrDatagram, SendToReportsOversizeWhenTheDatagramIsTooLongFor
 {
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
     ZephyrSocketFake_SetSendToFailure(EMSGSIZE);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, SendTo());
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToReportsOversizeWhenTheDatagramIsLongerThanTheInterfaceCarries)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetSendToFailure(ENOMEM);
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, SendTo());
 }

@@ -74,6 +74,7 @@ static short socketFakePollEvents;
 static int socketFakePollTimeoutMs;
 
 static int socketFakeSocketError;
+static int socketFakeIpMtu;
 static int socketFakeGetSockOptErrno;
 static unsigned socketFakeGetSockOptCount;
 static int socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
@@ -170,6 +171,7 @@ void ZephyrSocketFake_Reset(void)
     socketFakeRecvSize = 0;
     socketFakeRecvFlags = 0;
     socketFakeSocketError = 0;
+    socketFakeIpMtu = 0;
     socketFakeGetSockOptErrno = 0;
     socketFakeGetSockOptCount = 0;
     socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
@@ -547,6 +549,11 @@ void ZephyrSocketFake_SetSocketError(int err)
     socketFakeSocketError = err;
 }
 
+void ZephyrSocketFake_SetIpMtu(int mtu)
+{
+    socketFakeIpMtu = mtu;
+}
+
 void ZephyrSocketFake_SetGetSockOptFailure(int err)
 {
     socketFakeGetSockOptErrno = err;
@@ -586,7 +593,8 @@ int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen
     }
     else if (*optlen >= sizeof(int))
     {
-        (void) memcpy(optval, &socketFakeSocketError, sizeof(int));
+        bool isIpMtu = (level == NET_IPPROTO_IP) && (optname == ZSOCK_IP_MTU);
+        (void) memcpy(optval, isIpMtu ? &socketFakeIpMtu : &socketFakeSocketError, sizeof(int));
         *optlen = sizeof(int);
     }
     else

@@ -100,6 +100,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /* The error ZSOCK_SO_ERROR holds for the socket. Defaults to 0, none. */
     void ZephyrSocketFake_SetSocketError(int err);
+    /* What ZSOCK_IP_MTU answers for the socket. Defaults to 0. */
+    void ZephyrSocketFake_SetIpMtu(int mtu);
     /* Makes zsock_getsockopt fail, returning -1 with this errno. */
     void ZephyrSocketFake_SetGetSockOptFailure(int err);
 

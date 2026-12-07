@@ -356,19 +356,26 @@ else, so an IPv6 address given as the host does not resolve. An answer in any
 other family is refused rather than stored as a destination the datagram
 cannot send to, and reported.
 
-The datagram does not read the path MTU from the stack. `MaxPayload` answers
-the limit you state through its config's payload-limit callback, or
-`SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where you state none. Reading it from the
-stack is [#1362](https://github.com/cososo-ltd/solid-syslog/issues/1362).
+`MaxPayload` answers the limit you state through the datagram config's
+payload-limit callback. Where you state none it answers the MTU Zephyr
+reports for the socket, less the IPv4 and UDP headers, and
+`SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where Zephyr reports none. The datagram
+connects its socket to the destination on the first send so that Zephyr can
+report one, and a connect Zephyr refuses leaves the tunable as the answer
+until a later send connects.
+
+Zephyr reports the MTU of the interface it sends from. With `NET_IPV4_PMTU`
+it reports the path MTU it has discovered for the destination, once it has
+one. It does not refuse a datagram for exceeding a discovered path MTU, so
+that figure is what a record is trimmed to once a send of it has been refused
+or has failed, and nothing more.
 
 Zephyr refuses a datagram longer than the interface carries, unless your
-build fragments IPv4. It answers `ENOMEM` for one, and `EMSGSIZE` only on a
-socket set not to fragment, so the datagram reports the refusal as a failure.
-The sender reads a failed send of a record longer than the payload limit as
-oversize, and retries it trimmed to that limit. A limit stated above what the
-interface carries defeats that: the trimmed record is refused again, as a
-failure, so the logger keeps it and offers it on every pass, and nothing
-behind it is sent until the limit is corrected.
+build fragments IPv4. It answers `ENOMEM` for one, and `EMSGSIZE` on a socket
+set not to fragment, and the datagram reports either as oversize. The sender
+retries the record trimmed to the payload limit. A limit stated above what
+the interface carries defeats that: the trimmed record is refused again, so
+the sender discards it and reports the loss.
 
 While Zephyr resolves the link address of a next hop it holds the datagrams
 sent to it, and `zsock_sendto` has already answered success for each. It asks

@@ -11,9 +11,14 @@
  *    stack will not give one.
  *  - SendTo writes the whole payload to the address it is handed, without
  *    waiting on the socket, and reports SENT, OVERSIZE where the stack
- *    answers EMSGSIZE, or FAILED for every other refusal.
- *  - MaxPayload answers the limit the config states, or the
- *    SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable.
+ *    answers ENOMEM or EMSGSIZE, or FAILED for every other refusal. The
+ *    first send after Open connects the socket to that address; a connect
+ *    the stack refuses does not stop the send, and is tried again on the
+ *    next.
+ *  - MaxPayload answers the limit the config states. Where it states none
+ *    it answers the MTU the stack reports for the connected socket, less
+ *    the IPv4 and UDP headers, and the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
+ *    tunable where the stack reports none.
  *  - Close releases the socket, and Destroy closes one still open. */
 #ifndef SOLIDSYSLOGZEPHYRDATAGRAM_H
 #define SOLIDSYSLOGZEPHYRDATAGRAM_H
@@ -28,8 +33,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** States the IPv4 payload the path carries, where the integrator knows it. */
     struct SolidSyslogZephyrDatagramConfig
     {
-        /** The payload limit in bytes; NULL, or an answer of zero, uses the
-         *  SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable. */
+        /** The payload limit in bytes; NULL, or an answer of zero, leaves the
+         *  limit to the stack, and to the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
+         *  tunable where the stack reports none. */
         SolidSyslogUdpPayloadLimitFunction GetPayloadLimit;
         void* PayloadLimitContext; /**< Passed back to GetPayloadLimit unchanged; NULL is fine. */
     };
