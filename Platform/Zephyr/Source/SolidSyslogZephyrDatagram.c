@@ -154,7 +154,11 @@ static inline void ZephyrDatagram_ConnectIfNeeded(
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    size_t result = ZephyrDatagram_StackLimit(self);
+    size_t result = 0U;
+    if (self->Config.GetPayloadLimit == NULL)
+    {
+        result = ZephyrDatagram_StackLimit(self);
+    }
     if (result == 0U)
     {
         result = SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
