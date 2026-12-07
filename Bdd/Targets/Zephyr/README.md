@@ -37,6 +37,7 @@ a linker script or a driver source.
 | `BddTargetBoardClock_System.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
 | `BddTargetBoardClock_Rtc.c` | The same on a board with a real-time clock, which keeps the time through a reset |
 | `BddTargetLink.c` | A console line for each change of the network link |
+| `BddTargetCollectorWarmUp.c` | On a board cabled to a real network, finds the way to the collector before the prompt |
 | `BddTargetStore.c` | The pipeline's store seam: LittleFS mounted at `/lfs` over the disk, and the pack's file class |
 | `BddTargetStore_None.c` | The store seam on a board with no medium for a store |
 | `BddTargetDisk.c` | The disk on a machine with none: a file on the host, behind Zephyr's disk-access API |
@@ -123,6 +124,14 @@ the image. That page has the board's run script and its target checklist.
 - A run starts with the banner the board's other images show, naming the image
   as `ZEPHYR`. It is shown before Zephyr configures the network.
 - Zephyr holds `main()` back until the link is up, for five seconds at most.
+  The target then opens a TCP connection to the collector and closes it, for
+  five seconds at most, so that the collector's hardware address is known
+  before the prompt. Zephyr asks once for the address of a datagram's next
+  hop and drops the datagram if no answer comes, and a run sends as soon as it
+  has a prompt.
+- Zephyr cuts the debug port while the part sleeps, and sleeps whenever it is
+  idle. `CONFIG_STM32_ENABLE_DEBUG_SLEEP_STOP` keeps the port, so that the
+  probe can reset the board.
 - Each change of the link is a console line, `[board] link up` or
   `[board] link down`.
 - `set time` sets the board's real-time clock, through Zephyr's driver for it,

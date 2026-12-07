@@ -70,11 +70,12 @@ target_compile_definitions(app PRIVATE BDD_TARGET_COLLECTOR_HOST="${bdd_collecto
 # configuration builds in. Under an emulator a run ends through semihosting,
 # and the store's disk is a file on the host reached the same way. A board
 # with neither starts a run with a banner and ends it with a line on its
-# console, and has no medium for a store.
+# console, has no medium for a store, and is cabled to a network on which it
+# finds the collector before it shows its prompt.
 if(CONFIG_SEMIHOST)
     target_sources(app PRIVATE BddTargetBoardRun_Semihosting.c BddTargetDisk.c BddTargetStore.c)
 else()
-    target_sources(app PRIVATE BddTargetBoardRun_Console.c BddTargetStore_None.c)
+    target_sources(app PRIVATE BddTargetBoardRun_Console.c BddTargetStore_None.c BddTargetCollectorWarmUp.c)
     # Only the file that prints the banner reads the commit, so only it is
     # rebuilt when the commit changes.
     include(${CMAKE_CURRENT_LIST_DIR}/../Boards/BuildCommit.cmake)
