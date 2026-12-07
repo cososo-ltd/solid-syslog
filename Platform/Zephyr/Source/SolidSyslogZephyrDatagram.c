@@ -44,13 +44,13 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
-static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno);
-static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
-static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
     const struct net_sockaddr_in* sin
 );
+static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno);
+static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
+static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
 
 void SolidSyslogZephyrDatagram_Initialise(
     struct SolidSyslogDatagram* base,
@@ -141,13 +141,6 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
     return result;
 }
 
-/* ENOMEM is the stack's answer for a datagram longer than the interface
- * carries; EMSGSIZE is the same on a socket set not to fragment. */
-static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno)
-{
-    return (sendErrno == EMSGSIZE) || (sendErrno == ENOMEM);
-}
-
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
     const struct net_sockaddr_in* sin
@@ -158,6 +151,13 @@ static inline void ZephyrDatagram_ConnectIfNeeded(
         int rc = zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
         self->Connected = (rc == 0);
     }
+}
+
+/* ENOMEM is the stack's answer for a datagram longer than the interface
+ * carries; EMSGSIZE is the same on a socket set not to fragment. */
+static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno)
+{
+    return (sendErrno == EMSGSIZE) || (sendErrno == ENOMEM);
 }
 
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)

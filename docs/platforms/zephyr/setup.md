@@ -45,8 +45,8 @@ struct SolidSyslogAtomicCounter* counter  = SolidSyslogZephyrAtomicCounter_Creat
 struct SolidSyslogAddress*       address  = SolidSyslogZephyrAddress_Create();
 struct SolidSyslogResolver*      resolver = SolidSyslogZephyrResolver_Create();
 
-/* NULL leaves the IPv4 payload limit at the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
-   tunable; supply a getter where you know what the path carries. */
+/* NULL leaves the IPv4 payload limit to the stack; supply a getter to state
+   one yourself. */
 struct SolidSyslogDatagram* datagram = SolidSyslogZephyrDatagram_Create(NULL);
 
 /* NULL leaves the stream's deadline, for a connect and for a send that waits
