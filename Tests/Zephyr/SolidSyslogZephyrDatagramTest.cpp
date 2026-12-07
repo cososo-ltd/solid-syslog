@@ -158,6 +158,18 @@ TEST(SolidSyslogZephyrDatagram, ASecondSendToDoesNotConnectAgain)
     CALLED_FAKE(ZephyrSocketFake_Connect, ONCE);
 }
 
+TEST(SolidSyslogZephyrDatagram, SendToConnectsAgainOnceTheDatagramHasBeenClosedAndReopened)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    (void) SendTo();
+    SolidSyslogDatagram_Close(datagram);
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, TWICE);
+}
+
 TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
 {
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
