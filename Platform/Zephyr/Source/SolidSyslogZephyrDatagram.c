@@ -145,8 +145,8 @@ static inline void ZephyrDatagram_ConnectIfNeeded(
 {
     if (!self->Connected)
     {
-        (void) zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
-        self->Connected = true;
+        int rc = zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+        self->Connected = (rc == 0);
     }
 }
 
