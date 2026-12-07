@@ -44,6 +44,7 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
+static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
     const struct net_sockaddr_in* sin
@@ -153,7 +154,26 @@ static inline void ZephyrDatagram_ConnectIfNeeded(
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    return SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
+    size_t result = ZephyrDatagram_StackLimit(self);
+    if (result == 0U)
+    {
+        result = SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
+    }
+    return result;
+}
+
+/* Zero where the stack gives no answer. */
+static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self)
+{
+    size_t result = 0U;
+    int mtu = 0;
+    net_socklen_t mtuSize = (net_socklen_t) sizeof(mtu);
+    (void) zsock_getsockopt(self->Fd, NET_IPPROTO_IP, ZSOCK_IP_MTU, &mtu, &mtuSize);
+    if (mtu > 0)
+    {
+        result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
+    }
+    return result;
 }
 
 static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
