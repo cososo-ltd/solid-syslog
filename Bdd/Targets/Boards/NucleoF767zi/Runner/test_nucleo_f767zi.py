@@ -389,6 +389,16 @@ class BoardAddressTest(unittest.TestCase):
             nucleo_f767zi.board_address_in("CMAKE_BUILD_TYPE:STRING=Debug\n")
 
 
+class HostnameTest(unittest.TestCase):
+    CACHE = "SOLIDSYSLOG_BDD_BOARD_IP:STRING=192.0.2.2\n"
+
+    def test_an_image_with_no_name_of_its_own_sends_its_address(self):
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop("BDD_TARGET_HOSTNAME", None)
+
+            self.assertEqual("192.0.2.2", nucleo_f767zi.hostname_sent(self.CACHE))
+
+
 # The record is taken at the port, ahead of the pipe and threads the run reads
 # through.
 class RecordedPortTest(unittest.TestCase):
