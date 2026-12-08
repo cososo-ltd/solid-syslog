@@ -11,6 +11,7 @@
 #include "SolidSyslogZephyrFsFile.h"
 
 #include <zephyr/fs/fs.h>
+#include <zephyr/storage/disk_access.h>
 #include <zephyr/fs/littlefs.h>
 #include <zephyr/storage/flash_map.h>
 
@@ -30,6 +31,8 @@ static inline struct fs_mount_t* Chosen(void);
 static inline bool IsUnder(const char* path, const char* mountPoint);
 static inline bool RemoveAFile(const struct fs_mount_t* medium, bool* removed);
 
+static const char CARD_DISK[] = "SD";
+
 static FATFS card;
 FS_LITTLEFS_DECLARE_DEFAULT_CONFIG(flash);
 
@@ -45,12 +48,15 @@ static struct fs_mount_t media[MEDIA] = {
 
 static struct fs_mount_t* mounted = NULL;
 
-/* Zephyr formats a medium when the mount finds no filesystem on it. */
+/* Zephyr formats a medium when the mount finds no filesystem on it. The card
+ * is started whichever medium is chosen: until its first command it takes the
+ * bus's data line for its own, whatever its chip select is doing. */
 bool BddTargetStore_Mount(void)
 {
     if (mounted == NULL)
     {
         struct fs_mount_t* medium = Chosen();
+        (void) disk_access_ioctl(CARD_DISK, DISK_IOCTL_CTRL_INIT, NULL);
         int result = (medium != NULL) ? fs_mount(medium) : -ENOENT;
         if (result != 0)
         {

@@ -34,8 +34,8 @@ inbound UDP and TCP on the collector port allowed from the board's network.
 Nothing else may hold that port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
-The tag filter excludes TLS (@tls), which has not been run on the board. Each
-image keeps its store on a medium that survives a reset (a MicroSD card under
+The tag filter excludes TLS (@tls) for every image but zephyr, on which it
+excludes only the scenarios that choose a cipher (@cipher). Each image keeps its store on a medium that survives a reset (a MicroSD card under
 lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash, and either
 under zephyr), so the run wipes it before each scenario that uses a store
 (@store). The zephyr image keeps its store on the card unless -StorePath
@@ -91,11 +91,13 @@ $collectorPort = 5514
 $healthUri = 'http://127.0.0.1:13133/'
 # For each image: the image it is built in, as .github/workflows/ci.yml names
 # it; the directory it is built in, and its ELF there; the name in its banner;
-# the name it sends as its HOSTNAME, where that is not its address; the tag of
-# the scenarios it cannot run, beyond those no image on the board can; and the
+# the name it sends as its HOSTNAME, where that is not its address; the tags
+# of the transports it is run over, and the tag of the scenarios it cannot
+# run beyond those no image on the board can; the collector configuration
+# under Bdd/otel that has a listener for each of those transports; and the
 # seconds a sustained run leaves between file-store messages, which is empty
 # for an image with no store. The interval is one the image's store was found
-# to keep up with. For the flash, docs/roles/flash-store-costs.md has what was
+# to keep up with on the medium it uses unless told otherwise. For the flash, docs/roles/flash-store-costs.md has what was
 # tried and what was not kept up with.
 #
 # An image the repository's own CMake builds has a preset and a build target.
@@ -115,7 +117,7 @@ $images = @{
         Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.25' }
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05' }
 }
 $zephyrBoard = 'nucleo_f767zi'
 $zephyrApplication = 'Bdd/Targets/Zephyr'

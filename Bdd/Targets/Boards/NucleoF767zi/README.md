@@ -88,16 +88,17 @@ the fifth.
 The [Zephyr BDD target](../../Zephyr/README.md#on-the-nucleo-f767zi) is a
 Zephyr application, built with `west build` in the `zephyr` image and over
 Zephyr's own drivers for the board. Its page says how it takes its addresses,
-what it shows on the console and what it does not have on the board.
+what it shows on the console, where it keeps its store and how it is told
+which medium to use.
 [`docs/builds.md`](../../../../docs/builds.md#zephyr---west-build) has its
 build command.
 
 On this page the [tools](#tools-on-the-development-machine),
 [flash](#flash), [reset](#reset), [console](#console) settings,
 [collector](#collector), [run script](#running-the-bdd-scenarios),
-[pin plan](#pin-plan) for the board itself and
-[target checklist](#target-checklist) apply to it. The sections on the
-network, caches, clock, disk and flash describe the other images.
+[pin plan](#pin-plan) and [target checklist](#target-checklist) apply to it.
+The sections on the network, caches, clock, disk and flash describe the other
+images, as does [what the board does not have yet](#what-the-board-does-not-have-yet).
 
 ## Network
 
@@ -499,6 +500,11 @@ It writes each message it receives to `Bdd/output/received_udp.jsonl` or
 `Bdd/output/received_tcp.jsonl`, as a record of the fields its RFC 5424 parser
 found.
 
+The Zephyr image also sends over TLS and mutual TLS, so its run starts the
+collector with `Bdd/otel/config.yaml`, which has a listener for each
+certificate the TLS scenarios use, and with `OTELCOL_LISTEN_HOST` set to
+`0.0.0.0` so that they listen on every interface.
+
 ## Running the BDD scenarios
 
 With the board attached by USB and cabled to the test network, from Windows
@@ -521,10 +527,11 @@ builds it in, writes it to the board, starts the collector and runs Behave.
 | `-SustainedRun <count>` | Runs no scenario, and sends that many messages over UDP and then over TCP |
 | `-FileStore` | With `-SustainedRun`, sends every message through a file store on the image's medium, which the run wipes first. Refused for an image with no store |
 | `-FileStoreInterval <seconds>` | The pace of a file-store run, in place of the image's own |
+| `-StorePath <path>` | For an image with more than one medium for its store, the path that names the one to use. The Zephyr image's page has its paths |
 
 The scenarios are those tagged `@udp` or `@tcp`, less what the board
-[does not have yet](#what-the-board-does-not-have-yet), and less `@store` for
-an image with no store. The run sets the
+[does not have yet](#what-the-board-does-not-have-yet). For the Zephyr image
+they are those tagged `@tls` or `@mtls` too, less `@cipher`. The run sets the
 board's clock, so it runs the `@rtc` scenarios and not the `@no_rtc` ones. The
 script holds the tag filter.
 
@@ -745,10 +752,7 @@ change to all of them.
 | CMSIS-RTOS2 + lwIP Sockets | `build-nucleo-cmsisrtos-lwipsocket` | `-Target cmsis` | LittleFS on the W25Q128 flash |
 | CMSIS-RTOS2 + lwIP Sockets, store on raw flash | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `-Target cmsis-norflash` | The block store directly on the W25Q128 flash |
 | FreeRTOS-Plus-TCP | `build-nucleo-freertos-plustcp` | `-Target plustcp` | FreeRTOS-Plus-FAT on the MicroSD card |
-| Zephyr | `build-nucleo-zephyr` | `-Target zephyr` | None |
-
-For an image with no store, step 5 and the file-store run of step 6 are
-recorded as not run.
+| Zephyr | `build-nucleo-zephyr` | `-Target zephyr` | FAT on the MicroSD card |
 
 The board is cabled to the test network, with a MicroSD card in its breakout
 and the flash breakout wired. Its ST-LINK has

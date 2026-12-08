@@ -3,9 +3,9 @@
 The BDD target for Zephyr: the pipeline the other RTOS targets share, in
 `Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP, TCP, TLS and
 mutual TLS, addresses the collector by name, and takes its time from Zephyr's realtime
-clock, which the harness sets. Its store is in files on LittleFS, through the
-pack's file class, sealed or encrypted through the pack's PSA Crypto policies
-where a scenario asks. Its TLS sender registers the test credentials with
+clock, which the harness sets. Its store is in files, through the pack's file
+class, sealed or encrypted through the pack's PSA Crypto policies where a
+scenario asks. Its TLS sender registers the test credentials with
 Zephyr and draws a new stream from the pack when the harness changes a TLS
 setting. The harness leaves out the scenarios tagged `@cipher`, which the
 pack's stream does not offer.
@@ -39,7 +39,7 @@ a linker script or a driver source.
 | `BddTargetLink.c` | A console line for each change of the network link |
 | `BddTargetCollectorWarmUp.c` | On a board cabled to a real network, finds the way to the collector before the prompt |
 | `BddTargetStore.c` | The pipeline's store seam: LittleFS mounted at `/lfs` over the disk, and the pack's file class |
-| `BddTargetStore_None.c` | The store seam on a board with no medium for a store |
+| `BddTargetStore_Media.c` | The store seam on a board with media of its own: FAT on a card or LittleFS on a flash part, by the path the store is given |
 | `BddTargetDisk.c` | The disk on a machine with none: a file on the host, behind Zephyr's disk-access API |
 | `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
 
@@ -107,8 +107,9 @@ target's ELF.
 ## On the NUCLEO-F767ZI
 
 The same application, built with `west build -b nucleo_f767zi`. Zephyr's own
-drivers reach the board's console, Ethernet MAC and PHY, real-time clock and
-hardware random number generator, so none of the board's code under
+drivers reach the board's console, Ethernet MAC and PHY, real-time clock,
+hardware random number generator and the card and flash on its SPI bus, so
+none of the board's code under
 [`Bdd/Targets/Boards/NucleoF767zi/`](../Boards/NucleoF767zi/README.md) is in
 the image. That page has the board's run script and its target checklist.
 
@@ -140,12 +141,29 @@ the image. That page has the board's run script and its target checklist.
   realtime clock from the real-time clock, if that has been set since the
   board was powered. The overlay runs the real-time clock from the board's
   32.768 kHz crystal.
-- The image has no store. `set store file` answers `set: invalid` and the
-  target stays on the store it started with.
+- The store's media are the board's MicroSD card, under FAT at `/SD:`, and
+  its W25Q128 flash, under LittleFS at `/lfs`. The overlay describes both to
+  Zephyr's drivers and gives LittleFS the first 8 MiB of the flash. The pack's
+  file class reaches either through Zephyr's filesystem interface.
+- The store is on the card unless `set store-path` names another path before
+  `set store file`: `set store-path /lfs/STORE` puts it on the flash. Only the
+  medium chosen is mounted, and Zephyr formats one that holds no filesystem.
+  The card is started first whichever is chosen, so that it is off the bus
+  the flash shares.
+- `set store wipe` removes every file at the top of the chosen medium.
+- The card and the flash run at 6.75 MHz. A card is started at 400 kHz or
+  less, and Zephyr's SPI driver cannot divide the bus's clock that far from
+  the 108 MHz Zephyr's description of the board gives it, so the overlay
+  halves that clock. It also pulls the card's data line up.
+- On the flash the store kept up with two messages a second and not with
+  four. [Issue 1378](https://github.com/cososo-ltd/solid-syslog/issues/1378)
+  has what happened at four. On the card it kept up with twenty a second.
 - A run ends with `exit: ok`, or `exit: failed` and its status with the red
   LED lit, and the part halts until it is reset. A fatal error Zephyr raises
   is a `[board] fault:` line first.
-- TLS is linked, and has not been run on the board.
+- TLS and mutual TLS reach the collector at its address, and check its
+  certificate against the name `syslog-ng`. PSA draws its randomness from
+  Zephyr's driver for the board's generator.
 
 ## Running it
 
