@@ -160,6 +160,15 @@ class WipeTheDiskTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "did not wipe its disk.*no answer"):
             nucleo_f767zi.wipe_the_disk(self.console, 5)
 
+    def test_the_store_path_the_run_names_is_told_before_the_wipe(self):
+        self.port.arrived.put(b"set store-path=/lfs/STORE\r\nSolidSyslog> ")
+        self.port.arrived.put(b"set store=wipe\r\nSolidSyslog> ")
+
+        with unittest.mock.patch.dict(os.environ, {"NUCLEO_F767ZI_STORE_PATH": "/lfs/STORE"}):
+            nucleo_f767zi.wipe_the_disk(self.console, 5)
+
+        self.assertEqual(b"set store-path /lfs/STORE\nset store wipe\n", self.port.written)
+
 
 class StorePathTest(unittest.TestCase):
     def setUp(self):
@@ -209,6 +218,15 @@ class UseTheFileStoreTest(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "did not take the file store"):
             nucleo_f767zi.use_the_file_store(self.console, 5)
+
+    def test_the_store_path_the_run_names_is_told_before_the_file_store_is_asked_for(self):
+        self.port.arrived.put(b"set store-path=/lfs/STORE\r\nSolidSyslog> ")
+        self.port.arrived.put(b"set store=file\r\nSolidSyslog> ")
+
+        with unittest.mock.patch.dict(os.environ, {"NUCLEO_F767ZI_STORE_PATH": "/lfs/STORE"}):
+            nucleo_f767zi.use_the_file_store(self.console, 5)
+
+        self.assertEqual(b"set store-path /lfs/STORE\nset store file\n", self.port.written)
 
 
 class StoreReportTest(unittest.TestCase):
