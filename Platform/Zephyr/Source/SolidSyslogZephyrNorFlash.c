@@ -44,6 +44,7 @@ static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId);
+static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
 static inline bool ZephyrNorFlash_IsInThePartition(
@@ -68,7 +69,8 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
     self->BlockSize = 0U;
     self->BlockCount = 0U;
-    return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_LearnThePages(self);
+    return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_DeviceIsReady(self) &&
+           ZephyrNorFlash_LearnThePages(self);
 }
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base)
@@ -90,6 +92,20 @@ static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* se
         );
     }
     return result == 0;
+}
+
+static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash* self)
+{
+    bool ready = flash_area_device_is_ready(self->Partition);
+    if (!ready)
+    {
+        ZephyrNorFlash_Report(
+            SOLIDSYSLOG_NOR_FLASH_IO_FAILED_SEVERITY,
+            SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
+            SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY
+        );
+    }
+    return ready;
 }
 
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
