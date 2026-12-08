@@ -3,8 +3,11 @@
 
 using namespace CososoTesting;
 
+#include <array>
 #include <cerrno>
+#include <cstdint>
 
+#include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
@@ -12,6 +15,7 @@ using namespace CososoTesting;
 #include "SolidSyslogNorFlashCategories.h"
 #include "SolidSyslogNullNorFlash.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrNorFlash.h"
 #include "SolidSyslogZephyrNorFlashErrors.h"
 #include "ZephyrFlashFake.h"
@@ -314,4 +318,171 @@ TEST(SolidSyslogZephyrNorFlash, ClosesNoPartitionWhenZephyrDidNotOpenOne)
     flash = SolidSyslogZephyrNorFlash_Create(&config);
 
     CALLED_FAKE(ZephyrFlashFake_Close, NEVER);
+}
+
+TEST(SolidSyslogZephyrNorFlash, IsTheNullFlashOnceDestroyed)
+{
+    struct SolidSyslogNorFlash* destroyed = SolidSyslogZephyrNorFlash_Create(&config);
+
+    SolidSyslogZephyrNorFlash_Destroy(destroyed);
+
+    LONGS_EQUAL(0, SolidSyslogNorFlash_GetBlockSize(destroyed));
+    LONGS_EQUAL(0, SolidSyslogNorFlash_GetBlockCount(destroyed));
+}
+
+TEST(SolidSyslogZephyrNorFlash, ReportsADestroyOfSomethingItDidNotCreate)
+{
+    struct SolidSyslogNorFlashDummy
+    {
+        void* members[5];
+    } notAFlash = {};
+    ErrorHandlerFake_Install(nullptr);
+
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) -- a handle the pool never issued
+    SolidSyslogZephyrNorFlash_Destroy(reinterpret_cast<struct SolidSyslogNorFlash*>(&notAFlash));
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrNorFlashErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogZephyrNorFlash, ReportsASecondDestroyOfTheSameFlash)
+{
+    struct SolidSyslogNorFlash* destroyed = SolidSyslogZephyrNorFlash_Create(&config);
+    SolidSyslogZephyrNorFlash_Destroy(destroyed);
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrNorFlash_Destroy(destroyed);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrNorFlashErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogZephyrNorFlash, NamesEveryDetailItReports)
+{
+    STRCMP_EQUAL("PAGES_DIFFER", SolidSyslogZephyrNorFlashErrors_Name(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER));
+    for (int32_t detail = 0; detail < SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX; detail++)
+    {
+        CHECK_TRUE(SolidSyslogZephyrNorFlashErrors_Name(detail) != nullptr);
+    }
+    POINTERS_EQUAL(nullptr, SolidSyslogZephyrNorFlashErrors_Name(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX));
+}
+
+TEST(SolidSyslogZephyrNorFlash, NamesItselfAsTheSourceOfWhatItReports)
+{
+    STRCMP_EQUAL("ZephyrNorFlash", SolidSyslogZephyrNorFlashErrorSource.Name);
+}
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrNorFlashPool)
+{
+    struct SolidSyslogZephyrNorFlashConfig config = {};
+    std::array<struct SolidSyslogNorFlash*, SOLIDSYSLOG_NOR_FLASH_POOL_SIZE> pooled = {};
+    struct SolidSyslogNorFlash* overflow = nullptr;
+
+    void setup() override
+    {
+        ZephyrFlashFake_Reset();
+        config.PartitionId = ZEPHYR_FLASH_FAKE_PARTITION_ID;
+    }
+
+    void teardown() override
+    {
+        for (auto* handle : pooled)
+        {
+            if (handle != nullptr)
+            {
+                SolidSyslogZephyrNorFlash_Destroy(handle);
+            }
+        }
+        ConfigLockFake_Uninstall();
+    }
+
+    void FillPool()
+    {
+        for (auto*& slot : pooled)
+        {
+            slot = SolidSyslogZephyrNorFlash_Create(&config);
+        }
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrNorFlashPool, FillsWithoutAReport)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    FillPool();
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogZephyrNorFlashPool, ReportsExhaustionAndAnswersTheNullFlash)
+{
+    FillPool();
+    ErrorHandlerFake_Install(nullptr);
+
+    overflow = SolidSyslogZephyrNorFlash_Create(&config);
+
+    POINTERS_EQUAL(SolidSyslogNullNorFlash_Get(), overflow);
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrNorFlashErrorSource,
+        SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_POOL_EXHAUSTED
+    );
+}
+
+TEST(SolidSyslogZephyrNorFlashPool, OpensNoPartitionWhenThePoolIsExhausted)
+{
+    FillPool();
+    const unsigned opens = ZephyrFlashFake_OpenCallCount();
+
+    overflow = SolidSyslogZephyrNorFlash_Create(&config);
+
+    LONGS_EQUAL(opens, ZephyrFlashFake_OpenCallCount());
+}
+
+TEST(SolidSyslogZephyrNorFlashPool, GivesBackTheSlotOfAPartitionItRefuses)
+{
+    ZephyrFlashFake_SetErasedValue(0x00U);
+    overflow = SolidSyslogZephyrNorFlash_Create(&config);
+    POINTERS_EQUAL(SolidSyslogNullNorFlash_Get(), overflow);
+    ZephyrFlashFake_SetErasedValue(0xFFU);
+
+    FillPool();
+
+    /* Every slot: one the refusal kept would leave the last without. */
+    for (const auto* handle : pooled)
+    {
+        CHECK_TRUE(handle != SolidSyslogNullNorFlash_Get());
+    }
+}
+
+TEST(SolidSyslogZephyrNorFlashPool, HasASlotAgainOnceAFlashIsDestroyed)
+{
+    FillPool();
+    SolidSyslogZephyrNorFlash_Destroy(pooled[0]);
+
+    pooled[0] = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_TRUE(pooled[0] != SolidSyslogNullNorFlash_Get());
+}
+
+TEST(SolidSyslogZephyrNorFlashPool, CreateAcquiresAndReleasesConfigLockOnFirstFreeSlot)
+{
+    ConfigLockFake_Install();
+
+    pooled[0] = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CALLED_FAKE(ConfigLockFake_Lock, ONCE);
+    CALLED_FAKE(ConfigLockFake_Unlock, ONCE);
 }
