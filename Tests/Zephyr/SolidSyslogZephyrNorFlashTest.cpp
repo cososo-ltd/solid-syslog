@@ -52,3 +52,17 @@ TEST(SolidSyslogZephyrNorFlash, HasABlockForEachPageOfThePartition)
 
     LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PARTITION_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockCount(flash));
 }
+
+TEST(SolidSyslogZephyrNorFlash, ReadsTheBytesAtAnOffsetInABlock)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+    const size_t secondBlock = ZEPHYR_FLASH_FAKE_PARTITION_OFFSET + ZEPHYR_FLASH_FAKE_PAGE_BYTES;
+    ZephyrFlashFake_DeviceBytes()[secondBlock + 5U] = 0xA5U;
+    ZephyrFlashFake_DeviceBytes()[secondBlock + 6U] = 0x5AU;
+    uint8_t bytes[2] = {};
+
+    CHECK_TRUE(SolidSyslogNorFlash_Read(flash, 1U, 5U, bytes, sizeof(bytes)));
+
+    BYTES_EQUAL(0xA5U, bytes[0]);
+    BYTES_EQUAL(0x5AU, bytes[1]);
+}
