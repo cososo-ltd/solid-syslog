@@ -27,6 +27,18 @@ using namespace CososoTesting;
         zephyrError                                   \
     )
 
+// Asserts Create refused, answering the Null flash, for exactly this reason.
+#define CHECK_REFUSED_AS_BAD_CONFIG(code)                 \
+    {                                                     \
+        POINTERS_EQUAL(SolidSyslogNullNorFlash_Get(), flash); \
+        CHECK_ERROR_REPORTED_ONCE(                        \
+            SOLIDSYSLOG_SEVERITY_CRITICAL,                \
+            &SolidSyslogZephyrNorFlashErrorSource,        \
+            SOLIDSYSLOG_CAT_BAD_CONFIG,                   \
+            code                                          \
+        );                                                \
+    }
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrNorFlash)
 {
@@ -144,4 +156,14 @@ TEST(SolidSyslogZephyrNorFlash, FailsAndReportsAnEraseZephyrFails)
     CHECK_FALSE(SolidSyslogNorFlash_Erase(flash, 0U));
 
     CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED, -EIO);
+}
+
+TEST(SolidSyslogZephyrNorFlash, RefusesANullConfig)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(nullptr);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NULL_CONFIG);
+    CALLED_FAKE(ZephyrFlashFake_Open, NEVER);
 }
