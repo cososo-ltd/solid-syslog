@@ -14,6 +14,7 @@ const char* SolidSyslogZephyrNorFlashErrors_Name(int32_t detail)
     static const char* const names[SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX] = {
         [SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_POOL_EXHAUSTED] = "POOL_EXHAUSTED",
         [SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_UNKNOWN_DESTROY] = "UNKNOWN_DESTROY",
+        [SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED] = "READ_FAILED",
     };
 
     return SolidSyslogErrorName_Lookup(names, (int32_t) SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX, detail);

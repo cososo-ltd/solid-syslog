@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "SolidSyslogError.h"
+#include "SolidSyslogNorFlashCategories.h"
 #include "SolidSyslogNorFlashDefinition.h"
 #include "SolidSyslogNullNorFlash.h"
 #include "SolidSyslogZephyrNorFlashErrors.h"
@@ -46,6 +47,7 @@ static inline bool ZephyrNorFlash_IsInThePartition(
     const struct SolidSyslogZephyrNorFlash* self,
     const struct flash_pages_info* page
 );
+static inline bool ZephyrNorFlash_Succeeded(int result, enum SolidSyslogZephyrNorFlashErrors failure);
 static inline off_t ZephyrNorFlash_OffsetOf(
     const struct SolidSyslogZephyrNorFlash* self,
     size_t blockIndex,
@@ -111,6 +113,23 @@ static bool ZephyrNorFlash_Read(
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_read(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, offset), buffer, count);
+    return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED);
+}
+
+/* Zephyr answers zero, or a negative errno, which is reported behind the
+ * fault. */
+static inline bool ZephyrNorFlash_Succeeded(int result, enum SolidSyslogZephyrNorFlashErrors failure)
+{
+    if (result != 0)
+    {
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_NOR_FLASH_IO_FAILED_SEVERITY,
+            &SolidSyslogZephyrNorFlashErrorSource,
+            SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
+            (int32_t) failure,
+            (int32_t) result
+        );
+    }
     return result == 0;
 }
 
