@@ -262,3 +262,10 @@ TEST(BddTargetStoreSettings, PathPrefixIsTheOneOfferedUntilSet)
 {
     STRCMP_EQUAL("/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
 }
+
+TEST(BddTargetStoreSettings, SetStorePathChangesThePathPrefix)
+{
+    CHECK_TRUE(BddTargetStoreSettings_SetByName("store-path", "/SD:/STORE"));
+
+    STRCMP_EQUAL("/SD:/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
