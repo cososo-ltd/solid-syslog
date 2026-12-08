@@ -301,3 +301,13 @@ TEST(SolidSyslogZephyrNorFlash, RefusesPagesThatDifferThoughTheyComeToAsMuchAsPa
 
     CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
 }
+
+TEST(SolidSyslogZephyrNorFlash, ClosesThePartitionWhenDestroyed)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    SolidSyslogZephyrNorFlash_Destroy(flash);
+    flash = nullptr;
+
+    CALLED_FAKE(ZephyrFlashFake_Close, ONCE);
+}
