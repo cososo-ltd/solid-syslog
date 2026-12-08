@@ -182,6 +182,11 @@ bool BddTargetStoreSettings_MaxBlockSizeIsSet(void)
     return maxBlockSizeIsSet;
 }
 
+const char* BddTargetStoreSettings_PathPrefix(const char* otherwise)
+{
+    return otherwise;
+}
+
 enum SolidSyslogDiscardPolicy BddTargetStoreSettings_GetDiscardPolicy(void* context)
 {
     (void) context;
