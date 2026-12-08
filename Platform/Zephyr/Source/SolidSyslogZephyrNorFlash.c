@@ -52,6 +52,7 @@ static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(stru
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId);
 static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self);
+static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
@@ -125,7 +126,16 @@ static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFla
     ) && ZephyrNorFlash_IsMet(
         flash_area_align(self->Partition) == (uint32_t) ZEPHYRNORFLASH_ONE_BYTE,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_WRITE_BLOCK_NOT_ONE_BYTE
+    ) && ZephyrNorFlash_IsMet(
+        ZephyrNorFlash_HasExplicitErase(self),
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE
     );
+}
+
+static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self)
+{
+    const struct flash_parameters* parameters = flash_get_parameters(flash_area_get_device(self->Partition));
+    return (flash_params_get_erase_cap(parameters) & FLASH_ERASE_C_EXPLICIT) != 0;
 }
 
 /* Reports what the device or the partition lacks. */
