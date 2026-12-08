@@ -4,6 +4,7 @@
 
 #include "SolidSyslogZephyrNorFlash.h"
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -61,7 +62,6 @@ static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId);
-static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
@@ -88,8 +88,8 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
     self->Partition = NULL;
-    return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_DeviceIsReady(self) &&
-           ZephyrNorFlash_DeviceIsNorFlash(self) && ZephyrNorFlash_LearnThePages(self);
+    return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_DeviceIsNorFlash(self) &&
+           ZephyrNorFlash_LearnThePages(self);
 }
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base)
@@ -97,10 +97,16 @@ static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(stru
     return (struct SolidSyslogZephyrNorFlash*) base;
 }
 
+/* Zephyr opens no partition of a device that is not ready, which is a fault
+ * of the hardware and not of what Create was given. */
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId)
 {
     int result = flash_area_open(partitionId, &self->Partition);
-    if (result != 0)
+    if (result == -ENODEV)
+    {
+        (void) ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY);
+    }
+    else if (result != 0)
     {
         SolidSyslog_ErrorWithNativeCode(
             SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
@@ -110,21 +116,11 @@ static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* se
             (int32_t) result
         );
     }
-    return result == 0;
-}
-
-static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash* self)
-{
-    bool ready = flash_area_device_is_ready(self->Partition);
-    if (!ready)
+    else
     {
-        ZephyrNorFlash_Report(
-            SOLIDSYSLOG_NOR_FLASH_IO_FAILED_SEVERITY,
-            SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
-            SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY
-        );
+        /* Opened. */
     }
-    return ready;
+    return result == 0;
 }
 
 /* What the block device above needs of a flash, asked of the driver. */
