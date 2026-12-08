@@ -122,3 +122,15 @@ TEST(SolidSyslogZephyrNorFlash, FailsAndReportsAReadZephyrFails)
 
     CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED, -EIO);
 }
+
+TEST(SolidSyslogZephyrNorFlash, FailsAndReportsAProgramZephyrFails)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+    ZephyrFlashFake_SetWriteResult(-EIO);
+    ErrorHandlerFake_Install(nullptr);
+    const uint8_t byte = 0U;
+
+    CHECK_FALSE(SolidSyslogNorFlash_Program(flash, 0U, 0U, &byte, sizeof(byte)));
+
+    CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED, -EIO);
+}
