@@ -45,3 +45,10 @@ TEST(SolidSyslogZephyrNorFlash, HasBlocksOfThePartitionsPageSize)
 
     LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockSize(flash));
 }
+
+TEST(SolidSyslogZephyrNorFlash, HasABlockForEachPageOfThePartition)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PARTITION_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockCount(flash));
+}
