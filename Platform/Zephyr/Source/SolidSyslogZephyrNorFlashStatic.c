@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
@@ -18,6 +19,7 @@
 
 struct SolidSyslogNorFlash;
 
+static struct SolidSyslogNorFlash* ZephyrNorFlash_CreateInSlot(uint8_t partitionId);
 static inline size_t ZephyrNorFlash_IndexFromHandle(const struct SolidSyslogNorFlash* base);
 static inline void ZephyrNorFlash_CleanupAtIndex(size_t index, void* context);
 
@@ -31,6 +33,26 @@ static struct SolidSyslogPoolAllocator ZephyrNorFlash_Allocator = {
 struct SolidSyslogNorFlash* SolidSyslogZephyrNorFlash_Create(const struct SolidSyslogZephyrNorFlashConfig* config)
 {
     struct SolidSyslogNorFlash* result = SolidSyslogNullNorFlash_Get();
+
+    if (config == NULL)
+    {
+        ZephyrNorFlash_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NULL_CONFIG
+        );
+    }
+    else
+    {
+        result = ZephyrNorFlash_CreateInSlot(config->PartitionId);
+    }
+
+    return result;
+}
+
+static struct SolidSyslogNorFlash* ZephyrNorFlash_CreateInSlot(uint8_t partitionId)
+{
+    struct SolidSyslogNorFlash* result = SolidSyslogNullNorFlash_Get();
     size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrNorFlash_Allocator);
 
     if (!SolidSyslogPoolAllocator_IndexIsValid(&ZephyrNorFlash_Allocator, index))
@@ -41,7 +63,7 @@ struct SolidSyslogNorFlash* SolidSyslogZephyrNorFlash_Create(const struct SolidS
             SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_POOL_EXHAUSTED
         );
     }
-    else if (SolidSyslogZephyrNorFlash_Initialise(&ZephyrNorFlash_Pool[index].Base, config->PartitionId))
+    else if (SolidSyslogZephyrNorFlash_Initialise(&ZephyrNorFlash_Pool[index].Base, partitionId))
     {
         result = &ZephyrNorFlash_Pool[index].Base;
     }
