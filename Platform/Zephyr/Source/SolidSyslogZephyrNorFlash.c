@@ -160,7 +160,7 @@ static bool ZephyrNorFlash_Erase(struct SolidSyslogNorFlash* base, size_t blockI
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_erase(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, 0U), self->BlockSize);
-    return result == 0;
+    return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED);
 }
 
 static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base)
