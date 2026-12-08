@@ -161,6 +161,21 @@ class WipeTheDiskTest(unittest.TestCase):
             nucleo_f767zi.wipe_the_disk(self.console, 5)
 
 
+class StorePathTest(unittest.TestCase):
+    def setUp(self):
+        self.port = FakePort()
+        self.console = serial_console.SerialConsole(self.port, lambda: None)
+        self.addCleanup(self.console.kill)
+
+    def test_the_board_is_told_the_store_path_the_run_names(self):
+        self.port.arrived.put(b"set store-path=/lfs/STORE\r\nSolidSyslog> ")
+
+        with unittest.mock.patch.dict(os.environ, {"NUCLEO_F767ZI_STORE_PATH": "/lfs/STORE"}):
+            nucleo_f767zi.name_the_store_path(self.console, 5)
+
+        self.assertEqual(b"set store-path /lfs/STORE\n", self.port.written)
+
+
 class UseTheFileStoreTest(unittest.TestCase):
     def setUp(self):
         self.port = FakePort()
