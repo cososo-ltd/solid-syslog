@@ -285,3 +285,12 @@ TEST(BddTargetStoreSettings, TheLongestStorePathItKeepsIsTaken)
 
     STRCMP_EQUAL("/a/path/of/thirty-one/character", BddTargetStoreSettings_PathPrefix("/STORE"));
 }
+
+TEST(BddTargetStoreSettings, ResetForgetsTheStorePath)
+{
+    BddTargetStoreSettings_SetByName("store-path", "/SD:/STORE");
+
+    BddTargetStoreSettings_Reset();
+
+    STRCMP_EQUAL("/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
