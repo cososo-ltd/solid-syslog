@@ -9,7 +9,8 @@
 enum
 {
     DEFAULT_MAX_BLOCKS = 10,
-    DEFAULT_MAX_BLOCK_SIZE = 65536
+    DEFAULT_MAX_BLOCK_SIZE = 65536,
+    PATH_PREFIX_BYTES = 32
 };
 
 static size_t maxBlocks = DEFAULT_MAX_BLOCKS;
@@ -21,6 +22,7 @@ static enum BddTargetSecurityPolicy securityPolicy = BDD_TARGET_SECURITY_POLICY_
 static bool haltExit = false;
 static bool noSd = false;
 static bool noReporting = false;
+static char pathPrefix[PATH_PREFIX_BYTES] = "";
 
 /* The names the harness sends for an enumerated setting, beside the value
    each stands for. */
@@ -45,6 +47,7 @@ static const struct StoreSettings_Name SECURITY_POLICIES[] = {
 
 static inline bool StoreSettings_SetSize(const char* value, size_t* setting);
 static inline bool StoreSettings_SetFlag(const char* value, bool* setting);
+static inline bool StoreSettings_SetPathPrefix(const char* value);
 static inline bool StoreSettings_FindName(
     const char* value,
     const struct StoreSettings_Name* names,
@@ -63,6 +66,7 @@ void BddTargetStoreSettings_Reset(void)
     haltExit = false;
     noSd = false;
     noReporting = false;
+    pathPrefix[0] = '\0';
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
@@ -122,6 +126,10 @@ bool BddTargetStoreSettings_SetByName(const char* name, const char* value)
     {
         taken = StoreSettings_SetFlag(value, &noReporting);
     }
+    else if (strcmp(name, "store-path") == 0)
+    {
+        taken = StoreSettings_SetPathPrefix(value);
+    }
     return taken;
 }
 
@@ -144,6 +152,17 @@ static inline bool StoreSettings_SetFlag(const char* value, bool* setting)
     if (taken)
     {
         *setting = parsed != 0U;
+    }
+    return taken;
+}
+
+static inline bool StoreSettings_SetPathPrefix(const char* value)
+{
+    size_t length = strlen(value);
+    bool taken = length < sizeof(pathPrefix);
+    if (taken)
+    {
+        (void) memcpy(pathPrefix, value, length + 1U);
     }
     return taken;
 }
@@ -184,7 +203,7 @@ bool BddTargetStoreSettings_MaxBlockSizeIsSet(void)
 
 const char* BddTargetStoreSettings_PathPrefix(const char* otherwise)
 {
-    return otherwise;
+    return (pathPrefix[0] != '\0') ? pathPrefix : otherwise;
 }
 
 enum SolidSyslogDiscardPolicy BddTargetStoreSettings_GetDiscardPolicy(void* context)
