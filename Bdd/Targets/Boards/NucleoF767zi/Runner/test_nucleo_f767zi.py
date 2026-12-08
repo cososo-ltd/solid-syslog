@@ -175,6 +175,14 @@ class StorePathTest(unittest.TestCase):
 
         self.assertEqual(b"set store-path /lfs/STORE\n", self.port.written)
 
+    def test_a_run_that_names_no_store_path_tells_the_board_nothing(self):
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop("NUCLEO_F767ZI_STORE_PATH", None)
+
+            nucleo_f767zi.name_the_store_path(self.console, 5)
+
+        self.assertEqual(b"", self.port.written)
+
 
 class UseTheFileStoreTest(unittest.TestCase):
     def setUp(self):
