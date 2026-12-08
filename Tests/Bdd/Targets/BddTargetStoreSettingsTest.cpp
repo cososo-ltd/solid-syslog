@@ -257,3 +257,8 @@ TEST(BddTargetStoreSettings, NoSdThatIsNotANumberIsRefused)
 
     CHECK_FALSE(BddTargetStoreSettings_NoSd());
 }
+
+TEST(BddTargetStoreSettings, PathPrefixIsTheOneOfferedUntilSet)
+{
+    STRCMP_EQUAL("/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
