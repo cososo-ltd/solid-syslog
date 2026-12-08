@@ -75,7 +75,7 @@ target_compile_definitions(app PRIVATE BDD_TARGET_COLLECTOR_HOST="${bdd_collecto
 if(CONFIG_SEMIHOST)
     target_sources(app PRIVATE BddTargetBoardRun_Semihosting.c BddTargetDisk.c BddTargetStore.c)
 else()
-    target_sources(app PRIVATE BddTargetBoardRun_Console.c BddTargetStore_None.c BddTargetCollectorWarmUp.c)
+    target_sources(app PRIVATE BddTargetBoardRun_Console.c BddTargetStore_Media.c BddTargetCollectorWarmUp.c)
     # Only the file that prints the banner reads the commit, so only it is
     # rebuilt when the commit changes.
     include(${CMAKE_CURRENT_LIST_DIR}/../Boards/BuildCommit.cmake)
@@ -108,8 +108,13 @@ bake_pem_into_header(${tls_dir}/client.pem BddBakedClientCertPem.h bdd_baked_cli
 bake_pem_into_header(${tls_dir}/client.key BddBakedClientKeyPem.h bdd_baked_client_key_pem)
 target_include_directories(app PRIVATE ${baked_pems_dir})
 
-# The store's files are under the mount point BddTargetStore names.
-target_compile_definitions(app PRIVATE BDD_TARGET_STORE_PATH_PREFIX="/lfs/STORE")
+# The store's files are under a mount point BddTargetStore names. A board with
+# media of its own keeps them on its card unless the run names another path.
+if(CONFIG_SEMIHOST)
+    target_compile_definitions(app PRIVATE BDD_TARGET_STORE_PATH_PREFIX="/lfs/STORE")
+else()
+    target_compile_definitions(app PRIVATE BDD_TARGET_STORE_PATH_PREFIX="/SD:/STORE")
+endif()
 
 # The harness reads the message size the target was built with from this
 # mirror, as it does for every target. The root build writes it for the others.

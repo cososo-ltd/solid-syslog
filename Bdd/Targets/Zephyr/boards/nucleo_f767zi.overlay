@@ -19,3 +19,65 @@
 	clocks = <&rcc STM32_CLOCK(APB1, 28)>,
 		 <&rcc STM32_SRC_LSE RTC_SEL(1)>;
 };
+
+/* A card is started at 400 kHz or less. The bus's clock is its peripheral
+ * clock divided by 256 at most, which from 108 MHz is too fast. */
+&rcc {
+	apb2-prescaler = <4>;
+};
+
+/* A card answers its first commands on a line it does not drive hard, which
+ * needs pulling up. Zephyr's description of the pin pulls it down. */
+&spi4_miso_pe5 {
+	/delete-property/ bias-pull-down;
+	bias-pull-up;
+};
+
+/* The MicroSD and W25Q128 breakouts on SPI4, each with its own chip select.
+ * The wires are long, so the bus runs slowly. */
+&spi4 {
+	pinctrl-0 = <&spi4_sck_pe2 &spi4_miso_pe5 &spi4_mosi_pe6>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpioe 4 GPIO_ACTIVE_LOW>, <&gpioe 3 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	sdhc@0 {
+		compatible = "zephyr,sdhc-spi-slot";
+		reg = <0>;
+		spi-max-frequency = <6750000>;
+		status = "okay";
+
+		mmc {
+			compatible = "zephyr,sdmmc-disk";
+			disk-name = "SD";
+			status = "okay";
+		};
+	};
+
+	flash@1 {
+		compatible = "jedec,spi-nor";
+		reg = <1>;
+		spi-max-frequency = <6750000>;
+		jedec-id = [ef 40 18];
+		size = <DT_SIZE_M(128)>;
+		status = "okay";
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/* The store's files, on LittleFS. */
+			bdd_store_files: partition@0 {
+				label = "store-files";
+				reg = <0x00000000 DT_SIZE_M(8)>;
+			};
+
+			/* Left for a store with no filesystem under it. */
+			bdd_store_blocks: partition@800000 {
+				label = "store-blocks";
+				reg = <0x00800000 DT_SIZE_M(4)>;
+			};
+		};
+	};
+};

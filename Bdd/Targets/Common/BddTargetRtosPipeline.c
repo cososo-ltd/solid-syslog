@@ -234,6 +234,11 @@ static bool OnSet(const char* name, const char* value)
 {
     /* The message and destination settings, the demo key, and the store
        settings consumed by `set store file` are shared with every BDD target. */
+    if (currentStoreIsFile && (strcmp(name, "store-path") == 0))
+    {
+        /* The store's device holds the prefix it was made with. */
+        return false;
+    }
     if (BddTargetMessageSettings_SetByName(name, value) || BddTargetKey_SetByName(name, value) ||
         BddTargetStoreSettings_SetByName(name, value))
     {
@@ -388,7 +393,11 @@ static struct SolidSyslogBlockDevice* CreateStoreBlockDevice(void)
     else
     {
         storeFile = g_config->CreateStoreFile();
-        device = SolidSyslogFileBlockDevice_Create(storeFile, STORE_PATH_PREFIX, BddTargetStoreSettings_MaxBlockSize());
+        device = SolidSyslogFileBlockDevice_Create(
+            storeFile,
+            BddTargetStoreSettings_PathPrefix(STORE_PATH_PREFIX),
+            BddTargetStoreSettings_MaxBlockSize()
+        );
     }
     return device;
 }
