@@ -6,6 +6,7 @@
 #define SOLIDSYSLOGZEPHYRNORFLASHPRIVATE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "SolidSyslogError.h"
@@ -19,6 +20,7 @@ struct SolidSyslogZephyrNorFlash
 {
     struct SolidSyslogNorFlash Base;
     const struct flash_area* Partition;
+    size_t BlockSize;
 };
 
 /* Opens the partition. False, and reported, when the flash cannot be used. */

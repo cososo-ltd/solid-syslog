@@ -14,6 +14,7 @@
 #include "SolidSyslogZephyrNorFlashErrors.h"
 #include "SolidSyslogZephyrNorFlashPrivate.h"
 
+#include <zephyr/drivers/flash.h>
 #include <zephyr/storage/flash_map.h>
 
 const struct SolidSyslogErrorSource SolidSyslogZephyrNorFlashErrorSource = {
@@ -21,13 +22,19 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrNorFlashErrorSource = {
     SolidSyslogZephyrNorFlashErrors_Name
 };
 
+static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base);
+
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
+static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
 
 bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint8_t partitionId)
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     self->Base = *SolidSyslogNullNorFlash_Get();
+    self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
+    self->BlockSize = 0U;
     (void) flash_area_open(partitionId, &self->Partition);
+    flash_page_foreach(flash_area_get_device(self->Partition), ZephyrNorFlash_TakePage, self);
     return true;
 }
 
@@ -36,7 +43,20 @@ static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(stru
     return (struct SolidSyslogZephyrNorFlash*) base;
 }
 
+/* Called with each page of the device in turn. */
+static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context)
+{
+    struct SolidSyslogZephyrNorFlash* self = context;
+    self->BlockSize = page->size;
+    return true;
+}
+
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
 {
     *base = *SolidSyslogNullNorFlash_Get();
+}
+
+static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base)
+{
+    return ZephyrNorFlash_SelfFromBase(base)->BlockSize;
 }
