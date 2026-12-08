@@ -38,3 +38,10 @@ TEST(SolidSyslogZephyrNorFlash, CreatesAFlashOverThePartition)
     CHECK_TRUE(flash != SolidSyslogNullNorFlash_Get());
     CALLED_FAKE(ZephyrFlashFake_Open, ONCE);
 }
+
+TEST(SolidSyslogZephyrNorFlash, HasBlocksOfThePartitionsPageSize)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockSize(flash));
+}
