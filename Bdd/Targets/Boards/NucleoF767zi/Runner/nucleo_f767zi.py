@@ -250,8 +250,10 @@ def tell_the_time(console, timeout_seconds, now=time.time, wait=time.sleep):
 # Tells the board where the store's files go, on an image with more than one
 # medium for them. The run names the path.
 def name_the_store_path(console, timeout_seconds):
-    console.stdin.write(f"set store-path {os.environ['NUCLEO_F767ZI_STORE_PATH']}\n")
-    output_to_prompt(console, timeout_seconds)
+    path = os.environ.get("NUCLEO_F767ZI_STORE_PATH")
+    if path:
+        console.stdin.write(f"set store-path {path}\n")
+        output_to_prompt(console, timeout_seconds)
 
 
 # Leaves the board's disk holding no store, so that the next one starts
