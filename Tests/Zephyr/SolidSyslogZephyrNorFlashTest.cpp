@@ -311,3 +311,12 @@ TEST(SolidSyslogZephyrNorFlash, ClosesThePartitionWhenDestroyed)
 
     CALLED_FAKE(ZephyrFlashFake_Close, ONCE);
 }
+
+TEST(SolidSyslogZephyrNorFlash, ClosesNoPartitionWhenZephyrDidNotOpenOne)
+{
+    config.PartitionId = ZEPHYR_FLASH_FAKE_PARTITION_ID + 1;
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CALLED_FAKE(ZephyrFlashFake_Close, NEVER);
+}
