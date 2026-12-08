@@ -207,6 +207,7 @@ static inline bool ZephyrNorFlash_IsInThePartition(
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
 {
+    flash_area_close(ZephyrNorFlash_SelfFromBase(base)->Partition);
     *base = *SolidSyslogNullNorFlash_Get();
 }
 
