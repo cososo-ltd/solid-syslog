@@ -78,3 +78,16 @@ TEST(SolidSyslogZephyrNorFlash, ProgramsTheBytesAtAnOffsetInABlock)
     BYTES_EQUAL(0x12U, ZephyrFlashFake_DeviceBytes()[thirdBlock + 7U]);
     BYTES_EQUAL(0x34U, ZephyrFlashFake_DeviceBytes()[thirdBlock + 8U]);
 }
+
+TEST(SolidSyslogZephyrNorFlash, ErasesOneBlock)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+    const size_t fourthBlock = ZEPHYR_FLASH_FAKE_PARTITION_OFFSET + (3U * ZEPHYR_FLASH_FAKE_PAGE_BYTES);
+    ZephyrFlashFake_DeviceBytes()[fourthBlock] = 0x00U;
+
+    CHECK_TRUE(SolidSyslogNorFlash_Erase(flash, 3U));
+
+    BYTES_EQUAL(0xFFU, ZephyrFlashFake_DeviceBytes()[fourthBlock]);
+    LONGS_EQUAL(3U * ZEPHYR_FLASH_FAKE_PAGE_BYTES, ZephyrFlashFake_LastEraseOffset());
+    LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PAGE_BYTES, ZephyrFlashFake_LastEraseSize());
+}
