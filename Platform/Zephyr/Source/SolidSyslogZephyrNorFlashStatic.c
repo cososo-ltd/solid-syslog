@@ -72,12 +72,8 @@ static struct SolidSyslogNorFlash* ZephyrNorFlash_CreateInSlot(uint8_t partition
         /* Give the slot straight back. A device that was not ready may be at
          * the next Create, and holding the slot would turn one refusal into
          * pool exhaustion for it. Initialise has already reported why. */
-        (void) SolidSyslogPoolAllocator_FreeIfInUse(
-            &ZephyrNorFlash_Allocator,
-            index,
-            ZephyrNorFlash_CleanupAtIndex,
-            NULL
-        );
+        (void
+        ) SolidSyslogPoolAllocator_FreeIfInUse(&ZephyrNorFlash_Allocator, index, ZephyrNorFlash_CleanupAtIndex, NULL);
     }
 
     return result;

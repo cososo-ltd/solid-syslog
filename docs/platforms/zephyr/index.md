@@ -1,13 +1,13 @@
 # Zephyr
 
 `Platform/Zephyr/` wraps the Zephyr kernel, its sockets API with its TLS
-sockets, its filesystem layer and PSA Crypto
+sockets, its filesystem layer, its flash map and PSA Crypto
 ([Zephyr documentation](https://docs.zephyrproject.org/latest/)). A Zephyr
 application takes it through the repository's Zephyr module, which compiles
 each class your Kconfig selects in your own build, against your Zephyr
 workspace and its configuration.
 
-Fills the Mutex, AtomicCounter, Resolver, Datagram, Stream, File and
+Fills the Mutex, AtomicCounter, Resolver, Datagram, Stream, File, NorFlash and
 SecurityPolicy [roles](../../roles/index.md), plus the address handle a
 transport reads back to send and the sysUpTime, clock and hostname callbacks.
 The stream is a TCP stream or a TLS one. The
@@ -43,6 +43,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION` | authorising a TLS peer by fingerprint, and the reason one was refused | the stream, `NET_SOCKETS_TLS_CERT_VERIFY_CALLBACK`, and `MBEDTLS_HAVE_TIME_DATE` or `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_NO_VALIDITY_CHECK` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_FS_FILE` | the file | `FILE_SYSTEM` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_NOR_FLASH` | the NOR flash | `FLASH`, `FLASH_MAP` and `FLASH_PAGE_LAYOUT` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY` | the HMAC-SHA256 policy | `PSA_CRYPTO`, `PSA_WANT_ALG_HMAC`, `PSA_WANT_ALG_SHA_256` and `PSA_WANT_KEY_TYPE_HMAC` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY` | the AES-256-GCM policy | `PSA_CRYPTO`, `PSA_WANT_ALG_GCM` and `PSA_WANT_KEY_TYPE_AES` |
 
@@ -307,6 +308,38 @@ thread's stack, which holds a name of `MAX_FILE_NAME` characters: 255 where
 `CONFIG_FILE_SYSTEM_LITTLEFS` is on, and up to that with FAT long file names.
 Allow for it on every thread that reaches the store.
 
+## A NOR flash is a partition of the flash map
+
+The NOR flash is the flash beneath a
+[NorFlashBlockDevice](../../api/SolidSyslogNorFlashBlockDevice_8h.md), for a
+store kept on a flash with no filesystem. It opens one partition of Zephyr's
+flash map and reads, writes and erases it through the flash map, so it works
+over whichever flash driver the partition's device has. The partition is the
+store's alone.
+
+A block is one page of the layout the device's driver reports, and the
+partition holds as many blocks as it has pages. Under Zephyr's SPI NOR driver
+the page is the size `CONFIG_SPI_NOR_FLASH_LAYOUT_PAGE_SIZE` gives.
+
+Create asks the driver what the device is and refuses one that is not a NOR
+flash as the block device needs it, or a partition that is not whole pages of
+one size.
+[`SolidSyslogZephyrNorFlash_Create`](../../api/SolidSyslogZephyrNorFlash_8h.md)
+lists what it refuses.
+
+The [NorFlash](../../api/structSolidSyslogNorFlash.md) role requires of a flash
+what a Zephyr driver does not say of itself, so these are yours to confirm of
+the driver and the part:
+
+- **A programmed byte can be programmed again before its block is erased.**
+  The block device marks a record sent, and moves a block from one state to
+  the next, by clearing further bits in place.
+- **Every call returns in bounded time.** The flash puts no limit of its own
+  on a call: it takes as long as the driver does. Zephyr's SPI NOR driver
+  waits for a part that is busy for as long as the part says so, with no
+  limit, so a part that never becomes ready holds the thread that made the
+  call.
+
 ## A stored record is sealed under a key PSA holds
 
 The two keyed policies seal and open through PSA Crypto, so they work over
@@ -444,6 +477,12 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   either: each answers false.
 - **A close that fails leaves the file closed** as far as the library is
   concerned, reported once, and the file opens again afterwards.
+- **A flash operation Zephyr refuses raises `ERROR`**, in the category
+  `SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED`. The detail code names the read, the
+  program or the erase, and the event carries Zephyr's negative errno. The
+  block device decides what the failure costs. A flash device that is not
+  ready when the flash is created is reported the same way, and the flash is
+  the Null one.
 - **A key PSA does not hold raises `ERROR`**, in the category
   `SOLIDSYSLOG_CAT_SECURITY_POLICY_KEY_UNAVAILABLE`, when PSA answers
   `PSA_ERROR_INVALID_HANDLE`. A record offered for sealing meanwhile is not
@@ -457,9 +496,11 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   a run, and the next record it seals, opens or rejects ends the run.
 - **A record PSA finds altered raises nothing from the policy.** The store
   steps past it and reports the loss.
-- **A `CRITICAL` at create time** means a pool ran out, or a policy was given
-  no key id. A mutex, resolver, datagram, stream, file or policy then falls
-  back to its Null object: the mutex guards nothing, nothing is resolved or
-  sent, no file opens, and the store keeps its records unsealed and in clear.
+- **A `CRITICAL` at create time** means a pool ran out, a policy was given
+  no key id, or a NOR flash was given a partition it cannot be over. A mutex,
+  resolver, datagram, stream, file, NOR flash or policy then falls back to its
+  Null object: the mutex guards nothing, nothing is resolved or sent, no file
+  opens, the flash reads, programs and erases nothing and has no blocks, and
+  the store keeps its records unsealed and in clear.
   An atomic counter falls back to one that always answers 1, and an address to
   a shared slot. Raise the pool size that reported it, or supply the key.

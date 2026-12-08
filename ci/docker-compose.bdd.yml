@@ -457,6 +457,30 @@ services:
       - BDD_TARGET_HOSTNAME=zephyr-bdd-target
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
+  # The same image beside the same syslog-ng, with its store directly on a
+  # NOR flash and no filesystem. The image keeps its store wherever the path
+  # it is given says, so the runner names the path and takes, of the other
+  # runner's scenarios, only those that use the store.
+  behave-zephyr-norflash:
+    image: ghcr.io/cososo-ltd/zephyr@sha256:c490ecbc3d93ce2b5cabd27315b727affffb5aa04304f2f23af87e64f595a53b # sha-705a965
+    user: "0"
+    volumes:
+      - ..:/workspaces/SolidSyslog
+      - bdd-output-zephyr:/workspaces/SolidSyslog/Bdd/output
+      - syslog-ng-ctl-zephyr:/var/lib/syslog-ng
+    working_dir: /workspaces/SolidSyslog
+    network_mode: service:syslog-ng-zephyr
+    depends_on:
+      syslog-ng-zephyr:
+        condition: service_healthy
+    environment:
+      - BDD_TARGET=mps2-an385
+      - EXAMPLE_BINARY=build/zephyr-mps2-an385/zephyr/zephyr.elf
+      - BDD_TARGET_SET_TIME=1
+      - BDD_TARGET_HOSTNAME=zephyr-bdd-target
+      - BDD_TARGET_STORE_PATH=/raw/STORE
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls) and @store' Bdd/features/
+
 volumes:
   bdd-output-linux:
   bdd-output-freertos:

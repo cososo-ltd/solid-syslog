@@ -329,7 +329,8 @@ The application names this repository as a Zephyr module, by path, and
 
 The target is the pipeline the other RTOS targets share, over the Zephyr pack.
 `build-zephyr` builds it, and `bdd-zephyr-syslogng` runs its scenarios against
-it under QEMU. `Bdd/Targets/Zephyr/README.md` has the command that
+it under QEMU. `bdd-zephyr-norflash-syslogng` runs the store's again, with the
+store directly on a flash. `Bdd/Targets/Zephyr/README.md` has the command that
 runs the pair.
 
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`

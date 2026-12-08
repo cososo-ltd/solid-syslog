@@ -4,14 +4,16 @@ The BDD target for Zephyr: the pipeline the other RTOS targets share, in
 `Bdd/Targets/Common/`, over the Zephyr pack. It sends over UDP, TCP, TLS and
 mutual TLS, addresses the collector by name, and takes its time from Zephyr's realtime
 clock, which the harness sets. Its store is in files, through the pack's file
-class, sealed or encrypted through the pack's PSA Crypto policies where a
-scenario asks. Its TLS sender registers the test credentials with
+class, or directly on a flash partition, through the pack's NOR flash,
+whichever the store's path names. Either is sealed or encrypted through the
+pack's PSA Crypto policies where a scenario asks. Its TLS sender registers the test credentials with
 Zephyr and draws a new stream from the pack when the harness changes a TLS
 setting. The harness leaves out the scenarios tagged `@cipher`, which the
 pack's stream does not offer.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
-QEMU against its own syslog-ng oracle. `build-nucleo-zephyr` builds it for
+QEMU against its own syslog-ng oracle. `bdd-zephyr-norflash-syslogng` runs the
+same image through the store's scenarios again, with the store on the flash. `build-nucleo-zephyr` builds it for
 ST's NUCLEO-F767ZI, where it is run by hand.
 [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build) has the build
 commands.
@@ -38,8 +40,10 @@ a linker script or a driver source.
 | `BddTargetBoardClock_Rtc.c` | The same on a board with a real-time clock, which keeps the time through a reset |
 | `BddTargetLink.c` | A console line for each change of the network link |
 | `BddTargetCollectorWarmUp.c` | On a board cabled to a real network, finds the way to the collector before the prompt |
-| `BddTargetStore.c` | The pipeline's store seam: LittleFS mounted at `/lfs` over the disk, and the pack's file class |
-| `BddTargetStore_Media.c` | The store seam on a board with media of its own: FAT on a card or LittleFS on a flash part, by the path the store is given |
+| `BddTargetStore.c` | The pipeline's store seam: the store's block device, directly on a flash partition where the store's path is under `/raw` and in files anywhere else |
+| `BddTargetFileStore_Disk.c` | Where the files are under an emulator: LittleFS mounted at `/lfs` over the disk, and the pack's file class |
+| `BddTargetFileStore_Media.c` | Where the files are on a board with media of its own: FAT on a card or LittleFS on a flash part, by the path the store is given |
+| `BddTargetNorFlashPart.c` | The flash a store with no filesystem is on: the pack's NOR flash over the partition the board's overlay labels `bdd_store_blocks`, all of which is the store's |
 | `BddTargetDisk.c` | The disk on a machine with none: a file on the host, behind Zephyr's disk-access API |
 | `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
 
@@ -52,8 +56,8 @@ UART and the Ethernet controller are found there and not in this directory.
 
 Where two boards need different code, each has a whole file and
 `CMakeLists.txt` adds one of them, by what the board's settings build in:
-`CONFIG_SEMIHOST` for how a run ends and where the store is, and `CONFIG_RTC`
-for the clock. No source file tests which board it is built for.
+`CONFIG_SEMIHOST` for how a run ends and where the store's files are, and
+`CONFIG_RTC` for the clock. No source file tests which board it is built for.
 
 The library reaches the application as a Zephyr module. `CMakeLists.txt` adds
 the repository's root to `EXTRA_ZEPHYR_MODULES`, Zephyr reads
@@ -100,6 +104,14 @@ target's ELF.
   working directory, read and written by semihosting, so a store laid down by
   one run of the target is there for the next. Zephyr formats it at the first
   mount, and the harness removes it around each scenario.
+- The machine has no flash either. The overlay gives it one through Zephyr's
+  semihosting flash driver, which keeps it in `solidsyslog-flash.img` beside
+  the disk, and the harness removes that with the disk. `set store-path
+  /raw/STORE` before `set store file` puts the store on it, with no
+  filesystem: the runner of the flash lane names that path in
+  `BDD_TARGET_STORE_PATH`. The driver writes what it is given over what the
+  file held, where a flash part can only clear bits, so this lane does not
+  show that a byte can be programmed twice. The run on the board does.
 - A run ends through semihosting, which `CONFIG_SEMIHOST` builds in and QEMU
   turns into its own exit status. A fatal error Zephyr raises is written to
   the console as `[board] fault:` and ends the run with status 3.
@@ -150,7 +162,12 @@ the image. That page has the board's run script and its target checklist.
   medium chosen is mounted, and Zephyr formats one that holds no filesystem.
   The card is started first whichever is chosen, so that it is off the bus
   the flash shares.
-- `set store wipe` removes every file at the top of the chosen medium.
+- `set store-path /raw/STORE` puts the store directly on the flash, with no
+  filesystem, in the 4 MiB the overlay leaves after the files' 8 MiB. A block
+  of the store is then one 4 KiB sector, which is the page size the board's
+  settings give Zephyr's driver.
+- `set store wipe` removes every file at the top of the chosen medium, or
+  disposes of every block of a store that is directly on the flash.
 - The card and the flash run at 6.75 MHz. A card is started at 400 kHz or
   less, and Zephyr's SPI driver cannot divide the bus's clock that far from
   the 108 MHz Zephyr's description of the board gives it, so the overlay
@@ -176,4 +193,5 @@ docker compose -f ci/docker-compose.bdd.yml \
 ```
 
 The run ends with Behave's summary of the scenarios passed, failed and
-skipped.
+skipped. Naming `behave-zephyr-norflash` in place of `behave-zephyr`, in both
+places, runs the store's scenarios with the store on the flash.

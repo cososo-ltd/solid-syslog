@@ -1,0 +1,35 @@
+/* QEMU's mps2-an385 machine, beyond what Zephyr's own description of the
+ * board gives. */
+
+#include <mem.h>
+
+/ {
+	/* A NOR flash the machine does not have: a file on the host, reached
+	 * through semihosting. QEMU resolves the name against its working
+	 * directory, and the harness removes the file around each scenario. */
+	bdd_flash_controller: bdd-flash-controller {
+		compatible = "zephyr,semihost-flash";
+		filename = "solidsyslog-flash.img";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		bdd_flash: flash@0 {
+			compatible = "soc-nv-flash";
+			reg = <0x00000000 DT_SIZE_M(1)>;
+			erase-block-size = <4096>;
+			write-block-size = <1>;
+
+			partitions {
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				/* A store with no filesystem under it. */
+				bdd_store_blocks: partition@0 {
+					label = "store-blocks";
+					reg = <0x00000000 DT_SIZE_M(1)>;
+				};
+			};
+		};
+	};
+};

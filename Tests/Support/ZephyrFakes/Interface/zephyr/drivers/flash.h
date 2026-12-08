@@ -23,10 +23,12 @@ extern "C"
     struct flash_parameters
     {
         size_t write_block_size;
+
         struct
         {
             bool no_explicit_erase;
         } caps;
+
         uint8_t erase_value;
     };
 

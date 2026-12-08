@@ -1,7 +1,8 @@
 # Zephyr setup
 
 Wiring the pack into a Zephyr application so that a logger can send over UDP
-or TCP and keep its store in files, sealed or encrypted.
+or TCP and keep its store in files or directly on a flash partition, sealed or
+encrypted.
 [Zephyr](index.md) covers what the pack fills and what your build must enable;
 the config fields are documented on the structs themselves. This page is the
 wiring.
@@ -146,6 +147,35 @@ struct SolidSyslogBlockDevice* device = SolidSyslogFileBlockDevice_Create(file, 
 `CONFIG_FILE_SYSTEM=y` builds the file, beside whichever filesystem you
 mount. [A file is a path under your mount](index.md#a-file-is-a-path-under-your-mount)
 says what the file needs of it.
+
+## A store on a flash partition
+
+For a store with no filesystem under it, give Core's flash block device a NOR
+flash over a partition of your devicetree, in place of the file block device:
+
+```c
+#include "SolidSyslogNorFlash.h"
+#include "SolidSyslogNorFlashBlockDevice.h"
+#include "SolidSyslogZephyrNorFlash.h"
+
+#include <zephyr/storage/flash_map.h>
+
+const struct SolidSyslogZephyrNorFlashConfig flashConfig = {PARTITION_ID(store_partition)};
+struct SolidSyslogNorFlash* flash = SolidSyslogZephyrNorFlash_Create(&flashConfig);
+
+const struct SolidSyslogNorFlashBlockDeviceConfig deviceConfig = {
+    .Flash = flash,
+    .FirstBlock = 0U,
+    .BlockCount = SolidSyslogNorFlash_GetBlockCount(flash),
+    .BlockSize = 0U,
+};
+struct SolidSyslogBlockDevice* device = SolidSyslogNorFlashBlockDevice_Create(&deviceConfig);
+```
+
+`store_partition` is the partition's node label. `CONFIG_FLASH=y`,
+`CONFIG_FLASH_MAP=y` and `CONFIG_FLASH_PAGE_LAYOUT=y` build the flash.
+[A NOR flash is a partition of the flash map](index.md#a-nor-flash-is-a-partition-of-the-flash-map)
+says what it needs of the partition and its driver.
 
 ## Sealing the store
 

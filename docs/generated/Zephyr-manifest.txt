@@ -29,6 +29,9 @@ Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256PolicyStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrHostname.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutex.c
 Platform/Zephyr/Source/SolidSyslogZephyrMutexStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrNorFlash.c
+Platform/Zephyr/Source/SolidSyslogZephyrNorFlashErrorsName.c
+Platform/Zephyr/Source/SolidSyslogZephyrNorFlashStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrResolver.c
 Platform/Zephyr/Source/SolidSyslogZephyrResolverStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrStream.c

@@ -1,10 +1,10 @@
-/* The Zephyr target's store on a board with media of its own - see
- * BddTargetStore.h.
+/* The Zephyr target's files on a board with media of its own - see
+ * BddTargetFileStore.h.
  *
  * The board has a card, under FAT, and a flash part, under LittleFS. Each has
- * its mount point, and the path `set store-path` gives says which the store
- * is on. Only that one is mounted. */
-#include "BddTargetStore.h"
+ * its mount point, and the path `set store-path` gives says which the files
+ * are on. Only that one is mounted. */
+#include "BddTargetFileStore.h"
 
 #include "BddTargetRtosPipeline.h"
 #include "BddTargetStoreSettings.h"
@@ -48,15 +48,19 @@ static struct fs_mount_t media[MEDIA] = {
 
 static struct fs_mount_t* mounted = NULL;
 
-/* Zephyr formats a medium when the mount finds no filesystem on it. The card
- * is started whichever medium is chosen: until its first command it takes the
- * bus's data line for its own, whatever its chip select is doing. */
-bool BddTargetStore_Mount(void)
+/* The card is started whichever medium is used: until its first command it
+ * takes the bus's data line for its own, whatever its chip select is doing. */
+void BddTargetFileStore_StartMedia(void)
+{
+    (void) disk_access_ioctl(CARD_DISK, DISK_IOCTL_CTRL_INIT, NULL);
+}
+
+/* Zephyr formats a medium when the mount finds no filesystem on it. */
+bool BddTargetFileStore_Mount(void)
 {
     if (mounted == NULL)
     {
         struct fs_mount_t* medium = Chosen();
-        (void) disk_access_ioctl(CARD_DISK, DISK_IOCTL_CTRL_INIT, NULL);
         int result = (medium != NULL) ? fs_mount(medium) : -ENOENT;
         if (result != 0)
         {
@@ -90,7 +94,7 @@ static inline bool IsUnder(const char* path, const char* mountPoint)
     return (strncmp(path, mountPoint, length) == 0) && (path[length] == '/');
 }
 
-void BddTargetStore_Unmount(void)
+void BddTargetFileStore_Unmount(void)
 {
     if (mounted != NULL)
     {
@@ -99,27 +103,27 @@ void BddTargetStore_Unmount(void)
     }
 }
 
-struct SolidSyslogFile* BddTargetStore_CreateFile(void)
+struct SolidSyslogFile* BddTargetFileStore_CreateFile(void)
 {
     return SolidSyslogZephyrFsFile_Create();
 }
 
-void BddTargetStore_DestroyFile(struct SolidSyslogFile* file)
+void BddTargetFileStore_DestroyFile(struct SolidSyslogFile* file)
 {
     SolidSyslogZephyrFsFile_Destroy(file);
 }
 
 /* Removes every file at the top of the chosen medium, which holds nothing but
  * the store's. */
-bool BddTargetStore_Wipe(void)
+bool BddTargetFileStore_Wipe(void)
 {
-    bool ok = BddTargetStore_Mount();
+    bool ok = BddTargetFileStore_Mount();
     bool removed = ok;
     while (ok && removed)
     {
         ok = RemoveAFile(mounted, &removed);
     }
-    BddTargetStore_Unmount();
+    BddTargetFileStore_Unmount();
     return ok;
 }
 

@@ -22,25 +22,25 @@ using namespace CososoTesting;
 
 // Asserts the call raised exactly the fault naming this operation, with the
 // negative errno Zephyr answered behind it.
-#define CHECK_IO_FAILURE_REPORTED(code, zephyrError)  \
-    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(       \
-        SOLIDSYSLOG_SEVERITY_ERROR,                   \
-        &SolidSyslogZephyrNorFlashErrorSource,        \
-        SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,          \
-        code,                                         \
-        zephyrError                                   \
+#define CHECK_IO_FAILURE_REPORTED(code, zephyrError) \
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(      \
+        SOLIDSYSLOG_SEVERITY_ERROR,                  \
+        &SolidSyslogZephyrNorFlashErrorSource,       \
+        SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,         \
+        code,                                        \
+        zephyrError                                  \
     )
 
 // Asserts Create refused, answering the Null flash, for exactly this reason.
-#define CHECK_REFUSED_AS_BAD_CONFIG(code)                 \
-    {                                                     \
+#define CHECK_REFUSED_AS_BAD_CONFIG(code)                     \
+    {                                                         \
         POINTERS_EQUAL(SolidSyslogNullNorFlash_Get(), flash); \
-        CHECK_ERROR_REPORTED_ONCE(                        \
-            SOLIDSYSLOG_SEVERITY_CRITICAL,                \
-            &SolidSyslogZephyrNorFlashErrorSource,        \
-            SOLIDSYSLOG_CAT_BAD_CONFIG,                   \
-            code                                          \
-        );                                                \
+        CHECK_ERROR_REPORTED_ONCE(                            \
+            SOLIDSYSLOG_SEVERITY_CRITICAL,                    \
+            &SolidSyslogZephyrNorFlashErrorSource,            \
+            SOLIDSYSLOG_CAT_BAD_CONFIG,                       \
+            code                                              \
+        );                                                    \
     }
 
 // clang-format off
@@ -85,7 +85,10 @@ TEST(SolidSyslogZephyrNorFlash, HasABlockForEachPageOfThePartition)
 {
     flash = SolidSyslogZephyrNorFlash_Create(&config);
 
-    LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PARTITION_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockCount(flash));
+    LONGS_EQUAL(
+        ZEPHYR_FLASH_FAKE_PARTITION_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES,
+        SolidSyslogNorFlash_GetBlockCount(flash)
+    );
 }
 
 TEST(SolidSyslogZephyrNorFlash, ReadsTheBytesAtAnOffsetInABlock)
@@ -266,7 +269,10 @@ TEST(SolidSyslogZephyrNorFlash, TakesAPartitionThatIsTheWholeDevice)
 
     flash = SolidSyslogZephyrNorFlash_Create(&config);
 
-    LONGS_EQUAL(ZEPHYR_FLASH_FAKE_DEVICE_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockCount(flash));
+    LONGS_EQUAL(
+        ZEPHYR_FLASH_FAKE_DEVICE_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES,
+        SolidSyslogNorFlash_GetBlockCount(flash)
+    );
 }
 
 TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionWhosePagesDiffer)
@@ -336,6 +342,7 @@ TEST(SolidSyslogZephyrNorFlash, ReportsADestroyOfSomethingItDidNotCreate)
     {
         void* members[5];
     } notAFlash = {};
+
     ErrorHandlerFake_Install(nullptr);
 
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) -- a handle the pool never issued
