@@ -55,6 +55,8 @@ previous one. Runner/sustained_run.py does the work. With -FileStore every
 message goes through the file store on the image's medium, which is wiped
 first, at a rate the medium is known to sustain. -FileStoreInterval overrides
 the image's interval, in seconds, and is how a medium's rate is found.
+The zephyr image's interval is its card's, so a run on its flash gives its
+own.
 
 .EXAMPLE
 .\Run-NucleoF767ziBdd.ps1 -Target lwip -BoardAddress <board address> -CollectorAddress <this machine's address>

@@ -141,11 +141,19 @@ class TellTheTimeTest(unittest.TestCase):
             self.tell(1794657600.0)
 
 
+def name_no_store_path(test):
+    environment = unittest.mock.patch.dict(os.environ)
+    environment.start()
+    test.addCleanup(environment.stop)
+    os.environ.pop("NUCLEO_F767ZI_STORE_PATH", None)
+
+
 class WipeTheDiskTest(unittest.TestCase):
     def setUp(self):
         self.port = FakePort()
         self.console = serial_console.SerialConsole(self.port, lambda: None)
         self.addCleanup(self.console.kill)
+        name_no_store_path(self)
 
     def test_the_board_is_asked_to_wipe_its_disk(self):
         self.port.arrived.put(b"SolidSyslog> ")
@@ -205,6 +213,7 @@ class UseTheFileStoreTest(unittest.TestCase):
         self.port = FakePort()
         self.console = serial_console.SerialConsole(self.port, lambda: None)
         self.addCleanup(self.console.kill)
+        name_no_store_path(self)
 
     def test_the_board_is_asked_for_the_file_store(self):
         self.port.arrived.put(b"SolidSyslog> ")

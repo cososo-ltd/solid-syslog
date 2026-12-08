@@ -157,7 +157,9 @@ the image. That page has the board's run script and its target checklist.
   halves that clock. It also pulls the card's data line up.
 - On the flash the store kept up with two messages a second and not with
   four. [Issue 1378](https://github.com/cososo-ltd/solid-syslog/issues/1378)
-  has what happened at four. On the card it kept up with twenty a second.
+  has what happened at four. On the card it kept up with twenty a second,
+  which is the pace of the image's file-store run, so a run on the flash
+  gives its own with `-FileStoreInterval`.
 - A run ends with `exit: ok`, or `exit: failed` and its status with the red
   LED lit, and the part halts until it is reset. A fatal error Zephyr raises
   is a `[board] fault:` line first.
