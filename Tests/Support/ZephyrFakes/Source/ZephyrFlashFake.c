@@ -172,18 +172,30 @@ int flash_params_get_erase_cap(const struct flash_parameters* p)
     return p->caps.no_explicit_erase ? 0 : FLASH_ERASE_C_EXPLICIT;
 }
 
-void flash_page_foreach(const struct device* dev, flash_page_cb cb, void* data)
+/* The page the offset is in. Past the last page Zephyr answers -EINVAL and
+ * leaves the end of the device behind in info, and so does this. */
+int flash_get_page_info_by_offs(const struct device* dev, off_t offset, struct flash_pages_info* info)
 {
     (void) dev;
-    struct flash_pages_info info = {0, 0, 0};
-    bool more = true;
-    while (more && (info.index < (uint32_t) FLASH_FAKE_PAGES) && ((size_t) info.start_offset < sizeof(flashFakeBytes)))
+    int result = -EINVAL;
+    info->start_offset = 0;
+    info->size = 0U;
+    info->index = 0U;
+    while ((result != 0) && (info->index < (uint32_t) FLASH_FAKE_PAGES) &&
+           ((size_t) info->start_offset < sizeof(flashFakeBytes)))
     {
-        info.size = flashFakePageSizes[info.index];
-        more = cb(&info, data);
-        info.start_offset += (off_t) info.size;
-        info.index++;
+        info->size = flashFakePageSizes[info->index];
+        if (offset < (info->start_offset + (off_t) info->size))
+        {
+            result = 0;
+        }
+        else
+        {
+            info->start_offset += (off_t) info->size;
+            info->index++;
+        }
     }
+    return result;
 }
 
 int flash_area_open(uint8_t id, const struct flash_area** fa)

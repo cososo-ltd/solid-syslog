@@ -44,11 +44,9 @@ extern "C"
         uint32_t index;
     };
 
-    typedef bool (*flash_page_cb)(const struct flash_pages_info* info, void* data);
-
     const struct flash_parameters* flash_get_parameters(const struct device* dev);
     int flash_params_get_erase_cap(const struct flash_parameters* p);
-    void flash_page_foreach(const struct device* dev, flash_page_cb cb, void* data);
+    int flash_get_page_info_by_offs(const struct device* dev, off_t offset, struct flash_pages_info* info);
 
 #ifdef __cplusplus
 }
