@@ -38,6 +38,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE,
         /** The partition starts or ends within a page of the device's layout, or reaches past the device's end. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES,
+        /** The pages of the partition are not all one size. */
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX /**< One past the last code; never emitted. Bounds the range for iteration. */
     };
 

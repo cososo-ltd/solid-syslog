@@ -31,7 +31,8 @@ enum
 };
 
 /* The pages of the device that are in the partition, as a walk of the
- * device's layout finds them. */
+ * device's layout finds them. PageSize is the largest, so the pages are all
+ * one size only where that many of that size come to Bytes. */
 struct ZephyrNorFlashPages
 {
     const struct flash_area* Partition;
@@ -165,9 +166,13 @@ static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
     self->BlockSize = pages.PageSize;
     self->BlockCount = pages.Count;
     return ZephyrNorFlash_IsMet(
-        pages.Bytes == self->Partition->fa_size,
-        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES
-    );
+               pages.Bytes == self->Partition->fa_size,
+               SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES
+           ) &&
+           ZephyrNorFlash_IsMet(
+               (pages.Count * pages.PageSize) == pages.Bytes,
+               SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER
+           );
 }
 
 /* Called with each page of the device in turn. */
@@ -176,7 +181,10 @@ static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* c
     struct ZephyrNorFlashPages* pages = context;
     if (ZephyrNorFlash_IsInThePartition(pages->Partition, page))
     {
-        pages->PageSize = page->size;
+        if (page->size > pages->PageSize)
+        {
+            pages->PageSize = page->size;
+        }
         pages->Count++;
         pages->Bytes += page->size;
     }
