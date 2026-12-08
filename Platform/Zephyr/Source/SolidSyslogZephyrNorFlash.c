@@ -30,6 +30,16 @@ enum
     ZEPHYRNORFLASH_ONE_BYTE = 1
 };
 
+/* The pages of the device that are in the partition, as a walk of the
+ * device's layout finds them. */
+struct ZephyrNorFlashPages
+{
+    const struct flash_area* Partition;
+    size_t PageSize;
+    size_t Count;
+    size_t Bytes;
+};
+
 static bool ZephyrNorFlash_Read(
     struct SolidSyslogNorFlash* base,
     size_t blockIndex,
@@ -57,7 +67,7 @@ static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyr
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
 static inline bool ZephyrNorFlash_IsInThePartition(
-    const struct SolidSyslogZephyrNorFlash* self,
+    const struct flash_area* partition,
     const struct flash_pages_info* page
 );
 static inline bool ZephyrNorFlash_Succeeded(int result, enum SolidSyslogZephyrNorFlashErrors failure);
@@ -76,8 +86,6 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->Base.Erase = ZephyrNorFlash_Erase;
     self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
-    self->BlockSize = 0U;
-    self->BlockCount = 0U;
     return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_DeviceIsReady(self) &&
            ZephyrNorFlash_DeviceIsNorFlash(self) && ZephyrNorFlash_LearnThePages(self);
 }
@@ -148,33 +156,45 @@ static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyr
     return requirement;
 }
 
+/* A block is a page of the driver's layout, so the partition must be whole
+ * pages of it. */
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
 {
-    flash_page_foreach(flash_area_get_device(self->Partition), ZephyrNorFlash_TakePage, self);
-    return true;
+    struct ZephyrNorFlashPages pages = {self->Partition, 0U, 0U, 0U};
+    flash_page_foreach(flash_area_get_device(self->Partition), ZephyrNorFlash_TakePage, &pages);
+    self->BlockSize = pages.PageSize;
+    self->BlockCount = pages.Count;
+    return ZephyrNorFlash_IsMet(
+        pages.Bytes == self->Partition->fa_size,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES
+    );
 }
 
 /* Called with each page of the device in turn. */
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context)
 {
-    struct SolidSyslogZephyrNorFlash* self = context;
-    if (ZephyrNorFlash_IsInThePartition(self, page))
+    struct ZephyrNorFlashPages* pages = context;
+    if (ZephyrNorFlash_IsInThePartition(pages->Partition, page))
     {
-        self->BlockSize = page->size;
-        self->BlockCount++;
+        pages->PageSize = page->size;
+        pages->Count++;
+        pages->Bytes += page->size;
     }
     return true;
 }
 
+/* Any of the page, so that a page the partition only reaches into is counted
+ * whole and the bytes come to more than the partition holds. */
 static inline bool ZephyrNorFlash_IsInThePartition(
-    const struct SolidSyslogZephyrNorFlash* self,
+    const struct flash_area* partition,
     const struct flash_pages_info* page
 )
 {
-    size_t partitionStart = (size_t) self->Partition->fa_off;
-    size_t partitionEnd = partitionStart + self->Partition->fa_size;
+    size_t partitionStart = (size_t) partition->fa_off;
+    size_t partitionEnd = partitionStart + partition->fa_size;
     size_t pageStart = (size_t) page->start_offset;
-    return (pageStart >= partitionStart) && (pageStart < partitionEnd);
+    size_t pageEnd = pageStart + page->size;
+    return (pageStart < partitionEnd) && (pageEnd > partitionStart);
 }
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
