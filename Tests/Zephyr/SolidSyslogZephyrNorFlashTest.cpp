@@ -289,3 +289,15 @@ TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionWhoseLaterPagesAreSmaller)
 
     CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesPagesThatDifferThoughTheyComeToAsMuchAsPagesAlike)
+{
+    const size_t firstPage = ZEPHYR_FLASH_FAKE_PARTITION_OFFSET / ZEPHYR_FLASH_FAKE_PAGE_BYTES;
+    ZephyrFlashFake_SetPageSize(firstPage, ZEPHYR_FLASH_FAKE_PAGE_BYTES / 2U);
+    ZephyrFlashFake_SetPageSize(firstPage + 1U, ZEPHYR_FLASH_FAKE_PAGE_BYTES + (ZEPHYR_FLASH_FAKE_PAGE_BYTES / 2U));
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
+}

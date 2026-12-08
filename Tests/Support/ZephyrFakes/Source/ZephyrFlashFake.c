@@ -12,15 +12,15 @@
 
 enum
 {
-    FLASH_FAKE_ERASED = 0xFF
+    FLASH_FAKE_ERASED = 0xFF,
+    FLASH_FAKE_PAGES = ZEPHYR_FLASH_FAKE_DEVICE_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES
 };
 
 static const struct device flashFakeDevice = {"flash-fake"};
 static struct flash_area flashFakeArea;
 static struct flash_parameters flashFakeParameters;
 static uint8_t flashFakeBytes[ZEPHYR_FLASH_FAKE_DEVICE_BYTES];
-static size_t flashFakePageSizeChangesAt;
-static size_t flashFakeLaterPageSize;
+static size_t flashFakePageSizes[ZEPHYR_FLASH_FAKE_DEVICE_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES];
 static bool flashFakeDeviceReady;
 static unsigned flashFakeOpenCount;
 static unsigned flashFakeCloseCount;
@@ -47,8 +47,7 @@ void ZephyrFlashFake_Reset(void)
     flashFakeParameters.caps.no_explicit_erase = false;
     flashFakeParameters.erase_value = FLASH_FAKE_ERASED;
     memset(flashFakeBytes, FLASH_FAKE_ERASED, sizeof(flashFakeBytes));
-    flashFakePageSizeChangesAt = 0;
-    flashFakeLaterPageSize = ZEPHYR_FLASH_FAKE_PAGE_BYTES;
+    ZephyrFlashFake_SetPageSizeFrom(0, ZEPHYR_FLASH_FAKE_PAGE_BYTES);
     flashFakeDeviceReady = true;
     flashFakeOpenCount = 0;
     flashFakeCloseCount = 0;
@@ -74,10 +73,17 @@ void ZephyrFlashFake_SetPartition(size_t offset, size_t size)
     flashFakeArea.fa_size = size;
 }
 
+void ZephyrFlashFake_SetPageSize(size_t pageIndex, size_t size)
+{
+    flashFakePageSizes[pageIndex] = size;
+}
+
 void ZephyrFlashFake_SetPageSizeFrom(size_t pageIndex, size_t size)
 {
-    flashFakePageSizeChangesAt = pageIndex;
-    flashFakeLaterPageSize = size;
+    for (size_t index = pageIndex; index < (size_t) FLASH_FAKE_PAGES; index++)
+    {
+        flashFakePageSizes[index] = size;
+    }
 }
 
 void ZephyrFlashFake_SetDeviceReady(bool ready)
@@ -177,9 +183,9 @@ void flash_page_foreach(const struct device* dev, flash_page_cb cb, void* data)
     (void) dev;
     struct flash_pages_info info = {0, 0, 0};
     bool more = true;
-    while (more && ((size_t) info.start_offset < sizeof(flashFakeBytes)))
+    while (more && (info.index < (uint32_t) FLASH_FAKE_PAGES) && ((size_t) info.start_offset < sizeof(flashFakeBytes)))
     {
-        info.size = (info.index < flashFakePageSizeChangesAt) ? ZEPHYR_FLASH_FAKE_PAGE_BYTES : flashFakeLaterPageSize;
+        info.size = flashFakePageSizes[info.index];
         more = cb(&info, data);
         info.start_offset += (off_t) info.size;
         info.index++;

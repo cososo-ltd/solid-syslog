@@ -34,6 +34,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     uint8_t* ZephyrFlashFake_DeviceBytes(void);
 
     void ZephyrFlashFake_SetPartition(size_t offset, size_t size);
+    /** The pages are laid end to end from the start of the device, as many
+     *  as it takes to reach its end. */
+    void ZephyrFlashFake_SetPageSize(size_t pageIndex, size_t size);
     /** Every page from @p pageIndex on is @p size bytes. */
     void ZephyrFlashFake_SetPageSizeFrom(size_t pageIndex, size_t size);
     void ZephyrFlashFake_SetDeviceReady(bool ready);
