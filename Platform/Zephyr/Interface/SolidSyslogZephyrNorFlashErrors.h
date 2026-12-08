@@ -22,28 +22,31 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     {
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_POOL_EXHAUSTED,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_UNKNOWN_DESTROY,
-        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED,
-        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED,
-        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NULL_CONFIG,
         /** flash_area_open did not open the partition, for a reason other
          *  than DEVICE_NOT_READY. The code it answered is the event's native
          *  code. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_OPENED,
-        /** The partition's flash device is not ready, as one whose driver
-         *  did not start is not. Raised under
-         *  SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED, as are the three before it. */
-        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY,
         /** The device's erased bytes do not read as 0xFF. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES,
         /** The device writes in units of more than one byte. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_WRITE_BLOCK_NOT_ONE_BYTE,
-        /** The device needs no erase before a write, so it is not a NOR flash. */
+        /** The device needs no erase before a write, so it is not a NOR
+         *  flash. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE,
-        /** The partition starts or ends within a page of the device's layout, or reaches past the device's end. */
+        /** The partition starts or ends within a page of the device's
+         *  layout, or reaches past the device's end. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES,
         /** The pages of the partition are not all one size. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER,
+        /** The partition's flash device is not ready, as one whose driver
+         *  did not start is not. Raised under
+         *  SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED, as are the three after it,
+         *  each with the code Zephyr answered as the event's native code. */
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX /**< One past the last code; never emitted. Bounds the range for iteration. */
     };
 

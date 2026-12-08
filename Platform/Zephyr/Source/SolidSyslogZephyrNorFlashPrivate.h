@@ -24,7 +24,7 @@ struct SolidSyslogZephyrNorFlash
     size_t BlockCount;
 };
 
-/* Opens the partition. False, and reported, when the flash cannot be used. */
+/* False, and reported, for a partition the flash cannot be over. */
 bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint8_t partitionId);
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base);
 

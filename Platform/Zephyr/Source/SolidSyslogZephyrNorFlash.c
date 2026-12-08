@@ -62,6 +62,8 @@ static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId);
+static inline void ZephyrNorFlash_ReportNotOpened(int result);
+static inline void ZephyrNorFlash_ReportIoFailure(enum SolidSyslogZephyrNorFlashErrors failure, int result);
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
@@ -97,16 +99,26 @@ static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(stru
     return (struct SolidSyslogZephyrNorFlash*) base;
 }
 
-/* Zephyr opens no partition of a device that is not ready, which is a fault
- * of the hardware and not of what Create was given. */
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId)
 {
     int result = flash_area_open(partitionId, &self->Partition);
+    if (result != 0)
+    {
+        ZephyrNorFlash_ReportNotOpened(result);
+    }
+    return result == 0;
+}
+
+/* Zephyr opens no partition of a device that is not ready, and answers
+ * -ENODEV. That is a fault of the hardware, where any other is a fault of what
+ * Create was given. */
+static inline void ZephyrNorFlash_ReportNotOpened(int result)
+{
     if (result == -ENODEV)
     {
-        (void) ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY);
+        ZephyrNorFlash_ReportIoFailure(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY, result);
     }
-    else if (result != 0)
+    else
     {
         SolidSyslog_ErrorWithNativeCode(
             SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
@@ -116,11 +128,18 @@ static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* se
             (int32_t) result
         );
     }
-    else
-    {
-        /* Opened. */
-    }
-    return result == 0;
+}
+
+/* With the negative errno Zephyr answered behind the fault. */
+static inline void ZephyrNorFlash_ReportIoFailure(enum SolidSyslogZephyrNorFlashErrors failure, int result)
+{
+    SolidSyslog_ErrorWithNativeCode(
+        SOLIDSYSLOG_NOR_FLASH_IO_FAILED_SEVERITY,
+        &SolidSyslogZephyrNorFlashErrorSource,
+        SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
+        (int32_t) failure,
+        (int32_t) result
+    );
 }
 
 /* What the block device above needs of a flash, asked of the driver. */
@@ -141,7 +160,8 @@ static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFla
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self)
 {
     const struct flash_parameters* parameters = flash_get_parameters(flash_area_get_device(self->Partition));
-    return (flash_params_get_erase_cap(parameters) & FLASH_ERASE_C_EXPLICIT) != 0;
+    uint32_t capabilities = (uint32_t) flash_params_get_erase_cap(parameters);
+    return (capabilities & (uint32_t) FLASH_ERASE_C_EXPLICIT) != 0U;
 }
 
 /* Reports what the device or the partition lacks. */
@@ -225,19 +245,12 @@ static bool ZephyrNorFlash_Read(
     return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED);
 }
 
-/* Zephyr answers zero, or a negative errno, which is reported behind the
- * fault. */
+/* Zephyr answers zero, or a negative errno. */
 static inline bool ZephyrNorFlash_Succeeded(int result, enum SolidSyslogZephyrNorFlashErrors failure)
 {
     if (result != 0)
     {
-        SolidSyslog_ErrorWithNativeCode(
-            SOLIDSYSLOG_NOR_FLASH_IO_FAILED_SEVERITY,
-            &SolidSyslogZephyrNorFlashErrorSource,
-            SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
-            (int32_t) failure,
-            (int32_t) result
-        );
+        ZephyrNorFlash_ReportIoFailure(failure, result);
     }
     return result == 0;
 }
