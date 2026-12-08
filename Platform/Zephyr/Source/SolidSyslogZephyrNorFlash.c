@@ -22,6 +22,13 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrNorFlashErrorSource = {
     SolidSyslogZephyrNorFlashErrors_Name
 };
 
+static bool ZephyrNorFlash_Read(
+    struct SolidSyslogNorFlash* base,
+    size_t blockIndex,
+    size_t offset,
+    void* buffer,
+    size_t count
+);
 static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base);
 static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
@@ -31,11 +38,17 @@ static inline bool ZephyrNorFlash_IsInThePartition(
     const struct SolidSyslogZephyrNorFlash* self,
     const struct flash_pages_info* page
 );
+static inline off_t ZephyrNorFlash_OffsetOf(
+    const struct SolidSyslogZephyrNorFlash* self,
+    size_t blockIndex,
+    size_t offset
+);
 
 bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint8_t partitionId)
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     self->Base = *SolidSyslogNullNorFlash_Get();
+    self->Base.Read = ZephyrNorFlash_Read;
     self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
     self->BlockSize = 0U;
@@ -76,6 +89,29 @@ static inline bool ZephyrNorFlash_IsInThePartition(
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
 {
     *base = *SolidSyslogNullNorFlash_Get();
+}
+
+static bool ZephyrNorFlash_Read(
+    struct SolidSyslogNorFlash* base,
+    size_t blockIndex,
+    size_t offset,
+    void* buffer,
+    size_t count
+)
+{
+    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    int result = flash_area_read(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, offset), buffer, count);
+    return result == 0;
+}
+
+/* Where in the partition a byte of a block is. */
+static inline off_t ZephyrNorFlash_OffsetOf(
+    const struct SolidSyslogZephyrNorFlash* self,
+    size_t blockIndex,
+    size_t offset
+)
+{
+    return (off_t) ((blockIndex * self->BlockSize) + offset);
 }
 
 static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base)
