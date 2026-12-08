@@ -86,7 +86,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
-$tags = '(@udp or @tcp) and not @tls and not @no_rtc and not @wip and not @nucleof767ziwip and not @host_store and not @host_buffer and not @passthrough'
+$tags = 'not @no_rtc and not @wip and not @nucleof767ziwip and not @host_store and not @host_buffer and not @passthrough'
 $collectorPort = 5514
 $healthUri = 'http://127.0.0.1:13133/'
 # For each image: the image it is built in, as .github/workflows/ci.yml names
@@ -103,19 +103,19 @@ $healthUri = 'http://127.0.0.1:13133/'
 $images = @{
     lwip  = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip'; BuildTarget = 'SolidSyslogBddTargetLwip'
         BuildDirectory = 'build/nucleo-f767zi-lwip'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
-        Banner = 'FREERTOS_LWIP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+        Banner = 'FREERTOS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     cmsis = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
-        Banner = 'CMSIS_LWIP'; Hostname = ''; Without = ''; FileStoreInterval = '0.25' }
+        Banner = 'CMSIS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.25' }
     'cmsis-norflash' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip-norflash'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip-norflash'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
-        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     plustcp = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-plustcp'; BuildTarget = 'SolidSyslogBddTarget'
         BuildDirectory = 'build/nucleo-f767zi-plustcp'; Elf = 'Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf'
-        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; Without = ''; FileStoreInterval = '0.25' }
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.25' }
 }
 $zephyrBoard = 'nucleo_f767zi'
 $zephyrApplication = 'Bdd/Targets/Zephyr'
@@ -123,10 +123,7 @@ $preset = $images[$Target].Preset
 $buildTarget = $images[$Target].BuildTarget
 $buildDirectory = $images[$Target].BuildDirectory
 $image = "$buildDirectory/$($images[$Target].Elf)"
-if ($images[$Target].Without)
-    {
-    $tags += " and not $($images[$Target].Without)"
-    }
+$tags += " and ($($images[$Target].With)) and not $($images[$Target].Without)"
 # The tree's path inside the build container, which the CMake cache records.
 $mount = '/workspaces/solid-syslog'
 # Environment the run sets for the steps, restored when it ends. Left set,
@@ -134,7 +131,7 @@ $mount = '/workspaces/solid-syslog'
 # the serial port would override detection after the board has moved ports.
 $runEnvironment = @('BDD_TARGET', 'BDD_TARGET_HOSTNAME', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
     'NUCLEO_F767ZI_STORE_PATH', 'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
-    'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_TCP_PORTS')
+    'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_LISTEN_HOST', 'OTELCOL_TCP_PORTS')
 
 # STM32CubeCLT's installer puts the programmer on PATH. A shell opened before
 # the install, or one that does not inherit the machine's PATH, needs the
@@ -318,10 +315,13 @@ try
     $env:STM32_PROGRAMMER_CLI = $programmer
     $env:ORACLE_FORMAT = 'otel-jsonl'
     $env:RECEIVED_LOG = 'Bdd/output/received.jsonl'
-    # The collector config reads its port from this variable for every target.
+    # The UDP and TCP collector config reads its port from the first of these.
+    # The one with the TLS listeners has its own ports, and listens on the
+    # host the second names.
     $env:VXWORKS64_COLLECTOR_PORT = "$collectorPort"
-    $env:OTELCOL_CONFIG = 'Bdd\otel\config.vxworks64.yaml'
-    $env:OTELCOL_TCP_PORTS = "$collectorPort"
+    $env:OTELCOL_LISTEN_HOST = '0.0.0.0'
+    $env:OTELCOL_CONFIG = "Bdd\otel\$($images[$Target].Collector)"
+    $env:OTELCOL_TCP_PORTS = if ($images[$Target].With -match '@tls') { "$collectorPort,6514,6515" } else { "$collectorPort" }
 
     New-Item -ItemType Directory -Force -Path 'Bdd\output' | Out-Null
     # A timestamped record of everything that crosses the serial port, and of

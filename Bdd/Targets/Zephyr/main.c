@@ -14,10 +14,12 @@
  * sender that says TLS is not built in. The store's files are on the
  * filesystem BddTargetStore mounts. */
 #include "BddTargetBoard.h"
+#include "BddTargetMtlsConfig.h"
 #include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
 #include "BddTargetStore.h"
 #include "BddTargetSwitchConfig.h"
+#include "BddTargetTlsConfig.h"
 #include "BddTargetTlsSender.h"
 
 #include "SolidSyslogStreamSender.h"
@@ -62,6 +64,8 @@ int main(void)
 {
     BddTargetBoard_Init();
     BddTargetRtosPipeline_SetConfig(&pipelineConfig);
+    BddTargetTlsConfig_SetHost(BDD_TARGET_COLLECTOR_HOST);
+    BddTargetMtlsConfig_SetHost(BDD_TARGET_COLLECTOR_HOST);
     BddTargetOsPrimitives_InitialiseOs();
     if (!BddTargetOsPrimitives_Spawn(
             BddTargetRtosPipeline_InteractiveTask,
