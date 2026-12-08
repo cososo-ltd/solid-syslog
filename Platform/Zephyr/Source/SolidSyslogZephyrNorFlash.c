@@ -24,6 +24,11 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrNorFlashErrorSource = {
     SolidSyslogZephyrNorFlashErrors_Name
 };
 
+enum
+{
+    ZEPHYRNORFLASH_ALL_ONES = 0xFF
+};
+
 static bool ZephyrNorFlash_Read(
     struct SolidSyslogNorFlash* base,
     size_t blockIndex,
@@ -45,6 +50,8 @@ static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
 static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId);
 static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash* self);
+static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self);
+static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
 static inline bool ZephyrNorFlash_IsInThePartition(
@@ -70,7 +77,7 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->BlockSize = 0U;
     self->BlockCount = 0U;
     return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_DeviceIsReady(self) &&
-           ZephyrNorFlash_LearnThePages(self);
+           ZephyrNorFlash_DeviceIsNorFlash(self) && ZephyrNorFlash_LearnThePages(self);
 }
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base)
@@ -106,6 +113,25 @@ static bool ZephyrNorFlash_DeviceIsReady(const struct SolidSyslogZephyrNorFlash*
         );
     }
     return ready;
+}
+
+/* What the block device above needs of a flash, asked of the driver. */
+static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self)
+{
+    return ZephyrNorFlash_IsMet(
+        flash_area_erased_val(self->Partition) == (uint8_t) ZEPHYRNORFLASH_ALL_ONES,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES
+    );
+}
+
+/* Reports what the device or the partition lacks. */
+static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack)
+{
+    if (!requirement)
+    {
+        ZephyrNorFlash_Report(SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY, SOLIDSYSLOG_CAT_BAD_CONFIG, lack);
+    }
+    return requirement;
 }
 
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)

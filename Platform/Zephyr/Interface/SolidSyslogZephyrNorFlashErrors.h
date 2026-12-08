@@ -30,6 +30,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_OPENED,
         /** The partition's flash device is not ready, as one whose driver did not start is not. Raised under SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED. */
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY,
+        /** The device's erased bytes do not read as 0xFF. */
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX /**< One past the last code; never emitted. Bounds the range for iteration. */
     };
 
