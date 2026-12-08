@@ -153,7 +153,7 @@ static bool ZephyrNorFlash_Program(
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_write(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, offset), buffer, count);
-    return result == 0;
+    return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED);
 }
 
 static bool ZephyrNorFlash_Erase(struct SolidSyslogNorFlash* base, size_t blockIndex)
