@@ -193,12 +193,7 @@ TEST(SolidSyslogZephyrNorFlash, DoesNotStartOverADeviceThatIsNotReady)
     flash = SolidSyslogZephyrNorFlash_Create(&config);
 
     POINTERS_EQUAL(SolidSyslogNullNorFlash_Get(), flash);
-    CHECK_ERROR_REPORTED_ONCE(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogZephyrNorFlashErrorSource,
-        SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
-        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY
-    );
+    CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY, -ENODEV);
 }
 
 TEST(SolidSyslogZephyrNorFlash, RefusesADeviceThatDoesNotEraseToAllOnes)

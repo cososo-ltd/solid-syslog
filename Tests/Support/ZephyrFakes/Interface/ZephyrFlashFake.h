@@ -24,8 +24,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** A stand-in for Zephyr's flash map over one NOR flash device, holding
      *  one partition. The device is erased, to 0xFF, and ready; it takes a
      *  write of any length at any offset, and needs an erase. As Zephyr does,
-     *  a read, a write or an erase that leaves the partition answers -EINVAL
-     *  and an open of a partition that is not there answers -ENOENT. A write
+     *  a read, a write or an erase that leaves the partition answers -EINVAL,
+     *  and an open answers -ENOENT for a partition that is not there and
+     *  -ENODEV for one whose device is not ready. A write
      *  clears bits, as a NOR flash does. Each Set...Result gives the answer of
      *  every later call of that function; zero is success. */
     void ZephyrFlashFake_Reset(void);

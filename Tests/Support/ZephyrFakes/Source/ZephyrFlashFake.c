@@ -161,12 +161,6 @@ void ZephyrFlashFake_SetEraseResult(int result)
     flashFakeEraseResult = result;
 }
 
-bool device_is_ready(const struct device* dev)
-{
-    (void) dev;
-    return flashFakeDeviceReady;
-}
-
 const struct flash_parameters* flash_get_parameters(const struct device* dev)
 {
     (void) dev;
@@ -200,6 +194,10 @@ int flash_area_open(uint8_t id, const struct flash_area** fa)
     {
         result = -ENOENT;
     }
+    if ((result == 0) && !flashFakeDeviceReady)
+    {
+        result = -ENODEV;
+    }
     if (result == 0)
     {
         *fa = &flashFakeArea;
@@ -211,11 +209,6 @@ void flash_area_close(const struct flash_area* fa)
 {
     (void) fa;
     flashFakeCloseCount++;
-}
-
-bool flash_area_device_is_ready(const struct flash_area* fa)
-{
-    return (fa != NULL) && device_is_ready(fa->fa_dev);
 }
 
 int flash_area_read(const struct flash_area* fa, off_t off, void* dst, size_t len)
@@ -235,7 +228,7 @@ int flash_area_read(const struct flash_area* fa, off_t off, void* dst, size_t le
 
 static bool IsWithinPartition(off_t off, size_t len)
 {
-    return (off >= 0) && ((size_t) off <= flashFakeArea.fa_size) && (len <= (flashFakeArea.fa_size - (size_t) off));
+    return (off >= 0) && ((size_t) off < flashFakeArea.fa_size) && (len <= (flashFakeArea.fa_size - (size_t) off));
 }
 
 int flash_area_write(const struct flash_area* fa, off_t off, const void* src, size_t len)

@@ -8,7 +8,6 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_STORAGE_FLASH_MAP_H_
 #define ZEPHYR_FAKES_ZEPHYR_STORAGE_FLASH_MAP_H_
 
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
@@ -31,7 +30,6 @@ extern "C"
 
     int flash_area_open(uint8_t id, const struct flash_area** fa);
     void flash_area_close(const struct flash_area* fa);
-    bool flash_area_device_is_ready(const struct flash_area* fa);
     int flash_area_read(const struct flash_area* fa, off_t off, void* dst, size_t len);
     int flash_area_write(const struct flash_area* fa, off_t off, const void* src, size_t len);
     int flash_area_erase(const struct flash_area* fa, off_t off, size_t len);

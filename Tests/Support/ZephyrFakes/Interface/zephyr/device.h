@@ -8,8 +8,6 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_DEVICE_H_
 #define ZEPHYR_FAKES_ZEPHYR_DEVICE_H_
 
-#include <stdbool.h>
-
 #ifdef __cplusplus
 extern "C"
 {
@@ -19,8 +17,6 @@ extern "C"
     {
         const char* name;
     };
-
-    bool device_is_ready(const struct device* dev);
 
 #ifdef __cplusplus
 }
