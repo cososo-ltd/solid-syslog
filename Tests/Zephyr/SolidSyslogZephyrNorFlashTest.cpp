@@ -269,3 +269,13 @@ TEST(SolidSyslogZephyrNorFlash, TakesAPartitionThatIsTheWholeDevice)
 
     LONGS_EQUAL(ZEPHYR_FLASH_FAKE_DEVICE_BYTES / ZEPHYR_FLASH_FAKE_PAGE_BYTES, SolidSyslogNorFlash_GetBlockCount(flash));
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionWhosePagesDiffer)
+{
+    ZephyrFlashFake_SetPageSizeFrom(8U, 2U * ZEPHYR_FLASH_FAKE_PAGE_BYTES);
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
+}
