@@ -253,7 +253,9 @@ def name_the_store_path(console, timeout_seconds):
     path = os.environ.get("NUCLEO_F767ZI_STORE_PATH")
     if path:
         console.stdin.write(f"set store-path {path}\n")
-        output_to_prompt(console, timeout_seconds)
+        answer = output_to_prompt(console, timeout_seconds)
+        if "set: invalid" in answer:
+            raise RuntimeError(f"The board did not take the store path: {answer!r}")
 
 
 # Leaves the board's disk holding no store, so that the next one starts
