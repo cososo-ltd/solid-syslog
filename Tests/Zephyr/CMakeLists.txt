@@ -153,6 +153,18 @@ zephyr_add_test(SolidSyslogZephyrFsFileTest
         ErrorHandlerFake
 )
 
+zephyr_add_test(SolidSyslogZephyrNorFlashTest
+    SOURCES
+        SolidSyslogZephyrNorFlashTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlash.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashStatic.c
+        ${ZEPHYR_FAKES}/ZephyrFlashFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
 zephyr_add_test(SolidSyslogZephyrHmacSha256PolicyTest
     SOURCES
         SolidSyslogZephyrHmacSha256PolicyTest.cpp
