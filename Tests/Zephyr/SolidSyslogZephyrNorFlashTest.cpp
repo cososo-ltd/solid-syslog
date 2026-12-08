@@ -300,7 +300,7 @@ TEST(SolidSyslogZephyrNorFlash, TakesAPartitionThatIsTheWholeDevice)
 
 TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionWhosePagesDiffer)
 {
-    ZephyrFlashFake_SetPageSizeFrom(8U, 2U * ZEPHYR_FLASH_FAKE_PAGE_BYTES);
+    ZephyrFlashFake_SetPageSizeFrom(8U, static_cast<size_t>(2U) * ZEPHYR_FLASH_FAKE_PAGE_BYTES);
     ErrorHandlerFake_Install(nullptr);
 
     flash = SolidSyslogZephyrNorFlash_Create(&config);

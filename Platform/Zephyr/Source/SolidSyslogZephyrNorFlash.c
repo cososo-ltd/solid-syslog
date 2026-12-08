@@ -195,7 +195,7 @@ static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
 {
-    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    const struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     if (self->Partition != NULL)
     {
         flash_area_close(self->Partition);
@@ -211,7 +211,7 @@ static bool ZephyrNorFlash_Read(
     size_t count
 )
 {
-    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    const struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_read(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, offset), buffer, count);
     return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED);
 }
@@ -244,14 +244,14 @@ static bool ZephyrNorFlash_Program(
     size_t count
 )
 {
-    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    const struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_write(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, offset), buffer, count);
     return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED);
 }
 
 static bool ZephyrNorFlash_Erase(struct SolidSyslogNorFlash* base, size_t blockIndex)
 {
-    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    const struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_erase(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, 0U), self->BlockSize);
     return ZephyrNorFlash_Succeeded(result, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED);
 }
