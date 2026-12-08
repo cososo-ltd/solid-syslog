@@ -26,7 +26,8 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrNorFlashErrorSource = {
 
 enum
 {
-    ZEPHYRNORFLASH_ALL_ONES = 0xFF
+    ZEPHYRNORFLASH_ALL_ONES = 0xFF,
+    ZEPHYRNORFLASH_ONE_BYTE = 1
 };
 
 static bool ZephyrNorFlash_Read(
@@ -121,6 +122,9 @@ static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFla
     return ZephyrNorFlash_IsMet(
         flash_area_erased_val(self->Partition) == (uint8_t) ZEPHYRNORFLASH_ALL_ONES,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES
+    ) && ZephyrNorFlash_IsMet(
+        flash_area_align(self->Partition) == (uint32_t) ZEPHYRNORFLASH_ONE_BYTE,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_WRITE_BLOCK_NOT_ONE_BYTE
     );
 }
 
