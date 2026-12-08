@@ -220,3 +220,13 @@ TEST(SolidSyslogZephyrNorFlash, RefusesADeviceThatWritesMoreThanAByteAtATime)
 
     CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_WRITE_BLOCK_NOT_ONE_BYTE);
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesADeviceThatHasNoEraseOfItsOwn)
+{
+    ZephyrFlashFake_SetExplicitErase(false);
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE);
+}
