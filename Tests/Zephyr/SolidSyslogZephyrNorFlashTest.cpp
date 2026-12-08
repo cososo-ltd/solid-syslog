@@ -230,3 +230,13 @@ TEST(SolidSyslogZephyrNorFlash, RefusesADeviceThatHasNoEraseOfItsOwn)
 
     CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE);
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionThatStartsWithinAPage)
+{
+    ZephyrFlashFake_SetPartition(ZEPHYR_FLASH_FAKE_PARTITION_OFFSET + 100U, ZEPHYR_FLASH_FAKE_PARTITION_BYTES - 100U);
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES);
+}
