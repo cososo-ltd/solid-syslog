@@ -200,3 +200,13 @@ TEST(SolidSyslogZephyrNorFlash, DoesNotStartOverADeviceThatIsNotReady)
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_DEVICE_NOT_READY
     );
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesADeviceThatDoesNotEraseToAllOnes)
+{
+    ZephyrFlashFake_SetErasedValue(0x00U);
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES);
+}
