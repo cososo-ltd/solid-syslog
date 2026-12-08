@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNorFlashCategories.h"
 #include "SolidSyslogNorFlashDefinition.h"
 #include "SolidSyslogNullNorFlash.h"
@@ -42,6 +43,8 @@ static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base);
 static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
+static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId);
+static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
 static inline bool ZephyrNorFlash_IsInThePartition(
     const struct SolidSyslogZephyrNorFlash* self,
@@ -65,14 +68,34 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
     self->BlockSize = 0U;
     self->BlockCount = 0U;
-    (void) flash_area_open(partitionId, &self->Partition);
-    flash_page_foreach(flash_area_get_device(self->Partition), ZephyrNorFlash_TakePage, self);
-    return true;
+    return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_LearnThePages(self);
 }
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base)
 {
     return (struct SolidSyslogZephyrNorFlash*) base;
+}
+
+static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* self, uint8_t partitionId)
+{
+    int result = flash_area_open(partitionId, &self->Partition);
+    if (result != 0)
+    {
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            &SolidSyslogZephyrNorFlashErrorSource,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            (int32_t) SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_OPENED,
+            (int32_t) result
+        );
+    }
+    return result == 0;
+}
+
+static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
+{
+    flash_page_foreach(flash_area_get_device(self->Partition), ZephyrNorFlash_TakePage, self);
+    return true;
 }
 
 /* Called with each page of the device in turn. */

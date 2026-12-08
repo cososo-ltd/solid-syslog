@@ -26,6 +26,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NULL_CONFIG,
+        /** flash_area_open did not open the partition. The code it answered is the event's native code. */
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_OPENED,
         SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_MAX /**< One past the last code; never emitted. Bounds the range for iteration. */
     };
 
