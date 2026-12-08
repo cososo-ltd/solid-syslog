@@ -269,3 +269,19 @@ TEST(BddTargetStoreSettings, SetStorePathChangesThePathPrefix)
 
     STRCMP_EQUAL("/SD:/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
 }
+
+TEST(BddTargetStoreSettings, AStorePathTooLongToKeepIsRefusedAndKeepsThePrevious)
+{
+    BddTargetStoreSettings_SetByName("store-path", "/SD:/STORE");
+
+    CHECK_FALSE(BddTargetStoreSettings_SetByName("store-path", "/a/path/of/thirty-two/characters"));
+
+    STRCMP_EQUAL("/SD:/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
+
+TEST(BddTargetStoreSettings, TheLongestStorePathItKeepsIsTaken)
+{
+    CHECK_TRUE(BddTargetStoreSettings_SetByName("store-path", "/a/path/of/thirty-one/character"));
+
+    STRCMP_EQUAL("/a/path/of/thirty-one/character", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
