@@ -23,16 +23,23 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrNorFlashErrorSource = {
 };
 
 static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base);
+static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
 static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(struct SolidSyslogNorFlash* base);
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context);
+static inline bool ZephyrNorFlash_IsInThePartition(
+    const struct SolidSyslogZephyrNorFlash* self,
+    const struct flash_pages_info* page
+);
 
 bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint8_t partitionId)
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     self->Base = *SolidSyslogNullNorFlash_Get();
     self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
+    self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
     self->BlockSize = 0U;
+    self->BlockCount = 0U;
     (void) flash_area_open(partitionId, &self->Partition);
     flash_page_foreach(flash_area_get_device(self->Partition), ZephyrNorFlash_TakePage, self);
     return true;
@@ -47,8 +54,23 @@ static inline struct SolidSyslogZephyrNorFlash* ZephyrNorFlash_SelfFromBase(stru
 static bool ZephyrNorFlash_TakePage(const struct flash_pages_info* page, void* context)
 {
     struct SolidSyslogZephyrNorFlash* self = context;
-    self->BlockSize = page->size;
+    if (ZephyrNorFlash_IsInThePartition(self, page))
+    {
+        self->BlockSize = page->size;
+        self->BlockCount++;
+    }
     return true;
+}
+
+static inline bool ZephyrNorFlash_IsInThePartition(
+    const struct SolidSyslogZephyrNorFlash* self,
+    const struct flash_pages_info* page
+)
+{
+    size_t partitionStart = (size_t) self->Partition->fa_off;
+    size_t partitionEnd = partitionStart + self->Partition->fa_size;
+    size_t pageStart = (size_t) page->start_offset;
+    return (pageStart >= partitionStart) && (pageStart < partitionEnd);
 }
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
@@ -59,4 +81,9 @@ void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
 static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base)
 {
     return ZephyrNorFlash_SelfFromBase(base)->BlockSize;
+}
+
+static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base)
+{
+    return ZephyrNorFlash_SelfFromBase(base)->BlockCount;
 }

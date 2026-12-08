@@ -21,6 +21,7 @@ struct SolidSyslogZephyrNorFlash
     struct SolidSyslogNorFlash Base;
     const struct flash_area* Partition;
     size_t BlockSize;
+    size_t BlockCount;
 };
 
 /* Opens the partition. False, and reported, when the flash cannot be used. */
