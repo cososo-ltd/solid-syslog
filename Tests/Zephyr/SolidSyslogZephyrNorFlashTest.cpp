@@ -66,3 +66,15 @@ TEST(SolidSyslogZephyrNorFlash, ReadsTheBytesAtAnOffsetInABlock)
     BYTES_EQUAL(0xA5U, bytes[0]);
     BYTES_EQUAL(0x5AU, bytes[1]);
 }
+
+TEST(SolidSyslogZephyrNorFlash, ProgramsTheBytesAtAnOffsetInABlock)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+    const size_t thirdBlock = ZEPHYR_FLASH_FAKE_PARTITION_OFFSET + (2U * ZEPHYR_FLASH_FAKE_PAGE_BYTES);
+    const uint8_t bytes[2] = {0x12U, 0x34U};
+
+    CHECK_TRUE(SolidSyslogNorFlash_Program(flash, 2U, 7U, bytes, sizeof(bytes)));
+
+    BYTES_EQUAL(0x12U, ZephyrFlashFake_DeviceBytes()[thirdBlock + 7U]);
+    BYTES_EQUAL(0x34U, ZephyrFlashFake_DeviceBytes()[thirdBlock + 8U]);
+}
