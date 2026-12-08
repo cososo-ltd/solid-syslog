@@ -247,6 +247,13 @@ def tell_the_time(console, timeout_seconds, now=time.time, wait=time.sleep):
         raise RuntimeError(f"The board did not take the time: {answer!r}")
 
 
+# Tells the board where the store's files go, on an image with more than one
+# medium for them. The run names the path.
+def name_the_store_path(console, timeout_seconds):
+    console.stdin.write(f"set store-path {os.environ['NUCLEO_F767ZI_STORE_PATH']}\n")
+    output_to_prompt(console, timeout_seconds)
+
+
 # Leaves the board's disk holding no store, so that the next one starts
 # empty. The disk is a card or a flash part and survives a reset, so without
 # this a scenario would inherit the previous one's records. Raises if the
