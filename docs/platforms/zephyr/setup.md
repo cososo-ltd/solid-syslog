@@ -158,8 +158,6 @@ flash over a partition of your devicetree, in place of the file block device:
 #include "SolidSyslogNorFlashBlockDevice.h"
 #include "SolidSyslogZephyrNorFlash.h"
 
-#include <zephyr/storage/flash_map.h>
-
 const struct SolidSyslogZephyrNorFlashConfig flashConfig = {PARTITION_ID(store_partition)};
 struct SolidSyslogNorFlash* flash = SolidSyslogZephyrNorFlash_Create(&flashConfig);
 
@@ -172,7 +170,8 @@ const struct SolidSyslogNorFlashBlockDeviceConfig deviceConfig = {
 struct SolidSyslogBlockDevice* device = SolidSyslogNorFlashBlockDevice_Create(&deviceConfig);
 ```
 
-`store_partition` is the partition's node label. `CONFIG_FLASH=y`,
+`store_partition` is the partition's node label, which `PARTITION_ID` from
+Zephyr's flash map header turns into its id. `CONFIG_FLASH=y`,
 `CONFIG_FLASH_MAP=y` and `CONFIG_FLASH_PAGE_LAYOUT=y` build the flash.
 [A NOR flash is a partition of the flash map](index.md#a-nor-flash-is-a-partition-of-the-flash-map)
 says what it needs of the partition and its driver.
