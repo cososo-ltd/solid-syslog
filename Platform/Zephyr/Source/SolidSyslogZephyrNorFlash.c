@@ -87,6 +87,7 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->Base.Erase = ZephyrNorFlash_Erase;
     self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
+    self->Partition = NULL;
     return ZephyrNorFlash_OpenThePartition(self, partitionId) && ZephyrNorFlash_DeviceIsReady(self) &&
            ZephyrNorFlash_DeviceIsNorFlash(self) && ZephyrNorFlash_LearnThePages(self);
 }
@@ -207,7 +208,11 @@ static inline bool ZephyrNorFlash_IsInThePartition(
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
 {
-    flash_area_close(ZephyrNorFlash_SelfFromBase(base)->Partition);
+    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    if (self->Partition != NULL)
+    {
+        flash_area_close(self->Partition);
+    }
     *base = *SolidSyslogNullNorFlash_Get();
 }
 
