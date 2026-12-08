@@ -279,3 +279,13 @@ TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionWhosePagesDiffer)
 
     CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionWhoseLaterPagesAreSmaller)
+{
+    ZephyrFlashFake_SetPageSizeFrom(8U, ZEPHYR_FLASH_FAKE_PAGE_BYTES / 2U);
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
+}
