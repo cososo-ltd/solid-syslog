@@ -183,6 +183,13 @@ class StorePathTest(unittest.TestCase):
 
         self.assertEqual(b"", self.port.written)
 
+    def test_a_board_that_refuses_the_store_path_is_refused_with_what_it_showed(self):
+        self.port.arrived.put(b"set: invalid\r\nSolidSyslog> ")
+
+        with unittest.mock.patch.dict(os.environ, {"NUCLEO_F767ZI_STORE_PATH": "/lfs/STORE"}):
+            with self.assertRaisesRegex(RuntimeError, "did not take the store path.*set: invalid"):
+                nucleo_f767zi.name_the_store_path(self.console, 5)
+
 
 class UseTheFileStoreTest(unittest.TestCase):
     def setUp(self):
