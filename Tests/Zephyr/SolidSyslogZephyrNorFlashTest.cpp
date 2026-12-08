@@ -134,3 +134,14 @@ TEST(SolidSyslogZephyrNorFlash, FailsAndReportsAProgramZephyrFails)
 
     CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PROGRAM_FAILED, -EIO);
 }
+
+TEST(SolidSyslogZephyrNorFlash, FailsAndReportsAnEraseZephyrFails)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+    ZephyrFlashFake_SetEraseResult(-EIO);
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_FALSE(SolidSyslogNorFlash_Erase(flash, 0U));
+
+    CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED, -EIO);
+}
