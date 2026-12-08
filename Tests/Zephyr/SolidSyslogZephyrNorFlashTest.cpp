@@ -167,3 +167,20 @@ TEST(SolidSyslogZephyrNorFlash, RefusesANullConfig)
     CHECK_REFUSED_AS_BAD_CONFIG(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NULL_CONFIG);
     CALLED_FAKE(ZephyrFlashFake_Open, NEVER);
 }
+
+TEST(SolidSyslogZephyrNorFlash, RefusesAPartitionZephyrDoesNotOpen)
+{
+    config.PartitionId = ZEPHYR_FLASH_FAKE_PARTITION_ID + 1;
+    ErrorHandlerFake_Install(nullptr);
+
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+
+    POINTERS_EQUAL(SolidSyslogNullNorFlash_Get(), flash);
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrNorFlashErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_OPENED,
+        -ENOENT
+    );
+}
