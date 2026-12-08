@@ -3,10 +3,29 @@
 
 using namespace CososoTesting;
 
+#include <cerrno>
+
+#include "ErrorHandlerFake.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNorFlash.h"
+#include "SolidSyslogNorFlashCategories.h"
 #include "SolidSyslogNullNorFlash.h"
+#include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrNorFlash.h"
+#include "SolidSyslogZephyrNorFlashErrors.h"
 #include "ZephyrFlashFake.h"
+
+// Asserts the call raised exactly the fault naming this operation, with the
+// negative errno Zephyr answered behind it.
+#define CHECK_IO_FAILURE_REPORTED(code, zephyrError)  \
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(       \
+        SOLIDSYSLOG_SEVERITY_ERROR,                   \
+        &SolidSyslogZephyrNorFlashErrorSource,        \
+        SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,          \
+        code,                                         \
+        zephyrError                                   \
+    )
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrNorFlash)
@@ -90,4 +109,16 @@ TEST(SolidSyslogZephyrNorFlash, ErasesOneBlock)
     BYTES_EQUAL(0xFFU, ZephyrFlashFake_DeviceBytes()[fourthBlock]);
     LONGS_EQUAL(3U * ZEPHYR_FLASH_FAKE_PAGE_BYTES, ZephyrFlashFake_LastEraseOffset());
     LONGS_EQUAL(ZEPHYR_FLASH_FAKE_PAGE_BYTES, ZephyrFlashFake_LastEraseSize());
+}
+
+TEST(SolidSyslogZephyrNorFlash, FailsAndReportsAReadZephyrFails)
+{
+    flash = SolidSyslogZephyrNorFlash_Create(&config);
+    ZephyrFlashFake_SetReadResult(-EIO);
+    ErrorHandlerFake_Install(nullptr);
+    uint8_t byte = 0U;
+
+    CHECK_FALSE(SolidSyslogNorFlash_Read(flash, 0U, 0U, &byte, sizeof(byte)));
+
+    CHECK_IO_FAILURE_REPORTED(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_READ_FAILED, -EIO);
 }

@@ -36,6 +36,7 @@ static bool ZephyrNorFlash_Program(
     const void* buffer,
     size_t count
 );
+static bool ZephyrNorFlash_Erase(struct SolidSyslogNorFlash* base, size_t blockIndex);
 static size_t ZephyrNorFlash_GetBlockSize(struct SolidSyslogNorFlash* base);
 static size_t ZephyrNorFlash_GetBlockCount(struct SolidSyslogNorFlash* base);
 
@@ -57,6 +58,7 @@ bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint
     self->Base = *SolidSyslogNullNorFlash_Get();
     self->Base.Read = ZephyrNorFlash_Read;
     self->Base.Program = ZephyrNorFlash_Program;
+    self->Base.Erase = ZephyrNorFlash_Erase;
     self->Base.GetBlockSize = ZephyrNorFlash_GetBlockSize;
     self->Base.GetBlockCount = ZephyrNorFlash_GetBlockCount;
     self->BlockSize = 0U;
@@ -132,6 +134,13 @@ static bool ZephyrNorFlash_Program(
 {
     struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
     int result = flash_area_write(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, offset), buffer, count);
+    return result == 0;
+}
+
+static bool ZephyrNorFlash_Erase(struct SolidSyslogNorFlash* base, size_t blockIndex)
+{
+    struct SolidSyslogZephyrNorFlash* self = ZephyrNorFlash_SelfFromBase(base);
+    int result = flash_area_erase(self->Partition, ZephyrNorFlash_OffsetOf(self, blockIndex, 0U), self->BlockSize);
     return result == 0;
 }
 
