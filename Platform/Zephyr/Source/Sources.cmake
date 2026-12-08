@@ -11,6 +11,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     HMAC_SHA256_POLICY
     HOSTNAME
     MUTEX
+    NOR_FLASH
     RESOLVER
     STREAM
     STREAM_TLS_PEER_INSPECTION
@@ -58,6 +59,12 @@ set(SOLIDSYSLOG_ZEPHYR_HOSTNAME_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES
     SolidSyslogZephyrMutex.c
     SolidSyslogZephyrMutexStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_SOURCES
+    SolidSyslogZephyrNorFlash.c
+    SolidSyslogZephyrNorFlashErrorsName.c
+    SolidSyslogZephyrNorFlashStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_RESOLVER_SOURCES

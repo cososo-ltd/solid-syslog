@@ -32,7 +32,6 @@ KCONFIG = "zephyr/Kconfig"
 # A symbol arrives with the Zephyr class that reads its tunable. The last four
 # are another platform's own and never get one.
 NO_SYMBOL = (
-    "SOLIDSYSLOG_NOR_FLASH_POOL_SIZE",
     "SOLIDSYSLOG_DNS_RESOLVE_TIMEOUT_MS",
     "SOLIDSYSLOG_TLS_STREAM_POOL_SIZE",
     "SOLIDSYSLOG_TLS_CREDENTIALS_POOL_SIZE",

@@ -117,6 +117,15 @@ config SOLIDSYSLOG_ZEPHYR_FS_FILE
 	  Build SolidSyslogZephyrFsFile, which fills the File role over
 	  whichever filesystem is mounted where its path points.
 
+config SOLIDSYSLOG_ZEPHYR_NOR_FLASH
+	bool "NOR flash over a flash map partition"
+	default y
+	depends on FLASH && FLASH_MAP && FLASH_PAGE_LAYOUT
+	help
+	  Build SolidSyslogZephyrNorFlash, which fills the NorFlash role over
+	  a partition of the flash map, for a store kept on a flash with no
+	  filesystem.
+
 config SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY
 	bool "HMAC-SHA256 at-rest policy over PSA Crypto"
 	default y
@@ -327,6 +336,13 @@ config SOLIDSYSLOG_FILE_POOL_SIZE
 	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
 	help
 	  Sets SOLIDSYSLOG_FILE_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_NOR_FLASH_POOL_SIZE
+	int "NOR flashes"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_NOR_FLASH
+	help
+	  Sets SOLIDSYSLOG_NOR_FLASH_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 config SOLIDSYSLOG_HMAC_SHA256_POLICY_POOL_SIZE
 	int "HMAC-SHA256 policies"

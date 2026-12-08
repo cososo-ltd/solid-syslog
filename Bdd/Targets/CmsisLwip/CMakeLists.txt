@@ -44,6 +44,7 @@ if(SOLIDSYSLOG_BDD_TARGET STREQUAL "CMSIS_LWIP_NOR_FLASH")
     set(BDD_STORE_SOURCES
         BddTargetCmsisStore_NorFlash.c
         ${BDD_BOARD_NOR_FLASH_PROJECT_SOURCES}
+        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetNorFlashPart_Spi.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetNorFlashStore.c
     )
     set(BDD_STORE_LIBRARIES "")
