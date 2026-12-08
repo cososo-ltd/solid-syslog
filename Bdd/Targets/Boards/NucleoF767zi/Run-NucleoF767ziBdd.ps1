@@ -35,11 +35,11 @@ Nothing else may hold that port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
 The tag filter excludes TLS (@tls), which has not been run on the board. Each
-image but zephyr keeps its store on a medium that survives a reset (a MicroSD
-card under lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash),
-so the run wipes it before each scenario that uses a store (@store). The
-zephyr image has no store on the board, so its filter excludes @store and
--FileStore is refused. The board has a real-time clock, which the
+image keeps its store on a medium that survives a reset (a MicroSD card under
+lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash, and either
+under zephyr), so the run wipes it before each scenario that uses a store
+(@store). The zephyr image keeps its store on the card unless -StorePath
+names another path: /lfs/STORE puts it on the flash. The board has a real-time clock, which the
 run sets before the first scenario, so the @rtc scenarios run and the @no_rtc
 scenarios do not. A scenario tagged @nucleof767ziwip is waiting on a capability
 the board does not have yet.
@@ -78,7 +78,8 @@ param(
     [string[]] $Paths = @('Bdd/features'),
     [int] $SustainedRun = 0,
     [switch] $FileStore,
-    [string] $FileStoreInterval = ''
+    [string] $FileStoreInterval = '',
+    [string] $StorePath = ''
 )
 
 Set-StrictMode -Version Latest
@@ -114,7 +115,7 @@ $images = @{
         Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; Without = '@store'; FileStoreInterval = '' }
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; Without = ''; FileStoreInterval = '0.25' }
 }
 $zephyrBoard = 'nucleo_f767zi'
 $zephyrApplication = 'Bdd/Targets/Zephyr'
@@ -132,7 +133,7 @@ $mount = '/workspaces/solid-syslog'
 # BDD_TARGET would send a later run that names no target to this board, and
 # the serial port would override detection after the board has moved ports.
 $runEnvironment = @('BDD_TARGET', 'BDD_TARGET_HOSTNAME', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
-    'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
+    'NUCLEO_F767ZI_STORE_PATH', 'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
     'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_TCP_PORTS')
 
 # STM32CubeCLT's installer puts the programmer on PATH. A shell opened before
@@ -312,6 +313,8 @@ try
     $env:NUCLEO_F767ZI_IMAGE = $images[$Target].Banner
     # Empty for an image that sends its address, which removes the variable.
     $env:BDD_TARGET_HOSTNAME = $images[$Target].Hostname
+    # Empty leaves the image on the medium it was built to use.
+    $env:NUCLEO_F767ZI_STORE_PATH = $StorePath
     $env:STM32_PROGRAMMER_CLI = $programmer
     $env:ORACLE_FORMAT = 'otel-jsonl'
     $env:RECEIVED_LOG = 'Bdd/output/received.jsonl'
