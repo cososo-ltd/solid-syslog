@@ -34,12 +34,12 @@ inbound UDP and TCP on the collector port allowed from the board's network.
 Nothing else may hold that port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
-The tag filter excludes TLS (@tls), which has not been run on the board. Each
-image but zephyr keeps its store on a medium that survives a reset (a MicroSD
-card under lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash),
-so the run wipes it before each scenario that uses a store (@store). The
-zephyr image has no store on the board, so its filter excludes @store and
--FileStore is refused. The board has a real-time clock, which the
+The tag filter excludes TLS (@tls) for every image but zephyr, on which it
+excludes only the scenarios that choose a cipher (@cipher). Each image keeps its store on a medium that survives a reset (a MicroSD card under
+lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash, and either
+under zephyr), so the run wipes it before each scenario that uses a store
+(@store). The zephyr image keeps its store on the card unless -StorePath
+names another path: /lfs/STORE puts it on the flash. The board has a real-time clock, which the
 run sets before the first scenario, so the @rtc scenarios run and the @no_rtc
 scenarios do not. A scenario tagged @nucleof767ziwip is waiting on a capability
 the board does not have yet.
@@ -55,6 +55,8 @@ previous one. Runner/sustained_run.py does the work. With -FileStore every
 message goes through the file store on the image's medium, which is wiped
 first, at a rate the medium is known to sustain. -FileStoreInterval overrides
 the image's interval, in seconds, and is how a medium's rate is found.
+The zephyr image's interval is its card's, so a run on its flash gives its
+own.
 
 .EXAMPLE
 .\Run-NucleoF767ziBdd.ps1 -Target lwip -BoardAddress <board address> -CollectorAddress <this machine's address>
@@ -78,23 +80,26 @@ param(
     [string[]] $Paths = @('Bdd/features'),
     [int] $SustainedRun = 0,
     [switch] $FileStore,
-    [string] $FileStoreInterval = ''
+    [string] $FileStoreInterval = '',
+    [string] $StorePath = ''
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
-$tags = '(@udp or @tcp) and not @tls and not @no_rtc and not @wip and not @nucleof767ziwip and not @host_store and not @host_buffer and not @passthrough'
+$tags = 'not @no_rtc and not @wip and not @nucleof767ziwip and not @host_store and not @host_buffer and not @passthrough'
 $collectorPort = 5514
 $healthUri = 'http://127.0.0.1:13133/'
 # For each image: the image it is built in, as .github/workflows/ci.yml names
 # it; the directory it is built in, and its ELF there; the name in its banner;
-# the name it sends as its HOSTNAME, where that is not its address; the tag of
-# the scenarios it cannot run, beyond those no image on the board can; and the
+# the name it sends as its HOSTNAME, where that is not its address; the tags
+# of the transports it is run over, and the tag of the scenarios it cannot
+# run beyond those no image on the board can; the collector configuration
+# under Bdd/otel that has a listener for each of those transports; and the
 # seconds a sustained run leaves between file-store messages, which is empty
 # for an image with no store. The interval is one the image's store was found
-# to keep up with. For the flash, docs/roles/flash-store-costs.md has what was
+# to keep up with on the medium it uses unless told otherwise. For the flash, docs/roles/flash-store-costs.md has what was
 # tried and what was not kept up with.
 #
 # An image the repository's own CMake builds has a preset and a build target.
@@ -102,19 +107,19 @@ $healthUri = 'http://127.0.0.1:13133/'
 $images = @{
     lwip  = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip'; BuildTarget = 'SolidSyslogBddTargetLwip'
         BuildDirectory = 'build/nucleo-f767zi-lwip'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
-        Banner = 'FREERTOS_LWIP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+        Banner = 'FREERTOS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     cmsis = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
-        Banner = 'CMSIS_LWIP'; Hostname = ''; Without = ''; FileStoreInterval = '0.25' }
+        Banner = 'CMSIS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.25' }
     'cmsis-norflash' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip-norflash'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip-norflash'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
-        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     plustcp = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-plustcp'; BuildTarget = 'SolidSyslogBddTarget'
         BuildDirectory = 'build/nucleo-f767zi-plustcp'; Elf = 'Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf'
-        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; Without = ''; FileStoreInterval = '0.05' }
+        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; Without = '@store'; FileStoreInterval = '' }
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05' }
 }
 $zephyrBoard = 'nucleo_f767zi'
 $zephyrApplication = 'Bdd/Targets/Zephyr'
@@ -122,18 +127,15 @@ $preset = $images[$Target].Preset
 $buildTarget = $images[$Target].BuildTarget
 $buildDirectory = $images[$Target].BuildDirectory
 $image = "$buildDirectory/$($images[$Target].Elf)"
-if ($images[$Target].Without)
-    {
-    $tags += " and not $($images[$Target].Without)"
-    }
+$tags += " and ($($images[$Target].With)) and not $($images[$Target].Without)"
 # The tree's path inside the build container, which the CMake cache records.
 $mount = '/workspaces/solid-syslog'
 # Environment the run sets for the steps, restored when it ends. Left set,
 # BDD_TARGET would send a later run that names no target to this board, and
 # the serial port would override detection after the board has moved ports.
 $runEnvironment = @('BDD_TARGET', 'BDD_TARGET_HOSTNAME', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
-    'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
-    'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_TCP_PORTS')
+    'NUCLEO_F767ZI_STORE_PATH', 'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
+    'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_LISTEN_HOST', 'OTELCOL_TCP_PORTS')
 
 # STM32CubeCLT's installer puts the programmer on PATH. A shell opened before
 # the install, or one that does not inherit the machine's PATH, needs the
@@ -312,13 +314,18 @@ try
     $env:NUCLEO_F767ZI_IMAGE = $images[$Target].Banner
     # Empty for an image that sends its address, which removes the variable.
     $env:BDD_TARGET_HOSTNAME = $images[$Target].Hostname
+    # Empty leaves the image on the medium it was built to use.
+    $env:NUCLEO_F767ZI_STORE_PATH = $StorePath
     $env:STM32_PROGRAMMER_CLI = $programmer
     $env:ORACLE_FORMAT = 'otel-jsonl'
     $env:RECEIVED_LOG = 'Bdd/output/received.jsonl'
-    # The collector config reads its port from this variable for every target.
+    # The UDP and TCP collector config reads its port from the first of these.
+    # The one with the TLS listeners has its own ports, and listens on the
+    # host the second names.
     $env:VXWORKS64_COLLECTOR_PORT = "$collectorPort"
-    $env:OTELCOL_CONFIG = 'Bdd\otel\config.vxworks64.yaml'
-    $env:OTELCOL_TCP_PORTS = "$collectorPort"
+    $env:OTELCOL_LISTEN_HOST = '0.0.0.0'
+    $env:OTELCOL_CONFIG = "Bdd\otel\$($images[$Target].Collector)"
+    $env:OTELCOL_TCP_PORTS = if ($images[$Target].With -match '@tls') { "$collectorPort,6514,6515" } else { "$collectorPort" }
 
     New-Item -ItemType Directory -Force -Path 'Bdd\output' | Out-Null
     # A timestamped record of everything that crosses the serial port, and of

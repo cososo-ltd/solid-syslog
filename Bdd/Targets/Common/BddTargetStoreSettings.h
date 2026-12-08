@@ -29,6 +29,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
        it has, MaxBlockSize answers a default chosen for a file, which a store
        whose blocks are a medium's own has no use for. */
     bool BddTargetStoreSettings_MaxBlockSizeIsSet(void);
+    /* The prefix of the paths the store's files take: the one `set store-path`
+       gave, or otherwise where it has given none. */
+    const char* BddTargetStoreSettings_PathPrefix(const char* otherwise);
     /* The GetDiscardPolicy callback a target installs on its buffer, its
        BlockStore and its SolidSyslogConfig alike, so one `set discard-policy`
        answers for all three; the context is unused. */

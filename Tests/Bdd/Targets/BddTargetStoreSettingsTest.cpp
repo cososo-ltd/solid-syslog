@@ -257,3 +257,40 @@ TEST(BddTargetStoreSettings, NoSdThatIsNotANumberIsRefused)
 
     CHECK_FALSE(BddTargetStoreSettings_NoSd());
 }
+
+TEST(BddTargetStoreSettings, PathPrefixIsTheOneOfferedUntilSet)
+{
+    STRCMP_EQUAL("/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
+
+TEST(BddTargetStoreSettings, SetStorePathChangesThePathPrefix)
+{
+    CHECK_TRUE(BddTargetStoreSettings_SetByName("store-path", "/SD:/STORE"));
+
+    STRCMP_EQUAL("/SD:/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
+
+TEST(BddTargetStoreSettings, AStorePathTooLongToKeepIsRefusedAndKeepsThePrevious)
+{
+    BddTargetStoreSettings_SetByName("store-path", "/SD:/STORE");
+
+    CHECK_FALSE(BddTargetStoreSettings_SetByName("store-path", "/a/path/of/thirty-two/characters"));
+
+    STRCMP_EQUAL("/SD:/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
+
+TEST(BddTargetStoreSettings, TheLongestStorePathItKeepsIsTaken)
+{
+    CHECK_TRUE(BddTargetStoreSettings_SetByName("store-path", "/a/path/of/thirty-one/character"));
+
+    STRCMP_EQUAL("/a/path/of/thirty-one/character", BddTargetStoreSettings_PathPrefix("/STORE"));
+}
+
+TEST(BddTargetStoreSettings, ResetForgetsTheStorePath)
+{
+    BddTargetStoreSettings_SetByName("store-path", "/SD:/STORE");
+
+    BddTargetStoreSettings_Reset();
+
+    STRCMP_EQUAL("/STORE", BddTargetStoreSettings_PathPrefix("/STORE"));
+}

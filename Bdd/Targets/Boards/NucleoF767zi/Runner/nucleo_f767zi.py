@@ -247,12 +247,25 @@ def tell_the_time(console, timeout_seconds, now=time.time, wait=time.sleep):
         raise RuntimeError(f"The board did not take the time: {answer!r}")
 
 
+# Tells the board where the store's files go, on an image with more than one
+# medium for them. The run names the path in NUCLEO_F767ZI_STORE_PATH, and a
+# run that names none leaves the board on its own. Raises if the board refuses.
+def name_the_store_path(console, timeout_seconds):
+    path = os.environ.get("NUCLEO_F767ZI_STORE_PATH")
+    if path:
+        console.stdin.write(f"set store-path {path}\n")
+        answer = output_to_prompt(console, timeout_seconds)
+        if "set: invalid" in answer:
+            raise RuntimeError(f"The board did not take the store path: {answer!r}")
+
+
 # Leaves the board's disk holding no store, so that the next one starts
 # empty. The disk is a card or a flash part and survives a reset, so without
 # this a scenario would inherit the previous one's records. Raises if the
 # board refuses, which means the medium did not answer or did not accept the
 # change.
 def wipe_the_disk(console, timeout_seconds):
+    name_the_store_path(console, timeout_seconds)
     console.stdin.write("set store wipe\n")
     answer = output_to_prompt(console, timeout_seconds)
     if "set: invalid" in answer:
@@ -262,6 +275,7 @@ def wipe_the_disk(console, timeout_seconds):
 # Switches the target to the file store on the disk. Raises if the board
 # refuses, which means the disk would not mount.
 def use_the_file_store(console, timeout_seconds):
+    name_the_store_path(console, timeout_seconds)
     console.stdin.write("set store file\n")
     answer = output_to_prompt(console, timeout_seconds)
     if "set: invalid" in answer:

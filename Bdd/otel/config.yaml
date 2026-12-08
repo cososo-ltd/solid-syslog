@@ -9,6 +9,9 @@
 # Used by the bdd-windows runner as a Windows-native replacement for
 # syslog-ng (no WSL/Wine/Docker needed).
 #
+# The listeners are on OTELCOL_LISTEN_HOST where a run sets it, for a target
+# that reaches the collector across a network.
+#
 # UDP and TCP share port 5514 — they're separate sockets, so the kernel keeps
 # them apart. TLS and mTLS land on dedicated ports.
 
@@ -17,11 +20,11 @@ receivers:
   # spin named instances per transport and feed them through the right pipeline.
   syslog/udp:
     udp:
-      listen_address: "127.0.0.1:5514"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:5514"
     protocol: rfc5424
   syslog/tcp:
     tcp:
-      listen_address: "127.0.0.1:5514"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:5514"
     protocol: rfc5424
     # The library frames TCP messages with RFC 6587 section 3.4.1 octet-counting
     # (`<len> <space> <message>`); without this flag the syslog receiver
@@ -30,7 +33,7 @@ receivers:
     enable_octet_counting: true
   syslog/tls:
     tcp:
-      listen_address: "127.0.0.1:6514"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6514"
       tls:
         cert_file: Bdd/syslog-ng/tls/server.pem
         key_file: Bdd/syslog-ng/tls/server.key
@@ -42,7 +45,7 @@ receivers:
     enable_octet_counting: true
   syslog/mtls:
     tcp:
-      listen_address: "127.0.0.1:6515"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6515"
       tls:
         cert_file: Bdd/syslog-ng/tls/server.pem
         key_file: Bdd/syslog-ng/tls/server.key
@@ -54,7 +57,7 @@ receivers:
   # Right name, issuer the target cannot chain to.
   syslog/tls_untrusted:
     tcp:
-      listen_address: "127.0.0.1:6516"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6516"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-untrusted.pem
         key_file: Bdd/syslog-ng/tls/server-untrusted.key
@@ -64,7 +67,7 @@ receivers:
   # Chains to the anchor, claims another identity.
   syslog/tls_wrongname:
     tcp:
-      listen_address: "127.0.0.1:6517"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6517"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-wrongname.pem
         key_file: Bdd/syslog-ng/tls/server-wrongname.key
@@ -74,7 +77,7 @@ receivers:
   # No chain at all; reachable only by a pinned target.
   syslog/tls_selfsigned:
     tcp:
-      listen_address: "127.0.0.1:6518"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6518"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-selfsigned.pem
         key_file: Bdd/syslog-ng/tls/server-selfsigned.key
@@ -84,7 +87,7 @@ receivers:
   # Leaf presented with its issuer.
   syslog/tls_chained:
     tcp:
-      listen_address: "127.0.0.1:6519"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6519"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-chained-fullchain.pem
         key_file: Bdd/syslog-ng/tls/server-chained.key
@@ -94,7 +97,7 @@ receivers:
   # The happy-path certificate over TLS 1.2 only.
   syslog/tls_12:
     tcp:
-      listen_address: "127.0.0.1:6520"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6520"
       tls:
         cert_file: Bdd/syslog-ng/tls/server.pem
         key_file: Bdd/syslog-ng/tls/server.key
@@ -105,7 +108,7 @@ receivers:
   # Right issuer and name, but its validity window closed in 2020.
   syslog/tls_expired:
     tcp:
-      listen_address: "127.0.0.1:6522"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6522"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-expired.pem
         key_file: Bdd/syslog-ng/tls/server-expired.key
@@ -115,7 +118,7 @@ receivers:
   # Right issuer and name, but its window does not open until 2090.
   syslog/tls_notyetvalid:
     tcp:
-      listen_address: "127.0.0.1:6523"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6523"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-notyetvalid.pem
         key_file: Bdd/syslog-ng/tls/server-notyetvalid.key
@@ -125,7 +128,7 @@ receivers:
   # Two faults at once: an issuer the target does not trust, and a closed window.
   syslog/tls_untrusted_expired:
     tcp:
-      listen_address: "127.0.0.1:6524"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6524"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-untrusted-expired.pem
         key_file: Bdd/syslog-ng/tls/server-untrusted-expired.key
@@ -135,7 +138,7 @@ receivers:
   # Two faults at once: a name that does not match, and a closed window.
   syslog/tls_wrongname_expired:
     tcp:
-      listen_address: "127.0.0.1:6525"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6525"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-wrongname-expired.pem
         key_file: Bdd/syslog-ng/tls/server-wrongname-expired.key
@@ -145,7 +148,7 @@ receivers:
   # A second collector with its own issuer and name, for the redirect.
   syslog/tls_b:
     tcp:
-      listen_address: "127.0.0.1:6521"
+      listen_address: "${env:OTELCOL_LISTEN_HOST:-127.0.0.1}:6521"
       tls:
         cert_file: Bdd/syslog-ng/tls/server-b.pem
         key_file: Bdd/syslog-ng/tls/server-b.key
@@ -191,7 +194,13 @@ exporters:
       max_megabytes: 10
       max_backups: 1
 
+extensions:
+  # How a run that cannot probe a UDP listener knows the collector is ready.
+  health_check:
+    endpoint: "127.0.0.1:13133"
+
 service:
+  extensions: [health_check]
   telemetry:
     logs:
       level: warn

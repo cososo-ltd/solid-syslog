@@ -61,6 +61,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI | The same, with `-Target cmsis` | The same |
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI, with its store on raw flash | The same, with `-Target cmsis-norflash` | The same |
 | FreeRTOS (FreeRTOS-Plus-TCP) on the NUCLEO-F767ZI | The same, with `-Target plustcp` | The same |
+| Zephyr on the NUCLEO-F767ZI | The same, with `-Target zephyr` | `otelcol-contrib` on the development machine, on UDP and TCP 5514 and on the TLS ports (`Bdd/otel/config.yaml`, listening on every interface) |
 
 The Linux BDD target binary is built in the `gcc` container but executed by Behave via
 `subprocess.run`. Both services share the workspace mount, so `Bdd/output/received.log`
@@ -162,7 +163,7 @@ etc.) without rewriting feature tags.
 | --- | --- |
 | `@udp` | Needs UDP transport |
 | `@tcp` | Needs TCP transport (RFC 6587 framing) |
-| `@tls` | Needs TLS transport (RFC 5425, server-auth). Excluded on VxWorks 6.4, which carries no TLS, and on the NUCLEO-F767ZI, where it has not been run yet. |
+| `@tls` | Needs TLS transport (RFC 5425, server-auth). Excluded on VxWorks 6.4, which carries no TLS, and on every NUCLEO-F767ZI image but the Zephyr one, where it has not been run yet. |
 | `@mtls` | Needs mutual TLS (client cert + key) |
 | `@buffered` | Needs a buffered wiring (CircularBuffer + service thread, PosixMessageQueueBuffer, etc.) beyond the single-task PassthroughBuffer path - a file-backed block store, a switching sender, a buffer to fill, or a record Service holds through an outage. Every target binary carries a buffered wiring; the one runner that excludes it is `behave-linux-passthrough`, which runs everything else over the passthrough wiring. TLS and mTLS do not carry `@buffered`, because the OTel oracle provides TLS receivers (Windows otelcol-contrib listens on 6514 / 6515 with `client_ca_file` for mTLS). |
 | `@passthrough` | Asserts what only the passthrough wiring does: a record the sender could not take is lost, and the logger's report of it lands once the sender recovers. Run on `behave-linux-passthrough` alone; every other runner excludes it. |
@@ -208,16 +209,17 @@ recorded on the pull request.
 | CMSIS-RTOS2 (lwIP Sockets API) | The same | LittleFS on a W25Q128 NOR flash, over SPI |
 | CMSIS-RTOS2 (lwIP Sockets API), a second image | The same | The block store directly on that flash, with no filesystem |
 | FreeRTOS (FreeRTOS-Plus-TCP) | The same, under the network interface FreeRTOS-Plus-TCP ships for the STM32 MACs | FreeRTOS-Plus-FAT on the MicroSD card |
-| Zephyr | The same, under Zephyr's own driver | None |
+| Zephyr | The same, under Zephyr's own driver | FAT on the MicroSD card, or LittleFS on the W25Q128 flash, both under Zephyr's own drivers |
 
 On each:
 
-- The UDP and TCP scenarios pass, and the `@rtc` scenarios against the
+- The UDP, TCP and store scenarios pass, and the `@rtc` scenarios against the
   board's real-time clock. [Feature tags](#feature-tags) lists what is excluded.
-- 10,000 messages over UDP and 10,000 over TCP arrive once each and in order.
+- 10,000 messages over UDP and 10,000 over TCP arrive once each and in order,
+  and 2,000 over each do so through the store.
 
-On each image with a store, the store scenarios pass too, and 2,000 messages
-over UDP and 2,000 over TCP arrive once each and in order through it.
+On the Zephyr image the store's scenarios and its 2,000 messages were run on
+the card and again on the flash, and the TLS and mutual-TLS scenarios pass.
 
 On every image but the second CMSIS-RTOS2 one, with the network cable removed
 and replaced, the target reports the link down and up, and a message sent
@@ -226,8 +228,9 @@ first, and the cable was not pulled on it.
 
 Not run on the board:
 
-- TLS, on any image. It is linked in each, and the images built over the
-  board's own code do not have its hardware random number generator wired in.
+- TLS, on any image but the Zephyr one. It is linked in each, and the images
+  built over the board's own code do not have its hardware random number
+  generator wired in.
 - Loss of power during a write. The scenarios that stand in for a power cut
   shut the target down cleanly and reset it, and the media stay powered.
 - Flash or card wear over a product's life. The runs are minutes long, on one
