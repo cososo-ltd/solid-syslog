@@ -42,6 +42,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void ZephyrFlashFake_SetPageSizeFrom(size_t pageIndex, size_t size);
     void ZephyrFlashFake_SetDeviceReady(bool ready);
     void ZephyrFlashFake_SetErasedValue(uint8_t value);
+    /** Whether an erased byte reads back as the erased value. It does, until
+     *  a test says otherwise. */
+    void ZephyrFlashFake_SetErasedValueReadable(bool isReadable);
     void ZephyrFlashFake_SetWriteBlockSize(size_t size);
     void ZephyrFlashFake_SetExplicitErase(bool isExplicit);
 

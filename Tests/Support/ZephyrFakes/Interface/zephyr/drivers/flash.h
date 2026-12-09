@@ -27,6 +27,7 @@ extern "C"
         struct
         {
             bool no_explicit_erase;
+            bool erase_value_readback_unsupported;
         } caps;
 
         uint8_t erase_value;
@@ -46,6 +47,7 @@ extern "C"
 
     const struct flash_parameters* flash_get_parameters(const struct device* dev);
     int flash_params_get_erase_cap(const struct flash_parameters* p);
+    bool flash_params_erase_value_readable(const struct flash_parameters* p);
     int flash_get_page_info_by_offs(const struct device* dev, off_t offset, struct flash_pages_info* info);
 
 #ifdef __cplusplus

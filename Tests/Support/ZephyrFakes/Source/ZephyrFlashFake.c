@@ -45,6 +45,7 @@ void ZephyrFlashFake_Reset(void)
     flashFakeArea.fa_dev = &flashFakeDevice;
     flashFakeParameters.write_block_size = 1;
     flashFakeParameters.caps.no_explicit_erase = false;
+    flashFakeParameters.caps.erase_value_readback_unsupported = false;
     flashFakeParameters.erase_value = FLASH_FAKE_ERASED;
     memset(flashFakeBytes, FLASH_FAKE_ERASED, sizeof(flashFakeBytes));
     ZephyrFlashFake_SetPageSizeFrom(0, ZEPHYR_FLASH_FAKE_PAGE_BYTES);
@@ -94,6 +95,11 @@ void ZephyrFlashFake_SetDeviceReady(bool ready)
 void ZephyrFlashFake_SetErasedValue(uint8_t value)
 {
     flashFakeParameters.erase_value = value;
+}
+
+void ZephyrFlashFake_SetErasedValueReadable(bool isReadable)
+{
+    flashFakeParameters.caps.erase_value_readback_unsupported = !isReadable;
 }
 
 void ZephyrFlashFake_SetWriteBlockSize(size_t size)
@@ -174,6 +180,11 @@ int flash_params_get_erase_cap(const struct flash_parameters* p)
 
 /* The page the offset is in. Past the last page Zephyr answers -EINVAL and
  * leaves the end of the device behind in info, and so does this. */
+bool flash_params_erase_value_readable(const struct flash_parameters* p)
+{
+    return !p->caps.erase_value_readback_unsupported;
+}
+
 int flash_get_page_info_by_offs(const struct device* dev, off_t offset, struct flash_pages_info* info)
 {
     (void) dev;
