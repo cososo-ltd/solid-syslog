@@ -24,6 +24,7 @@ SOURCES = {
     "ghcr.io/cososo-ltd/cpputest-clang": "cososo-ltd/CppUTestDockerClang",
     "ghcr.io/cososo-ltd/cpputest-freertos": "cososo-ltd/CppUTestFreertosDocker",
     "ghcr.io/cososo-ltd/cpputest-freertos-cross": "cososo-ltd/CppUTestFreertosDocker",
+    "ghcr.io/cososo-ltd/zephyr": "cososo-ltd/ZephyrDocker",
 }
 
 REGISTRY = "ghcr.io/cososo-ltd/"
