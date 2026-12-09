@@ -924,6 +924,17 @@ TEST(SolidSyslogPosixTcpStream, ReadReturnsNegativeOneOnErrorAndClosesSocket)
     CHECK_SOCKET_CLOSED_ONCE();
 }
 
+/* recv answers a zero-length read with 0 while bytes the peer sent are still
+ * queued, which is not a peer that has closed. */
+TEST(SolidSyslogPosixTcpStream, AReadOfNoBytesReturnsZeroAndKeepsTheConnection)
+{
+    SolidSyslogStream_Open(stream, addr);
+    SocketFake_SetRecvReturn(0);
+    char buf[1] = {};
+    LONGS_EQUAL(0, SolidSyslogStream_Read(stream, buf, 0U));
+    CALLED_FAKE(SocketFake_Close, NEVER);
+}
+
 TEST(SolidSyslogPosixTcpStream, VersionIsAlwaysZeroBecauseNothingChangesAtRuntime)
 {
     LONGS_EQUAL(0, SolidSyslogStream_Version(stream));
