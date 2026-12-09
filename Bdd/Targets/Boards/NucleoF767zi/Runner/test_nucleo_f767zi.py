@@ -307,11 +307,11 @@ class ResetTest(unittest.TestCase):
                 self.port.arrived.put(shown)
         return "MCU Reset"
 
-    def reset_until_banner(self):
+    def reset_until_started(self):
         return nucleo_f767zi.reset_until_started(self.port, self.reset, 0.05, 0.05, 3, self.reports.append)
 
     def test_a_board_that_starts_is_reset_once_and_nothing_is_reported(self):
-        self.reset_until_banner()
+        self.reset_until_started()
 
         self.assertEqual(1, self.resets)
         self.assertEqual([], self.reports)
@@ -319,19 +319,19 @@ class ResetTest(unittest.TestCase):
     def test_what_the_board_showed_from_its_banner_on_is_returned(self):
         self.shown_at_a_reset = [b"\r\nSolidSyslog BDD tar", b"get on NUCLEO\r\n[board] link up\r\n"]
 
-        self.assertEqual(b"SolidSyslog BDD target on NUCLEO\r\n[board] link up\r\n", self.reset_until_banner())
+        self.assertEqual(b"SolidSyslog BDD target on NUCLEO\r\n[board] link up\r\n", self.reset_until_started())
 
     # The previous boot can still be printing when the reset is requested,
     # and its prompt would be mistaken for this boot's.
     def test_what_the_boot_before_showed_ahead_of_the_banner_is_discarded(self):
         self.shown_at_a_reset = [b"[board] link up\r\nSolidSyslog> ", b"\r\nSolidSyslog BDD target on NUCLEO\r\n[board] link up"]
 
-        self.assertEqual(b"SolidSyslog BDD target on NUCLEO\r\n[board] link up", self.reset_until_banner())
+        self.assertEqual(b"SolidSyslog BDD target on NUCLEO\r\n[board] link up", self.reset_until_started())
 
     def test_a_board_that_shows_no_banner_is_reset_again_and_reported(self):
         self.starts_from_reset = 2
 
-        self.reset_until_banner()
+        self.reset_until_started()
 
         self.assertEqual(2, self.resets)
         self.assertEqual(1, len(self.reports))
@@ -341,15 +341,15 @@ class ResetTest(unittest.TestCase):
         self.port.arrived.put(b"SolidSyslog> ")
         self.starts_from_reset = 2
 
-        self.reset_until_banner()
+        self.reset_until_started()
 
         self.assertRegex(self.reports[0], "It showed b'SolidSyslog> '")
 
     def test_a_board_that_never_shows_a_banner_is_refused(self):
         self.starts_from_reset = 99
 
-        with self.assertRaisesRegex(RuntimeError, "3 resets"):
-            self.reset_until_banner()
+        with self.assertRaisesRegex(RuntimeError, "no banner after any of 3 resets"):
+            self.reset_until_started()
 
         self.assertEqual(3, self.resets)
 

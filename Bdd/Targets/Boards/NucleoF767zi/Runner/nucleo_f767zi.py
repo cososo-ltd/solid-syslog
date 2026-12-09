@@ -192,7 +192,7 @@ def reset_until_started(port, reset, banner_seconds, link_seconds, attempts, rep
             )
     if not started:
         raise RuntimeError(
-            f"The board showed no banner after any of {attempts} resets. It last showed {bytes(shown)!r}."
+            f"The board showed no {missing} after any of {attempts} resets. It last showed {bytes(shown)!r}."
             f" The probe last said: {said}"
         )
     return bytes(shown[banner_at:])
