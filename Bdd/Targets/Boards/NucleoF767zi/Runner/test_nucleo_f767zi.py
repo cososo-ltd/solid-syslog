@@ -354,6 +354,35 @@ class ResetTest(unittest.TestCase):
         self.assertEqual(3, self.resets)
 
 
+# A boot reports its link before its prompt, so a board that shows a banner
+# and no link has started without its network.
+class ResetWithoutALinkTest(unittest.TestCase):
+    def setUp(self):
+        self.port = FakePort()
+        self.resets = 0
+        self.reports = []
+        self.links_from_reset = 1
+
+    def reset(self):
+        self.resets += 1
+        self.port.arrived.put(b"\r\nSolidSyslog BDD target on NUCLEO\r\n")
+        if self.resets >= self.links_from_reset:
+            self.port.arrived.put(b"[board] link up\r\n")
+        return "MCU Reset"
+
+    def reset_until_started(self):
+        return nucleo_f767zi.reset_until_started(self.port, self.reset, 0.05, 0.05, 3, self.reports.append)
+
+    def test_a_board_that_shows_no_link_is_reset_again_and_reported(self):
+        self.links_from_reset = 2
+
+        self.reset_until_started()
+
+        self.assertEqual(2, self.resets)
+        self.assertEqual(1, len(self.reports))
+        self.assertRegex(self.reports[0], "showed no link.*reset 1.*It showed b'SolidSyslog BDD target.*MCU Reset")
+
+
 class ProbeTest(unittest.TestCase):
     def setUp(self):
         self.asked = 0
