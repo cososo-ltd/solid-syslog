@@ -106,6 +106,12 @@ ALLOWED = [
         "the shape the next platform's test directory would take, not one that exists",
     ),
     (
+        "docs/platforms/zephyr/setup.md",
+        "zephyr/storage/flash_map.h",
+        "a header of Zephyr's own, which an application includes by this path; the "
+        "zephyr/ directory here holds the module definition and none of Zephyr",
+    ),
+    (
         "docs/NAMING.md",
         WHOLE_FILE,
         "is about identifiers rather than written with them, so it quotes rejected "
