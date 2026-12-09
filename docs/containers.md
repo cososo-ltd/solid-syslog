@@ -103,9 +103,10 @@ to the image onto the digest of the new tag. Every lane runs on the new image
 there, so a green run is the evidence and the maintainer merges. The image
 repositories merge their own bumps, so merging this one is the only step in
 the chain a person takes, with one exception. A bump that moves the version of
-an upstream a platform page claims fails `docs-build` until that page's
-`tested-against` marker, and the version in the prose beside it, are moved on
-the bump's branch. [The `docs-build` lane](ci.md) describes the check.
+an upstream or a compiler that a platform page claims fails `docs-build` until
+that page's `tested-against` or `tested-with` marker, and the version in the
+prose beside it, are moved on the bump's branch.
+[The `docs-build` lane](ci.md) describes the check.
 
 The chain that opens the pull request unaided:
 
