@@ -576,6 +576,13 @@ When something goes wrong:
   cause is not known. The run prints a line beginning
   `NUCLEO-F767ZI: the board showed no banner`, with what the board did show and
   what the probe reported. That line goes in the run's record.
+- A board that shows its banner and then no `[board] link up` line is reset
+  again in the same way. About three resets in a thousand leave the PHY giving
+  the processor no reference clock until the next reset, and an image that
+  cannot start its Ethernet without that clock has no network for that boot.
+  The line begins `NUCLEO-F767ZI: the board showed no link`. A board with no
+  cable in therefore fails the run before its first scenario, once those resets
+  are used up.
 - The programmer has failed a reset once in some thousands. It is asked again,
   up to three times and a second apart, because its failures come in bursts.
   The line begins `NUCLEO-F767ZI: the probe did not reset the board`, and goes
