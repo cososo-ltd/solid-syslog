@@ -581,7 +581,8 @@ When something goes wrong:
   the processor no reference clock until the next reset, and an image that
   cannot start its Ethernet without that clock has no network for that boot.
   The line begins `NUCLEO-F767ZI: the board showed no link`. A board with no
-  cable in therefore fails the run at its first reset.
+  cable in therefore fails the run before its first scenario, once those resets
+  are used up.
 - The programmer has failed a reset once in some thousands. It is asked again,
   up to three times and a second apart, because its failures come in bursts.
   The line begins `NUCLEO-F767ZI: the probe did not reset the board`, and goes
