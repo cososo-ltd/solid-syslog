@@ -177,9 +177,10 @@ static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
     const struct device* device = flash_area_get_device(self->Partition);
     size_t end = (size_t) self->Partition->fa_off + self->Partition->fa_size;
     size_t next = (size_t) self->Partition->fa_off;
-    size_t largest = 0U;
+    size_t first = 0U;
     size_t count = 0U;
     bool isWalking = true;
+    bool isAlike = true;
     while (isWalking && (next < end))
     {
         struct flash_pages_info page = {0, 0U, 0U};
@@ -187,18 +188,16 @@ static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
             (flash_get_page_info_by_offs(device, (off_t) next, &page) == 0) && ((size_t) page.start_offset == next);
         if (isWalking)
         {
-            largest = (page.size > largest) ? page.size : largest;
+            first = (count == 0U) ? page.size : first;
+            isAlike = isAlike && (page.size == first);
             count++;
             next += page.size;
         }
     }
-    self->BlockSize = largest;
+    self->BlockSize = first;
     self->BlockCount = count;
     return ZephyrNorFlash_IsMet(next == end, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES) &&
-           ZephyrNorFlash_IsMet(
-               (count * largest) == self->Partition->fa_size,
-               SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER
-           );
+           ZephyrNorFlash_IsMet(isAlike, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
 }
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)
