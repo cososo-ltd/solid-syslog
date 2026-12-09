@@ -54,6 +54,7 @@ static bool ZephyrNorFlash_OpenThePartition(struct SolidSyslogZephyrNorFlash* se
 static inline void ZephyrNorFlash_ReportNotOpened(int result);
 static inline void ZephyrNorFlash_ReportIoFailure(enum SolidSyslogZephyrNorFlashErrors failure, int result);
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self);
+static inline bool ZephyrNorFlash_ErasedBytesReadAsAllOnes(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
@@ -130,7 +131,7 @@ static inline void ZephyrNorFlash_ReportIoFailure(enum SolidSyslogZephyrNorFlash
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self)
 {
     return ZephyrNorFlash_IsMet(
-               flash_area_erased_val(self->Partition) == (uint8_t) ZEPHYRNORFLASH_ALL_ONES,
+               ZephyrNorFlash_ErasedBytesReadAsAllOnes(self),
                SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES
            ) &&
            ZephyrNorFlash_IsMet(
@@ -141,6 +142,13 @@ static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFla
                ZephyrNorFlash_HasExplicitErase(self),
                SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE
            );
+}
+
+static inline bool ZephyrNorFlash_ErasedBytesReadAsAllOnes(const struct SolidSyslogZephyrNorFlash* self)
+{
+    const struct flash_parameters* parameters = flash_get_parameters(flash_area_get_device(self->Partition));
+    return (flash_area_erased_val(self->Partition) == (uint8_t) ZEPHYRNORFLASH_ALL_ONES) &&
+           flash_params_erase_value_readable(parameters);
 }
 
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self)
