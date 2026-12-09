@@ -14,6 +14,7 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrNorFlashErrors.h"
 
+#include <zephyr/drivers/flash.h>
 #include <zephyr/storage/flash_map.h>
 
 struct SolidSyslogZephyrNorFlash
@@ -27,6 +28,10 @@ struct SolidSyslogZephyrNorFlash
 /* False, and reported, for a partition the flash cannot be over. */
 bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint8_t partitionId);
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base);
+
+/* Whether an erased byte reads back as the erased value. The build gives the
+ * body that suits its Zephyr. */
+bool SolidSyslogZephyrNorFlash_ErasedBytesReadBack(const struct flash_parameters* parameters);
 
 static inline void ZephyrNorFlash_Report(
     enum SolidSyslogSeverity severity,

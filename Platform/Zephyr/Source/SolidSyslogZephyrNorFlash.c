@@ -148,7 +148,7 @@ static inline bool ZephyrNorFlash_ErasedBytesReadAsAllOnes(const struct SolidSys
 {
     const struct flash_parameters* parameters = flash_get_parameters(flash_area_get_device(self->Partition));
     return (flash_area_erased_val(self->Partition) == (uint8_t) ZEPHYRNORFLASH_ALL_ONES) &&
-           flash_params_erase_value_readable(parameters);
+           SolidSyslogZephyrNorFlash_ErasedBytesReadBack(parameters);
 }
 
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self)

@@ -158,6 +158,7 @@ zephyr_add_test(SolidSyslogZephyrNorFlashTest
         SolidSyslogZephyrNorFlashTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlash.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Reported.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashStatic.c
         ${ZEPHYR_FAKES}/ZephyrFlashFake.c
     LIBRARIES
