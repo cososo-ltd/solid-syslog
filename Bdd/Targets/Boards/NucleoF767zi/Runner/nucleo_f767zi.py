@@ -26,9 +26,12 @@ _QUIET_SECONDS = 0.5
 _NEVER_QUIET_SECONDS = 30
 # The banner follows a reset at once, so this is generous.
 _BANNER_WAIT_SECONDS = 5
+# A boot reports its link within a few seconds of its banner.
+_LINK_WAIT_SECONDS = 10
 _RESET_ATTEMPTS = 3
 
 _BANNER_STARTS = b"SolidSyslog BDD target"
+_LINK_UP = b"[board] link up"
 _BANNER = re.compile(r"NUCLEO-F767ZI, image (\S+), commit (\S+)")
 _STORE_REPORT = re.compile(r"\[store\] flash: erases (\d+), programs (\d+), reads (\d+)")
 _CACHED_ADDRESS = re.compile(r"^SOLIDSYSLOG_BDD_BOARD_IP:\w+=(\S+)$", re.MULTILINE)
@@ -141,7 +144,7 @@ def reset_through_probe(ask_probe, attempts, report, wait):
 def console_after_reset(port, reset, report):
     try:
         discard_until_quiet(port, _QUIET_SECONDS, _NEVER_QUIET_SECONDS)
-        shown = reset_until_banner(port, reset, _BANNER_WAIT_SECONDS, _RESET_ATTEMPTS, report)
+        shown = reset_until_started(port, reset, _BANNER_WAIT_SECONDS, _LINK_WAIT_SECONDS, _RESET_ATTEMPTS, report)
     except BaseException:
         port.close()
         raise
@@ -163,35 +166,47 @@ def discard_until_quiet(port, quiet_seconds, give_up_seconds):
             raise RuntimeError(f"The board has not been quiet for {quiet_seconds} seconds in {give_up_seconds}")
 
 
-# Resets the board, and retries if no banner appears within wait_seconds. The
-# banner is the first thing a boot prints, so a board without one has not
-# started. About once in a thousand probe resets the board stays silent, for a
-# reason not yet found, so each occurrence is reported with the probe's
-# output. Returns the output from the banner onwards. Anything before the
-# banner belongs to the previous boot and is discarded, because its prompt
-# would make a board that is still starting look ready.
-def reset_until_banner(port, reset, wait_seconds, attempts, report):
-    banner_at = -1
+# Resets the board, and retries if it does not start. The banner is the first
+# thing a boot prints, so a board without one has not started. About once in a
+# thousand probe resets the board stays silent, for a reason not yet found, so
+# each occurrence is reported with the probe's output. Returns the output from
+# the banner onwards. Anything before the banner belongs to the previous boot
+# and is discarded, because its prompt would make a board that is still
+# starting look ready.
+def reset_until_started(port, reset, banner_seconds, link_seconds, attempts, report):
+    started = False
     attempt = 0
-    while (banner_at < 0) and (attempt < attempts):
+    while (not started) and (attempt < attempts):
         attempt += 1
         said = reset()
         shown = bytearray()
-        deadline = time.monotonic() + wait_seconds
-        while (banner_at < 0) and (time.monotonic() < deadline):
-            shown.extend(port.read())
-            banner_at = shown.find(_BANNER_STARTS)
-        if (banner_at < 0) and (attempt < attempts):
+        missing, waited = "banner", banner_seconds
+        banner_at = _found_within(port, shown, _BANNER_STARTS, 0, banner_seconds)
+        if banner_at >= 0:
+            missing, waited = "link", link_seconds
+            started = _found_within(port, shown, _LINK_UP, banner_at, link_seconds) >= 0
+        if (not started) and (attempt < attempts):
             report(
-                f"NUCLEO-F767ZI: the board showed no banner within {wait_seconds} seconds of reset {attempt},"
+                f"NUCLEO-F767ZI: the board showed no {missing} within {waited} seconds of reset {attempt},"
                 f" and is reset again. It showed {bytes(shown)!r}. The probe said: {said}"
             )
-    if banner_at < 0:
+    if not started:
         raise RuntimeError(
             f"The board showed no banner after any of {attempts} resets. It last showed {bytes(shown)!r}."
             f" The probe last said: {said}"
         )
     return bytes(shown[banner_at:])
+
+
+# Reads the port into shown until text appears at or after start, and returns
+# where, or -1 if it has not within wait_seconds.
+def _found_within(port, shown, text, start, wait_seconds):
+    found_at = shown.find(text, start)
+    deadline = time.monotonic() + wait_seconds
+    while (found_at < 0) and (time.monotonic() < deadline):
+        shown.extend(port.read())
+        found_at = shown.find(text, start)
+    return found_at
 
 
 # Adapts the port for SerialConsole: read returns whatever has arrived.
