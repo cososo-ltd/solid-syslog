@@ -61,7 +61,7 @@ misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressStatic.c:43
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressStatic.c:63
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDatagram.c:104
-misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketTcpStream.c:174
+misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketTcpStream.c:179
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:87
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:250
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:178
@@ -119,7 +119,7 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:173
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMessageQueueBuffer.c:370
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:151
+misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:152
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:27
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:34
@@ -129,7 +129,7 @@ misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsAtomicCounter.c:40
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsFile.c:82
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsMutex.c:42
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:106
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:221
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:222
 misra-c2012-11.5:Core/Source/SolidSyslogUdpSender.c:314
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:96
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:195
@@ -287,8 +287,8 @@ misra-c2012-8.9:Core/Source/SolidSyslogFileBlockDevice.c:27
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:924
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:963
 misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:157
-misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:611
-misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:649
+misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:612
+misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:663
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c:285
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:358
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:401
