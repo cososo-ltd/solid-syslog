@@ -372,8 +372,10 @@ def apply_extra_args(context, process, extra_args):
 
     # An image with more than one medium for its store is told which, in the
     # path the run names, before the line that asks for the store.
-    store_path = os.environ.get("NUCLEO_F767ZI_STORE_PATH")
-    if (target == NUCLEO_F767ZI) and store_path and ("--store" in extra_args):
+    store_path = os.environ.get("BDD_TARGET_STORE_PATH")
+    if (target == NUCLEO_F767ZI) and not store_path:
+        store_path = os.environ.get("NUCLEO_F767ZI_STORE_PATH")
+    if store_path and ("--store" in extra_args):
         process.stdin.write(f"set store-path {store_path}\n")
         written += 1
 

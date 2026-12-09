@@ -9,11 +9,11 @@ struct SolidSyslogBlockDevice;
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
-    /* A store kept directly on the board's NOR flash, with no filesystem: the
-     * library's SpiNorFlash pack over the bus the board supplies
-     * (BddTargetBoardSpiNorFlashBus.h), on the run of the part's blocks the
-     * board states (BddTargetBoardNorFlashStoreRun.h). Fills the store half
-     * of the shared pipeline's seam - see BddTargetRtosPipeline.h. */
+    /* A store kept directly on the target's NOR flash, with no filesystem:
+     * the flash the target starts (BddTargetNorFlashPart.h), on the run of
+     * its blocks the board states (BddTargetBoardNorFlashStoreRun.h). Fills
+     * the store half of the shared pipeline's seam - see
+     * BddTargetRtosPipeline.h. */
 
     /* Starts the part. Answers true once it has started, and again at once on
      * every call after that. A part that did not start is tried again at the

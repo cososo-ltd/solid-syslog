@@ -19,12 +19,14 @@
 
 enum
 {
-    RECEIVED_CAPACITY = 512,
+    RECEIVED_CAPACITY = 4096,
     FAULT_EXIT_STATUS = 3
 };
 
 /* What the interrupt has received and the interactive thread has not yet
- * read. A byte that arrives with it full is dropped. */
+ * read. A byte that arrives with it full is dropped, so it holds the most the
+ * harness writes without waiting for a prompt, which is one scenario's settings
+ * and its message: an emulator can deliver all of that before the thread runs. */
 K_MSGQ_DEFINE(received, sizeof(unsigned char), RECEIVED_CAPACITY, 1);
 
 static const struct device* const console = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));

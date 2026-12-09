@@ -11,9 +11,10 @@
  * there is no network to bring up here.
  *
  * The sender is UDP or TCP, chosen at the prompt. The TLS slot holds the
- * sender that says TLS is not built in. The store's files are on the
- * filesystem BddTargetStore mounts. */
+ * sender that says TLS is not built in. The store is where BddTargetStore
+ * keeps it. */
 #include "BddTargetBoard.h"
+#include "BddTargetCountingNorFlash.h"
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
@@ -55,9 +56,10 @@ static const struct BddTargetRtosPipelineConfig pipelineConfig = {
     .TeardownNetwork = TeardownNetwork,
     .MountStore = BddTargetStore_Mount,
     .UnmountStore = BddTargetStore_Unmount,
-    .CreateStoreFile = BddTargetStore_CreateFile,
-    .DestroyStoreFile = BddTargetStore_DestroyFile,
     .WipeStore = BddTargetStore_Wipe,
+    .CreateStoreBlockDevice = BddTargetStore_CreateBlockDevice,
+    .DestroyStoreBlockDevice = BddTargetStore_DestroyBlockDevice,
+    .DescribeStoreMedium = BddTargetCountingNorFlash_Describe,
 };
 
 int main(void)

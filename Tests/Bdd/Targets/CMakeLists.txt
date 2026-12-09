@@ -92,6 +92,7 @@ if(SOLIDSYSLOG_SPINORFLASH)
         Boards/Mps2An385/SimulatedSpiNorFlashTest.cpp
     )
     list(APPEND BDD_TARGET_PRODUCTION_SOURCES
+        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetNorFlashPart_Spi.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetNorFlashStore.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Boards/Mps2An385/SimulatedSpiNorFlash.c
     )

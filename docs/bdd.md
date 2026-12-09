@@ -55,6 +55,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API), wolfSSL | `behave-cmsis-lwip-wolfssl` | `syslog-ng-cmsis-lwip-wolfssl`, same shape |
 | CMSIS-RTOS2 (lwIP Sockets API), with its store on raw flash | `behave-cmsis-lwip-norflash` - the target built by the `cmsis-cross-lwip-norflash` preset, running the `@store` scenarios and no others | `syslog-ng-cmsis-lwip-norflash`, same shape |
 | Zephyr | `behave-zephyr` (the Zephyr image carries QEMU + Behave), running the scenarios the target's roles can meet | `syslog-ng-zephyr`, same shape |
+| Zephyr, with its store on raw flash | `behave-zephyr-norflash` - the same image, told in `BDD_TARGET_STORE_PATH` to keep its store on the flash, running the `@store` scenarios and no others | `syslog-ng-zephyr` |
 | Windows | `behave` on the runner | `otelcol-contrib` (no compose; runner-direct) |
 | VxWorks 6.4 | `behave` natively on the development machine, driving QEMU on a build machine through the VxWorks 6.4 runner (`Bdd/Targets/VxWorks64/Run-VxWorks64Bdd.ps1`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | FreeRTOS (lwIP Raw API) on the NUCLEO-F767ZI | `behave` natively on the development machine, driving the board over its serial port and resetting it through its debug probe (`Bdd/Targets/Boards/NucleoF767zi/Run-NucleoF767ziBdd.ps1 -Target lwip`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
@@ -88,6 +89,14 @@ removes around each scenario.
 It is a model and not the part. It has the timing and the electrical
 behaviour of no real flash, and [What has been run on
 hardware](#what-has-been-run-on-hardware) is where the same image meets one.
+
+The Zephyr target needs no model of its own. Its store on raw flash is the
+Zephyr pack's NOR flash over a partition of Zephyr's flash map, and under QEMU
+the partition is on the flash driver Zephyr ships for semihosting, which keeps
+a flash in the same `solidsyslog-flash.img`. That driver writes each byte it
+is given over the one the file held, where a part clears bits and sets none,
+so the lane proves the pack's flash and the block device over it and not that
+a programmed byte can be programmed again.
 
 ## Key files
 
@@ -167,7 +176,7 @@ etc.) without rewriting feature tags.
 | `@mtls` | Needs mutual TLS (client cert + key) |
 | `@buffered` | Needs a buffered wiring (CircularBuffer + service thread, PosixMessageQueueBuffer, etc.) beyond the single-task PassthroughBuffer path - a file-backed block store, a switching sender, a buffer to fill, or a record Service holds through an outage. Every target binary carries a buffered wiring; the one runner that excludes it is `behave-linux-passthrough`, which runs everything else over the passthrough wiring. TLS and mTLS do not carry `@buffered`, because the OTel oracle provides TLS receivers (Windows otelcol-contrib listens on 6514 / 6515 with `client_ca_file` for mTLS). |
 | `@passthrough` | Asserts what only the passthrough wiring does: a record the sender could not take is lost, and the logger's report of it lands once the sender recovers. Run on `behave-linux-passthrough` alone; every other runner excludes it. |
-| `@store` | Needs file-backed `SolidSyslogBlockStore` capability in the target (write blocks to disk, replay across restart, threshold callbacks). Carried alongside `@tcp @buffered` on the store-and-forward / capacity / power-cycle / block-lifecycle features. Run on every target - Linux and Windows over `SolidSyslogPosixFile` / `SolidSyslogWindowsFile`, the QEMU targets over `SolidSyslogPlusFatFile` (FreeRTOS-Plus-TCP), `SolidSyslogFatFsFile` (lwIP Raw API), `SolidSyslogLittleFsFile` (CMSIS-RTOS2) and `SolidSyslogZephyrFsFile` (Zephyr), VxWorks 6.4 over `SolidSyslogVxWorks64File`, and the targets on the NUCLEO-F767ZI, on media the harness wipes before each of these scenarios: FreeRTOS (lwIP Raw API) over `SolidSyslogFatFsFile` and FreeRTOS (FreeRTOS-Plus-TCP) over `SolidSyslogPlusFatFile`, both on a MicroSD card, and CMSIS-RTOS2 over `SolidSyslogLittleFsFile` on a W25Q128 flash. The CMSIS-RTOS2 target is also built with its store directly on NOR flash, over `SolidSyslogNorFlashBlockDevice` and no file class: on the NUCLEO-F767ZI's W25Q128, and under QEMU on [a part the target simulates](#the-raw-flash-store-under-qemu). |
+| `@store` | Needs file-backed `SolidSyslogBlockStore` capability in the target (write blocks to disk, replay across restart, threshold callbacks). Carried alongside `@tcp @buffered` on the store-and-forward / capacity / power-cycle / block-lifecycle features. Run on every target - Linux and Windows over `SolidSyslogPosixFile` / `SolidSyslogWindowsFile`, the QEMU targets over `SolidSyslogPlusFatFile` (FreeRTOS-Plus-TCP), `SolidSyslogFatFsFile` (lwIP Raw API), `SolidSyslogLittleFsFile` (CMSIS-RTOS2) and `SolidSyslogZephyrFsFile` (Zephyr), VxWorks 6.4 over `SolidSyslogVxWorks64File`, and the targets on the NUCLEO-F767ZI, on media the harness wipes before each of these scenarios: FreeRTOS (lwIP Raw API) over `SolidSyslogFatFsFile` and FreeRTOS (FreeRTOS-Plus-TCP) over `SolidSyslogPlusFatFile`, both on a MicroSD card, and CMSIS-RTOS2 over `SolidSyslogLittleFsFile` on a W25Q128 flash. The CMSIS-RTOS2 target is also built with its store directly on NOR flash, over `SolidSyslogNorFlashBlockDevice` and no file class: on the NUCLEO-F767ZI's W25Q128, and under QEMU on [a part the target simulates](#the-raw-flash-store-under-qemu). The Zephyr target keeps its store directly on NOR flash too, in the one image, over the same block device and `SolidSyslogZephyrNorFlash`: under QEMU on the flash Zephyr's semihosting driver keeps. |
 | `@host_store` | Needs the target's store on the host's filesystem, where a step can spoil the store's path before the target starts, or corrupt a stored record between runs. Run on Linux and Windows; excluded on the QEMU targets, VxWorks 6.4 and the NUCLEO-F767ZI, whose store media the harness cannot reach. |
 | `@host_buffer` | Needs a buffer a step can fill from the prompt in one burst while the sender is down, so the discard policy on the buffer, and on the record Service holds, shows at the collector. Run on Linux (message queue, ten records) and Windows (ring); excluded on the QEMU targets, VxWorks 6.4 and the NUCLEO-F767ZI, whose buffers the harness does not fill. |
 | `@rtc` | Scenario assumes a real-time clock with synchronised wall-clock time - asserts a known absolute TIMESTAMP. Run on Linux and Windows, and on VxWorks 6.4, the NUCLEO-F767ZI and the Zephyr target under QEMU, each with its clock set by the harness; excluded on the FreeRTOS and CMSIS-RTOS2 targets under QEMU, which model a no-RTC product per RFC 5424 section 6.2.3.1. |
@@ -209,7 +218,7 @@ recorded on the pull request.
 | CMSIS-RTOS2 (lwIP Sockets API) | The same | LittleFS on a W25Q128 NOR flash, over SPI |
 | CMSIS-RTOS2 (lwIP Sockets API), a second image | The same | The block store directly on that flash, with no filesystem |
 | FreeRTOS (FreeRTOS-Plus-TCP) | The same, under the network interface FreeRTOS-Plus-TCP ships for the STM32 MACs | FreeRTOS-Plus-FAT on the MicroSD card |
-| Zephyr | The same, under Zephyr's own driver | FAT on the MicroSD card, or LittleFS on the W25Q128 flash, both under Zephyr's own drivers |
+| Zephyr | The same, under Zephyr's own driver | FAT on the MicroSD card, LittleFS on the W25Q128 flash, or the block store directly on a partition of that flash, each under Zephyr's own drivers |
 
 On each:
 
@@ -219,7 +228,7 @@ On each:
   and 2,000 over each do so through the store.
 
 On the Zephyr image the store's scenarios and its 2,000 messages were run on
-the card and again on the flash, and the TLS and mutual-TLS scenarios pass.
+each of its media, and the TLS and mutual-TLS scenarios pass.
 
 On every image but the second CMSIS-RTOS2 one, with the network cable removed
 and replaced, the target reports the link down and up, and a message sent

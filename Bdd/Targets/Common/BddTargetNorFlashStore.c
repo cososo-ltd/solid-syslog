@@ -3,15 +3,14 @@
 #include "BddTargetNorFlashStore.h"
 
 #include "BddTargetBoardNorFlashStoreRun.h"
-#include "BddTargetBoardSpiNorFlashBus.h"
 #include "BddTargetCountingNorFlash.h"
+#include "BddTargetNorFlashPart.h"
 #include "BddTargetStoreSettings.h"
 #include "SolidSyslogBlockDevice.h"
 #include "SolidSyslogNorFlash.h"
 #include "SolidSyslogNorFlashBlockDevice.h"
 #include "SolidSyslogNullBlockDevice.h"
 #include "SolidSyslogNullNorFlash.h"
-#include "SolidSyslogSpiNorFlash.h"
 
 #include <stddef.h>
 
@@ -37,8 +36,7 @@ bool BddTargetNorFlashStore_Mount(void)
 {
     if (!NorFlashStore_IsStarted())
     {
-        const struct SolidSyslogSpiNorFlashConfig config = {BddTargetBoardSpiNorFlashBus_Take()};
-        flash = SolidSyslogSpiNorFlash_Create(&config);
+        flash = BddTargetNorFlashPart_Start();
         countedFlash = BddTargetCountingNorFlash_Over(flash);
     }
     return NorFlashStore_IsStarted();
@@ -55,7 +53,7 @@ void BddTargetNorFlashStore_Unmount(void)
 {
     if (NorFlashStore_IsStarted())
     {
-        SolidSyslogSpiNorFlash_Destroy(flash);
+        BddTargetNorFlashPart_Stop(flash);
     }
     flash = NULL;
     countedFlash = NULL;
