@@ -29,8 +29,9 @@ struct SolidSyslogZephyrNorFlash
 bool SolidSyslogZephyrNorFlash_Initialise(struct SolidSyslogNorFlash* base, uint8_t partitionId);
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base);
 
-/* Whether an erased byte reads back as the erased value. The build gives the
- * body that suits its Zephyr. */
+/* Whether an erased byte reads back as the erased value. One body is
+ * built, by SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK, which the build defines
+ * for a Zephyr whose drivers say. */
 bool SolidSyslogZephyrNorFlash_ErasedBytesReadBack(const struct flash_parameters* parameters);
 
 static inline void ZephyrNorFlash_Report(

@@ -43,4 +43,10 @@ if(CONFIG_SOLIDSYSLOG)
     zephyr_library_named(solidsyslog)
     zephyr_library_sources(${SOLIDSYSLOG_CORE_SOURCES} ${solidsyslog_pack_sources})
     zephyr_library_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source)
+
+    # Zephyr 4.5 gave a flash driver the means to say whether its erased bytes
+    # read back, and the NOR flash asks where it can.
+    if(NOT KERNEL_VERSION_STRING VERSION_LESS 4.5)
+        zephyr_library_compile_definitions(SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK)
+    endif()
 endif()

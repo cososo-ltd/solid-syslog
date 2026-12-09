@@ -36,7 +36,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *   - a NULL @p config;
      *   - a partition flash_area_open does not open, with the code it
      *     answered as the event's native code;
-     *   - a device whose erased bytes do not read as 0xFF;
+     *   - a device whose erased bytes do not read as 0xFF. A driver that
+     *     erases to 0xFF and reads something else back says so only from
+     *     Zephyr 4.5, and before that such a device is not refused;
      *   - a device that writes in units of more than one byte;
      *   - a device that needs no erase before a write;
      *   - a partition that starts or ends within a page, or reaches past the

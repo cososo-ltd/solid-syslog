@@ -64,6 +64,7 @@ set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_SOURCES
     SolidSyslogZephyrNorFlash.c
     SolidSyslogZephyrNorFlashErrorsName.c
+    SolidSyslogZephyrNorFlashReadback_Assumed.c
     SolidSyslogZephyrNorFlashReadback_Reported.c
     SolidSyslogZephyrNorFlashStatic.c
 )

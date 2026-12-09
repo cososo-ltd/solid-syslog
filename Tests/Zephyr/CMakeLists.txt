@@ -158,12 +158,16 @@ zephyr_add_test(SolidSyslogZephyrNorFlashTest
         SolidSyslogZephyrNorFlashTest.cpp
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlash.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Assumed.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Reported.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashStatic.c
         ${ZEPHYR_FAKES}/ZephyrFlashFake.c
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
+)
+target_compile_definitions(SolidSyslogZephyrNorFlashTest PRIVATE
+    SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1
 )
 
 zephyr_add_test(SolidSyslogZephyrNorFlashReadbackAssumedTest
@@ -172,6 +176,7 @@ zephyr_add_test(SolidSyslogZephyrNorFlashReadbackAssumedTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlash.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashErrorsName.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Assumed.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Reported.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashStatic.c
         ${ZEPHYR_FAKES}/ZephyrFlashFake.c
     LIBRARIES

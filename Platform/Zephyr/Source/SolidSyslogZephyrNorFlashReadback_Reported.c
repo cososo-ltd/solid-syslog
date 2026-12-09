@@ -2,9 +2,11 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
-#include <stdbool.h>
-
 #include "SolidSyslogZephyrNorFlashPrivate.h"
+
+#if defined(SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK)
+
+#include <stdbool.h>
 
 #include <zephyr/drivers/flash.h>
 
@@ -14,3 +16,5 @@ bool SolidSyslogZephyrNorFlash_ErasedBytesReadBack(const struct flash_parameters
 {
     return flash_params_erase_value_readable(parameters);
 }
+
+#endif /* SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK */
