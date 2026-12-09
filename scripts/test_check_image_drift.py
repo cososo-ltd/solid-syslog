@@ -12,7 +12,7 @@ HEAD = "1234567" + "8" * 33
 OTHER = "abcdef0" + "1" * 33
 
 
-def table(cpputest="sha-1234567", freertos="sha-1234567", cross="sha-1234567", clang="sha-1234567"):
+def table(cpputest="sha-1234567", freertos="sha-1234567", cross="sha-1234567", clang="sha-1234567", zephyr="sha-1234567"):
     return (
         "| Image | Tag | Use |\n"
         "|---|---|---|\n"
@@ -21,6 +21,7 @@ def table(cpputest="sha-1234567", freertos="sha-1234567", cross="sha-1234567", c
         "| `ghcr.io/cososo-ltd/cpputest-freertos` | `" + freertos + "` | Host-TDD |\n"
         "| `ghcr.io/cososo-ltd/cpputest-freertos-cross` | `" + cross + "` | Cross |\n"
         "| `ghcr.io/cososo-ltd/mkdocs-mkdoxy` | `sha-34173c0` | Building the documentation site |\n"
+        "| `ghcr.io/cososo-ltd/zephyr` | `" + zephyr + "` | The Zephyr target |\n"
     )
 
 
@@ -28,6 +29,7 @@ ALL_AT_HEAD = {
     "cososo-ltd/CppUTestDocker": HEAD,
     "cososo-ltd/CppUTestDockerClang": HEAD,
     "cososo-ltd/CppUTestFreertosDocker": HEAD,
+    "cososo-ltd/ZephyrDocker": HEAD,
 }
 
 
@@ -50,6 +52,16 @@ class CheckImageDriftTest(unittest.TestCase):
         self.assertEqual(
             [
                 "ghcr.io/cososo-ltd/cpputest-clang is pinned at sha-1234567, but cososo-ltd/CppUTestDockerClang main"
+                " publishes sha-abcdef0 and no open bump pull request carries it"
+            ],
+            check_image_drift.check(table(), heads, []),
+        )
+
+    def test_the_zephyr_image_is_held_to_its_own_repository(self):
+        heads = dict(ALL_AT_HEAD, **{"cososo-ltd/ZephyrDocker": OTHER})
+        self.assertEqual(
+            [
+                "ghcr.io/cososo-ltd/zephyr is pinned at sha-1234567, but cososo-ltd/ZephyrDocker main"
                 " publishes sha-abcdef0 and no open bump pull request carries it"
             ],
             check_image_drift.check(table(), heads, []),
