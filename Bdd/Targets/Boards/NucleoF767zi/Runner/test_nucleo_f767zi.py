@@ -382,6 +382,23 @@ class ResetWithoutALinkTest(unittest.TestCase):
         self.assertEqual(1, len(self.reports))
         self.assertRegex(self.reports[0], "showed no link.*reset 1.*It showed b'.*SolidSyslog BDD target.*MCU Reset")
 
+    def test_a_board_that_never_shows_a_link_is_refused(self):
+        self.links_from_reset = 99
+
+        with self.assertRaisesRegex(RuntimeError, "no link after any of 3 resets"):
+            self.reset_until_started()
+
+        self.assertEqual(3, self.resets)
+
+    # The boot before may have reported its link after the reset was asked for.
+    def test_a_link_the_boot_before_reported_is_not_this_boot_s(self):
+        self.links_from_reset = 2
+        self.port.arrived.put(b"[board] link up\r\n")
+
+        self.reset_until_started()
+
+        self.assertEqual(2, self.resets)
+
 
 class ProbeTest(unittest.TestCase):
     def setUp(self):
