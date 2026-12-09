@@ -100,15 +100,16 @@ docker compose -f .devcontainer/docker-compose.yml run --rm clang \
 A bump is a pull request titled `chore: bump <image> image to sha-<short>`,
 naming both images when one commit published two, that moves every reference
 to the image onto the digest of the new tag. Every lane runs on the new image
-there, so a green run is the evidence and the maintainer merges. The image
-repositories merge their own bumps, so merging this one is the only step in
-the chain a person takes, with one exception. A bump that moves the version of
-an upstream or a compiler that a platform page claims fails `docs-build` until
-that page's `tested-against` or `tested-with` marker, and the version in the
-prose beside it, are moved on the bump's branch.
+there, so a green run is the evidence and the maintainer merges.
+
+A bump that moves the version of an upstream or a compiler that a platform
+page claims fails `docs-build` while that page's `tested-against` or
+`tested-with` marker names the old version. Move the marker, and the prose
+that states the version, on the bump's branch.
 [The `docs-build` lane](ci.md) describes the check.
 
-The chain that opens the pull request unaided:
+An image repository merges its own bump when it is green, except the updates
+named after the steps below. The chain that opens the pull request here:
 
 1. Renovate opens a pull request in the image repository when something its
    image pins moves: an upstream release, the base image's digest, or a
