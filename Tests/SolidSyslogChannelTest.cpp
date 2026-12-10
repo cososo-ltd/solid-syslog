@@ -48,6 +48,7 @@ static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* cont
 }
 
 static char callersApp[] = "CallersApp";
+static char callersId[] = "CallersId";
 
 TEST_GROUP(SolidSyslogChannel)
 {
@@ -115,4 +116,21 @@ TEST(SolidSyslogChannel, AppNameIsWrittenByTheChannelsCallback)
     SolidSyslogChannel_Log(channel, &message);
 
     STRCMP_EQUAL("CallersApp", spy.AppName.c_str());
+}
+
+TEST(SolidSyslogChannel, AChannelWithNoAppNameCallbackSendsNone)
+{
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(0, spy.Request.AppName.Length);
+}
+
+TEST(SolidSyslogChannel, ProcessIdIsWrittenByTheChannelsCallback)
+{
+    spy.Base.GetProcessId = WriteContextAsField;
+    spy.Base.GetProcessIdContext = callersId;
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    STRCMP_EQUAL("CallersId", spy.ProcessId.c_str());
 }
