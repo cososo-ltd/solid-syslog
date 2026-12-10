@@ -33,6 +33,8 @@ void SolidSyslogZephyrChannel_Initialise(
     self->Base.Submit = ZephyrChannel_Submit;
     self->Base.GetAppName = config->GetAppName;
     self->Base.GetAppNameContext = config->GetAppNameContext;
+    self->Base.GetProcessId = config->GetProcessId;
+    self->Base.GetProcessIdContext = config->GetProcessIdContext;
     self->Index = index;
 }
 
