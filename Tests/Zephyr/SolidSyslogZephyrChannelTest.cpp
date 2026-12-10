@@ -296,3 +296,16 @@ TEST(SolidSyslogZephyrChannel, ARequestChangedAfterTheCallBeganIsLoggedAsItWasSe
     LONGS_EQUAL(0, ZephyrUserModeFake_OopsCallCount());
     STRCMP_EQUAL("ID47", field(SYSLOG_FIELD_MSGID).c_str());
 }
+
+TEST(SolidSyslogZephyrChannel, ATextWithNoBytesIsAbsentWhateverLengthItClaims)
+{
+    create();
+    ZephyrUserModeFake_EnterUserMode();
+    struct SolidSyslogRequest request = {};
+    request.Msg.Length = 5;
+
+    channel->Submit(channel, &request);
+
+    LONGS_EQUAL(0, ZephyrUserModeFake_ReadCheckCallCount());
+    CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
+}
