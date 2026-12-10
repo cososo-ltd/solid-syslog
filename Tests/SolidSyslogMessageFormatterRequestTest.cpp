@@ -91,3 +91,14 @@ TEST(SolidSyslogMessageFormatterRequest, ATextWithNoBytesIsAbsentWhateverItsLeng
 
     STRCMP_EQUAL("-", field(SYSLOG_FIELD_APP_NAME).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, ProcessIdIsTheRequestsCutAtTheFieldWidth)
+{
+    StringFake_SetProcessId("LoggersId");
+    std::string longId(129, 'p');
+    request.ProcessId = {longId.c_str(), longId.size()};
+
+    format();
+
+    STRCMP_EQUAL(std::string(128, 'p').c_str(), field(SYSLOG_FIELD_PROCID).c_str());
+}
