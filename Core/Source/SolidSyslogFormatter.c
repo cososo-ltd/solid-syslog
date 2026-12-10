@@ -310,8 +310,9 @@ void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter* formatter, c
 
 static inline void Formatter_CopyIntoWindow(char* window, const char* source, size_t remaining)
 {
-    size_t count = (remaining < (size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH) ? remaining
-                                                                              : (size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH;
+    size_t count = (remaining < (size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH)
+                       ? remaining
+                       : (size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH;
 
     for (size_t i = 0U; i < count; i++)
     {
