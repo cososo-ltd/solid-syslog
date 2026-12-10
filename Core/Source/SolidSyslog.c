@@ -992,6 +992,10 @@ void SolidSyslog_LogRequest(struct SolidSyslog* handle, const struct SolidSyslog
             SOLIDSYSLOG_ERROR_LOG_NULL_REQUEST
         );
     }
+    else if (SolidSyslog_IsCaptureOff(handle))
+    {
+        /* Dropped unformatted, as Log drops it. */
+    }
     else
     {
         struct LogRequestCall call = {handle, request};
