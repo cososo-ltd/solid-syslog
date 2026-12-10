@@ -617,6 +617,20 @@ TEST(SolidSyslogLwipSocketTcpStream, ReadTearsTheConnectionDownWhenTheStackRepor
     LONGS_EQUAL(1U, LwipSocketsFake_CloseCallCount());
 }
 
+// lwip_recv answers a zero-length read with 0 while bytes the peer sent are
+// still queued, which is not a peer that has closed.
+TEST(SolidSyslogLwipSocketTcpStream, ReadOfNoBytesAnswersZeroAndKeepsTheConnection)
+{
+    LwipSocketsFake_SetSocketResult(TEST_DESCRIPTOR);
+    CHECK_TRUE(Open());
+    LwipSocketsFake_SetRecvPayload(TEST_PAYLOAD);
+    char buffer[1] = {};
+
+    LONGS_EQUAL(0, SolidSyslogStream_Read(stream, buffer, 0U));
+
+    LONGS_EQUAL(0U, LwipSocketsFake_CloseCallCount());
+}
+
 TEST(SolidSyslogLwipSocketTcpStream, CloseWithNothingOpenClosesNoDescriptor)
 {
     SolidSyslogStream_Close(stream);
