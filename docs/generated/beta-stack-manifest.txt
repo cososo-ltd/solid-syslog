@@ -11,6 +11,8 @@
 
 # Core (always required):
 Core/Source/SolidSyslog.c
+Core/Source/SolidSyslogChannel.c
+Core/Source/SolidSyslogNullChannel.c
 Core/Source/SolidSyslogStatic.c
 Core/Source/SolidSyslogError.c
 Core/Source/SolidSyslogPendingEvents.c
@@ -85,6 +87,7 @@ Core/Source/SolidSyslogDatagramErrorsName.c
 Core/Source/SolidSyslogAddressErrorsName.c
 Core/Source/SolidSyslogAesGcmPolicyErrorsName.c
 Core/Source/SolidSyslogAtomicCounterErrorsName.c
+Core/Source/SolidSyslogChannelErrorsName.c
 Core/Source/SolidSyslogBlockStoreErrorsName.c
 Core/Source/SolidSyslogCircularBufferErrorsName.c
 Core/Source/SolidSyslogErrorsName.c
