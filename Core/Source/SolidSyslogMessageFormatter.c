@@ -55,6 +55,7 @@ static inline void MessageFormatter_FormatTextField(
     const struct SolidSyslogRequestText* text,
     size_t maxSize
 );
+static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text);
 static inline bool MessageFormatter_StringIsValid(const char* value);
 static inline void MessageFormatter_FormatStructuredData(
     struct SolidSyslogFormatter* formatter,
@@ -132,6 +133,11 @@ void SolidSyslogMessageFormatter_FormatRequest(
     MessageFormatter_FormatTextField(formatter, &request->AppName, SOLIDSYSLOG_MAX_APP_NAME_SIZE);
 }
 
+static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text)
+{
+    return (text->Bytes != NULL) && (text->Length > 0U);
+}
+
 /* maxSize carries a NUL slot, as it does for a field a callback writes. */
 static inline void MessageFormatter_FormatTextField(
     struct SolidSyslogFormatter* formatter,
@@ -142,7 +148,10 @@ static inline void MessageFormatter_FormatTextField(
     size_t lengthBefore = SolidSyslogFormatter_Length(formatter);
     size_t width = maxSize - 1U;
 
-    SolidSyslogFormatter_PrintUsAsciiString(formatter, text->Bytes, (text->Length < width) ? text->Length : width);
+    if (MessageFormatter_TextIsPresent(text))
+    {
+        SolidSyslogFormatter_PrintUsAsciiString(formatter, text->Bytes, (text->Length < width) ? text->Length : width);
+    }
 
     if (SolidSyslogFormatter_Length(formatter) == lengthBefore)
     {
