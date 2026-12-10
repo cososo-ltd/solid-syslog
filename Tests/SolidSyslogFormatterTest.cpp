@@ -1125,3 +1125,10 @@ TEST(SolidSyslogFormatter, WritingThroughBytesMovesNothing)
 
     CHECK_LENGTH(0);
 }
+
+TEST(SolidSyslogFormatter, BoundedBytesWritesTheBytesWithinLength)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "hello", 3);
+
+    CHECK_FORMATTED("hel");
+}
