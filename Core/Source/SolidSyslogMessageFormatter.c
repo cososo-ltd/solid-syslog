@@ -135,6 +135,8 @@ void SolidSyslogMessageFormatter_FormatRequest(
     MessageFormatter_FormatTextField(formatter, &request->ProcessId, SOLIDSYSLOG_MAX_PROCESS_ID_SIZE);
     SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
     MessageFormatter_FormatTextField(formatter, &request->MessageId, SOLIDSYSLOG_MAX_MSGID_SIZE);
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    SolidSyslogFormatter_NilValue(formatter);
 }
 
 static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text)
