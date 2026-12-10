@@ -13,6 +13,7 @@
 #include "SolidSyslogChannelErrors.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogNullChannel.h"
 #include "SolidSyslogPoolAllocator.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
@@ -21,6 +22,7 @@
 
 struct SolidSyslog;
 
+static inline struct SolidSyslogChannel* ZephyrChannel_Fallback(void);
 static inline size_t ZephyrChannel_IndexFromHandle(const struct SolidSyslogChannel* base);
 static inline void ZephyrChannel_CleanupAtIndex(size_t index, void* context);
 
@@ -30,16 +32,41 @@ static bool ZephyrChannel_InUse[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 static struct SolidSyslog* ZephyrChannel_Loggers[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 K_APP_BMEM(SolidSyslogZephyrChannelPartition)
 static struct SolidSyslogZephyrChannel ZephyrChannel_Pool[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
+K_APP_BMEM(SolidSyslogZephyrChannelPartition)
+static struct SolidSyslogChannel ZephyrChannel_NullChannel;
 static struct SolidSyslogPoolAllocator ZephyrChannel_Allocator = {ZephyrChannel_InUse, SOLIDSYSLOG_CHANNEL_POOL_SIZE};
 
 struct SolidSyslogChannel* SolidSyslogZephyrChannel_Create(const struct SolidSyslogZephyrChannelConfig* config)
 {
-    size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrChannel_Allocator);
+    struct SolidSyslogChannel* handle = ZephyrChannel_Fallback();
 
-    ZephyrChannel_Loggers[index] = config->Logger;
-    SolidSyslogZephyrChannel_Initialise(&ZephyrChannel_Pool[index], index, config);
+    if (config == NULL)
+    {
+        ZephyrChannel_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG
+        );
+    }
+    else
+    {
+        size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrChannel_Allocator);
 
-    return &ZephyrChannel_Pool[index].Base;
+        ZephyrChannel_Loggers[index] = config->Logger;
+        SolidSyslogZephyrChannel_Initialise(&ZephyrChannel_Pool[index], index, config);
+        handle = &ZephyrChannel_Pool[index].Base;
+    }
+
+    return handle;
+}
+
+/* The channel Create returns when it cannot make one. Core's Null object is
+ * in memory a user-mode thread cannot read, so its content is kept here. */
+static inline struct SolidSyslogChannel* ZephyrChannel_Fallback(void)
+{
+    ZephyrChannel_NullChannel = *SolidSyslogNullChannel_Get();
+
+    return &ZephyrChannel_NullChannel;
 }
 
 void SolidSyslogZephyrChannel_Destroy(struct SolidSyslogChannel* base)
