@@ -15,6 +15,7 @@
 #include "SolidSyslogZephyrChannel.h"
 #include "SolidSyslogZephyrChannelVerifier.h"
 
+// NOLINTNEXTLINE(bugprone-suspicious-include) -- Zephyr generates the unmarshalling as a .c for this file to include
 #include <zephyr/syscalls/SolidSyslogZephyrChannel_SubmitRequest_mrsh.c>
 
 K_APPMEM_PARTITION_DEFINE(SolidSyslogZephyrChannelPartition);

@@ -17,9 +17,9 @@
  * caller's only until Submit returns, so they are copied. */
 struct ChannelSpy
 {
-    struct SolidSyslogChannel Base;
-    int SubmitCount;
-    struct SolidSyslogRequest Request;
+    struct SolidSyslogChannel Base = {};
+    int SubmitCount = 0;
+    struct SolidSyslogRequest Request = {};
     std::string MessageId;
     std::string Msg;
     std::string AppName;

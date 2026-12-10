@@ -5,8 +5,9 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSUBMIT_H_
 #define ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSUBMIT_H_
 
-#include <stdbool.h>
 #include <stddef.h>
+
+#include "ZephyrUserModeFake.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -15,7 +16,6 @@ extern "C"
 
     struct SolidSyslogRequest;
 
-    bool ZephyrUserModeFake_IsUserMode(void);
     void ZephyrUserModeFake_SubmitRequestTrap(size_t index, const struct SolidSyslogRequest* request);
 
     static inline void SolidSyslogZephyrChannel_SubmitRequest(size_t index, const struct SolidSyslogRequest* request)

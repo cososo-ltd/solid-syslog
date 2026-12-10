@@ -14,6 +14,8 @@
 #ifndef SOLIDSYSLOGZEPHYRCHANNEL_H
 #define SOLIDSYSLOGZEPHYRCHANNEL_H
 
+#include <zephyr/kernel.h>
+
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogHeaderFieldFunction.h"
 
@@ -21,7 +23,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslog;
     struct SolidSyslogChannel;
-    struct k_mem_partition;
 
     struct SolidSyslogZephyrChannelConfig
     {

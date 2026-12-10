@@ -60,13 +60,13 @@ TEST_GROUP(SolidSyslogMessageFormatterRequest)
         SolidSyslogMessageFormatter_FormatRequest(formatter, &request, &context);
     }
 
-    bool endsAfterStructuredData()
+    [[nodiscard]] bool endsAfterStructuredData() const
     {
         std::string record = SolidSyslogFormatter_AsFormattedBuffer(formatter);
         return record.compare(record.size() - 2, 2, " -") == 0;
     }
 
-    std::string field(int index)
+    [[nodiscard]] std::string field(int index) const
     {
         return SyslogField(SolidSyslogFormatter_AsFormattedBuffer(formatter), index);
     }

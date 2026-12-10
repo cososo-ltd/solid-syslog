@@ -3,6 +3,7 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_TOOLCHAIN_H_
 #define ZEPHYR_FAKES_ZEPHYR_TOOLCHAIN_H_
 
+// NOLINTNEXTLINE(bugprone-reserved-identifier) -- Zephyr's name
 #define __syscall static inline
 
 #endif /* ZEPHYR_FAKES_ZEPHYR_TOOLCHAIN_H_ */
