@@ -22,7 +22,10 @@ using namespace CososoTesting;
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrChannel.h"
+#include "SolidSyslogErrors.h"
+#include "SolidSyslogRequest.h"
 #include "SolidSyslogZephyrChannelErrors.h"
+#include "SolidSyslogZephyrChannelPrivate.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrUserModeFake.h"
 
@@ -174,5 +177,22 @@ TEST(SolidSyslogZephyrChannel, WhatIsLoggedThroughADestroyedChannelIsDropped)
     SolidSyslogChannel_Log(channel, &message);
     create();
 
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
+
+TEST(SolidSyslogZephyrChannel, ARequestForASlotBeyondThePoolReachesNoLogger)
+{
+    struct SolidSyslogRequest request = {};
+    create();
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrChannel_LogRequest(SOLIDSYSLOG_CHANNEL_POOL_SIZE, &request);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogErrorSource,
+        SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+        SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
+    );
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
