@@ -123,3 +123,20 @@ TEST(SolidSyslogZephyrChannel, CreateWithNoConfigIsReportedAndGivesAChannelThatC
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
     channel = nullptr;
 }
+
+TEST(SolidSyslogZephyrChannel, CreateWithNoLoggerIsReportedAndGivesAChannelThatCarriesNothing)
+{
+    config.Logger = nullptr;
+    ErrorHandlerFake_Install(nullptr);
+
+    channel = SolidSyslogZephyrChannel_Create(&config);
+    SolidSyslogChannel_Log(channel, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrChannelErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_LOGGER
+    );
+    channel = nullptr;
+}
