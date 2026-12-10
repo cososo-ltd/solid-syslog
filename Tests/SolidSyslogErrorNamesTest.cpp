@@ -27,6 +27,7 @@
 #include "SolidSyslogFileErrors.h"
 #include "SolidSyslogHmacSha256PolicyErrors.h"
 #include "SolidSyslogMetaSdErrors.h"
+#include "SolidSyslogChannelErrors.h"
 #include "SolidSyslogMutexErrors.h"
 #include "SolidSyslogNorFlashBlockDeviceErrors.h"
 #include "SolidSyslogOriginSdErrors.h"
@@ -125,6 +126,12 @@ TEST(SolidSyslogErrorNames, MetaSdErrorsNamesItsCodes)
 {
     STRCMP_EQUAL("NULL_CONFIG", SolidSyslogMetaSdErrors_Name(SOLIDSYSLOG_META_SD_ERROR_NULL_CONFIG));
     CHECK_VOCABULARY_NAMED(SolidSyslogMetaSdErrors_Name, SOLIDSYSLOG_META_SD_ERROR_MAX);
+}
+
+TEST(SolidSyslogErrorNames, ChannelErrorsNamesItsCodes)
+{
+    STRCMP_EQUAL("CREATE_NULL_LOGGER", SolidSyslogChannelErrors_Name(SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_LOGGER));
+    CHECK_VOCABULARY_NAMED(SolidSyslogChannelErrors_Name, SOLIDSYSLOG_CHANNEL_ERROR_MAX);
 }
 
 TEST(SolidSyslogErrorNames, MutexErrorsNamesItsCodes)
