@@ -78,6 +78,7 @@ set(SOLIDSYSLOG_CORE_SOURCES
     SolidSyslogAddressErrorsName.c
     SolidSyslogAesGcmPolicyErrorsName.c
     SolidSyslogAtomicCounterErrorsName.c
+    SolidSyslogChannelErrorsName.c
     SolidSyslogBlockStoreErrorsName.c
     SolidSyslogCircularBufferErrorsName.c
     SolidSyslogErrorsName.c
