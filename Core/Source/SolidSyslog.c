@@ -976,8 +976,19 @@ static void SolidSyslog_FormatIntoScratch(SolidSyslogFormatterStorage* storage, 
 
 void SolidSyslog_LogRequest(struct SolidSyslog* handle, const struct SolidSyslogRequest* request)
 {
-    struct LogRequestCall call = {handle, request};
-    handle->Scratch->WithScratch(handle->Scratch, SolidSyslog_FormatRequestIntoScratch, &call);
+    if (handle == NULL)
+    {
+        SolidSyslog_Report(
+            SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+            SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
+        );
+    }
+    else
+    {
+        struct LogRequestCall call = {handle, request};
+        handle->Scratch->WithScratch(handle->Scratch, SolidSyslog_FormatRequestIntoScratch, &call);
+    }
 }
 
 static void SolidSyslog_FormatRequestIntoScratch(SolidSyslogFormatterStorage* storage, size_t messageBytes, void* context)
