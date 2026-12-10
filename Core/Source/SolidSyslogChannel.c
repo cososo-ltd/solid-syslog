@@ -2,6 +2,9 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
+/* Everything here runs on the caller's side, which may hold none of the
+ * library's memory: no statics, and no SolidSyslog_Error. */
+
 #include "SolidSyslogChannel.h"
 
 #include <stddef.h>
@@ -13,8 +16,15 @@
 #include "SolidSyslogHeaderFieldPrivate.h"
 #include "SolidSyslogMessageFormatter.h"
 #include "SolidSyslogRequest.h"
+#include "SolidSyslogSdElementPrivate.h"
+#include "SolidSyslogStructuredData.h"
 #include "SolidSyslogTunables.h"
 
+static void Channel_Submit(
+    struct SolidSyslogChannel* channel,
+    const struct SolidSyslogMessage* message,
+    const struct SolidSyslogRequestText* sd
+);
 static inline struct SolidSyslogRequestText Channel_TextOf(const char* string, size_t maxLength);
 static inline struct SolidSyslogRequestText Channel_FormatField(
     SolidSyslogFormatterStorage* storage,
@@ -22,8 +32,25 @@ static inline struct SolidSyslogRequestText Channel_FormatField(
     SolidSyslogHeaderFieldFunction fn,
     void* context
 );
+static inline struct SolidSyslogRequestText Channel_FormattedText(struct SolidSyslogFormatter* formatter);
+static inline void Channel_FormatSd(
+    struct SolidSyslogFormatter* formatter,
+    struct SolidSyslogStructuredData** sd,
+    size_t sdCount
+);
 
 void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
+{
+    struct SolidSyslogRequestText noSd = {NULL, 0U};
+
+    Channel_Submit(channel, message, &noSd);
+}
+
+static void Channel_Submit(
+    struct SolidSyslogChannel* channel,
+    const struct SolidSyslogMessage* message,
+    const struct SolidSyslogRequestText* sd
+)
 {
     if ((channel != NULL) && (message != NULL))
     {
@@ -42,6 +69,7 @@ void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct Sol
                 channel->GetProcessId,
                 channel->GetProcessIdContext
             ),
+            .Sd = *sd,
         };
 
         channel->Submit(channel, &request);
@@ -84,10 +112,48 @@ static inline struct SolidSyslogRequestText Channel_FormatField(
         fn(&field, context);
     }
 
+    return Channel_FormattedText(formatter);
+}
+
+static inline struct SolidSyslogRequestText Channel_FormattedText(struct SolidSyslogFormatter* formatter)
+{
     struct SolidSyslogRequestText text = {
         SolidSyslogFormatter_AsFormattedBuffer(formatter),
         SolidSyslogFormatter_Length(formatter),
     };
 
     return text;
+}
+
+void SolidSyslogChannel_LogWithSd(
+    struct SolidSyslogChannel* channel,
+    const struct SolidSyslogMessage* message,
+    struct SolidSyslogStructuredData** sd,
+    size_t sdCount
+)
+{
+    SolidSyslogFormatterStorage storage[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_MESSAGE_SIZE)];
+    struct SolidSyslogFormatter* formatter = SolidSyslogFormatter_Create(storage, SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+
+    Channel_FormatSd(formatter, sd, sdCount);
+
+    struct SolidSyslogRequestText sdText = Channel_FormattedText(formatter);
+
+    Channel_Submit(channel, message, &sdText);
+}
+
+static inline void Channel_FormatSd(
+    struct SolidSyslogFormatter* formatter,
+    struct SolidSyslogStructuredData** sd,
+    size_t sdCount
+)
+{
+    struct SolidSyslogSdElement element;
+
+    SolidSyslogSdElement_FromFormatter(&element, formatter);
+
+    for (size_t i = 0U; i < sdCount; i++)
+    {
+        SolidSyslogStructuredData_Format(sd[i], &element);
+    }
 }
