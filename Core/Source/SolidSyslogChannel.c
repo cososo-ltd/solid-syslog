@@ -25,7 +25,7 @@ static inline struct SolidSyslogRequestText Channel_FormatField(
 
 void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
 {
-    if (message != NULL)
+    if ((channel != NULL) && (message != NULL))
     {
         SolidSyslogFormatterStorage appName[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_APP_NAME_SIZE)];
         SolidSyslogFormatterStorage processId[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_PROCESS_ID_SIZE)];
