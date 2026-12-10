@@ -26,6 +26,7 @@ static inline struct SolidSyslogRequestText Channel_FormatField(
 void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
 {
     SolidSyslogFormatterStorage appName[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_APP_NAME_SIZE)];
+    SolidSyslogFormatterStorage processId[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_PROCESS_ID_SIZE)];
     struct SolidSyslogRequest request = {
         .Facility = message->Facility,
         .Severity = message->Severity,
@@ -33,6 +34,12 @@ void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct Sol
         .Msg = Channel_TextOf(message->Msg, SOLIDSYSLOG_MAX_MESSAGE_SIZE + (size_t) SOLIDSYSLOG_BOM_SIZE),
         .AppName =
             Channel_FormatField(appName, SOLIDSYSLOG_MAX_APP_NAME_SIZE, channel->GetAppName, channel->GetAppNameContext),
+        .ProcessId = Channel_FormatField(
+            processId,
+            SOLIDSYSLOG_MAX_PROCESS_ID_SIZE,
+            channel->GetProcessId,
+            channel->GetProcessIdContext
+        ),
     };
 
     channel->Submit(channel, &request);
