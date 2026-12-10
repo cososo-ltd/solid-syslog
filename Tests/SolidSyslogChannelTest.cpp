@@ -141,3 +141,10 @@ TEST(SolidSyslogChannel, ANullMessageSubmitsNothing)
 
     LONGS_EQUAL(0, spy.SubmitCount);
 }
+
+TEST(SolidSyslogChannel, ANullChannelIsIgnored)
+{
+    SolidSyslogChannel_Log(nullptr, &message);
+
+    LONGS_EQUAL(0, spy.SubmitCount);
+}
