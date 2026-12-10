@@ -20,14 +20,32 @@
 
 K_APPMEM_PARTITION_DEFINE(SolidSyslogZephyrChannelPartition);
 
-/* Zephyr fixes the name: z_vrfy_ and the call's own. */
+static inline void ZephyrChannel_OopsUnlessReadable(const struct SolidSyslogRequestText* text);
+
+/* Zephyr fixes the name: z_vrfy_ and the call's own. The request is copied
+ * before anything in it is believed, so a caller that changes it afterwards
+ * changes nothing here; what the texts say is not checked. */
 static inline void z_vrfy_SolidSyslogZephyrChannel_SubmitRequest(size_t index, const struct SolidSyslogRequest* request)
 {
     struct SolidSyslogRequest copy;
 
     K_OOPS(k_usermode_from_copy(&copy, request, sizeof(copy)) != 0);
+    ZephyrChannel_OopsUnlessReadable(&copy.MessageId);
+    ZephyrChannel_OopsUnlessReadable(&copy.Msg);
+    ZephyrChannel_OopsUnlessReadable(&copy.AppName);
+    ZephyrChannel_OopsUnlessReadable(&copy.ProcessId);
+    ZephyrChannel_OopsUnlessReadable(&copy.Sd);
 
     z_impl_SolidSyslogZephyrChannel_SubmitRequest(index, &copy);
+}
+
+/* An absent text is never read, so it has nothing to check. */
+static inline void ZephyrChannel_OopsUnlessReadable(const struct SolidSyslogRequestText* text)
+{
+    if (text->Length > 0U)
+    {
+        K_OOPS(K_SYSCALL_MEMORY_READ(text->Bytes, text->Length));
+    }
 }
 
 #include <zephyr/syscalls/SolidSyslogZephyrChannel_SubmitRequest_mrsh.c>
