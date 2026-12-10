@@ -343,9 +343,12 @@ static inline void MessageFormatter_FormatRequestMsg(
     const struct SolidSyslogRequestText* msg
 )
 {
-    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
-    SolidSyslogFormatter_Bom(formatter);
-    SolidSyslogFormatter_BoundedBytes(formatter, msg->Bytes, msg->Length);
+    if (MessageFormatter_TextIsPresent(msg))
+    {
+        SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+        SolidSyslogFormatter_Bom(formatter);
+        SolidSyslogFormatter_BoundedBytes(formatter, msg->Bytes, msg->Length);
+    }
 }
 
 static inline void MessageFormatter_FormatMsg(struct SolidSyslogFormatter* formatter, const char* msg)
