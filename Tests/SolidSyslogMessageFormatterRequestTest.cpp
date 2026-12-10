@@ -203,6 +203,26 @@ TEST(SolidSyslogMessageFormatterRequest, ABomIsNotLookedForBeyondTheMsgsLength)
     STRCMP_EQUAL("\xEF\xBF\xBD\xEF\xBF\xBD", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
 }
 
+/* Only the BOM itself is stripped: a message whose first character merely
+ * shares bytes with it keeps that character. */
+TEST(SolidSyslogMessageFormatterRequest, AMsgWhoseSecondByteIsNotTheBomsKeepsItsStart)
+{
+    request.Msg = {"\xEF\xBA\xBFx", 4};
+
+    format();
+
+    STRCMP_EQUAL("\xEF\xBA\xBFx", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
+}
+
+TEST(SolidSyslogMessageFormatterRequest, AMsgWhoseThirdByteIsNotTheBomsKeepsItsStart)
+{
+    request.Msg = {"\xEF\xBB\xBEx", 4};
+
+    format();
+
+    STRCMP_EQUAL("\xEF\xBB\xBEx", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
+}
+
 TEST(SolidSyslogMessageFormatterRequest, AMsgThatStartsWithANulAddsNothing)
 {
     request.Msg = {"\0hidden", 7};
