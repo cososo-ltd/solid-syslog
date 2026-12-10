@@ -257,3 +257,17 @@ TEST(SolidSyslogZephyrChannel, ARequestTheCallerCannotReadIsAnOopsAndNothingIsLo
     LONGS_EQUAL(1, ZephyrUserModeFake_OopsCallCount());
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
+
+TEST(SolidSyslogZephyrChannel, EachTextTheRequestCarriesIsCheckedForTheCallerBeforeItIsRead)
+{
+    config.GetAppName = WriteContextAsField;
+    config.GetAppNameContext = callersApp;
+    create();
+    ZephyrUserModeFake_EnterUserMode();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(3, ZephyrUserModeFake_ReadCheckCallCount());
+    CHECK_TRUE(ZephyrUserModeFake_ReadWasChecked(message.MessageId, strlen(message.MessageId)));
+    CHECK_TRUE(ZephyrUserModeFake_ReadWasChecked(message.Msg, strlen(message.Msg)));
+}
