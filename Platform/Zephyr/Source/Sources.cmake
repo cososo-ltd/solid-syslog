@@ -5,6 +5,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     ADDRESS
     AES_GCM_POLICY
     ATOMIC_COUNTER
+    CHANNEL
     CLOCK
     DATAGRAM
     FS_FILE
@@ -31,6 +32,12 @@ set(SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER_SOURCES
     SolidSyslogZephyrAtomicCounter.c
     SolidSyslogZephyrAtomicCounterStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_CHANNEL_SOURCES
+    SolidSyslogZephyrChannel.c
+    SolidSyslogZephyrChannelStatic.c
+    SolidSyslogZephyrChannelUserMode.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_CLOCK_SOURCES
