@@ -160,6 +160,7 @@ set(TEST_SOURCES
     SolidSyslogMessageFormatterTest.cpp
     SolidSyslogMessageFormatterRequestTest.cpp
     SolidSyslogLogRequestTest.cpp
+    SolidSyslogChannelTest.cpp
     SolidSyslogUdpPayloadTest.cpp
     BufferFakeTest.cpp
     BufferFake.c

@@ -1,0 +1,67 @@
+#include <cstring>
+#include <string>
+
+#include "CppUTest/TestHarness.h"
+#include "SolidSyslog.h"
+#include "SolidSyslogChannel.h"
+#include "SolidSyslogChannelDefinition.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogRequest.h"
+
+/* A channel that keeps what it was asked to carry. The texts are the
+ * caller's only until Submit returns, so they are copied. */
+struct ChannelSpy
+{
+    struct SolidSyslogChannel Base;
+    int SubmitCount;
+    struct SolidSyslogRequest Request;
+    std::string MessageId;
+    std::string Msg;
+    std::string AppName;
+    std::string ProcessId;
+    std::string Sd;
+};
+
+static std::string CopyOf(const struct SolidSyslogRequestText& text)
+{
+    return (text.Bytes == nullptr) ? std::string() : std::string(text.Bytes, text.Length);
+}
+
+static void ChannelSpy_Submit(struct SolidSyslogChannel* base, const struct SolidSyslogRequest* request)
+{
+    auto* spy = reinterpret_cast<struct ChannelSpy*>(base);
+    spy->SubmitCount++;
+    spy->Request = *request;
+    spy->MessageId = CopyOf(request->MessageId);
+    spy->Msg = CopyOf(request->Msg);
+    spy->AppName = CopyOf(request->AppName);
+    spy->ProcessId = CopyOf(request->ProcessId);
+    spy->Sd = CopyOf(request->Sd);
+}
+
+TEST_GROUP(SolidSyslogChannel)
+{
+    struct ChannelSpy spy;
+    struct SolidSyslogChannel* channel;
+    struct SolidSyslogMessage message;
+
+    void setup() override
+    {
+        spy = {};
+        spy.Base.Submit = ChannelSpy_Submit;
+        channel = &spy.Base;
+        message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, nullptr, nullptr};
+    }
+};
+
+TEST(SolidSyslogChannel, LogSubmitsOneRequestWithTheMessagesFacilityAndSeverity)
+{
+    message.Facility = SOLIDSYSLOG_FACILITY_NEWS;
+    message.Severity = SOLIDSYSLOG_SEVERITY_CRITICAL;
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(1, spy.SubmitCount);
+    LONGS_EQUAL(SOLIDSYSLOG_FACILITY_NEWS, spy.Request.Facility);
+    LONGS_EQUAL(SOLIDSYSLOG_SEVERITY_CRITICAL, spy.Request.Severity);
+}
