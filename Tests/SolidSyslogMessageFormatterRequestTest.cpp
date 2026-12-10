@@ -102,3 +102,13 @@ TEST(SolidSyslogMessageFormatterRequest, ProcessIdIsTheRequestsCutAtTheFieldWidt
 
     STRCMP_EQUAL(std::string(128, 'p').c_str(), field(SYSLOG_FIELD_PROCID).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, MsgIdIsTheRequestsCutAtTheFieldWidth)
+{
+    std::string longId(33, 'm');
+    request.MessageId = {longId.c_str(), longId.size()};
+
+    format();
+
+    STRCMP_EQUAL(std::string(32, 'm').c_str(), field(SYSLOG_FIELD_MSGID).c_str());
+}
