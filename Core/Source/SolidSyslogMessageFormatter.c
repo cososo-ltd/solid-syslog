@@ -388,8 +388,8 @@ static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRe
 {
     const unsigned char* bytes = (const unsigned char*) text->Bytes;
 
-    return (text->Length >= (size_t) MESSAGEFORMATTER_BOM_LENGTH) && (bytes[0] == 0xEFU) && (bytes[1] == 0xBBU) &&
-           (bytes[2] == 0xBFU);
+    return (bytes != NULL) && (text->Length >= (size_t) MESSAGEFORMATTER_BOM_LENGTH) && (bytes[0] == 0xEFU) &&
+           (bytes[1] == 0xBBU) && (bytes[2] == 0xBFU);
 }
 
 static inline void MessageFormatter_FormatMsg(struct SolidSyslogFormatter* formatter, const char* msg)
