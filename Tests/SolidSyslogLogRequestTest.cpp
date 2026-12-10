@@ -100,3 +100,12 @@ TEST(SolidSyslogLogRequest, ANullRequestIsReported)
     );
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
+
+TEST(SolidSyslogLogRequest, ADeviceThatCapturesNothingDropsTheRequest)
+{
+    captureState = SOLIDSYSLOG_CAPTURE_OFF;
+
+    SolidSyslog_LogRequest(solidSyslog, &request);
+
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
