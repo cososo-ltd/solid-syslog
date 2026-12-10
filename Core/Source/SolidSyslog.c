@@ -25,6 +25,7 @@
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogPendingEvents.h"
 #include "SolidSyslogPrivate.h"
+#include "SolidSyslogRequest.h"
 #include "SolidSyslogHeaderFieldFunction.h"
 #include "SolidSyslogScratch.h"
 #include "SolidSyslogSender.h"
@@ -50,6 +51,13 @@ struct LogRequest
     const struct SolidSyslogMessage* Message;
     struct SolidSyslogStructuredData** Sd;
     size_t SdCount;
+};
+
+/* What LogRequest carries into the scratch. */
+struct LogRequestCall
+{
+    struct SolidSyslog* Handle;
+    const struct SolidSyslogRequest* Request;
 };
 
 static inline void SolidSyslog_AskCaptureState(struct SolidSyslog* self);
@@ -85,6 +93,11 @@ static void SolidSyslog_DoLog(
 );
 static inline bool SolidSyslog_IsCaptureOff(struct SolidSyslog* self);
 static void SolidSyslog_FormatIntoScratch(SolidSyslogFormatterStorage* storage, size_t messageBytes, void* context);
+static void SolidSyslog_FormatRequestIntoScratch(
+    SolidSyslogFormatterStorage* storage,
+    size_t messageBytes,
+    void* context
+);
 static void SolidSyslog_InstallScratch(struct SolidSyslog* self, struct SolidSyslogScratch* configured);
 static void SolidSyslog_InstallAppName(
     struct SolidSyslog* self,
@@ -959,4 +972,19 @@ static void SolidSyslog_FormatIntoScratch(SolidSyslogFormatterStorage* storage, 
         SolidSyslogFormatter_AsFormattedBuffer(f),
         SolidSyslogFormatter_Length(f)
     );
+}
+
+void SolidSyslog_LogRequest(struct SolidSyslog* handle, const struct SolidSyslogRequest* request)
+{
+    struct LogRequestCall call = {handle, request};
+    handle->Scratch->WithScratch(handle->Scratch, SolidSyslog_FormatRequestIntoScratch, &call);
+}
+
+static void SolidSyslog_FormatRequestIntoScratch(SolidSyslogFormatterStorage* storage, size_t messageBytes, void* context)
+{
+    struct LogRequestCall* call = (struct LogRequestCall*) context;
+    struct SolidSyslogFormatter* f = SolidSyslogFormatter_Create(storage, messageBytes);
+
+    SolidSyslogMessageFormatter_FormatRequest(f, call->Request, &call->Handle->Format);
+    SolidSyslogBuffer_Write(call->Handle->Buffer, SolidSyslogFormatter_AsFormattedBuffer(f), SolidSyslogFormatter_Length(f));
 }
