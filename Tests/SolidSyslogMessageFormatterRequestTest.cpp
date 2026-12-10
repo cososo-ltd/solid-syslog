@@ -11,6 +11,8 @@
 #include "StringFake.h"
 #include "SyslogFieldParser.h"
 
+static const char CALLERS_SD[] = "[mine k=\"v\"]";
+
 static void RequestTestClock(struct SolidSyslogTimestamp* timestamp)
 {
     *timestamp = {2009, 3, 23, 0, 0, 0, 0, 0};
@@ -118,4 +120,13 @@ TEST(SolidSyslogMessageFormatterRequest, NoStructuredDataIsNilvalue)
     format();
 
     STRCMP_EQUAL("-", field(SYSLOG_FIELD_SDATA).c_str());
+}
+
+TEST(SolidSyslogMessageFormatterRequest, TheRequestsStructuredDataIsWritten)
+{
+    request.Sd = {CALLERS_SD, strlen(CALLERS_SD)};
+
+    format();
+
+    STRCMP_EQUAL(CALLERS_SD, field(SYSLOG_FIELD_SDATA).c_str());
 }
