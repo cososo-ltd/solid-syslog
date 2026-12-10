@@ -7,6 +7,7 @@
 #include "SolidSyslogChannelDefinition.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
+#include "SolidSyslogTunables.h"
 
 /* A channel that keeps what it was asked to carry. The texts are the
  * caller's only until Submit returns, so they are copied. */
@@ -75,4 +76,24 @@ TEST(SolidSyslogChannel, TheRequestCarriesTheMessagesMsgIdAndMsg)
 
     STRCMP_EQUAL("ID47", spy.MessageId.c_str());
     STRCMP_EQUAL("hello world", spy.Msg.c_str());
+}
+
+TEST(SolidSyslogChannel, MsgIdIsMeasuredNoFurtherThanItsFieldWidth)
+{
+    std::string longId(40, 'm');
+    message.MessageId = longId.c_str();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(32, spy.Request.MessageId.Length);
+}
+
+TEST(SolidSyslogChannel, MsgIsMeasuredNoFurtherThanARecordAndABom)
+{
+    std::string longMsg(SOLIDSYSLOG_MAX_MESSAGE_SIZE + 10U, 'x');
+    message.Msg = longMsg.c_str();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(SOLIDSYSLOG_MAX_MESSAGE_SIZE + 3U, spy.Request.Msg.Length);
 }
