@@ -43,6 +43,14 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         struct SolidSyslogRequestText Sd; /**< The caller's own SD-ELEMENTs, already formatted. */
     };
 
+    /** As SolidSyslog_Log, for an event that arrived as a request: the record
+     *  takes its APP-NAME, PROCID, MSGID, MSG and the structured data that
+     *  follows the logger's own from @p request, and the logger's GetAppName
+     *  and GetProcessId are not called. Runs on the system side, where the
+     *  logger is. A NULL handle or request is reported via SolidSyslog_Error
+     *  and otherwise ignored. */
+    void SolidSyslog_LogRequest(struct SolidSyslog * handle, const struct SolidSyslogRequest* request);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* SOLIDSYSLOGREQUEST_H */
