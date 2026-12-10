@@ -5,8 +5,11 @@
 #include "SenderFake.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogCaptureState.h"
+#include "SolidSyslogChannel.h"
+#include "SolidSyslogChannelDefinition.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogError.h"
+#include "SolidSyslogHeaderField.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogErrors.h"
 #include "SolidSyslogNullStore.h"
@@ -24,6 +27,24 @@ static enum SolidSyslogCaptureState captureState;
 static enum SolidSyslogCaptureState LogRequestTestCapture(void* /* context */)
 {
     return captureState;
+}
+
+/* A channel with nothing to cross: Submit hands the request straight to the
+ * logger, as a platform's system side does. */
+struct LoopbackChannel
+{
+    struct SolidSyslogChannel Base;
+    struct SolidSyslog* Logger;
+};
+
+static void LoopbackChannel_Submit(struct SolidSyslogChannel* base, const struct SolidSyslogRequest* request)
+{
+    SolidSyslog_LogRequest(reinterpret_cast<struct LoopbackChannel*>(base)->Logger, request);
+}
+
+static void WriteCallersApp(struct SolidSyslogHeaderField* field, void* /* context */)
+{
+    SolidSyslogHeaderField_PrintUsAscii(field, "CallersApp", 10);
 }
 
 // clang-format off
@@ -44,6 +65,7 @@ TEST_GROUP(SolidSyslogLogRequest)
         config.Buffer = buffer;
         config.Sender = sender;
         config.Store = SolidSyslogNullStore_Get();
+        config.GetHostname = StringFake_GetHostname;
         config.GetAppName = StringFake_GetAppName;
         config.GetCaptureState = LogRequestTestCapture;
         solidSyslog = SolidSyslog_Create(&config);
@@ -108,4 +130,21 @@ TEST(SolidSyslogLogRequest, ADeviceThatCapturesNothingDropsTheRequest)
     SolidSyslog_LogRequest(solidSyslog, &request);
 
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
+
+TEST(SolidSyslogLogRequest, AMessageLoggedThroughAChannelArrivesWithTheCallersIdentityAndTheLoggersHostname)
+{
+    struct LoopbackChannel loopback = {{LoopbackChannel_Submit, WriteCallersApp, nullptr, nullptr, nullptr}, solidSyslog};
+    struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
+    StringFake_SetHostname("LoggersHost");
+    StringFake_SetAppName("LoggersApp");
+
+    SolidSyslogChannel_Log(&loopback.Base, &message);
+
+    const char* record = SenderFake_LastBufferAsString(sender);
+    STRCMP_EQUAL("LoggersHost", SyslogField(record, SYSLOG_FIELD_HOSTNAME).c_str());
+    STRCMP_EQUAL("CallersApp", SyslogField(record, SYSLOG_FIELD_APP_NAME).c_str());
+    STRCMP_EQUAL("-", SyslogField(record, SYSLOG_FIELD_PROCID).c_str());
+    STRCMP_EQUAL("ID47", SyslogField(record, SYSLOG_FIELD_MSGID).c_str());
+    STRCMP_EQUAL("hello", SyslogMsg(record).c_str());
 }
