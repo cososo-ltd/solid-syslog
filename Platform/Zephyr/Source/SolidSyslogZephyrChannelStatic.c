@@ -48,6 +48,14 @@ struct SolidSyslogChannel* SolidSyslogZephyrChannel_Create(const struct SolidSys
             SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG
         );
     }
+    else if (config->Logger == NULL)
+    {
+        ZephyrChannel_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_LOGGER
+        );
+    }
     else
     {
         size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrChannel_Allocator);
