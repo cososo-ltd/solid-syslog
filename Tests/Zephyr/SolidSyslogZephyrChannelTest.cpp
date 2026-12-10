@@ -25,9 +25,13 @@ using namespace CososoTesting;
 #include "SolidSyslogErrors.h"
 #include "SolidSyslogRequest.h"
 #include "SolidSyslogZephyrChannelErrors.h"
-#include "SolidSyslogZephyrChannelPrivate.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrUserModeFake.h"
+
+extern "C"
+{
+#include "SolidSyslogZephyrChannelPrivate.h"
+}
 
 static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
 {
