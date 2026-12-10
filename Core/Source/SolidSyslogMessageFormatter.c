@@ -22,19 +22,6 @@
 
 struct SolidSyslogFormatter;
 
-enum
-{
-    SOLIDSYSLOG_MAX_APP_NAME_SIZE = 49,
-    SOLIDSYSLOG_MAX_HOSTNAME_SIZE = 256,
-    SOLIDSYSLOG_MAX_MSGID_SIZE = 33,
-    SOLIDSYSLOG_MAX_PROCESS_ID_SIZE = 129
-};
-
-enum
-{
-    MESSAGEFORMATTER_BOM_LENGTH = 3
-};
-
 static inline void MessageFormatter_FormatUpToHostname(
     struct SolidSyslogFormatter* formatter,
     uint8_t prival,
@@ -423,8 +410,8 @@ static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInTex
 
     if (MessageFormatter_TextStartsWithBom(msg))
     {
-        body.Bytes = &msg->Bytes[MESSAGEFORMATTER_BOM_LENGTH];
-        body.Length = msg->Length - (size_t) MESSAGEFORMATTER_BOM_LENGTH;
+        body.Bytes = &msg->Bytes[SOLIDSYSLOG_BOM_SIZE];
+        body.Length = msg->Length - (size_t) SOLIDSYSLOG_BOM_SIZE;
     }
 
     return body;
@@ -434,6 +421,6 @@ static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRe
 {
     const unsigned char* bytes = (const unsigned char*) text->Bytes;
 
-    return (bytes != NULL) && (text->Length >= (size_t) MESSAGEFORMATTER_BOM_LENGTH) && (bytes[0] == 0xEFU) &&
+    return (bytes != NULL) && (text->Length >= (size_t) SOLIDSYSLOG_BOM_SIZE) && (bytes[0] == 0xEFU) &&
            (bytes[1] == 0xBBU) && (bytes[2] == 0xBFU);
 }

@@ -14,6 +14,22 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
+    /* Storage sizes of the header fields: each carries a NUL slot, so the
+     * usable width is one less. */
+    enum
+    {
+        SOLIDSYSLOG_MAX_APP_NAME_SIZE = 49,
+        SOLIDSYSLOG_MAX_HOSTNAME_SIZE = 256,
+        SOLIDSYSLOG_MAX_MSGID_SIZE = 33,
+        SOLIDSYSLOG_MAX_PROCESS_ID_SIZE = 129
+    };
+
+    /* The UTF-8 byte order mark that opens MSG. */
+    enum
+    {
+        SOLIDSYSLOG_BOM_SIZE = 3
+    };
+
     struct SolidSyslogFormatter;
     struct SolidSyslogMessage;
     struct SolidSyslogRequest;
