@@ -40,7 +40,9 @@ void SolidSyslogZephyrChannel_Initialise(
 
 void SolidSyslogZephyrChannel_Cleanup(struct SolidSyslogChannel* base)
 {
-    (void) base;
+    /* The Null channel's content, so a call through a destroyed handle is
+     * carried nowhere. */
+    *base = *SolidSyslogNullChannel_Get();
 }
 
 /* Runs in the calling thread's own mode. */
