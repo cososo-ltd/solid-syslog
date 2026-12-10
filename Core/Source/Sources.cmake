@@ -2,6 +2,7 @@
 # includes this file, so there is one list.
 set(SOLIDSYSLOG_CORE_SOURCES
     SolidSyslog.c
+    SolidSyslogChannel.c
     SolidSyslogStatic.c
     SolidSyslogError.c
     SolidSyslogPendingEvents.c
