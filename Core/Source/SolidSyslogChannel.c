@@ -154,6 +154,11 @@ static inline void Channel_FormatSd(
 
     for (size_t i = 0U; i < sdCount; i++)
     {
-        SolidSyslogStructuredData_Format(sd[i], &element);
+        /* A per-message array is built at the call site, where an absent
+         * SD is naturally NULL. */
+        if (sd[i] != NULL)
+        {
+            SolidSyslogStructuredData_Format(sd[i], &element);
+        }
     }
 }
