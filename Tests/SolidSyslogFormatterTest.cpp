@@ -1146,3 +1146,17 @@ TEST(SolidSyslogFormatter, BoundedBytesReplacesAnInvalidByte)
 
     CHECK_FORMATTED("a\xEF\xBF\xBDz");
 }
+
+TEST(SolidSyslogFormatter, BoundedBytesPassesAValidFourByteCodepointThrough)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "\xF0\x9F\x98\x80!", 5);
+
+    CHECK_FORMATTED("\xF0\x9F\x98\x80!");
+}
+
+TEST(SolidSyslogFormatter, BoundedBytesReplacesALeadWhoseContinuationLiesBeyondLength)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "a\xC3\xA9", 2);
+
+    CHECK_FORMATTED("a\xEF\xBF\xBD");
+}
