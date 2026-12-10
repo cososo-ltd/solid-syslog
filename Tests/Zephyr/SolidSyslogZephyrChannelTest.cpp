@@ -26,14 +26,6 @@ using namespace CososoTesting;
 #include "SyslogFieldParser.h"
 #include "ZephyrUserModeFake.h"
 
-static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
-{
-    const char* value = static_cast<const char*>(context);
-    SolidSyslogHeaderField_PrintUsAscii(field, value, strlen(value));
-}
-
-static char callersApp[] = "CallersApp";
-
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrChannel)
 {

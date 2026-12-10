@@ -82,6 +82,7 @@ zephyr_add_test(SolidSyslogZephyrChannelTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelUserMode.c
         ${ZEPHYR_FAKES}/ZephyrUserModeFake.c
         ${CMAKE_SOURCE_DIR}/Tests/SenderFake.c
+        ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
