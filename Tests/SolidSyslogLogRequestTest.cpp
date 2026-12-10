@@ -85,3 +85,18 @@ TEST(SolidSyslogLogRequest, ANullHandleIsReported)
         SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
     );
 }
+
+TEST(SolidSyslogLogRequest, ANullRequestIsReported)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslog_LogRequest(solidSyslog, nullptr);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogErrorSource,
+        SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+        SOLIDSYSLOG_ERROR_LOG_NULL_REQUEST
+    );
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
