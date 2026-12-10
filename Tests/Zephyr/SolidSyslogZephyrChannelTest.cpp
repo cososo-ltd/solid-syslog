@@ -33,6 +33,7 @@ extern "C"
 #include "SolidSyslogZephyrChannelPrivate.h"
 }
 
+// cppcheck-suppress constParameterCallback -- the signature is SolidSyslogHeaderFieldFunction's.
 static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
 {
     const char* value = static_cast<const char*>(context);
@@ -50,7 +51,7 @@ TEST_GROUP(SolidSyslogZephyrChannel)
     struct SolidSyslog* logger = nullptr;
     struct SolidSyslogZephyrChannelConfig config = {};
     struct SolidSyslogChannel* channel = nullptr;
-    struct SolidSyslogMessage message = {};
+    struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
 
     void setup() override
     {
@@ -62,9 +63,7 @@ TEST_GROUP(SolidSyslogZephyrChannel)
         loggerConfig.Sender = sender;
         loggerConfig.Store = SolidSyslogNullStore_Get();
         logger = SolidSyslog_Create(&loggerConfig);
-        config = {};
         config.Logger = logger;
-        message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
     }
 
     void teardown() override
@@ -221,6 +220,23 @@ TEST(SolidSyslogZephyrChannel, DestroyOfAHandleThePoolDoesNotHoldIsReported)
 
     SolidSyslogZephyrChannel_Destroy(&stranger);
 
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrChannelErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogZephyrChannel, DestroyingAChannelTwiceReportsTheSecond)
+{
+    channel = SolidSyslogZephyrChannel_Create(&config);
+    SolidSyslogZephyrChannel_Destroy(channel);
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrChannel_Destroy(channel);
+
+    channel = nullptr;
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
         &SolidSyslogZephyrChannelErrorSource,

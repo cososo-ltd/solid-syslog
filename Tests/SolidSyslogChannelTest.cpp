@@ -44,6 +44,7 @@ static void ChannelSpy_Submit(struct SolidSyslogChannel* base, const struct Soli
     spy->Sd = CopyOf(request->Sd);
 }
 
+// cppcheck-suppress constParameterCallback -- the signature is SolidSyslogHeaderFieldFunction's.
 static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
 {
     const char* value = static_cast<const char*>(context);
