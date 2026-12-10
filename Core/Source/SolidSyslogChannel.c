@@ -152,7 +152,11 @@ static inline void Channel_FormatSd(
 
     SolidSyslogSdElement_FromFormatter(&element, formatter);
 
-    for (size_t i = 0U; i < sdCount; i++)
+    /* A count with no array behind it sends none: the caller's side has no
+     * error handler to report the pairing to. */
+    size_t safeSdCount = (sd != NULL) ? sdCount : 0U;
+
+    for (size_t i = 0U; i < safeSdCount; i++)
     {
         /* A per-message array is built at the call site, where an absent
          * SD is naturally NULL. */
