@@ -196,3 +196,15 @@ TEST(SolidSyslogZephyrChannel, ARequestForASlotBeyondThePoolReachesNoLogger)
     );
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
+
+TEST(SolidSyslogZephyrChannel, ARequestForADestroyedChannelsSlotReachesNoLogger)
+{
+    struct SolidSyslogRequest request = {};
+    create();
+    SolidSyslogZephyrChannel_Destroy(channel);
+    channel = nullptr;
+
+    SolidSyslogZephyrChannel_LogRequest(0, &request);
+
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
