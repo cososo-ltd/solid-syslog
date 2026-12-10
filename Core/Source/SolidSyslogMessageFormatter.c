@@ -13,6 +13,7 @@
 #include "SolidSyslogHeaderFieldFunction.h"
 #include "SolidSyslogHeaderFieldPrivate.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogRequest.h"
 #include "SolidSyslogSdElementPrivate.h"
 #include "SolidSyslogStructuredData.h"
 #include "SolidSyslogTimestamp.h"
@@ -30,7 +31,10 @@ enum
 };
 
 static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* formatter, uint8_t prival);
-static inline uint8_t MessageFormatter_MakePrival(const struct SolidSyslogMessage* message);
+static inline uint8_t MessageFormatter_MakePrival(
+    enum SolidSyslogFacility requestedFacility,
+    enum SolidSyslogSeverity requestedSeverity
+);
 static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(uint8_t facility, uint8_t severity);
 static inline bool MessageFormatter_PrivalComponentsAreValid(uint8_t facility, uint8_t severity);
 static inline bool MessageFormatter_FacilityIsValid(uint8_t facility);
@@ -70,7 +74,7 @@ void SolidSyslogMessageFormatter_Format(
     size_t messageSdCount
 )
 {
-    MessageFormatter_FormatPrival(formatter, MessageFormatter_MakePrival(message));
+    MessageFormatter_FormatPrival(formatter, MessageFormatter_MakePrival(message->Facility, message->Severity));
     SolidSyslogFormatter_AsciiCharacter(formatter, '1');
     SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
     MessageFormatter_FormatTimestamp(formatter, context->Clock);
@@ -102,6 +106,27 @@ void SolidSyslogMessageFormatter_Format(
     MessageFormatter_FormatMsg(formatter, message->Msg);
 }
 
+void SolidSyslogMessageFormatter_FormatRequest(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequest* request,
+    const struct SolidSyslogMessageFormatterContext* context
+)
+{
+    MessageFormatter_FormatPrival(formatter, MessageFormatter_MakePrival(request->Facility, request->Severity));
+    SolidSyslogFormatter_AsciiCharacter(formatter, '1');
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatTimestamp(formatter, context->Clock);
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatStringField(
+        formatter,
+        context->GetHostname,
+        context->GetHostnameContext,
+        SOLIDSYSLOG_MAX_HOSTNAME_SIZE
+    );
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    SolidSyslogFormatter_PrintUsAsciiString(formatter, request->AppName.Bytes, request->AppName.Length);
+}
+
 static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* formatter, uint8_t prival)
 {
     SolidSyslogFormatter_AsciiCharacter(formatter, '<');
@@ -109,10 +134,13 @@ static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* fo
     SolidSyslogFormatter_AsciiCharacter(formatter, '>');
 }
 
-static inline uint8_t MessageFormatter_MakePrival(const struct SolidSyslogMessage* message)
+static inline uint8_t MessageFormatter_MakePrival(
+    enum SolidSyslogFacility requestedFacility,
+    enum SolidSyslogSeverity requestedSeverity
+)
 {
-    uint8_t facility = (uint8_t) message->Facility;
-    uint8_t severity = (uint8_t) message->Severity;
+    uint8_t facility = (uint8_t) requestedFacility;
+    uint8_t severity = (uint8_t) requestedSeverity;
     uint8_t prival =
         MessageFormatter_CombineFacilityAndSeverity(SOLIDSYSLOG_FACILITY_SYSLOG, SOLIDSYSLOG_SEVERITY_ERROR);
 

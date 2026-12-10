@@ -16,6 +16,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogFormatter;
     struct SolidSyslogMessage;
+    struct SolidSyslogRequest;
     struct SolidSyslogStructuredData;
 
     /* The per-instance inputs the message formatter reads while building an
@@ -46,6 +47,16 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         const struct SolidSyslogMessageFormatterContext* context,
         struct SolidSyslogStructuredData** messageSd,
         size_t messageSdCount
+    );
+
+    /* As SolidSyslogMessageFormatter_Format, for an event that arrived as a
+     * request: APP-NAME, PROCID and the SD that follows the per-instance SDs
+     * are the request's, and context's GetAppName and GetProcessId are not
+     * called. No byte outside a request text's stated length is read. */
+    void SolidSyslogMessageFormatter_FormatRequest(
+        struct SolidSyslogFormatter * formatter,
+        const struct SolidSyslogRequest* request,
+        const struct SolidSyslogMessageFormatterContext* context
     );
 
 SOLIDSYSLOG_EXTERN_C_END
