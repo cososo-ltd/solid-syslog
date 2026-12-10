@@ -184,3 +184,30 @@ TEST(SolidSyslogMessageFormatterRequest, TheCallersOwnBomIsNotRepeated)
 
     STRCMP_EQUAL("hi", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, AMsgThatIsOnlyABomAddsNothing)
+{
+    request.Msg = {"\xEF\xBB\xBF", 3};
+
+    format();
+
+    CHECK_TRUE(endsAfterStructuredData());
+}
+
+TEST(SolidSyslogMessageFormatterRequest, ABomIsNotLookedForBeyondTheMsgsLength)
+{
+    request.Msg = {"\xEF\xBB\xBF", 2};
+
+    format();
+
+    STRCMP_EQUAL("\xEF\xBF\xBD\xEF\xBF\xBD", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
+}
+
+TEST(SolidSyslogMessageFormatterRequest, AMsgThatStartsWithANulAddsNothing)
+{
+    request.Msg = {"\0hidden", 7};
+
+    format();
+
+    CHECK_TRUE(endsAfterStructuredData());
+}
