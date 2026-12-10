@@ -134,3 +134,10 @@ TEST(SolidSyslogChannel, ProcessIdIsWrittenByTheChannelsCallback)
 
     STRCMP_EQUAL("CallersId", spy.ProcessId.c_str());
 }
+
+TEST(SolidSyslogChannel, ANullMessageSubmitsNothing)
+{
+    SolidSyslogChannel_Log(channel, nullptr);
+
+    LONGS_EQUAL(0, spy.SubmitCount);
+}
