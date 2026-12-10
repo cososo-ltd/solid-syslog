@@ -182,7 +182,13 @@ void SolidSyslogFormatter_BoundedString(struct SolidSyslogFormatter* formatter, 
 
 void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter* formatter, const char* source, size_t length)
 {
-    Formatter_WriteBytes(formatter, source, length);
+    size_t position = 0U;
+
+    while ((position < length) && (source[position] != '\0'))
+    {
+        Formatter_WriteChar(formatter, source[position]);
+        position++;
+    }
     Formatter_NullTerminate(formatter);
 }
 
