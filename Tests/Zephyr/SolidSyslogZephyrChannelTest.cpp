@@ -233,3 +233,15 @@ TEST(SolidSyslogZephyrChannel, TheErrorSourceNamesItsDetailsThroughChannelErrors
     STRCMP_EQUAL("ZephyrChannel", SolidSyslogZephyrChannelErrorSource.Name);
     POINTERS_EQUAL(SolidSyslogChannelErrors_Name, SolidSyslogZephyrChannelErrorSource.DetailName);
 }
+
+TEST(SolidSyslogZephyrChannel, FromUserModeTheRequestIsCopiedToTheSystemSideAndTheRecordArrives)
+{
+    create();
+    ZephyrUserModeFake_EnterUserMode();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(1, ZephyrUserModeFake_CopyCallCount());
+    LONGS_EQUAL(sizeof(struct SolidSyslogRequest), ZephyrUserModeFake_LastCopySize());
+    CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
+}
