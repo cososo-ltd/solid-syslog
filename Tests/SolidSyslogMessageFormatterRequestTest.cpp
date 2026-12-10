@@ -1,0 +1,65 @@
+#include <cstring>
+#include <string>
+
+#include "CppUTest/TestHarness.h"
+#include "SolidSyslogFormatter.h"
+#include "SolidSyslogMessageFormatter.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogRequest.h"
+#include "SolidSyslogTimestamp.h"
+#include "SolidSyslogTunables.h"
+#include "StringFake.h"
+#include "SyslogFieldParser.h"
+
+static void RequestTestClock(struct SolidSyslogTimestamp* timestamp)
+{
+    *timestamp = {2009, 3, 23, 0, 0, 0, 0, 0};
+}
+
+TEST_GROUP(SolidSyslogMessageFormatterRequest)
+{
+    SolidSyslogFormatterStorage storage[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_MESSAGE_SIZE)];
+    struct SolidSyslogFormatter* formatter;
+    struct SolidSyslogRequest request;
+    struct SolidSyslogMessageFormatterContext context;
+
+    void setup() override
+    {
+        formatter = SolidSyslogFormatter_Create(storage, SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+        StringFake_Reset();
+        context = {
+            RequestTestClock,
+            StringFake_GetHostname,
+            nullptr,
+            StringFake_GetAppName,
+            nullptr,
+            StringFake_GetProcessId,
+            nullptr,
+            nullptr,
+            0
+        };
+        request = {};
+        request.Facility = SOLIDSYSLOG_FACILITY_LOCAL0;
+        request.Severity = SOLIDSYSLOG_SEVERITY_INFORMATIONAL;
+    }
+
+    void format()
+    {
+        SolidSyslogMessageFormatter_FormatRequest(formatter, &request, &context);
+    }
+
+    std::string field(int index)
+    {
+        return SyslogField(SolidSyslogFormatter_AsFormattedBuffer(formatter), index);
+    }
+};
+
+TEST(SolidSyslogMessageFormatterRequest, AppNameIsTheRequests)
+{
+    StringFake_SetAppName("LoggersApp");
+    request.AppName = {"CallersApp", 10};
+
+    format();
+
+    STRCMP_EQUAL("CallersApp", field(SYSLOG_FIELD_APP_NAME).c_str());
+}
