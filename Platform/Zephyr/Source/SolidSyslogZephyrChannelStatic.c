@@ -121,6 +121,7 @@ static inline size_t ZephyrChannel_IndexFromHandle(const struct SolidSyslogChann
 static inline void ZephyrChannel_CleanupAtIndex(size_t index, void* context)
 {
     (void) context;
+    ZephyrChannel_Loggers[index] = NULL;
     SolidSyslogZephyrChannel_Cleanup(&ZephyrChannel_Pool[index].Base);
 }
 
