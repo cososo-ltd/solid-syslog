@@ -140,3 +140,28 @@ TEST(SolidSyslogZephyrChannel, CreateWithNoLoggerIsReportedAndGivesAChannelThatC
     );
     channel = nullptr;
 }
+
+TEST(SolidSyslogZephyrChannel, CreateFromAnExhaustedPoolIsReportedAndGivesAChannelThatCarriesNothing)
+{
+    struct SolidSyslogChannel* pooled[SOLIDSYSLOG_CHANNEL_POOL_SIZE] = {};
+    for (auto& each : pooled)
+    {
+        each = SolidSyslogZephyrChannel_Create(&config);
+    }
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogChannel* overflow = SolidSyslogZephyrChannel_Create(&config);
+    SolidSyslogChannel_Log(overflow, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrChannelErrorSource,
+        SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+        SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED
+    );
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+    for (auto& each : pooled)
+    {
+        SolidSyslogZephyrChannel_Destroy(each);
+    }
+}
