@@ -37,7 +37,7 @@ static inline void z_vrfy_SolidSyslogZephyrChannel_SubmitRequest(size_t index, c
 /* An absent text is never read, so it has nothing to check. */
 static inline void ZephyrChannel_OopsUnlessReadable(const struct SolidSyslogRequestText* text)
 {
-    if (text->Length > 0U)
+    if ((text->Bytes != NULL) && (text->Length > 0U))
     {
         K_OOPS(K_SYSCALL_MEMORY_READ(text->Bytes, text->Length));
     }
