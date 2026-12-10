@@ -175,3 +175,12 @@ TEST(SolidSyslogMessageFormatterRequest, AbsentMsgAddsNothing)
 
     CHECK_TRUE(endsAfterStructuredData());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, TheCallersOwnBomIsNotRepeated)
+{
+    request.Msg = {"\xEF\xBB\xBFhi", 5};
+
+    format();
+
+    STRCMP_EQUAL("hi", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
+}
