@@ -1139,3 +1139,10 @@ TEST(SolidSyslogFormatter, BoundedBytesStopsAtANulWithinLength)
 
     CHECK_FORMATTED("he");
 }
+
+TEST(SolidSyslogFormatter, BoundedBytesReplacesAnInvalidByte)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "a\xFFz", 3);
+
+    CHECK_FORMATTED("a\xEF\xBF\xBDz");
+}
