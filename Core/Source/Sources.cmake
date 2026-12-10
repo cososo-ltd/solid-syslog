@@ -3,6 +3,7 @@
 set(SOLIDSYSLOG_CORE_SOURCES
     SolidSyslog.c
     SolidSyslogChannel.c
+    SolidSyslogNullChannel.c
     SolidSyslogStatic.c
     SolidSyslogError.c
     SolidSyslogPendingEvents.c
