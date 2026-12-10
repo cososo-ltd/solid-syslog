@@ -435,7 +435,7 @@ services:
 
   behave-zephyr:
     # The Zephyr image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/zephyr@sha256:c490ecbc3d93ce2b5cabd27315b727affffb5aa04304f2f23af87e64f595a53b # sha-705a965
+    image: ghcr.io/cososo-ltd/zephyr@sha256:7bc485ccc1310c800aabe5116a974d8cef673a1ee4a3958f965d870a2fc2dba0 # sha-7c1181f
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -462,7 +462,7 @@ services:
   # it is given says, so the runner names the path and takes, of the other
   # runner's scenarios, only those that use the store.
   behave-zephyr-norflash:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:c490ecbc3d93ce2b5cabd27315b727affffb5aa04304f2f23af87e64f595a53b # sha-705a965
+    image: ghcr.io/cososo-ltd/zephyr@sha256:7bc485ccc1310c800aabe5116a974d8cef673a1ee4a3958f965d870a2fc2dba0 # sha-7c1181f
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
