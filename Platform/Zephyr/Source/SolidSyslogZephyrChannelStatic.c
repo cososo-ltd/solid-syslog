@@ -126,5 +126,13 @@ static inline void ZephyrChannel_CleanupAtIndex(size_t index, void* context)
 
 void SolidSyslogZephyrChannel_LogRequest(size_t index, const struct SolidSyslogRequest* request)
 {
-    SolidSyslog_LogRequest(ZephyrChannel_Loggers[index], request);
+    struct SolidSyslog* logger = NULL;
+
+    /* The index came from memory a user-mode thread can write. */
+    if (SolidSyslogPoolAllocator_IndexIsValid(&ZephyrChannel_Allocator, index) == true)
+    {
+        logger = ZephyrChannel_Loggers[index];
+    }
+
+    SolidSyslog_LogRequest(logger, request);
 }
