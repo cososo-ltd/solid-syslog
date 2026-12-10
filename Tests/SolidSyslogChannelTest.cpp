@@ -169,3 +169,12 @@ TEST(SolidSyslogChannel, LogWithSdSendsTheCallersElementsAsText)
 
     STRCMP_EQUAL("[mine k=\"v\"]", spy.Sd.c_str());
 }
+
+TEST(SolidSyslogChannel, LogWithSdSkipsAnAbsentElement)
+{
+    struct SolidSyslogStructuredData* sd[] = {nullptr, &callersSd};
+
+    SolidSyslogChannel_LogWithSd(channel, &message, sd, 2);
+
+    STRCMP_EQUAL("[mine k=\"v\"]", spy.Sd.c_str());
+}
