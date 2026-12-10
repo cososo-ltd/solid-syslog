@@ -211,3 +211,12 @@ TEST(SolidSyslogMessageFormatterRequest, AMsgThatStartsWithANulAddsNothing)
 
     CHECK_TRUE(endsAfterStructuredData());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, AMsgWithNoBytesAddsNothingWhateverItsLength)
+{
+    request.Msg = {nullptr, 5};
+
+    format();
+
+    CHECK_TRUE(endsAfterStructuredData());
+}
