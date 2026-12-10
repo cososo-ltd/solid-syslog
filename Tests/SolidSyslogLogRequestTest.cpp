@@ -71,3 +71,17 @@ TEST(SolidSyslogLogRequest, TheRecordIsMadeFromTheRequestAndWrittenToTheBuffer)
     CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
     STRCMP_EQUAL("CallersApp", SyslogField(SenderFake_LastBufferAsString(sender), SYSLOG_FIELD_APP_NAME).c_str());
 }
+
+TEST(SolidSyslogLogRequest, ANullHandleIsReported)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslog_LogRequest(nullptr, &request);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogErrorSource,
+        SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+        SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
+    );
+}
