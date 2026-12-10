@@ -1132,3 +1132,10 @@ TEST(SolidSyslogFormatter, BoundedBytesWritesTheBytesWithinLength)
 
     CHECK_FORMATTED("hel");
 }
+
+TEST(SolidSyslogFormatter, BoundedBytesStopsAtANulWithinLength)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "he\0lo", 5);
+
+    CHECK_FORMATTED("he");
+}
