@@ -220,3 +220,23 @@ TEST(SolidSyslogMessageFormatterRequest, AMsgWithNoBytesAddsNothingWhateverItsLe
 
     CHECK_TRUE(endsAfterStructuredData());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, PrivalIsTheRequests)
+{
+    request.Facility = SOLIDSYSLOG_FACILITY_NEWS;
+    request.Severity = SOLIDSYSLOG_SEVERITY_CRITICAL;
+
+    format();
+
+    STRNCMP_EQUAL("<58>1", field(SYSLOG_FIELD_HEADER).c_str(), 5);
+}
+
+TEST(SolidSyslogMessageFormatterRequest, TimestampAndHostnameAreTheLoggers)
+{
+    StringFake_SetHostname("LoggersHost");
+
+    format();
+
+    STRCMP_EQUAL("2009-03-23T00:00:00.000000Z", field(SYSLOG_FIELD_TIMESTAMP).c_str());
+    STRCMP_EQUAL("LoggersHost", field(SYSLOG_FIELD_HOSTNAME).c_str());
+}
