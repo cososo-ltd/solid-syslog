@@ -951,6 +951,50 @@ def step_client_sends_message(context):
     time.sleep(0.2)
 
 
+def run_isolated_caller(context, request):
+    """Run the target's isolated caller for one request, and keep its reply.
+
+    The target answers once the caller's thread has ended, so the reply says
+    how it ended."""
+    reply = send_command(context.interactive_process, f"set isolated {request}")
+    assert "set: invalid" not in reply, (
+        f"BDD target refused `set isolated {request}`: {reply}"
+    )
+    context.isolated_caller_reply = reply
+    # Allow time for the service thread to drain the buffer and send
+    time.sleep(0.2)
+
+
+@when("an isolated caller sends a syslog message")
+def step_isolated_caller_sends_message(context):
+    run_isolated_caller(context, "send")
+    assert "[isolated] returned" in context.isolated_caller_reply, (
+        f"The isolated caller did not return: {context.isolated_caller_reply}"
+    )
+
+
+@when("an isolated caller sends a syslog message with structured data of its own")
+def step_isolated_caller_sends_custom_message(context):
+    run_isolated_caller(context, "send-custom")
+    assert "[isolated] returned" in context.isolated_caller_reply, (
+        f"The isolated caller did not return: {context.isolated_caller_reply}"
+    )
+
+
+@when("an isolated caller asks for a record of memory it cannot read")
+def step_isolated_caller_asks_with_bad_memory(context):
+    run_isolated_caller(context, "bad-memory")
+
+
+@then("the kernel ended the isolated caller")
+def step_kernel_ended_isolated_caller(context):
+    # An oops is how the kernel refuses a system call. A caller ended for
+    # touching the memory itself would show a CPU exception instead.
+    assert "[isolated] ended by the kernel: kernel oops" in context.isolated_caller_reply, (
+        f"The isolated caller was not ended: {context.isolated_caller_reply}"
+    )
+
+
 def wait_for_tcp_port_closed(host="syslog-ng", port=5514, timeout=CONDITION_TIMEOUT_SECONDS):
     """Poll until the TCP port refuses connections."""
     deadline = time.monotonic() + timeout
@@ -1397,6 +1441,15 @@ def step_check_detail(context, value):
     actual = re.sub(r"\\(.)", r"\1", match.group(1))
     assert actual == value, (
         f"Expected detail {value}, got {actual}"
+    )
+
+
+@then('the structured data ends with the element "{name}"')
+def step_check_last_sd_element(context, name):
+    sd = context.fields.get("STRUCTURED_DATA", "")
+    names = re.findall(r"\[([^\s\]]+)", sd)
+    assert len(names) > 1 and names[-1] == name, (
+        f"Expected {name} after the other elements, got {names} in: {sd}"
     )
 
 

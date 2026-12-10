@@ -22,8 +22,10 @@
 /* Forward declarations - the store seam traffics in SolidSyslogFile and
  * SolidSyslogBlockDevice handles without the pipeline header pulling either
  * header. */
-struct SolidSyslogFile;
+struct SolidSyslog;
 struct SolidSyslogBlockDevice;
+struct SolidSyslogFile;
+struct SolidSyslogMessage;
 
 /* The platform seam each target injects via BddTargetRtosPipeline_SetConfig. */
 struct BddTargetRtosPipelineConfig
@@ -78,6 +80,13 @@ struct BddTargetRtosPipelineConfig
      * while it has none to give. `set store report` prints the line. NULL on
      * a target that does not count, where that command is refused. */
     bool (*DescribeStoreMedium)(char* text, size_t size);
+
+    /* For a target with a caller its kernel keeps apart from the logger: runs
+     * the caller for one request, which logs the message through a channel to
+     * the logger, and answers false for a request it cannot meet. `set
+     * isolated <request>` runs it. NULL on a target with no such caller, where
+     * that command is refused. */
+    bool (*RunIsolatedCaller)(struct SolidSyslog* logger, const struct SolidSyslogMessage* message, const char* request);
 };
 
 /* Install the platform seam. Call once from main() before the tasks run. */

@@ -281,6 +281,11 @@ static bool OnSet(const char* name, const char* value)
         }
         return false;
     }
+    if (strcmp(name, "isolated") == 0)
+    {
+        return (g_config->RunIsolatedCaller != NULL) &&
+               g_config->RunIsolatedCaller(solidSyslog, BddTargetMessageSettings_Message(), value);
+    }
     if (strcmp(name, "shutdown") == 0)
     {
         /* Any non-zero value triggers a full teardown then exits QEMU. The BDD
