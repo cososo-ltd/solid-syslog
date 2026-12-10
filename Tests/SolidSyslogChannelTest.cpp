@@ -65,3 +65,14 @@ TEST(SolidSyslogChannel, LogSubmitsOneRequestWithTheMessagesFacilityAndSeverity)
     LONGS_EQUAL(SOLIDSYSLOG_FACILITY_NEWS, spy.Request.Facility);
     LONGS_EQUAL(SOLIDSYSLOG_SEVERITY_CRITICAL, spy.Request.Severity);
 }
+
+TEST(SolidSyslogChannel, TheRequestCarriesTheMessagesMsgIdAndMsg)
+{
+    message.MessageId = "ID47";
+    message.Msg = "hello world";
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    STRCMP_EQUAL("ID47", spy.MessageId.c_str());
+    STRCMP_EQUAL("hello world", spy.Msg.c_str());
+}
