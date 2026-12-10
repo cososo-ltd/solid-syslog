@@ -5,6 +5,7 @@
 #include "SolidSyslog.h"
 #include "SolidSyslogChannel.h"
 #include "SolidSyslogChannelDefinition.h"
+#include "SolidSyslogHeaderField.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
 #include "SolidSyslogTunables.h"
@@ -39,6 +40,14 @@ static void ChannelSpy_Submit(struct SolidSyslogChannel* base, const struct Soli
     spy->ProcessId = CopyOf(request->ProcessId);
     spy->Sd = CopyOf(request->Sd);
 }
+
+static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
+{
+    const char* value = static_cast<const char*>(context);
+    SolidSyslogHeaderField_PrintUsAscii(field, value, strlen(value));
+}
+
+static char callersApp[] = "CallersApp";
 
 TEST_GROUP(SolidSyslogChannel)
 {
@@ -96,4 +105,14 @@ TEST(SolidSyslogChannel, MsgIsMeasuredNoFurtherThanARecordAndABom)
     SolidSyslogChannel_Log(channel, &message);
 
     LONGS_EQUAL(SOLIDSYSLOG_MAX_MESSAGE_SIZE + 3U, spy.Request.Msg.Length);
+}
+
+TEST(SolidSyslogChannel, AppNameIsWrittenByTheChannelsCallback)
+{
+    spy.Base.GetAppName = WriteContextAsField;
+    spy.Base.GetAppNameContext = callersApp;
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    STRCMP_EQUAL("CallersApp", spy.AppName.c_str());
 }
