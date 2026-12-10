@@ -19,6 +19,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** The next k_usermode_from_copy fails, as it does for memory the caller
      *  cannot read. */
     void ZephyrUserModeFake_FailNextCopy(void);
+
+    /** Each k_usermode_from_copy zeroes its source once it has copied it,
+     *  as a caller changing the request under the call would. */
+    void ZephyrUserModeFake_OverwriteSourceAfterCopy(void);
     unsigned ZephyrUserModeFake_CopyCallCount(void);
     const void* ZephyrUserModeFake_LastCopySource(void);
     size_t ZephyrUserModeFake_LastCopySize(void);

@@ -283,3 +283,15 @@ TEST(SolidSyslogZephyrChannel, ATextTheCallerCannotReadIsAnOopsAndNothingIsLogge
     LONGS_EQUAL(1, ZephyrUserModeFake_OopsCallCount());
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
+
+TEST(SolidSyslogZephyrChannel, ARequestChangedAfterTheCallBeganIsLoggedAsItWasSent)
+{
+    create();
+    ZephyrUserModeFake_EnterUserMode();
+    ZephyrUserModeFake_OverwriteSourceAfterCopy();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(0, ZephyrUserModeFake_OopsCallCount());
+    STRCMP_EQUAL("ID47", field(SYSLOG_FIELD_MSGID).c_str());
+}

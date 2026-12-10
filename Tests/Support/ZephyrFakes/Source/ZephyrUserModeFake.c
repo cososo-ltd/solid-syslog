@@ -20,6 +20,7 @@ struct ReadCheck
 
 static bool userMode;
 static bool failNextCopy;
+static bool overwriteSourceAfterCopy;
 static unsigned copyCallCount;
 static const void* lastCopySource;
 static size_t lastCopySize;
@@ -33,6 +34,7 @@ void ZephyrUserModeFake_Reset(void)
 {
     userMode = false;
     failNextCopy = false;
+    overwriteSourceAfterCopy = false;
     copyCallCount = 0;
     lastCopySource = NULL;
     lastCopySize = 0;
@@ -54,6 +56,11 @@ bool ZephyrUserModeFake_IsUserMode(void)
 void ZephyrUserModeFake_FailNextCopy(void)
 {
     failNextCopy = true;
+}
+
+void ZephyrUserModeFake_OverwriteSourceAfterCopy(void)
+{
+    overwriteSourceAfterCopy = true;
 }
 
 unsigned ZephyrUserModeFake_CopyCallCount(void)
@@ -122,6 +129,11 @@ int k_usermode_from_copy(void* dst, const void* src, size_t size)
     else
     {
         (void) memcpy(dst, src, size);
+        if (overwriteSourceAfterCopy)
+        {
+            /* The caller owns the source, and here it is never a const object. */
+            (void) memset((void*) src, 0, size);
+        }
     }
 
     return result;
