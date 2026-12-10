@@ -60,9 +60,20 @@ struct SolidSyslogChannel* SolidSyslogZephyrChannel_Create(const struct SolidSys
     {
         size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrChannel_Allocator);
 
-        ZephyrChannel_Loggers[index] = config->Logger;
-        SolidSyslogZephyrChannel_Initialise(&ZephyrChannel_Pool[index], index, config);
-        handle = &ZephyrChannel_Pool[index].Base;
+        if (SolidSyslogPoolAllocator_IndexIsValid(&ZephyrChannel_Allocator, index) == true)
+        {
+            ZephyrChannel_Loggers[index] = config->Logger;
+            SolidSyslogZephyrChannel_Initialise(&ZephyrChannel_Pool[index], index, config);
+            handle = &ZephyrChannel_Pool[index].Base;
+        }
+        else
+        {
+            ZephyrChannel_Report(
+                SOLIDSYSLOG_POOL_EXHAUSTED_SEVERITY,
+                SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+                SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED
+            );
+        }
     }
 
     return handle;
