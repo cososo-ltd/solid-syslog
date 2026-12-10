@@ -63,3 +63,12 @@ TEST(SolidSyslogMessageFormatterRequest, AppNameIsTheRequests)
 
     STRCMP_EQUAL("CallersApp", field(SYSLOG_FIELD_APP_NAME).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, AbsentAppNameIsNilvalue)
+{
+    StringFake_SetAppName("LoggersApp");
+
+    format();
+
+    STRCMP_EQUAL("-", field(SYSLOG_FIELD_APP_NAME).c_str());
+}
