@@ -42,6 +42,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         const char* source,
         size_t maxLength
     );
+    /* As SolidSyslogFormatter_BoundedString, for text that is not known to be
+     * NUL-terminated: no byte at or beyond source[length] is read. */
+    void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter * formatter, const char* source, size_t length);
     void SolidSyslogFormatter_EscapedString(
         struct SolidSyslogFormatter * formatter,
         const char* source,

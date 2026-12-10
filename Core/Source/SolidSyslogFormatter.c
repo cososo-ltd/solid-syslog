@@ -180,6 +180,12 @@ void SolidSyslogFormatter_BoundedString(struct SolidSyslogFormatter* formatter, 
     Formatter_NullTerminate(formatter);
 }
 
+void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter* formatter, const char* source, size_t length)
+{
+    Formatter_WriteBytes(formatter, source, length);
+    Formatter_NullTerminate(formatter);
+}
+
 static inline bool Formatter_CodepointFits(size_t codepointLength, size_t remainingDecodedLength)
 {
     return (codepointLength > 0U) && (codepointLength <= remainingDecodedLength);
