@@ -212,3 +212,24 @@ TEST(SolidSyslogZephyrChannel, ARequestForADestroyedChannelsSlotReachesNoLogger)
 
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
+
+TEST(SolidSyslogZephyrChannel, DestroyOfAHandleThePoolDoesNotHoldIsReported)
+{
+    struct SolidSyslogChannel stranger = {};
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrChannel_Destroy(&stranger);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogZephyrChannelErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogZephyrChannel, TheErrorSourceNamesItsDetailsThroughChannelErrors)
+{
+    STRCMP_EQUAL("ZephyrChannel", SolidSyslogZephyrChannelErrorSource.Name);
+    POINTERS_EQUAL(SolidSyslogChannelErrors_Name, SolidSyslogZephyrChannelErrorSource.DetailName);
+}
