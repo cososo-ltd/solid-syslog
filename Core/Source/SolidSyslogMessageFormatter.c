@@ -50,6 +50,10 @@ static inline void MessageFormatter_FormatStringField(
     size_t maxSize
 );
 static inline void MessageFormatter_FormatMsgId(struct SolidSyslogFormatter* formatter, const char* messageId);
+static inline void MessageFormatter_FormatTextField(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* text
+);
 static inline bool MessageFormatter_StringIsValid(const char* value);
 static inline void MessageFormatter_FormatStructuredData(
     struct SolidSyslogFormatter* formatter,
@@ -124,7 +128,22 @@ void SolidSyslogMessageFormatter_FormatRequest(
         SOLIDSYSLOG_MAX_HOSTNAME_SIZE
     );
     SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
-    SolidSyslogFormatter_PrintUsAsciiString(formatter, request->AppName.Bytes, request->AppName.Length);
+    MessageFormatter_FormatTextField(formatter, &request->AppName);
+}
+
+static inline void MessageFormatter_FormatTextField(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* text
+)
+{
+    size_t lengthBefore = SolidSyslogFormatter_Length(formatter);
+
+    SolidSyslogFormatter_PrintUsAsciiString(formatter, text->Bytes, text->Length);
+
+    if (SolidSyslogFormatter_Length(formatter) == lengthBefore)
+    {
+        SolidSyslogFormatter_NilValue(formatter);
+    }
 }
 
 static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* formatter, uint8_t prival)
