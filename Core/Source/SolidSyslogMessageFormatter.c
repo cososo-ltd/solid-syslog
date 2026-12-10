@@ -56,6 +56,10 @@ static inline void MessageFormatter_FormatTextField(
     size_t maxSize
 );
 static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text);
+static inline void MessageFormatter_FormatRequestStructuredData(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* requestSd
+);
 static inline bool MessageFormatter_StringIsValid(const char* value);
 static inline void MessageFormatter_FormatStructuredData(
     struct SolidSyslogFormatter* formatter,
@@ -136,7 +140,25 @@ void SolidSyslogMessageFormatter_FormatRequest(
     SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
     MessageFormatter_FormatTextField(formatter, &request->MessageId, SOLIDSYSLOG_MAX_MSGID_SIZE);
     SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
-    SolidSyslogFormatter_NilValue(formatter);
+    MessageFormatter_FormatRequestStructuredData(formatter, &request->Sd);
+}
+
+static inline void MessageFormatter_FormatRequestStructuredData(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* requestSd
+)
+{
+    size_t lengthBefore = SolidSyslogFormatter_Length(formatter);
+
+    if (MessageFormatter_TextIsPresent(requestSd))
+    {
+        SolidSyslogFormatter_BoundedBytes(formatter, requestSd->Bytes, requestSd->Length);
+    }
+
+    if (SolidSyslogFormatter_Length(formatter) == lengthBefore)
+    {
+        SolidSyslogFormatter_NilValue(formatter);
+    }
 }
 
 static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text)
