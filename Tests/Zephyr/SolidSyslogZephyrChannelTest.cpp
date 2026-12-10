@@ -165,3 +165,14 @@ TEST(SolidSyslogZephyrChannel, CreateFromAnExhaustedPoolIsReportedAndGivesAChann
         SolidSyslogZephyrChannel_Destroy(each);
     }
 }
+
+TEST(SolidSyslogZephyrChannel, WhatIsLoggedThroughADestroyedChannelIsDropped)
+{
+    create();
+    SolidSyslogZephyrChannel_Destroy(channel);
+
+    SolidSyslogChannel_Log(channel, &message);
+    create();
+
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
