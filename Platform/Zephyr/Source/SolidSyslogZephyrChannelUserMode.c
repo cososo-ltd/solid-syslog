@@ -23,7 +23,11 @@ K_APPMEM_PARTITION_DEFINE(SolidSyslogZephyrChannelPartition);
 /* Zephyr fixes the name: z_vrfy_ and the call's own. */
 static inline void z_vrfy_SolidSyslogZephyrChannel_SubmitRequest(size_t index, const struct SolidSyslogRequest* request)
 {
-    z_impl_SolidSyslogZephyrChannel_SubmitRequest(index, request);
+    struct SolidSyslogRequest copy;
+
+    K_OOPS(k_usermode_from_copy(&copy, request, sizeof(copy)) != 0);
+
+    z_impl_SolidSyslogZephyrChannel_SubmitRequest(index, &copy);
 }
 
 #include <zephyr/syscalls/SolidSyslogZephyrChannel_SubmitRequest_mrsh.c>
