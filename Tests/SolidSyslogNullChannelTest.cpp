@@ -5,9 +5,7 @@
 #include "SolidSyslogNullChannel.h"
 #include "SolidSyslogPrival.h"
 
-TEST_GROUP(SolidSyslogNullChannel)
-{
-};
+TEST_GROUP(SolidSyslogNullChannel){};
 
 TEST(SolidSyslogNullChannel, AnEventLoggedThroughItIsDropped)
 {

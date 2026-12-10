@@ -27,9 +27,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         /** Carry @p request to the system side. Its texts are the caller's
          *  and are valid only until Submit returns. */
         void (*Submit)(struct SolidSyslogChannel* base, const struct SolidSyslogRequest* request);
-        SolidSyslogHeaderFieldFunction GetAppName; /**< Writes the caller's APP-NAME, on the caller's side, for each event. NULL gives NILVALUE. */
+        SolidSyslogHeaderFieldFunction
+            GetAppName; /**< Writes the caller's APP-NAME, on the caller's side, for each event. NULL gives NILVALUE. */
         void* GetAppNameContext; /**< Passed to GetAppName unchanged. */
-        SolidSyslogHeaderFieldFunction GetProcessId; /**< Writes the caller's PROCID, on the caller's side, for each event. NULL gives NILVALUE. */
+        SolidSyslogHeaderFieldFunction
+            GetProcessId; /**< Writes the caller's PROCID, on the caller's side, for each event. NULL gives NILVALUE. */
         void* GetProcessIdContext; /**< Passed to GetProcessId unchanged. */
     };
 

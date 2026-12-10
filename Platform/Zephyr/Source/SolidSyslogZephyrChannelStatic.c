@@ -32,8 +32,6 @@ static bool ZephyrChannel_InUse[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 static struct SolidSyslog* ZephyrChannel_Loggers[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 K_APP_BMEM(SolidSyslogZephyrChannelPartition)
 static struct SolidSyslogZephyrChannel ZephyrChannel_Pool[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
-K_APP_BMEM(SolidSyslogZephyrChannelPartition)
-static struct SolidSyslogChannel ZephyrChannel_NullChannel;
 static struct SolidSyslogPoolAllocator ZephyrChannel_Allocator = {ZephyrChannel_InUse, SOLIDSYSLOG_CHANNEL_POOL_SIZE};
 
 struct SolidSyslogChannel* SolidSyslogZephyrChannel_Create(const struct SolidSyslogZephyrChannelConfig* config)
@@ -83,9 +81,12 @@ struct SolidSyslogChannel* SolidSyslogZephyrChannel_Create(const struct SolidSys
  * in memory a user-mode thread cannot read, so its content is kept here. */
 static inline struct SolidSyslogChannel* ZephyrChannel_Fallback(void)
 {
-    ZephyrChannel_NullChannel = *SolidSyslogNullChannel_Get();
+    K_APP_BMEM(SolidSyslogZephyrChannelPartition)
+    static struct SolidSyslogChannel fallback;
 
-    return &ZephyrChannel_NullChannel;
+    fallback = *SolidSyslogNullChannel_Get();
+
+    return &fallback;
 }
 
 void SolidSyslogZephyrChannel_Destroy(struct SolidSyslogChannel* base)

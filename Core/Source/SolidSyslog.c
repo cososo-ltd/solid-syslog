@@ -1003,11 +1003,19 @@ void SolidSyslog_LogRequest(struct SolidSyslog* handle, const struct SolidSyslog
     }
 }
 
-static void SolidSyslog_FormatRequestIntoScratch(SolidSyslogFormatterStorage* storage, size_t messageBytes, void* context)
+static void SolidSyslog_FormatRequestIntoScratch(
+    SolidSyslogFormatterStorage* storage,
+    size_t messageBytes,
+    void* context
+)
 {
     struct LogRequestCall* call = (struct LogRequestCall*) context;
     struct SolidSyslogFormatter* f = SolidSyslogFormatter_Create(storage, messageBytes);
 
     SolidSyslogMessageFormatter_FormatRequest(f, call->Request, &call->Handle->Format);
-    SolidSyslogBuffer_Write(call->Handle->Buffer, SolidSyslogFormatter_AsFormattedBuffer(f), SolidSyslogFormatter_Length(f));
+    SolidSyslogBuffer_Write(
+        call->Handle->Buffer,
+        SolidSyslogFormatter_AsFormattedBuffer(f),
+        SolidSyslogFormatter_Length(f)
+    );
 }

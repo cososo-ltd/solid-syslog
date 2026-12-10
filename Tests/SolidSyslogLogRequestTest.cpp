@@ -81,6 +81,7 @@ TEST_GROUP(SolidSyslogLogRequest)
         SenderFake_Destroy(sender);
     }
 };
+
 // clang-format on
 
 TEST(SolidSyslogLogRequest, TheRecordIsMadeFromTheRequestAndWrittenToTheBuffer)
@@ -134,8 +135,12 @@ TEST(SolidSyslogLogRequest, ADeviceThatCapturesNothingDropsTheRequest)
 
 TEST(SolidSyslogLogRequest, AMessageLoggedThroughAChannelArrivesWithTheCallersIdentityAndTheLoggersHostname)
 {
-    struct LoopbackChannel loopback = {{LoopbackChannel_Submit, WriteCallersApp, nullptr, nullptr, nullptr}, solidSyslog};
-    struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
+    struct LoopbackChannel loopback = {
+        {LoopbackChannel_Submit, WriteCallersApp, nullptr, nullptr, nullptr},
+        solidSyslog
+    };
+    struct SolidSyslogMessage message =
+        {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
     StringFake_SetHostname("LoggersHost");
     StringFake_SetAppName("LoggersApp");
 

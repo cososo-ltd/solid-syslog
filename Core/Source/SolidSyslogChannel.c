@@ -61,8 +61,12 @@ static void Channel_Submit(
             .Severity = message->Severity,
             .MessageId = Channel_TextOf(message->MessageId, (size_t) SOLIDSYSLOG_MAX_MSGID_SIZE - 1U),
             .Msg = Channel_TextOf(message->Msg, SOLIDSYSLOG_MAX_MESSAGE_SIZE + (size_t) SOLIDSYSLOG_BOM_SIZE),
-            .AppName =
-                Channel_FormatField(appName, SOLIDSYSLOG_MAX_APP_NAME_SIZE, channel->GetAppName, channel->GetAppNameContext),
+            .AppName = Channel_FormatField(
+                appName,
+                SOLIDSYSLOG_MAX_APP_NAME_SIZE,
+                channel->GetAppName,
+                channel->GetAppNameContext
+            ),
             .ProcessId = Channel_FormatField(
                 processId,
                 SOLIDSYSLOG_MAX_PROCESS_ID_SIZE,

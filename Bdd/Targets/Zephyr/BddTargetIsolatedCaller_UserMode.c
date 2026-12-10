@@ -212,7 +212,7 @@ static void CallerEntry(void* request, void* unused1, void* unused2)
 {
     (void) unused1;
     (void) unused2;
-    switch ((enum CallerRequest) (uintptr_t) request)
+    switch ((enum CallerRequest)(uintptr_t) request)
     {
         case CALLER_SEND:
             SolidSyslogChannel_Log(callerChannel, &callerMessage);

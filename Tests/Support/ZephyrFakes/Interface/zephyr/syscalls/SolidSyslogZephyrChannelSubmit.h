@@ -1,9 +1,9 @@
 /* A test stand-in for the header Zephyr's build generates from
- * SolidSyslogZephyrChannelSyscall.h: the body of the system call. In user
+ * SolidSyslogZephyrChannelSubmit.h: the body of the system call. In user
  * mode it traps, which here is a call into the stand-in for the generated
  * unmarshalling file; in supervisor mode it calls the implementation. */
-#ifndef ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSYSCALL_H_
-#define ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSYSCALL_H_
+#ifndef ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSUBMIT_H_
+#define ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSUBMIT_H_
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -34,4 +34,4 @@ extern "C"
 }
 #endif
 
-#endif /* ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSYSCALL_H_ */
+#endif /* ZEPHYR_FAKES_ZEPHYR_SYSCALLS_SOLIDSYSLOGZEPHYRCHANNELSUBMIT_H_ */

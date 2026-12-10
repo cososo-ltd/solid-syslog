@@ -339,10 +339,10 @@ static inline void MessageFormatter_FormatTextField(
 )
 {
     size_t lengthBefore = SolidSyslogFormatter_Length(formatter);
-    size_t width = maxSize - 1U;
 
     if (MessageFormatter_TextIsPresent(text))
     {
+        size_t width = maxSize - 1U;
         SolidSyslogFormatter_PrintUsAsciiString(formatter, text->Bytes, (text->Length < width) ? text->Length : width);
     }
 

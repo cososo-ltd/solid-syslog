@@ -88,6 +88,7 @@ TEST_GROUP(SolidSyslogZephyrChannel)
         return SyslogField(SenderFake_LastBufferAsString(sender), index);
     }
 };
+
 // clang-format on
 
 TEST(SolidSyslogZephyrChannel, AMessageLoggedThroughTheChannelReachesItsLogger)

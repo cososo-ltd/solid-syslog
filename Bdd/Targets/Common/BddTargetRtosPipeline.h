@@ -86,7 +86,11 @@ struct BddTargetRtosPipelineConfig
      * the logger, and answers false for a request it cannot meet. `set
      * isolated <request>` runs it. NULL on a target with no such caller, where
      * that command is refused. */
-    bool (*RunIsolatedCaller)(struct SolidSyslog* logger, const struct SolidSyslogMessage* message, const char* request);
+    bool (*RunIsolatedCaller)(
+        struct SolidSyslog* logger,
+        const struct SolidSyslogMessage* message,
+        const char* request
+    );
 };
 
 /* Install the platform seam. Call once from main() before the tasks run. */
