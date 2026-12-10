@@ -72,3 +72,13 @@ TEST(SolidSyslogMessageFormatterRequest, AbsentAppNameIsNilvalue)
 
     STRCMP_EQUAL("-", field(SYSLOG_FIELD_APP_NAME).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, AppNameIsCutAtTheFieldWidth)
+{
+    std::string longName(49, 'a');
+    request.AppName = {longName.c_str(), longName.size()};
+
+    format();
+
+    STRCMP_EQUAL(std::string(48, 'a').c_str(), field(SYSLOG_FIELD_APP_NAME).c_str());
+}
