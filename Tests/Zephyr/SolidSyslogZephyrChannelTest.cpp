@@ -26,6 +26,15 @@ using namespace CososoTesting;
 #include "SyslogFieldParser.h"
 #include "ZephyrUserModeFake.h"
 
+static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
+{
+    const char* value = static_cast<const char*>(context);
+    SolidSyslogHeaderField_PrintUsAscii(field, value, strlen(value));
+}
+
+static char callersApp[] = "CallersApp";
+static char callersId[] = "CallersId";
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrChannel)
 {
@@ -82,4 +91,18 @@ TEST(SolidSyslogZephyrChannel, AMessageLoggedThroughTheChannelReachesItsLogger)
 
     CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
     STRCMP_EQUAL("ID47", field(SYSLOG_FIELD_MSGID).c_str());
+}
+
+TEST(SolidSyslogZephyrChannel, TheRecordCarriesTheIdentityTheChannelWasCreatedWith)
+{
+    config.GetAppName = WriteContextAsField;
+    config.GetAppNameContext = callersApp;
+    config.GetProcessId = WriteContextAsField;
+    config.GetProcessIdContext = callersId;
+    create();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    STRCMP_EQUAL("CallersApp", field(SYSLOG_FIELD_APP_NAME).c_str());
+    STRCMP_EQUAL("CallersId", field(SYSLOG_FIELD_PROCID).c_str());
 }
