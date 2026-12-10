@@ -8,19 +8,31 @@
 
 #include "SolidSyslog.h"
 #include "SolidSyslogChannelDefinition.h"
+#include "SolidSyslogFormatter.h"
+#include "SolidSyslogHeaderFieldFunction.h"
+#include "SolidSyslogHeaderFieldPrivate.h"
 #include "SolidSyslogMessageFormatter.h"
 #include "SolidSyslogRequest.h"
 #include "SolidSyslogTunables.h"
 
 static inline struct SolidSyslogRequestText Channel_TextOf(const char* string, size_t maxLength);
+static inline struct SolidSyslogRequestText Channel_FormatField(
+    SolidSyslogFormatterStorage* storage,
+    size_t maxSize,
+    SolidSyslogHeaderFieldFunction fn,
+    void* context
+);
 
 void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
 {
+    SolidSyslogFormatterStorage appName[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_APP_NAME_SIZE)];
     struct SolidSyslogRequest request = {
         .Facility = message->Facility,
         .Severity = message->Severity,
         .MessageId = Channel_TextOf(message->MessageId, (size_t) SOLIDSYSLOG_MAX_MSGID_SIZE - 1U),
         .Msg = Channel_TextOf(message->Msg, SOLIDSYSLOG_MAX_MESSAGE_SIZE + (size_t) SOLIDSYSLOG_BOM_SIZE),
+        .AppName =
+            Channel_FormatField(appName, SOLIDSYSLOG_MAX_APP_NAME_SIZE, channel->GetAppName, channel->GetAppNameContext),
     };
 
     channel->Submit(channel, &request);
@@ -38,6 +50,34 @@ static inline struct SolidSyslogRequestText Channel_TextOf(const char* string, s
             text.Length++;
         }
     }
+
+    return text;
+}
+
+/* The callback writes into the caller's own storage, through the sink that
+ * owns the field's charset and width; what it wrote crosses as text. */
+static inline struct SolidSyslogRequestText Channel_FormatField(
+    SolidSyslogFormatterStorage* storage,
+    size_t maxSize,
+    SolidSyslogHeaderFieldFunction fn,
+    void* context
+)
+{
+    struct SolidSyslogFormatter* formatter = SolidSyslogFormatter_Create(storage, maxSize);
+    struct SolidSyslogHeaderField field;
+
+    SolidSyslogHeaderField_FromFormatter(&field, formatter, maxSize - 1U);
+
+    /* An absent callback writes nothing, and the logger gives NILVALUE. */
+    if (fn != NULL)
+    {
+        fn(&field, context);
+    }
+
+    struct SolidSyslogRequestText text = {
+        SolidSyslogFormatter_AsFormattedBuffer(formatter),
+        SolidSyslogFormatter_Length(formatter),
+    };
 
     return text;
 }
