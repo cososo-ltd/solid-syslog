@@ -106,3 +106,20 @@ TEST(SolidSyslogZephyrChannel, TheRecordCarriesTheIdentityTheChannelWasCreatedWi
     STRCMP_EQUAL("CallersApp", field(SYSLOG_FIELD_APP_NAME).c_str());
     STRCMP_EQUAL("CallersId", field(SYSLOG_FIELD_PROCID).c_str());
 }
+
+TEST(SolidSyslogZephyrChannel, CreateWithNoConfigIsReportedAndGivesAChannelThatCarriesNothing)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    channel = SolidSyslogZephyrChannel_Create(nullptr);
+    SolidSyslogChannel_Log(channel, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrChannelErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG
+    );
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+    channel = nullptr;
+}
