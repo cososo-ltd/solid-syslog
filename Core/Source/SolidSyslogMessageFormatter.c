@@ -30,6 +30,11 @@ enum
     SOLIDSYSLOG_MAX_PROCESS_ID_SIZE = 129
 };
 
+enum
+{
+    MESSAGEFORMATTER_BOM_LENGTH = 3
+};
+
 static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* formatter, uint8_t prival);
 static inline uint8_t MessageFormatter_MakePrival(
     enum SolidSyslogFacility requestedFacility,
@@ -60,6 +65,10 @@ static inline void MessageFormatter_FormatRequestMsg(
     struct SolidSyslogFormatter* formatter,
     const struct SolidSyslogRequestText* msg
 );
+static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInText(
+    const struct SolidSyslogRequestText* msg
+);
+static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRequestText* text);
 static inline void MessageFormatter_FormatRequestStructuredData(
     struct SolidSyslogFormatter* formatter,
     struct SolidSyslogStructuredData** baseSd,
@@ -343,12 +352,37 @@ static inline void MessageFormatter_FormatRequestMsg(
     const struct SolidSyslogRequestText* msg
 )
 {
-    if (MessageFormatter_TextIsPresent(msg))
+    struct SolidSyslogRequestText body = MessageFormatter_SkipLeadingBomInText(msg);
+
+    if (MessageFormatter_TextIsPresent(&body))
     {
         SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
         SolidSyslogFormatter_Bom(formatter);
-        SolidSyslogFormatter_BoundedBytes(formatter, msg->Bytes, msg->Length);
+        SolidSyslogFormatter_BoundedBytes(formatter, body.Bytes, body.Length);
     }
+}
+
+static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInText(
+    const struct SolidSyslogRequestText* msg
+)
+{
+    struct SolidSyslogRequestText body = *msg;
+
+    if (MessageFormatter_TextStartsWithBom(msg))
+    {
+        body.Bytes = &msg->Bytes[MESSAGEFORMATTER_BOM_LENGTH];
+        body.Length = msg->Length - (size_t) MESSAGEFORMATTER_BOM_LENGTH;
+    }
+
+    return body;
+}
+
+static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRequestText* text)
+{
+    const unsigned char* bytes = (const unsigned char*) text->Bytes;
+
+    return (text->Length >= (size_t) MESSAGEFORMATTER_BOM_LENGTH) && (bytes[0] == 0xEFU) && (bytes[1] == 0xBBU) &&
+           (bytes[2] == 0xBFU);
 }
 
 static inline void MessageFormatter_FormatMsg(struct SolidSyslogFormatter* formatter, const char* msg)
