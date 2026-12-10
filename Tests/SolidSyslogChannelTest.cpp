@@ -178,3 +178,11 @@ TEST(SolidSyslogChannel, LogWithSdSkipsAnAbsentElement)
 
     STRCMP_EQUAL("[mine k=\"v\"]", spy.Sd.c_str());
 }
+
+TEST(SolidSyslogChannel, LogWithSdAndNoArraySendsTheMessageWithoutStructuredData)
+{
+    SolidSyslogChannel_LogWithSd(channel, &message, nullptr, 1);
+
+    LONGS_EQUAL(1, spy.SubmitCount);
+    LONGS_EQUAL(0, spy.Request.Sd.Length);
+}
