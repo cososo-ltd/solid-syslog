@@ -112,3 +112,10 @@ TEST(SolidSyslogMessageFormatterRequest, MsgIdIsTheRequestsCutAtTheFieldWidth)
 
     STRCMP_EQUAL(std::string(32, 'm').c_str(), field(SYSLOG_FIELD_MSGID).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, NoStructuredDataIsNilvalue)
+{
+    format();
+
+    STRCMP_EQUAL("-", field(SYSLOG_FIELD_SDATA).c_str());
+}
