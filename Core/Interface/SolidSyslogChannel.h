@@ -26,6 +26,19 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  nothing: a NULL channel or message is ignored. */
     void SolidSyslogChannel_Log(struct SolidSyslogChannel * channel, const struct SolidSyslogMessage* message);
 
+    /** As SolidSyslogChannel_Log, but also sends @p sd[0..sdCount) as the
+     *  caller's own SD-ELEMENTs, which the record carries after the logger's.
+     *  They are formatted to text on the caller's side, in a buffer of
+     *  SOLIDSYSLOG_MAX_MESSAGE_SIZE bytes on the calling thread's stack, so
+     *  the SD objects need only live for the duration of the call. A NULL
+     *  entry is skipped, and a NULL @p sd sends none. */
+    void SolidSyslogChannel_LogWithSd(
+        struct SolidSyslogChannel * channel,
+        const struct SolidSyslogMessage* message,
+        struct SolidSyslogStructuredData** sd,
+        size_t sdCount
+    );
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* SOLIDSYSLOGCHANNEL_H */

@@ -8,6 +8,9 @@
 #include "SolidSyslogHeaderField.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
+#include "SolidSyslogSdElement.h"
+#include "SolidSyslogSdValue.h"
+#include "SolidSyslogStructuredDataDefinition.h"
 #include "SolidSyslogTunables.h"
 
 /* A channel that keeps what it was asked to carry. The texts are the
@@ -46,6 +49,15 @@ static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* cont
     const char* value = static_cast<const char*>(context);
     SolidSyslogHeaderField_PrintUsAscii(field, value, strlen(value));
 }
+
+static void CallersSdFormat(struct SolidSyslogStructuredData* /* self */, struct SolidSyslogSdElement* element)
+{
+    SolidSyslogSdElement_Begin(element, "mine", 0U);
+    SolidSyslogSdValue_String(SolidSyslogSdElement_Param(element, "k"), "v");
+    SolidSyslogSdElement_End(element);
+}
+
+static struct SolidSyslogStructuredData callersSd = {CallersSdFormat};
 
 static char callersApp[] = "CallersApp";
 static char callersId[] = "CallersId";
@@ -147,4 +159,13 @@ TEST(SolidSyslogChannel, ANullChannelIsIgnored)
     SolidSyslogChannel_Log(nullptr, &message);
 
     LONGS_EQUAL(0, spy.SubmitCount);
+}
+
+TEST(SolidSyslogChannel, LogWithSdSendsTheCallersElementsAsText)
+{
+    struct SolidSyslogStructuredData* sd[] = {&callersSd};
+
+    SolidSyslogChannel_LogWithSd(channel, &message, sd, 1);
+
+    STRCMP_EQUAL("[mine k=\"v\"]", spy.Sd.c_str());
 }
