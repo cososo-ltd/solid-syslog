@@ -26,6 +26,7 @@ band links to [Platforms](../platforms/index.md).
 |---|---|
 | [`SolidSyslog.h`](../api/SolidSyslog_8h.md) | `SolidSyslog_Log`, `SolidSyslog_LogWithSd`, `SolidSyslog_Service` - the whole runtime surface |
 | [`SolidSyslogConfig.h`](../api/SolidSyslogConfig_8h.md) | `SolidSyslog_Create`, `SolidSyslog_Destroy`, and the [`SolidSyslogConfig`](../api/structSolidSyslogConfig.md) struct you fill |
+| [`SolidSyslogChannel.h`](../api/SolidSyslogChannel_8h.md) | `SolidSyslogChannel_Log`, `SolidSyslogChannel_LogWithSd` - the runtime surface for code kept apart from the logger, which reaches it through a [Channel](../roles/index.md#isolated-callers) |
 
 ## What it ships
 

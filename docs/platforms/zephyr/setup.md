@@ -301,7 +301,63 @@ Enable the ciphersuites your collector offers as well.
 [TLS is a socket type](index.md#tls-is-a-socket-type) has what the stream
 leaves to Zephyr and to your build.
 
+## Logging from user mode
+
+A thread in user mode logs through a channel.
+[A thread in user mode logs through a channel](index.md#a-thread-in-user-mode-logs-through-a-channel)
+has what the channel guarantees and what it leaves to you. Create the channel
+in supervisor mode, put its partition in the thread's memory domain, and hand
+the thread the channel in memory it can read:
+
+```c
+#include <zephyr/app_memory/app_memdomain.h>
+#include <zephyr/kernel.h>
+#include <zephyr/sys/libc-hooks.h>
+
+#include "SolidSyslogChannel.h"
+#include "SolidSyslogZephyrChannel.h"
+
+K_APPMEM_PARTITION_DEFINE(app_partition);
+K_APP_BMEM(app_partition) static struct SolidSyslogChannel* channel;
+
+static struct k_mem_domain app_domain;
+
+void start_app_thread(struct SolidSyslog* logger, k_tid_t app_thread)
+{
+    struct k_mem_partition* partitions[] = {
+        &SolidSyslogZephyrChannelPartition,
+        &app_partition,
+        &z_libc_partition,
+    };
+    struct SolidSyslogZephyrChannelConfig config = {
+        .Logger = logger,
+        .GetAppName = get_app_name,
+    };
+
+    channel = SolidSyslogZephyrChannel_Create(&config);
+    k_mem_domain_init(&app_domain, ARRAY_SIZE(partitions), partitions);
+    k_mem_domain_add_thread(&app_domain, app_thread);
+    k_thread_start(app_thread);
+}
+```
+
+The thread, created with `K_USER`, then logs as any other code does, through
+the channel in place of the logger:
+
+```c
+SolidSyslogChannel_Log(channel, &message);
+```
+
 ## What will catch you out
+
+A thread in a memory domain of your own can read Zephyr's C library partition
+as it starts, as it does on a Cortex-M, and faults there if the domain does
+not hold `z_libc_partition`. Zephyr's default domain holds it.
+
+The logger makes a user-mode thread's record on that thread's privileged
+stack, so `CONFIG_PRIVILEGED_STACK_SIZE` must hold the record as well as the
+call. Raise it to suit your `SOLIDSYSLOG_MAX_MESSAGE_SIZE`, or give the logger
+a shared scratch.
 
 A handshake record longer than the input buffer of Zephyr's TLS library fails
 the handshake, and the failure is reported as `HANDSHAKE_REJECTED` and nothing

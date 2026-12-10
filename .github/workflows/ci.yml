@@ -2805,6 +2805,15 @@ jobs:
             exit 1
           fi
 
+      # The pack's channel crosses to the logger by a system call, which is a
+      # direct call in a build without user mode. The target is built that
+      # way as well, so that the channel is compiled and linked without it.
+      - name: Build the Zephyr BDD target with user mode off
+        run: |
+          west build -b mps2/an385 -d build/zephyr-usermode-off Bdd/Targets/Zephyr -- -DCONFIG_USERSPACE=n
+          grep -q '^# CONFIG_USERSPACE is not set$' build/zephyr-usermode-off/zephyr/.config \
+            || { echo "::error::the build still has user mode"; exit 1; }
+
       - name: Upload Zephyr BDD target ELF
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

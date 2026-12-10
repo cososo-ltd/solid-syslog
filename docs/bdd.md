@@ -187,6 +187,7 @@ etc.) without rewriting feature tags.
 | `@pins` | Needs a TLS stream that authorises a peer by certificate fingerprint. |
 | `@cipher` | Needs a TLS stream that takes a cipher policy. Excluded on the Zephyr target, whose stream does not. |
 | `@tls13` | Scenario asserts the handshake against a server that refuses everything below TLS 1.3, so delivery alone proves the version negotiated. |
+| `@isolated_caller` | Needs a caller the target's kernel keeps apart from the logger, which logs through a Channel. Run on the Zephyr target under QEMU, whose caller is a thread in user mode; excluded by name on Linux and Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 
@@ -288,7 +289,7 @@ cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
 RECEIVED_LOG=Bdd/output/received.jsonl \
 ORACLE_FORMAT=otel-jsonl \
-behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough' Bdd/features/
+behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/
 ```
 
 If port 5514 is busy, stop the dev-container's syslog-ng:
@@ -316,11 +317,11 @@ docker compose -f .devcontainer/docker-compose.yml exec gcc \
 
 # Run Behave
 docker compose -f .devcontainer/docker-compose.yml run --rm behave-linux \
-    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough'
+    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller'
 
 # The same over the passthrough wiring
 docker compose -f .devcontainer/docker-compose.yml run --rm -e BDD_BUFFER=passthrough behave-linux \
-    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered'
+    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered and not @isolated_caller'
 ```
 
 For the QEMU targets (cross-build the ELF, then run Behave via QEMU
