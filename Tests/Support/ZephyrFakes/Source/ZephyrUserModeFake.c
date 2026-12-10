@@ -151,8 +151,11 @@ bool ZephyrUserModeFake_MemoryReadDenied(const void* address, size_t size)
     return (address == deniedAddress);
 }
 
-void ZephyrUserModeFake_Oops(void)
+void ZephyrUserModeFake_OopsIf(bool isFault)
 {
-    oopsCallCount++;
-    longjmp(trapFrame, 1);
+    if (isFault)
+    {
+        oopsCallCount++;
+        longjmp(trapFrame, 1);
+    }
 }
