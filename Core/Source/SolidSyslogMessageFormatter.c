@@ -69,6 +69,7 @@ static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInTex
     const struct SolidSyslogRequestText* msg
 );
 static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRequestText* text);
+static inline bool MessageFormatter_TextHasContent(const struct SolidSyslogRequestText* text);
 static inline void MessageFormatter_FormatRequestStructuredData(
     struct SolidSyslogFormatter* formatter,
     struct SolidSyslogStructuredData** baseSd,
@@ -354,12 +355,18 @@ static inline void MessageFormatter_FormatRequestMsg(
 {
     struct SolidSyslogRequestText body = MessageFormatter_SkipLeadingBomInText(msg);
 
-    if (MessageFormatter_TextIsPresent(&body))
+    if (MessageFormatter_TextHasContent(&body))
     {
         SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
         SolidSyslogFormatter_Bom(formatter);
         SolidSyslogFormatter_BoundedBytes(formatter, body.Bytes, body.Length);
     }
+}
+
+/* A text ends at a NUL, so one that starts with a NUL has nothing in it. */
+static inline bool MessageFormatter_TextHasContent(const struct SolidSyslogRequestText* text)
+{
+    return MessageFormatter_TextIsPresent(text) && (text->Bytes[0] != '\0');
 }
 
 static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInText(
