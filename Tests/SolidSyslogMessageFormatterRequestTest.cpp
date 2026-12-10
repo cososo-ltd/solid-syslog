@@ -152,3 +152,13 @@ TEST(SolidSyslogMessageFormatterRequest, TheRequestsStructuredDataFollowsTheLogg
 
     STRCMP_EQUAL("[loggers][mine k=\"v\"]", field(SYSLOG_FIELD_SDATA).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, MsgIsTheRequestsBehindABom)
+{
+    request.Msg = {"hello world, and more", 11};
+
+    format();
+
+    STRCMP_EQUAL("hello world", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
+    CHECK_TRUE(SyslogMsgHasBom(SolidSyslogFormatter_AsFormattedBuffer(formatter)));
+}
