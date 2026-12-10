@@ -12,7 +12,7 @@ HEAD = "1234567" + "8" * 33
 OTHER = "abcdef0" + "1" * 33
 
 
-def table(cpputest="sha-1234567", freertos="sha-1234567", cross="sha-1234567", clang="sha-1234567"):
+def table(cpputest="sha-1234567", freertos="sha-1234567", cross="sha-1234567", clang="sha-1234567", zephyr="sha-1234567"):
     return (
         "| Image | Tag | Use |\n"
         "|---|---|---|\n"
@@ -21,6 +21,7 @@ def table(cpputest="sha-1234567", freertos="sha-1234567", cross="sha-1234567", c
         "| `ghcr.io/cososo-ltd/cpputest-freertos` | `" + freertos + "` | Host-TDD |\n"
         "| `ghcr.io/cososo-ltd/cpputest-freertos-cross` | `" + cross + "` | Cross |\n"
         "| `ghcr.io/cososo-ltd/mkdocs-mkdoxy` | `sha-34173c0` | Building the documentation site |\n"
+        "| `ghcr.io/cososo-ltd/zephyr` | `" + zephyr + "` | The Zephyr target |\n"
     )
 
 
@@ -28,6 +29,7 @@ ALL_AT_HEAD = {
     "cososo-ltd/CppUTestDocker": HEAD,
     "cososo-ltd/CppUTestDockerClang": HEAD,
     "cososo-ltd/CppUTestFreertosDocker": HEAD,
+    "cososo-ltd/ZephyrDocker": HEAD,
 }
 
 
@@ -50,6 +52,16 @@ class CheckImageDriftTest(unittest.TestCase):
         self.assertEqual(
             [
                 "ghcr.io/cososo-ltd/cpputest-clang is pinned at sha-1234567, but cososo-ltd/CppUTestDockerClang main"
+                " publishes sha-abcdef0 and no open bump pull request carries it"
+            ],
+            check_image_drift.check(table(), heads, []),
+        )
+
+    def test_the_zephyr_image_is_held_to_its_own_repository(self):
+        heads = dict(ALL_AT_HEAD, **{"cososo-ltd/ZephyrDocker": OTHER})
+        self.assertEqual(
+            [
+                "ghcr.io/cososo-ltd/zephyr is pinned at sha-1234567, but cososo-ltd/ZephyrDocker main"
                 " publishes sha-abcdef0 and no open bump pull request carries it"
             ],
             check_image_drift.check(table(), heads, []),
@@ -107,7 +119,8 @@ class CheckImageDriftTest(unittest.TestCase):
         )
 
     def test_a_repository_whose_head_was_not_given_is_reported(self):
-        heads = {"cososo-ltd/CppUTestDocker": HEAD, "cososo-ltd/CppUTestDockerClang": HEAD}
+        heads = dict(ALL_AT_HEAD)
+        del heads["cososo-ltd/CppUTestFreertosDocker"]
         problems = check_image_drift.check(table(), heads, [])
         self.assertEqual(
             ["no main head given for cososo-ltd/CppUTestFreertosDocker"] * 2,
@@ -135,7 +148,7 @@ class MainTest(unittest.TestCase):
     def test_lists_the_repositories_whose_heads_it_needs(self):
         status, out, _ = self.run_main(["--repositories"])
         self.assertEqual(0, status)
-        self.assertEqual("cososo-ltd/CppUTestDocker\ncososo-ltd/CppUTestDockerClang\ncososo-ltd/CppUTestFreertosDocker\n", out)
+        self.assertEqual("cososo-ltd/CppUTestDocker\ncososo-ltd/CppUTestDockerClang\ncososo-ltd/CppUTestFreertosDocker\ncososo-ltd/ZephyrDocker\n", out)
 
     def test_names_the_repository_that_publishes_an_image(self):
         status, out, _ = self.run_main(["--repository-of", "cpputest-freertos-cross"])
@@ -158,6 +171,8 @@ class MainTest(unittest.TestCase):
                 "cososo-ltd/CppUTestDockerClang=" + HEAD,
                 "--head",
                 "cososo-ltd/CppUTestFreertosDocker=" + HEAD,
+                "--head",
+                "cososo-ltd/ZephyrDocker=" + HEAD,
             ]
         )
         self.assertEqual(0, status)

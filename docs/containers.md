@@ -100,9 +100,16 @@ docker compose -f .devcontainer/docker-compose.yml run --rm clang \
 A bump is a pull request titled `chore: bump <image> image to sha-<short>`,
 naming both images when one commit published two, that moves every reference
 to the image onto the digest of the new tag. Every lane runs on the new image
-there, so a green run is the evidence and the maintainer merges. It is the only
-step in the chain a person takes; the image repositories merge their own bumps.
-The chain that opens it unaided:
+there, so a green run is the evidence and the maintainer merges.
+
+A bump that moves the version of an upstream or a compiler that a platform
+page claims fails `docs-build` while that page's `tested-against` or
+`tested-with` marker names the old version. Move the marker, and the prose
+that states the version, on the bump's branch.
+[The `docs-build` lane](ci.md) describes the check.
+
+An image repository merges its own bump when it is green, except the updates
+named after the steps below. The chain that opens the pull request here:
 
 1. Renovate opens a pull request in the image repository when something its
    image pins moves: an upstream release, the base image's digest, or a
@@ -110,14 +117,16 @@ The chain that opens it unaided:
    which updates it holds back
    ([CppUTestFreertosDocker](https://github.com/cososo-ltd/CppUTestFreertosDocker#keeping-the-pins-current),
    [CppUTestDocker](https://github.com/cososo-ltd/CppUTestDocker#keeping-the-pins-current),
-   [CppUTestDockerClang](https://github.com/cososo-ltd/CppUTestDockerClang#keeping-the-pins-current)).
+   [CppUTestDockerClang](https://github.com/cososo-ltd/CppUTestDockerClang#keeping-the-pins-current),
+   [ZephyrDocker](https://github.com/cososo-ltd/ZephyrDocker#keeping-the-pins-current)).
 2. The publishing workflow builds the image and runs its smoke test on that
    pull request. When that run is green the pull request merges itself, unless
-   the update is a major; the README says what the smoke test proves and what
-   merges
+   the update is a major or a Zephyr feature release; the README says what the
+   smoke test proves and what merges
    ([CppUTestFreertosDocker](https://github.com/cososo-ltd/CppUTestFreertosDocker#what-merges-itself),
    [CppUTestDocker](https://github.com/cososo-ltd/CppUTestDocker#what-merges-itself),
-   [CppUTestDockerClang](https://github.com/cososo-ltd/CppUTestDockerClang#what-merges-itself)).
+   [CppUTestDockerClang](https://github.com/cososo-ltd/CppUTestDockerClang#what-merges-itself),
+   [ZephyrDocker](https://github.com/cososo-ltd/ZephyrDocker#what-merges-itself)).
 3. The merge publishes the image at a new `sha-<short>` tag, and the workflow
    sends a `repository_dispatch` event, `image-published`, to this repository,
    naming the images that commit published and their tag. The token is minted
@@ -140,22 +149,23 @@ upstream pins live in CppUTestFreertosDocker alone.
 
 What still comes to the maintainer from an image repository arrives as an
 assignment, which is a GitHub notification: a Renovate pull request whose
-build or smoke fails, and any major, which never merges itself. A publish
+build or smoke fails, and any major or Zephyr feature release, neither of
+which merges itself. A publish
 that fails on `main` after a green pull request sends no event at all, so
 `image-drift.yml` checks weekly: it fails when an image's pin here lags its
 repository's `main` and no open bump pull request names that image at the
 newer tag, using `scripts/check_image_drift.py`.
 
-The `cpputest`, `cpputest-clang`, `cpputest-freertos` and
-`cpputest-freertos-cross` images send the event. The others reach step 4 by
-hand.
+The `cpputest`, `cpputest-clang`, `cpputest-freertos`,
+`cpputest-freertos-cross` and `zephyr` images send the event. The others
+reach step 4 by hand.
 
 ### By hand
 
 Run the **Image Bump** workflow from the Actions tab with the image names and
-the tag, and it does step 4. That is the path for `behave`,
-`mkdocs-mkdoxy` and `zephyr`, whose repositories do not send the event, and
-the fallback when a dispatch did not arrive. Or do the same locally:
+the tag, and it does step 4. That is the path for `behave` and
+`mkdocs-mkdoxy`, whose repositories do not send the event, and the fallback
+when a dispatch did not arrive. Or do the same locally:
 
 1. Resolve the new tag to its digest:
 
