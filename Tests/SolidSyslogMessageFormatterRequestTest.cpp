@@ -6,12 +6,22 @@
 #include "SolidSyslogMessageFormatter.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
+#include "SolidSyslogSdElement.h"
+#include "SolidSyslogStructuredDataDefinition.h"
 #include "SolidSyslogTimestamp.h"
 #include "SolidSyslogTunables.h"
 #include "StringFake.h"
 #include "SyslogFieldParser.h"
 
 static const char CALLERS_SD[] = "[mine k=\"v\"]";
+
+static void LoggersSdFormat(struct SolidSyslogStructuredData* /* self */, struct SolidSyslogSdElement* element)
+{
+    SolidSyslogSdElement_Begin(element, "loggers", 0U);
+    SolidSyslogSdElement_End(element);
+}
+
+static struct SolidSyslogStructuredData loggersSd = {LoggersSdFormat};
 
 static void RequestTestClock(struct SolidSyslogTimestamp* timestamp)
 {
@@ -129,4 +139,16 @@ TEST(SolidSyslogMessageFormatterRequest, TheRequestsStructuredDataIsWritten)
     format();
 
     STRCMP_EQUAL(CALLERS_SD, field(SYSLOG_FIELD_SDATA).c_str());
+}
+
+TEST(SolidSyslogMessageFormatterRequest, TheRequestsStructuredDataFollowsTheLoggers)
+{
+    struct SolidSyslogStructuredData* sd[] = {&loggersSd};
+    context.Sd = sd;
+    context.SdCount = 1;
+    request.Sd = {CALLERS_SD, strlen(CALLERS_SD)};
+
+    format();
+
+    STRCMP_EQUAL("[loggers][mine k=\"v\"]", field(SYSLOG_FIELD_SDATA).c_str());
 }
