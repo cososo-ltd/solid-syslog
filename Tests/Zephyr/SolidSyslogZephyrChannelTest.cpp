@@ -1,0 +1,93 @@
+#include "TestUtils.h"
+#include "CppUTest/TestHarness.h"
+
+using namespace CososoTesting;
+
+#include <cstring>
+#include <string>
+
+#include "ConfigLockFake.h"
+#include "ErrorHandlerFake.h"
+#include "SenderFake.h"
+#include "SolidSyslog.h"
+#include "SolidSyslogChannel.h"
+#include "SolidSyslogChannelDefinition.h"
+#include "SolidSyslogChannelErrors.h"
+#include "SolidSyslogConfig.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogHeaderField.h"
+#include "SolidSyslogNullStore.h"
+#include "SolidSyslogPassthroughBuffer.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogTunables.h"
+#include "SolidSyslogZephyrChannel.h"
+#include "SolidSyslogZephyrChannelErrors.h"
+#include "SyslogFieldParser.h"
+#include "ZephyrUserModeFake.h"
+
+static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* context)
+{
+    const char* value = static_cast<const char*>(context);
+    SolidSyslogHeaderField_PrintUsAscii(field, value, strlen(value));
+}
+
+static char callersApp[] = "CallersApp";
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrChannel)
+{
+    struct SolidSyslogSender* sender = nullptr;
+    struct SolidSyslogBuffer* buffer = nullptr;
+    struct SolidSyslog* logger = nullptr;
+    struct SolidSyslogZephyrChannelConfig config = {};
+    struct SolidSyslogChannel* channel = nullptr;
+    struct SolidSyslogMessage message = {};
+
+    void setup() override
+    {
+        ZephyrUserModeFake_Reset();
+        sender = SenderFake_Create();
+        buffer = SolidSyslogPassthroughBuffer_Create(sender);
+        struct SolidSyslogConfig loggerConfig = {};
+        loggerConfig.Buffer = buffer;
+        loggerConfig.Sender = sender;
+        loggerConfig.Store = SolidSyslogNullStore_Get();
+        logger = SolidSyslog_Create(&loggerConfig);
+        config = {};
+        config.Logger = logger;
+        message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
+    }
+
+    void teardown() override
+    {
+        if (channel != nullptr)
+        {
+            SolidSyslogZephyrChannel_Destroy(channel);
+        }
+        SolidSyslog_Destroy(logger);
+        SolidSyslogPassthroughBuffer_Destroy(buffer);
+        SenderFake_Destroy(sender);
+    }
+
+    void create()
+    {
+        channel = SolidSyslogZephyrChannel_Create(&config);
+    }
+
+    [[nodiscard]] std::string field(int index) const
+    {
+        return SyslogField(SenderFake_LastBufferAsString(sender), index);
+    }
+};
+// clang-format on
+
+TEST(SolidSyslogZephyrChannel, AMessageLoggedThroughTheChannelReachesItsLogger)
+{
+    create();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
+    STRCMP_EQUAL("ID47", field(SYSLOG_FIELD_MSGID).c_str());
+}

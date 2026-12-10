@@ -8,6 +8,7 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_KERNEL_H_
 #define ZEPHYR_FAKES_ZEPHYR_KERNEL_H_
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -34,6 +35,14 @@ extern "C"
     struct k_mutex
     {
         uint32_t lock_count;
+    };
+
+    /* What a memory domain is given. The adapters only name one. */
+    struct k_mem_partition
+    {
+        uintptr_t start;
+        size_t size;
+        uint32_t attr;
     };
 
     int64_t k_uptime_get(void);
