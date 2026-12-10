@@ -82,3 +82,12 @@ TEST(SolidSyslogMessageFormatterRequest, AppNameIsCutAtTheFieldWidth)
 
     STRCMP_EQUAL(std::string(48, 'a').c_str(), field(SYSLOG_FIELD_APP_NAME).c_str());
 }
+
+TEST(SolidSyslogMessageFormatterRequest, ATextWithNoBytesIsAbsentWhateverItsLength)
+{
+    request.AppName = {nullptr, 4};
+
+    format();
+
+    STRCMP_EQUAL("-", field(SYSLOG_FIELD_APP_NAME).c_str());
+}
