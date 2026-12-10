@@ -245,3 +245,15 @@ TEST(SolidSyslogZephyrChannel, FromUserModeTheRequestIsCopiedToTheSystemSideAndT
     LONGS_EQUAL(sizeof(struct SolidSyslogRequest), ZephyrUserModeFake_LastCopySize());
     CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
 }
+
+TEST(SolidSyslogZephyrChannel, ARequestTheCallerCannotReadIsAnOopsAndNothingIsLogged)
+{
+    create();
+    ZephyrUserModeFake_EnterUserMode();
+    ZephyrUserModeFake_FailNextCopy();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(1, ZephyrUserModeFake_OopsCallCount());
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
