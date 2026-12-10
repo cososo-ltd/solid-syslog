@@ -984,6 +984,14 @@ void SolidSyslog_LogRequest(struct SolidSyslog* handle, const struct SolidSyslog
             SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
         );
     }
+    else if (request == NULL)
+    {
+        SolidSyslog_Report(
+            SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_ARGUMENT,
+            SOLIDSYSLOG_ERROR_LOG_NULL_REQUEST
+        );
+    }
     else
     {
         struct LogRequestCall call = {handle, request};
