@@ -60,6 +60,12 @@ TEST_GROUP(SolidSyslogMessageFormatterRequest)
         SolidSyslogMessageFormatter_FormatRequest(formatter, &request, &context);
     }
 
+    bool endsAfterStructuredData()
+    {
+        std::string record = SolidSyslogFormatter_AsFormattedBuffer(formatter);
+        return record.compare(record.size() - 2, 2, " -") == 0;
+    }
+
     std::string field(int index)
     {
         return SyslogField(SolidSyslogFormatter_AsFormattedBuffer(formatter), index);
@@ -161,4 +167,11 @@ TEST(SolidSyslogMessageFormatterRequest, MsgIsTheRequestsBehindABom)
 
     STRCMP_EQUAL("hello world", SyslogMsg(SolidSyslogFormatter_AsFormattedBuffer(formatter)).c_str());
     CHECK_TRUE(SyslogMsgHasBom(SolidSyslogFormatter_AsFormattedBuffer(formatter)));
+}
+
+TEST(SolidSyslogMessageFormatterRequest, AbsentMsgAddsNothing)
+{
+    format();
+
+    CHECK_TRUE(endsAfterStructuredData());
 }
