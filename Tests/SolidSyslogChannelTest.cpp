@@ -51,8 +51,11 @@ static void WriteContextAsField(struct SolidSyslogHeaderField* field, void* cont
     SolidSyslogHeaderField_PrintUsAscii(field, value, strlen(value));
 }
 
+static int callersSdFormatCount;
+
 static void CallersSdFormat(struct SolidSyslogStructuredData* /* self */, struct SolidSyslogSdElement* element)
 {
+    callersSdFormatCount++;
     SolidSyslogSdElement_Begin(element, "mine", 0U);
     SolidSyslogSdValue_String(SolidSyslogSdElement_Param(element, "k"), "v");
     SolidSyslogSdElement_End(element);
@@ -72,6 +75,7 @@ TEST_GROUP(SolidSyslogChannel)
     void setup() override
     {
         spy = {};
+        callersSdFormatCount = 0;
         spy.Base.Submit = ChannelSpy_Submit;
         channel = &spy.Base;
         message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, nullptr, nullptr};
@@ -178,6 +182,15 @@ TEST(SolidSyslogChannel, LogWithSdSkipsAnAbsentElement)
     SolidSyslogChannel_LogWithSd(channel, &message, sd, 2);
 
     STRCMP_EQUAL("[mine k=\"v\"]", spy.Sd.c_str());
+}
+
+TEST(SolidSyslogChannel, LogWithSdAndANullChannelFormatsNoStructuredData)
+{
+    struct SolidSyslogStructuredData* sd[] = {&callersSd};
+
+    SolidSyslogChannel_LogWithSd(nullptr, &message, sd, 1);
+
+    LONGS_EQUAL(0, callersSdFormatCount);
 }
 
 TEST(SolidSyslogChannel, LogWithSdAndNoArraySendsTheMessageWithoutStructuredData)
