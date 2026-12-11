@@ -16,13 +16,12 @@ Feature: An isolated caller logs through the device's logger
     And the syslog oracle receives a message with the system hostname
     And the structured data contains software "SolidSyslogBddTarget"
 
-  Scenario: An isolated caller's own structured data follows the logger's
+  Scenario: An isolated caller's own structured data reaches the collector
     Given the syslog oracle is running
     And the BDD target is running with transport udp
     When an isolated caller sends a syslog message with structured data of its own
     Then the syslog oracle receives 1 message
     And the structured data contains detail "From the isolated caller"
-    And the structured data ends with the element "caller@32473"
 
   Scenario: An isolated caller's records share the logger's sequence
     Given the syslog oracle is running

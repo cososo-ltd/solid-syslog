@@ -1444,15 +1444,6 @@ def step_check_detail(context, value):
     )
 
 
-@then('the structured data ends with the element "{name}"')
-def step_check_last_sd_element(context, name):
-    sd = context.fields.get("STRUCTURED_DATA", "")
-    names = re.findall(r"\[([^\s\]]+)", sd)
-    assert len(names) > 1 and names[-1] == name, (
-        f"Expected {name} after the other elements, got {names} in: {sd}"
-    )
-
-
 @then("the structured data contains sysUpTime as a decimal integer")
 def step_check_sys_up_time_shape(context):
     sd = context.fields.get("STRUCTURED_DATA", "")

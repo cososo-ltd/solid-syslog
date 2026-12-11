@@ -159,6 +159,21 @@ TEST(SolidSyslogMessageFormatterRequest, TheRequestsStructuredDataFollowsTheLogg
     STRCMP_EQUAL("[loggers][mine k=\"v\"]", field(SYSLOG_FIELD_SDATA).c_str());
 }
 
+TEST(SolidSyslogMessageFormatterRequest, ARequestsStructuredDataTooLongForTheRecordLeavesTheLoggersWhole)
+{
+    struct SolidSyslogStructuredData* sd[] = {&loggersSd};
+    context.Sd = sd;
+    context.SdCount = 1;
+    std::string tooLong = "[mine k=\"" + std::string(SOLIDSYSLOG_MAX_MESSAGE_SIZE, 'a') + "\"]";
+    request.Sd = {tooLong.c_str(), tooLong.size()};
+
+    format();
+
+    std::string record = SolidSyslogFormatter_AsFormattedBuffer(formatter);
+    CHECK_TRUE(record.find(" [loggers][mine k=\"aaa") != std::string::npos);
+    CHECK_TRUE(record.size() < SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+}
+
 TEST(SolidSyslogMessageFormatterRequest, MsgIsTheRequestsBehindABom)
 {
     request.Msg = {"hello world, and more", 11};
