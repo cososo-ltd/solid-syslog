@@ -7,9 +7,10 @@ application takes it through the repository's Zephyr module, which compiles
 each class your Kconfig selects in your own build, against your Zephyr
 workspace and its configuration.
 
-Fills the Mutex, AtomicCounter, Resolver, Datagram, Stream, File, NorFlash and
-SecurityPolicy [roles](../../roles/index.md), plus the address handle a
-transport reads back to send and the sysUpTime, clock and hostname callbacks.
+Fills the Mutex, AtomicCounter, Channel, Resolver, Datagram, Stream, File,
+NorFlash and SecurityPolicy [roles](../../roles/index.md), plus the address
+handle a transport reads back to send and the sysUpTime, clock and hostname
+callbacks.
 The stream is a TCP stream or a TLS one. The
 [capability matrix](../index.md) shows which platform fills what.
 
@@ -34,6 +35,7 @@ own, which is on wherever what the class needs is on:
 |---|---|---|
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_MUTEX` | the mutex | `MULTITHREADING` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER` | the atomic counter | nothing more |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_CHANNEL` | the channel | nothing more |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | `SYS_CLOCK_EXISTS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_CLOCK` | the clock callback | `SYS_CLOCK_EXISTS`, and `MINIMAL_LIBC_TIME` where the C library is Zephyr's minimal one |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HOSTNAME` | the hostname callback | `NET_HOSTNAME_ENABLE` |
@@ -78,6 +80,51 @@ The sequenceId counter is a compare-and-swap loop over Zephyr's `atomic_t`.
 Zephyr supplies that on every core it supports, with the core's own atomic
 instructions where it has them and under a lock where it does not, so the
 counter does not depend on what the compiler can generate for the core.
+
+## A thread in user mode logs through a channel
+
+With `CONFIG_USERSPACE`, a thread in user mode holds none of the logger's
+memory and cannot call it. The
+[channel](../../api/SolidSyslogZephyrChannel_8h.md) fills the
+[Channel](../../api/structSolidSyslogChannel.md) role with a system call the
+module declares. The thread logs with
+[`SolidSyslogChannel_Log`](../../api/SolidSyslogChannel_8h.md), and the logger
+makes the record in supervisor mode during the call, on the calling thread.
+The record carries the channel's APP-NAME and PROCID, and the logger's
+TIMESTAMP, HOSTNAME and structured data. A `sequenceId` in that structured
+data counts these records with the logger's own.
+
+- **Create and destroy a channel in supervisor mode.** A thread that will log
+  through one is given it before it drops to user mode.
+- **The channels live in `SolidSyslogZephyrChannelPartition`.** Add it to each
+  memory domain whose threads log through one. Those threads can write to it,
+  so the system call trusts nothing in it: the logger a channel reaches is
+  held in supervisor memory. Threads that share the partition can use and
+  alter each other's channels.
+- **The APP-NAME and PROCID callbacks run in user mode**, on the calling
+  thread, so each and its context must be memory that thread can read.
+- **The system call copies the request before it reads it**, and checks that
+  the caller can read each text the request names. A request that fails
+  either check causes a kernel oops. Zephyr's own fatal error handler halts the system
+  on one, and where yours returns, Zephyr ends the thread and the logger
+  carries on. What the texts say is not checked.
+- **The checks use `K_OOPS`, `K_SYSCALL_MEMORY_READ` and
+  `k_usermode_from_copy`**, which Zephyr documents for a system call's
+  verification function and marks as internal API, so a Zephyr release can
+  change them.
+- **The record is made on the calling thread's privileged stack**, whose size
+  is `CONFIG_PRIVILEGED_STACK_SIZE`. A logger that formats on the stack needs
+  room there for a message of `SOLIDSYSLOG_MAX_MESSAGE_SIZE`; one given a
+  [shared scratch](../../api/SolidSyslogSharedScratch_8h.md) does not.
+- **The logger's callbacks and your error handler run in supervisor mode**, on
+  the calling thread, for a record a channel asks for.
+- **Nothing limits how often a thread logs.** A thread that floods the logger
+  fills its buffer, and what the buffer discards shows at the collector as a
+  gap in `sequenceId`.
+
+In a build without `CONFIG_USERSPACE` the system call is a direct call and
+the partition does not exist. The channel still builds, and code written to
+log through one logs the same way.
 
 ## Uptime is the kernel's own count
 
@@ -467,6 +514,11 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   without `CONFIG_NET_TCP_KEEPALIVE` is not such a case, and raises nothing.
 - **A second Open of a datagram or a stream that is already open is refused
   and reported.** The socket it holds is left as it was.
+- **Logging through a channel from user mode raises nothing on the caller's
+  side.** A NULL channel or message is ignored, because the error handler is
+  not the caller's to reach. A request the kernel refuses is an oops, as
+  [the channel's section](#a-thread-in-user-mode-logs-through-a-channel)
+  says.
 - **A file operation Zephyr refuses raises `ERROR`**, in the category
   `SOLIDSYSLOG_CAT_FILE_IO_FAILED`. The detail code names the step, which is
   the open, read, write, sync, seek, size, truncate or close, and the event
@@ -497,10 +549,11 @@ one. [Error severity](../../error-severity.md) covers what each level means.
 - **A record PSA finds altered raises nothing from the policy.** The store
   steps past it and reports the loss.
 - **A `CRITICAL` at create time** means a pool ran out, a policy was given
-  no key id, or a NOR flash was given a partition it cannot be over. A mutex,
-  resolver, datagram, stream, file, NOR flash or policy then falls back to its
-  Null object: the mutex guards nothing, nothing is resolved or sent, no file
-  opens, the flash reads, programs and erases nothing and has no blocks, and
-  the store keeps its records unsealed and in clear.
+  no key id, a NOR flash was given a partition it cannot be over, or a channel
+  was given no logger. A mutex, resolver, datagram, stream, file, NOR flash or
+  policy then falls back to its Null object: the mutex guards nothing, nothing
+  is resolved or sent, no file opens, the flash reads, programs and erases
+  nothing and has no blocks, and the store keeps its records unsealed and in
+  clear. A channel falls back to one that carries nothing.
   An atomic counter falls back to one that always answers 1, and an address to
   a shared slot. Raise the pool size that reported it, or supply the key.

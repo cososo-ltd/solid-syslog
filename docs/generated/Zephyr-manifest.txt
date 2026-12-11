@@ -19,6 +19,9 @@ Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicy.c
 Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicyStatic.c
 Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c
 Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounterStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrChannel.c
+Platform/Zephyr/Source/SolidSyslogZephyrChannelStatic.c
+Platform/Zephyr/Source/SolidSyslogZephyrChannelUserMode.c
 Platform/Zephyr/Source/SolidSyslogZephyrClock.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c
 Platform/Zephyr/Source/SolidSyslogZephyrDatagramStatic.c

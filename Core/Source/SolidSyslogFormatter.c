@@ -21,6 +21,11 @@ SOLIDSYSLOG_STATIC_ASSERT(
     "SOLIDSYSLOG_FORMATTER_OVERHEAD does not match struct layout"
 );
 
+enum
+{
+    FORMATTER_UTF8_MAX_CODEPOINT_LENGTH = 4
+};
+
 static const char NON_PRINTABLE_SUBSTITUTE = '?';
 
 /* UTF-8 replacement character U+FFFD, emitted in place of each invalid
@@ -42,6 +47,7 @@ struct EscapedContext
 };
 
 static inline bool Formatter_CodepointFits(size_t codepointLength, size_t remainingDecodedLength);
+static inline void Formatter_CopyIntoWindow(char* window, const char* source, size_t remaining);
 static inline bool Formatter_Fits(const struct EscapedContext* context, size_t decodedAdvance);
 static inline bool Formatter_HasCapacity(const struct SolidSyslogFormatter* formatter);
 static inline bool Formatter_IsAboveUnicodeMaxEncoding(char lead, char continuation1);
@@ -273,6 +279,44 @@ static inline void Formatter_WriteBytes(struct SolidSyslogFormatter* formatter, 
     for (size_t i = 0U; i < count; i++)
     {
         Formatter_WriteChar(formatter, bytes[i]);
+    }
+}
+
+/* Each codepoint is validated in a NUL-padded copy of the bytes still within
+ * length, so the validator's lookahead stops there and not in the source. */
+void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter* formatter, const char* source, size_t length)
+{
+    size_t position = 0U;
+
+    while ((position < length) && (source[position] != '\0'))
+    {
+        char window[FORMATTER_UTF8_MAX_CODEPOINT_LENGTH + 1U] = {0};
+        Formatter_CopyIntoWindow(window, &source[position], length - position);
+        size_t codepointLength = Formatter_Utf8CodepointLength(window);
+
+        if (codepointLength > 0U)
+        {
+            Formatter_WriteBytes(formatter, window, codepointLength);
+            position += codepointLength;
+        }
+        else
+        {
+            Formatter_WriteBytes(formatter, REPLACEMENT_CHARACTER, sizeof(REPLACEMENT_CHARACTER));
+            position += 1U;
+        }
+    }
+    Formatter_NullTerminate(formatter);
+}
+
+static inline void Formatter_CopyIntoWindow(char* window, const char* source, size_t remaining)
+{
+    size_t count = (remaining < (size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH)
+                       ? remaining
+                       : (size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH;
+
+    for (size_t i = 0U; i < count; i++)
+    {
+        window[i] = source[i];
     }
 }
 

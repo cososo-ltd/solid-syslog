@@ -540,6 +540,7 @@ What application and setup code actually includes:
 | Header | Audience |
 |---|---|
 | `SolidSyslog.h` | Application code that logs events — `SolidSyslog_Log`, `SolidSyslog_LogWithSd`, `SolidSyslog_Service`. Most application code needs nothing else |
+| `SolidSyslogChannel.h` | Application code that logs from where the logger cannot be reached, such as a thread in user mode - `SolidSyslogChannel_Log`, `SolidSyslogChannel_LogWithSd` |
 | `SolidSyslogConfig.h` | System setup — `SolidSyslogConfig`, `SolidSyslog_Create`, `SolidSyslog_Destroy` |
 | `SolidSyslogPrival.h` | Facility and severity enums |
 | `SolidSyslogTimestamp.h` | Timestamp struct and the clock callback |

@@ -38,6 +38,12 @@ A store on a NOR flash part can go through a File or through NorFlash.
 | [Mutex](../api/structSolidSyslogMutex.md) | guard a Buffer shared across tasks |
 | [AtomicCounter](../api/structSolidSyslogAtomicCounter.md) | the RFC 5424 `sequenceId` source |
 
+## Isolated callers
+
+| Role | Does |
+|---|---|
+| [Channel](../api/structSolidSyslogChannel.md) | carry an event to the logger from code isolated from it, at another privilege level or in another process |
+
 ## Evidence and integrity
 
 | Role | Does |

@@ -298,6 +298,15 @@ port is often just a `Mutex` port.
 - [Mutex](api/structSolidSyslogMutex.md)
 - [AtomicCounter](api/structSolidSyslogAtomicCounter.md)
 
+### Isolated callers
+
+- [Channel](api/structSolidSyslogChannel.md)
+
+A `Channel` carries a request from an isolated caller to the logger. Its
+`Submit` runs on the caller's side, and the implementation's receiving side
+passes the request to
+[`SolidSyslog_LogRequest`](api/SolidSyslogRequest_8h.md).
+
 ### Evidence and integrity
 
 - [StructuredData](api/structSolidSyslogStructuredData.md)

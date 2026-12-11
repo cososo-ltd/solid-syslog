@@ -44,7 +44,7 @@ services:
         condition: service_healthy
     environment:
       - BDD_TARGET=linux
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/
 
   # The same binary over its passthrough wiring: no service thread, the logger
   # serviced on the thread that logs. It runs every scenario that does not
@@ -67,7 +67,7 @@ services:
     environment:
       - BDD_TARGET=linux
       - BDD_BUFFER=passthrough
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @buffered' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @buffered and not @isolated_caller' Bdd/features/
 
   # The same Linux pair driving the wolfSSL build of the target. Only the
   # binary differs, so EXAMPLE_BINARY names it. The tag filter also leaves out
@@ -92,7 +92,7 @@ services:
     environment:
       - BDD_TARGET=linux
       - EXAMPLE_BINARY=build/tunable-override-wolfssl/Bdd/Targets/SolidSyslogBddTarget
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/
 
   # Each BDD target pairs with its own syslog-ng instance on its own
   # bridge network so the `syslog-ng` DNS alias is scoped per-pair —
@@ -455,7 +455,7 @@ services:
       # tells it the time, and it reports CONFIG_NET_HOSTNAME as its name.
       - BDD_TARGET_SET_TIME=1
       - BDD_TARGET_HOSTNAME=zephyr-bdd-target
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls or @isolated_caller)' Bdd/features/
 
   # The same image beside the same syslog-ng, with its store directly on a
   # NOR flash and no filesystem. The image keeps its store wherever the path
