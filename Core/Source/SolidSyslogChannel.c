@@ -7,6 +7,7 @@
 
 #include "SolidSyslogChannel.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "SolidSyslog.h"
@@ -20,6 +21,10 @@
 #include "SolidSyslogStructuredData.h"
 #include "SolidSyslogTunables.h"
 
+static inline bool Channel_CanSubmit(
+    const struct SolidSyslogChannel* channel,
+    const struct SolidSyslogMessage* message
+);
 static void Channel_Submit(
     struct SolidSyslogChannel* channel,
     const struct SolidSyslogMessage* message,
@@ -41,9 +46,17 @@ static inline void Channel_FormatSd(
 
 void SolidSyslogChannel_Log(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
 {
-    struct SolidSyslogRequestText noSd = {NULL, 0U};
+    if (Channel_CanSubmit(channel, message))
+    {
+        struct SolidSyslogRequestText noSd = {NULL, 0U};
 
-    Channel_Submit(channel, message, &noSd);
+        Channel_Submit(channel, message, &noSd);
+    }
+}
+
+static inline bool Channel_CanSubmit(const struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
+{
+    return (channel != NULL) && (message != NULL);
 }
 
 static void Channel_Submit(
@@ -52,32 +65,29 @@ static void Channel_Submit(
     const struct SolidSyslogRequestText* sd
 )
 {
-    if ((channel != NULL) && (message != NULL))
-    {
-        SolidSyslogFormatterStorage appName[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_APP_NAME_SIZE)];
-        SolidSyslogFormatterStorage processId[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_PROCESS_ID_SIZE)];
-        struct SolidSyslogRequest request = {
-            .Facility = message->Facility,
-            .Severity = message->Severity,
-            .MessageId = Channel_TextOf(message->MessageId, (size_t) SOLIDSYSLOG_MAX_MSGID_SIZE - 1U),
-            .Msg = Channel_TextOf(message->Msg, SOLIDSYSLOG_MAX_MESSAGE_SIZE + (size_t) SOLIDSYSLOG_BOM_SIZE),
-            .AppName = Channel_FormatField(
-                appName,
-                SOLIDSYSLOG_MAX_APP_NAME_SIZE,
-                channel->GetAppName,
-                channel->GetAppNameContext
-            ),
-            .ProcessId = Channel_FormatField(
-                processId,
-                SOLIDSYSLOG_MAX_PROCESS_ID_SIZE,
-                channel->GetProcessId,
-                channel->GetProcessIdContext
-            ),
-            .Sd = *sd,
-        };
+    SolidSyslogFormatterStorage appName[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_APP_NAME_SIZE)];
+    SolidSyslogFormatterStorage processId[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_PROCESS_ID_SIZE)];
+    struct SolidSyslogRequest request = {
+        .Facility = message->Facility,
+        .Severity = message->Severity,
+        .MessageId = Channel_TextOf(message->MessageId, (size_t) SOLIDSYSLOG_MAX_MSGID_SIZE - 1U),
+        .Msg = Channel_TextOf(message->Msg, SOLIDSYSLOG_MAX_MESSAGE_SIZE + (size_t) SOLIDSYSLOG_BOM_SIZE),
+        .AppName = Channel_FormatField(
+            appName,
+            SOLIDSYSLOG_MAX_APP_NAME_SIZE,
+            channel->GetAppName,
+            channel->GetAppNameContext
+        ),
+        .ProcessId = Channel_FormatField(
+            processId,
+            SOLIDSYSLOG_MAX_PROCESS_ID_SIZE,
+            channel->GetProcessId,
+            channel->GetProcessIdContext
+        ),
+        .Sd = *sd,
+    };
 
-        channel->Submit(channel, &request);
-    }
+    channel->Submit(channel, &request);
 }
 
 /* Measured no further than maxLength: the record can use no more of it. */
@@ -136,7 +146,7 @@ void SolidSyslogChannel_LogWithSd(
     size_t sdCount
 )
 {
-    if (channel != NULL)
+    if (Channel_CanSubmit(channel, message))
     {
         SolidSyslogFormatterStorage storage[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_MESSAGE_SIZE)];
         struct SolidSyslogFormatter* formatter = SolidSyslogFormatter_Create(storage, SOLIDSYSLOG_MAX_MESSAGE_SIZE);
