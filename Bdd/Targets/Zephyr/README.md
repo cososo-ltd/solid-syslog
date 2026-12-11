@@ -146,8 +146,8 @@ to finish, in user mode:
   thread and no other, so Zephyr ends the thread and the run continues.
 - `CONFIG_PRIVILEGED_STACK_SIZE` is raised to hold the record the logger makes
   on the thread's privileged stack.
-- The scenarios are those tagged `@isolated_caller`, which `behave-zephyr`
-  runs and no other runner does.
+- The scenarios are those tagged `@isolated_caller`. `behave-zephyr` selects
+  them under QEMU, and the board's run script selects them for this image.
 
 Building with `-DCONFIG_USERSPACE=n` after `--` gives the same target with no
 user mode. `set isolated send` then logs through a channel on the interactive

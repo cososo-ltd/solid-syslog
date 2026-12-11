@@ -531,7 +531,7 @@ builds it in, writes it to the board, starts the collector and runs Behave.
 
 The scenarios are those tagged `@udp` or `@tcp`, less what the board
 [does not have yet](#what-the-board-does-not-have-yet). For the Zephyr image
-they are those tagged `@tls` or `@mtls` too, less `@cipher`. The run sets the
+they are those tagged `@tls`, `@mtls` or `@isolated_caller` too, less `@cipher`. The run sets the
 board's clock, so it runs the `@rtc` scenarios and not the `@no_rtc` ones. The
 script holds the tag filter.
 

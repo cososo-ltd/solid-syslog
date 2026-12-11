@@ -119,7 +119,7 @@ $images = @{
         Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05' }
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls or @isolated_caller'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05' }
 }
 $zephyrBoard = 'nucleo_f767zi'
 $zephyrApplication = 'Bdd/Targets/Zephyr'
