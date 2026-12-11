@@ -40,8 +40,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  channel drop to user mode. A NULL config or Logger, or an exhausted
      *  pool, is reported and gives a channel that carries nothing. */
     struct SolidSyslogChannel* SolidSyslogZephyrChannel_Create(const struct SolidSyslogZephyrChannelConfig* config);
-    /** Release the pool slot, from supervisor mode. What is logged through
-     *  the handle afterwards is dropped. */
+    /** Release the pool slot, from supervisor mode. Stop logging through
+     *  the handle first: a later Create can give the slot to another
+     *  channel, which the handle then reaches. */
     void SolidSyslogZephyrChannel_Destroy(struct SolidSyslogChannel * base);
 
     /** Where the channels live. Add it to each memory domain whose threads

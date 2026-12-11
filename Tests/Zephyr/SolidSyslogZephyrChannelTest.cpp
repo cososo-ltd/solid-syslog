@@ -51,6 +51,7 @@ TEST_GROUP(SolidSyslogZephyrChannel)
     struct SolidSyslog* logger = nullptr;
     struct SolidSyslogZephyrChannelConfig config = {};
     struct SolidSyslogChannel* channel = nullptr;
+    struct SolidSyslogChannel* pooled[SOLIDSYSLOG_CHANNEL_POOL_SIZE] = {};
     struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
 
     void setup() override
@@ -71,6 +72,13 @@ TEST_GROUP(SolidSyslogZephyrChannel)
         if (channel != nullptr)
         {
             SolidSyslogZephyrChannel_Destroy(channel);
+        }
+        for (auto& each : pooled)
+        {
+            if (each != nullptr)
+            {
+                SolidSyslogZephyrChannel_Destroy(each);
+            }
         }
         SolidSyslog_Destroy(logger);
         SolidSyslogPassthroughBuffer_Destroy(buffer);
@@ -150,7 +158,6 @@ TEST(SolidSyslogZephyrChannel, CreateWithNoLoggerIsReportedAndGivesAChannelThatC
 
 TEST(SolidSyslogZephyrChannel, CreateFromAnExhaustedPoolIsReportedAndGivesAChannelThatCarriesNothing)
 {
-    struct SolidSyslogChannel* pooled[SOLIDSYSLOG_CHANNEL_POOL_SIZE] = {};
     for (auto& each : pooled)
     {
         each = SolidSyslogZephyrChannel_Create(&config);
@@ -167,13 +174,9 @@ TEST(SolidSyslogZephyrChannel, CreateFromAnExhaustedPoolIsReportedAndGivesAChann
         SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED
     );
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
-    for (auto& each : pooled)
-    {
-        SolidSyslogZephyrChannel_Destroy(each);
-    }
 }
 
-TEST(SolidSyslogZephyrChannel, WhatIsLoggedThroughADestroyedChannelIsDropped)
+TEST(SolidSyslogZephyrChannel, WhatIsLoggedThroughADestroyedChannelWhoseSlotIsFreeIsDropped)
 {
     create();
     SolidSyslogZephyrChannel_Destroy(channel);

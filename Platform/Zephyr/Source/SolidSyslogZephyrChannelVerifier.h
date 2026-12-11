@@ -8,6 +8,7 @@
 #ifndef SOLIDSYSLOGZEPHYRCHANNELVERIFIER_H
 #define SOLIDSYSLOGZEPHYRCHANNELVERIFIER_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include <zephyr/internal/syscall_handler.h>
@@ -16,6 +17,7 @@
 #include "SolidSyslogZephyrChannelSyscall.h"
 
 static inline void ZephyrChannel_OopsUnlessReadable(const struct SolidSyslogRequestText* text);
+static inline bool ZephyrChannel_TextIsPresent(const struct SolidSyslogRequestText* text);
 
 /* Zephyr fixes the name: z_vrfy_ and the call's own. The request is copied
  * before anything in it is believed, so a caller that changes it afterwards
@@ -37,10 +39,15 @@ static inline void z_vrfy_SolidSyslogZephyrChannel_SubmitRequest(size_t index, c
 /* An absent text is never read, so it has nothing to check. */
 static inline void ZephyrChannel_OopsUnlessReadable(const struct SolidSyslogRequestText* text)
 {
-    if ((text->Bytes != NULL) && (text->Length > 0U))
+    if (ZephyrChannel_TextIsPresent(text))
     {
         K_OOPS(K_SYSCALL_MEMORY_READ(text->Bytes, text->Length));
     }
+}
+
+static inline bool ZephyrChannel_TextIsPresent(const struct SolidSyslogRequestText* text)
+{
+    return (text->Bytes != NULL) && (text->Length > 0U);
 }
 
 #endif /* SOLIDSYSLOGZEPHYRCHANNELVERIFIER_H */

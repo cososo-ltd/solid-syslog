@@ -91,8 +91,8 @@ module declares. The thread logs with
 [`SolidSyslogChannel_Log`](../../api/SolidSyslogChannel_8h.md), and the logger
 makes the record in supervisor mode during the call, on the calling thread.
 The record carries the channel's APP-NAME and PROCID, and the logger's
-TIMESTAMP, HOSTNAME, structured data and `sequenceId`, which every record of
-the device shares.
+TIMESTAMP, HOSTNAME and structured data. A `sequenceId` in that structured
+data counts these records with the logger's own.
 
 - **Create and destroy a channel in supervisor mode.** A thread that will log
   through one is given it before it drops to user mode.
