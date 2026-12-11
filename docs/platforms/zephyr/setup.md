@@ -303,7 +303,6 @@ leaves to Zephyr and to your build.
 
 ## Logging from user mode
 
-A thread in user mode logs through a channel.
 [A thread in user mode logs through a channel](index.md#a-thread-in-user-mode-logs-through-a-channel)
 has what the channel guarantees and what it leaves to you. Create the channel
 in supervisor mode, put its partition in the thread's memory domain, and hand
@@ -327,7 +326,9 @@ void start_app_thread(struct SolidSyslog* logger, k_tid_t app_thread)
     struct k_mem_partition* partitions[] = {
         &SolidSyslogZephyrChannelPartition,
         &app_partition,
+#ifdef Z_LIBC_PARTITION_EXISTS
         &z_libc_partition,
+#endif
     };
     struct SolidSyslogZephyrChannelConfig config = {
         .Logger = logger,
@@ -341,8 +342,9 @@ void start_app_thread(struct SolidSyslog* logger, k_tid_t app_thread)
 }
 ```
 
-The thread, created with `K_USER`, then logs as any other code does, through
-the channel in place of the logger:
+Create the thread with `K_USER` and a delay of `K_FOREVER`, so it does not run
+until `k_thread_start`. It then logs through the channel in place of the
+logger:
 
 ```c
 SolidSyslogChannel_Log(channel, &message);
@@ -350,9 +352,10 @@ SolidSyslogChannel_Log(channel, &message);
 
 ## What will catch you out
 
-A thread in a memory domain of your own can read Zephyr's C library partition
-as it starts, as it does on a Cortex-M, and faults there if the domain does
-not hold `z_libc_partition`. Zephyr's default domain holds it.
+Where the build has a C library partition, a thread may read it as it starts,
+and faults if its memory domain does not hold `z_libc_partition`. Zephyr
+defines `Z_LIBC_PARTITION_EXISTS` in such a build, and its default domain
+holds the partition.
 
 The logger makes a user-mode thread's record on that thread's privileged
 stack, so `CONFIG_PRIVILEGED_STACK_SIZE` must hold the record as well as the
