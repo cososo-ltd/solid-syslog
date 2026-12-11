@@ -33,8 +33,8 @@ static inline uint8_t MessageFormatter_MakePrival(
     enum SolidSyslogSeverity requestedSeverity
 );
 static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(uint8_t facility, uint8_t severity);
-static inline bool MessageFormatter_PrivalComponentsAreValid(uint8_t facility, uint8_t severity);
-static inline bool MessageFormatter_FacilityIsValid(uint8_t facility);
+static inline bool MessageFormatter_PrivalComponentsAreValid(enum SolidSyslogFacility facility, uint8_t severity);
+static inline bool MessageFormatter_FacilityIsValid(enum SolidSyslogFacility facility);
 static inline bool MessageFormatter_SeverityIsValid(uint8_t severity);
 static inline void MessageFormatter_FormatTimestamp(
     struct SolidSyslogFormatter* formatter,
@@ -156,7 +156,7 @@ static inline uint8_t MessageFormatter_MakePrival(
     uint8_t prival =
         MessageFormatter_CombineFacilityAndSeverity(SOLIDSYSLOG_FACILITY_SYSLOG, SOLIDSYSLOG_SEVERITY_ERROR);
 
-    if (MessageFormatter_PrivalComponentsAreValid(facility, severity))
+    if (MessageFormatter_PrivalComponentsAreValid(message->Facility, severity))
     {
         prival = MessageFormatter_CombineFacilityAndSeverity(facility, severity);
     }
@@ -169,14 +169,14 @@ static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(uint8_t facili
     return (uint8_t) ((facility * UINT8_C(8)) + severity);
 }
 
-static inline bool MessageFormatter_PrivalComponentsAreValid(uint8_t facility, uint8_t severity)
+static inline bool MessageFormatter_PrivalComponentsAreValid(enum SolidSyslogFacility facility, uint8_t severity)
 {
     return MessageFormatter_FacilityIsValid(facility) && MessageFormatter_SeverityIsValid(severity);
 }
 
-static inline bool MessageFormatter_FacilityIsValid(uint8_t facility)
+static inline bool MessageFormatter_FacilityIsValid(enum SolidSyslogFacility facility)
 {
-    return facility <= (uint8_t) SOLIDSYSLOG_FACILITY_LOCAL7;
+    return (uint32_t) facility <= (uint32_t) SOLIDSYSLOG_FACILITY_LOCAL7;
 }
 
 static inline bool MessageFormatter_SeverityIsValid(uint8_t severity)
