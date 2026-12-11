@@ -136,14 +136,17 @@ void SolidSyslogChannel_LogWithSd(
     size_t sdCount
 )
 {
-    SolidSyslogFormatterStorage storage[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_MESSAGE_SIZE)];
-    struct SolidSyslogFormatter* formatter = SolidSyslogFormatter_Create(storage, SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+    if (channel != NULL)
+    {
+        SolidSyslogFormatterStorage storage[SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(SOLIDSYSLOG_MAX_MESSAGE_SIZE)];
+        struct SolidSyslogFormatter* formatter = SolidSyslogFormatter_Create(storage, SOLIDSYSLOG_MAX_MESSAGE_SIZE);
 
-    Channel_FormatSd(formatter, sd, sdCount);
+        Channel_FormatSd(formatter, sd, sdCount);
 
-    struct SolidSyslogRequestText sdText = Channel_FormattedText(formatter);
+        struct SolidSyslogRequestText sdText = Channel_FormattedText(formatter);
 
-    Channel_Submit(channel, message, &sdText);
+        Channel_Submit(channel, message, &sdText);
+    }
 }
 
 static inline void Channel_FormatSd(
