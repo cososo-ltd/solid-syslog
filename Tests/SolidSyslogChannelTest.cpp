@@ -193,6 +193,15 @@ TEST(SolidSyslogChannel, LogWithSdAndANullChannelFormatsNoStructuredData)
     LONGS_EQUAL(0, callersSdFormatCount);
 }
 
+TEST(SolidSyslogChannel, LogWithSdAndANullMessageFormatsNoStructuredData)
+{
+    struct SolidSyslogStructuredData* sd[] = {&callersSd};
+
+    SolidSyslogChannel_LogWithSd(channel, nullptr, sd, 1);
+
+    LONGS_EQUAL(0, callersSdFormatCount);
+}
+
 TEST(SolidSyslogChannel, LogWithSdAndNoArraySendsTheMessageWithoutStructuredData)
 {
     SolidSyslogChannel_LogWithSd(channel, &message, nullptr, 1);
