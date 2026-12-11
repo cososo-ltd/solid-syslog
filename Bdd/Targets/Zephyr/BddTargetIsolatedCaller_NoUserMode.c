@@ -1,10 +1,9 @@
 /* The isolated caller where the build has no user mode - see
  * BddTargetIsolatedCaller.h.
  *
- * Nothing is isolated here. The caller is the thread that asks, and the
- * channel calls the logger directly, which is what a channel does in such a
- * build. Only `send` is met: the others show what the kernel's separation
- * does, and there is none.
+ * There is no isolation. The caller runs on the calling thread and the
+ * channel calls the logger directly. Only `send` is supported: the other
+ * requests exercise the kernel's memory protection.
  *
  * Target build only, so not host-tested. */
 #include "BddTargetIsolatedCaller.h"

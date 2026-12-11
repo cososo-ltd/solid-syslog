@@ -118,8 +118,8 @@ void SolidSyslogMessageFormatter_Format(
     MessageFormatter_FormatMsg(formatter, message->Msg);
 }
 
-/* <PRIVAL>1 TIMESTAMP HOSTNAME: the part of the header that is the logger's
- * whoever the event came from. */
+/* <PRIVAL>1 TIMESTAMP HOSTNAME: the start of the header, common to a
+ * message and a request. */
 static inline void MessageFormatter_FormatUpToHostname(
     struct SolidSyslogFormatter* formatter,
     uint8_t prival,

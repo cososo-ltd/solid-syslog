@@ -2,9 +2,9 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
-/* The system call's verification function: what stands between a caller in
- * user mode and the implementation. Zephyr's generated unmarshalling file
- * calls it, and must follow it. */
+/* The system call's verification function, which checks a user-mode caller's
+ * arguments before the implementation runs. Zephyr's generated unmarshalling
+ * file calls it, so that file is included after this one. */
 #ifndef SOLIDSYSLOGZEPHYRCHANNELVERIFIER_H
 #define SOLIDSYSLOGZEPHYRCHANNELVERIFIER_H
 
@@ -19,9 +19,9 @@
 static inline void ZephyrChannel_OopsUnlessReadable(const struct SolidSyslogRequestText* text);
 static inline bool ZephyrChannel_TextIsPresent(const struct SolidSyslogRequestText* text);
 
-/* Zephyr fixes the name: z_vrfy_ and the call's own. The request is copied
- * before anything in it is believed, so a caller that changes it afterwards
- * changes nothing here; what the texts say is not checked. */
+/* Zephyr requires the name: z_vrfy_ followed by the call's own. The request
+ * is copied before it is checked, so the caller cannot change it between the
+ * check and its use. The content of the texts is not checked. */
 static inline void z_vrfy_SolidSyslogZephyrChannel_SubmitRequest(size_t index, const struct SolidSyslogRequest* request)
 {
     struct SolidSyslogRequest copy;

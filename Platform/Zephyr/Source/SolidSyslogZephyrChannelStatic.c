@@ -26,8 +26,9 @@ static inline struct SolidSyslogChannel* ZephyrChannel_Fallback(void);
 static inline size_t ZephyrChannel_IndexFromHandle(const struct SolidSyslogChannel* base);
 static inline void ZephyrChannel_CleanupAtIndex(size_t index, void* context);
 
-/* The pool is where a user-mode thread can read it. What says which slots
- * are taken, and which logger each reaches, is not. */
+/* The pool is in the channel partition, where a user-mode thread can read
+ * it. The allocator's state and each slot's logger are in supervisor
+ * memory. */
 static bool ZephyrChannel_InUse[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 static struct SolidSyslog* ZephyrChannel_Loggers[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 K_APP_BMEM(SolidSyslogZephyrChannelPartition)

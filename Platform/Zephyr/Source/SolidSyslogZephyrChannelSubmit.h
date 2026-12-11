@@ -16,7 +16,7 @@
 
 struct SolidSyslogRequest;
 
-/* Zephyr fixes the name: z_impl_ and the call's own. */
+/* Zephyr requires the name: z_impl_ followed by the call's own. */
 static inline void z_impl_SolidSyslogZephyrChannel_SubmitRequest(size_t index, const struct SolidSyslogRequest* request)
 {
     SolidSyslogZephyrChannel_LogRequest(index, request);

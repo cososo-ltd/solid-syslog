@@ -42,7 +42,7 @@ A store on a NOR flash part can go through a File or through NorFlash.
 
 | Role | Does |
 |---|---|
-| [Channel](../api/structSolidSyslogChannel.md) | carry an event to the logger from code kept apart from it, at another privilege level or in another process |
+| [Channel](../api/structSolidSyslogChannel.md) | carry an event to the logger from code isolated from it, at another privilege level or in another process |
 
 ## Evidence and integrity
 

@@ -81,11 +81,10 @@ struct BddTargetRtosPipelineConfig
      * a target that does not count, where that command is refused. */
     bool (*DescribeStoreMedium)(char* text, size_t size);
 
-    /* For a target with a caller its kernel keeps apart from the logger: runs
-     * the caller for one request, which logs the message through a channel to
-     * the logger, and answers false for a request it cannot meet. `set
-     * isolated <request>` runs it. NULL on a target with no such caller, where
-     * that command is refused. */
+    /* Runs the target's isolated caller for `set isolated <request>`. The
+     * caller logs the message through a channel. Returns false for a request
+     * it does not support. NULL on a target with no isolated caller, which
+     * refuses the command. */
     bool (*RunIsolatedCaller)(
         struct SolidSyslog* logger,
         const struct SolidSyslogMessage* message,

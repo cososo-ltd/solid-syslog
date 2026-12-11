@@ -1,9 +1,10 @@
 /* The isolated caller where the build has user mode - see
  * BddTargetIsolatedCaller.h.
  *
- * Everything the caller touches is in callerPartition or on its own stack:
- * the kernel ends a user thread that reads anything else. The message is
- * copied in before the thread starts, since the target's own is the kernel's.
+ * Everything the caller reads is in callerPartition or on its own stack: the
+ * kernel ends a user thread that reads anything else. The message is copied
+ * into the partition before the thread starts, because the target's copy is
+ * in kernel memory.
  *
  * Target build only, so not host-tested: the BDD run covers it. */
 #include "BddTargetIsolatedCaller.h"
@@ -71,7 +72,7 @@ K_APP_BMEM(callerPartition) static char callerMessageId[MESSAGE_ID_CAPACITY];
 K_APP_BMEM(callerPartition) static char callerMsg[SOLIDSYSLOG_MAX_MESSAGE_SIZE];
 K_APP_DMEM(callerPartition) static struct SolidSyslogStructuredData callerSd = {FormatCallerSd};
 
-/* The kernel's, as everything outside a partition is. */
+/* Kernel memory, which the caller cannot read. */
 static uint8_t notTheCallers[16];
 
 static K_THREAD_STACK_DEFINE(callerStack, CALLER_STACK_BYTES);
@@ -101,8 +102,8 @@ bool BddTargetIsolatedCaller_Run(
 
 bool BddTargetIsolatedCaller_IsAtFault(const char* reason)
 {
-    /* Asked of the scheduler: k_current_get() reads the thread's own storage,
-     * which a thread at fault may not have. */
+    /* k_current_get() reads thread-local storage, which a faulting thread
+     * may not be able to use. */
     bool isAtFault = callerRunning && (k_sched_current_thread_query() == &callerThread);
     if (isAtFault)
     {
@@ -142,8 +143,7 @@ static bool RunCaller(struct SolidSyslog* logger, enum CallerRequest request)
 {
     if (!callerDomainIsReady)
     {
-        /* The C library's is where Zephyr keeps what every thread reads as
-         * it starts. */
+        /* A thread reads the C library's partition as it starts. */
         struct k_mem_partition* partitions[] = {
             &SolidSyslogZephyrChannelPartition,
             &callerPartition,
@@ -207,7 +207,7 @@ static void WriteProcessId(struct SolidSyslogHeaderField* field, void* context)
     SolidSyslogHeaderField_PrintUsAscii(field, ID, sizeof(ID) - 1U);
 }
 
-/* In user mode from its first instruction. */
+/* Runs in user mode. */
 static void CallerEntry(void* request, void* unused1, void* unused2)
 {
     (void) unused1;
@@ -237,8 +237,8 @@ static void FormatCallerSd(struct SolidSyslogStructuredData* base, struct SolidS
     SolidSyslogSdElement_End(element);
 }
 
-/* A request built by hand, as hostile or broken code would build one: the
- * library's own caller side never points a text at memory it cannot read. */
+/* A request built by hand, as faulty or hostile code might build one.
+ * SolidSyslogChannel_Log never names memory the caller cannot read. */
 static void AskWithMemoryNotTheCallers(void)
 {
     struct SolidSyslogRequest request = {

@@ -187,7 +187,7 @@ etc.) without rewriting feature tags.
 | `@pins` | Needs a TLS stream that authorises a peer by certificate fingerprint. |
 | `@cipher` | Needs a TLS stream that takes a cipher policy. Excluded on the Zephyr target, whose stream does not. |
 | `@tls13` | Scenario asserts the handshake against a server that refuses everything below TLS 1.3, so delivery alone proves the version negotiated. |
-| `@isolated_caller` | Needs a caller the target's kernel keeps apart from the logger, which logs through a Channel. Run on the Zephyr target under QEMU, whose caller is a thread in user mode; excluded by name on Linux and Windows, and left out by every other runner's transport tags, which the feature does not carry. |
+| `@isolated_caller` | Needs a caller the target's kernel isolates from the logger, which logs through a Channel. Run on the Zephyr target under QEMU, whose caller is a thread in user mode; excluded by name on Linux and Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 

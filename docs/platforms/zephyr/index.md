@@ -98,14 +98,14 @@ data counts these records with the logger's own.
   through one is given it before it drops to user mode.
 - **The channels live in `SolidSyslogZephyrChannelPartition`.** Add it to each
   memory domain whose threads log through one. Those threads can write to it,
-  so the system call takes nothing from it on trust: the logger a channel
-  reaches is held in supervisor memory. Threads that share the partition are
-  not kept apart from each other's channels.
+  so the system call trusts nothing in it: the logger a channel reaches is
+  held in supervisor memory. Threads that share the partition can use and
+  alter each other's channels.
 - **The APP-NAME and PROCID callbacks run in user mode**, on the calling
   thread, so each and its context must be memory that thread can read.
 - **The system call copies the request before it reads it**, and checks that
   the caller can read each text the request names. A request that fails
-  either is a kernel oops. Zephyr's own fatal error handler halts the system
+  either check causes a kernel oops. Zephyr's own fatal error handler halts the system
   on one, and where yours returns, Zephyr ends the thread and the logger
   carries on. What the texts say is not checked.
 - **The record is made on the calling thread's privileged stack**, whose size

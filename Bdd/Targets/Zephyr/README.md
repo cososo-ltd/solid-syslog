@@ -143,7 +143,7 @@ to finish, in user mode:
   The logger and the rest of the target are outside it.
 - The answer is `[isolated] returned`, or `[isolated] ended by the kernel:`
   and Zephyr's reason. The target's fatal error handler returns for this
-  thread and no other, so that Zephyr ends the thread and the run goes on.
+  thread and no other, so Zephyr ends the thread and the run continues.
 - `CONFIG_PRIVILEGED_STACK_SIZE` is raised to hold the record the logger makes
   on the thread's privileged stack.
 - The scenarios are those tagged `@isolated_caller`, which `behave-zephyr`

@@ -302,9 +302,9 @@ port is often just a `Mutex` port.
 
 - [Channel](api/structSolidSyslogChannel.md)
 
-A `Channel` carries a request across whatever keeps the caller from the
-logger. Its `Submit` runs on the caller's side, and what receives the request
-on the logger's side hands it to
+A `Channel` carries a request from an isolated caller to the logger. Its
+`Submit` runs on the caller's side, and the implementation's receiving side
+passes the request to
 [`SolidSyslog_LogRequest`](api/SolidSyslogRequest_8h.md).
 
 ### Evidence and integrity

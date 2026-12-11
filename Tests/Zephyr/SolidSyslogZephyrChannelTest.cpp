@@ -73,7 +73,7 @@ TEST_GROUP(SolidSyslogZephyrChannel)
         {
             SolidSyslogZephyrChannel_Destroy(channel);
         }
-        for (auto& each : pooled)
+        for (auto* each : pooled)
         {
             if (each != nullptr)
             {

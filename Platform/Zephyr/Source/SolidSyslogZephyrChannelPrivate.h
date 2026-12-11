@@ -16,9 +16,8 @@
 
 struct SolidSyslogRequest;
 
-/* A user-mode thread reads this, and can write it. Nothing the system side
- * acts on is kept here: Index is a number the system call checks, and the
- * logger it stands for is in supervisor memory. */
+/* A user-mode thread can read and write this, so the system call trusts none
+ * of it: it checks Index, and finds the logger in supervisor memory. */
 struct SolidSyslogZephyrChannel
 {
     struct SolidSyslogChannel Base;

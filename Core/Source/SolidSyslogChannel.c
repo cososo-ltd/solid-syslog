@@ -106,8 +106,8 @@ static inline struct SolidSyslogRequestText Channel_TextOf(const char* string, s
     return text;
 }
 
-/* The callback writes into the caller's own storage, through the sink that
- * owns the field's charset and width; what it wrote crosses as text. */
+/* The callback writes into the caller's storage through a header field,
+ * which enforces the field's charset and width. */
 static inline struct SolidSyslogRequestText Channel_FormatField(
     SolidSyslogFormatterStorage* storage,
     size_t maxSize,
