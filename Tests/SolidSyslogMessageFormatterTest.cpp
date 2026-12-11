@@ -144,6 +144,16 @@ TEST(SolidSyslogMessageFormatter, OutOfRangeSeverityProducesErrorPrival)
     CHECK_PRIVAL("<43>");
 }
 
+TEST(SolidSyslogMessageFormatter, SeverityWhoseLowByteIsInRangeProducesErrorPrival)
+{
+    enum SolidSyslogSeverity invalid = SOLIDSYSLOG_SEVERITY_EMERGENCY;
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) -- intentionally testing out-of-range input
+    invalid = static_cast<enum SolidSyslogSeverity>(static_cast<int>(invalid) + 256);
+    message.Severity = invalid;
+    format();
+    CHECK_PRIVAL("<43>");
+}
+
 TEST(SolidSyslogMessageFormatter, HostnameFromGetHostnameAppearsInMessage)
 {
     StringFake_SetHostname("MyHost");
