@@ -124,6 +124,16 @@ TEST(SolidSyslogMessageFormatter, OutOfRangeFacilityProducesErrorPrival)
     CHECK_PRIVAL("<43>");
 }
 
+TEST(SolidSyslogMessageFormatter, FacilityWhoseLowByteIsInRangeProducesErrorPrival)
+{
+    enum SolidSyslogFacility invalid = SOLIDSYSLOG_FACILITY_KERN;
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) -- intentionally testing out-of-range input
+    invalid = static_cast<enum SolidSyslogFacility>(static_cast<int>(invalid) + 256);
+    message.Facility = invalid;
+    format();
+    CHECK_PRIVAL("<43>");
+}
+
 TEST(SolidSyslogMessageFormatter, OutOfRangeSeverityProducesErrorPrival)
 {
     enum SolidSyslogSeverity invalid = SOLIDSYSLOG_SEVERITY_DEBUG;
