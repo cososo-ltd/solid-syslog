@@ -282,8 +282,9 @@ static inline void Formatter_WriteBytes(struct SolidSyslogFormatter* formatter, 
     }
 }
 
-/* Each codepoint is validated in a NUL-padded copy of the bytes still within
- * length, so the validator's lookahead stops there and not in the source. */
+/* The source has a length and no terminating NUL, and the UTF-8 validator
+ * reads up to three bytes ahead. Each codepoint is validated in a zero-padded
+ * copy, so the validator never reads beyond the source's length. */
 void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter* formatter, const char* source, size_t length)
 {
     size_t position = 0U;

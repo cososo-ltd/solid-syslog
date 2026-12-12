@@ -110,8 +110,10 @@ data counts these records with the logger's own.
   carries on. What the texts say is not checked.
 - **The checks use `K_OOPS`, `K_SYSCALL_MEMORY_READ` and
   `k_usermode_from_copy`**, which Zephyr documents for a system call's
-  verification function and marks as internal API, so a Zephyr release can
-  change them.
+  verification function. Zephyr classes them as
+  [internal API](https://docs.zephyrproject.org/latest/glossary.html#term-internal-API):
+  for code that extends Zephyr, and mostly kept stable, with fewer guarantees
+  than its public API. A Zephyr release can change them.
 - **The record is made on the calling thread's privileged stack**, whose size
   is `CONFIG_PRIVILEGED_STACK_SIZE`. A logger that formats on the stack needs
   room there for a message of `SOLIDSYSLOG_MAX_MESSAGE_SIZE`; one given a
