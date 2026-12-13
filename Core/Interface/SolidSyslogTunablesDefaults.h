@@ -304,6 +304,25 @@
 #endif
 
 /**
+ * Number of signal buffers a platform pack's static pool can
+ * simultaneously hold. A signal buffer wraps another Buffer and wakes
+ * the thread that calls SolidSyslog_Service after each Write. Each
+ * instance is tiny (vtable + two pointers).
+ *
+ * One serves one logger. Bump via SOLIDSYSLOG_USER_TUNABLES_FILE for
+ * each further logger whose service thread waits to be woken.
+ *
+ * Floor: 1. Sub-floor values rejected at compile time.
+ */
+#ifndef SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE
+#define SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE 1U
+#endif
+
+#if SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE < 1
+#error "SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE must be >= 1"
+#endif
+
+/**
  * Number of SolidSyslogUdpSender instances the library's internal
  * static pool can simultaneously hold. Each instance carries its
  * config (resolver/datagram/endpoint pointers), the resolved address

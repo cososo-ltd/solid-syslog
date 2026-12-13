@@ -37,6 +37,11 @@ extern "C"
         uint32_t lock_count;
     };
 
+    struct k_sem
+    {
+        uint32_t count;
+    };
+
     /* What a memory domain is given. The adapters only name one. */
     struct k_mem_partition
     {
@@ -50,6 +55,8 @@ extern "C"
     int k_mutex_init(struct k_mutex* mutex);
     int k_mutex_lock(struct k_mutex* mutex, k_timeout_t timeout);
     int k_mutex_unlock(struct k_mutex* mutex);
+
+    void k_sem_give(struct k_sem* sem);
 
 #ifdef __cplusplus
 }

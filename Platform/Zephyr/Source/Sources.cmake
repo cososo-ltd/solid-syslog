@@ -14,6 +14,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     MUTEX
     NOR_FLASH
     RESOLVER
+    SIGNAL_BUFFER
     STREAM
     STREAM_TLS_PEER_INSPECTION
     SYS_UP_TIME
@@ -79,6 +80,12 @@ set(SOLIDSYSLOG_ZEPHYR_NOR_FLASH_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_RESOLVER_SOURCES
     SolidSyslogZephyrResolver.c
     SolidSyslogZephyrResolverStatic.c
+)
+
+set(SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_SOURCES
+    SolidSyslogZephyrSignalBuffer.c
+    SolidSyslogZephyrSignalBufferErrorsName.c
+    SolidSyslogZephyrSignalBufferStatic.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_STREAM_SOURCES

@@ -20,6 +20,14 @@ config SOLIDSYSLOG_ZEPHYR_MUTEX
 	help
 	  Build SolidSyslogZephyrMutex, which fills the Mutex role.
 
+config SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
+	bool "Buffer that wakes the service thread"
+	default y
+	depends on MULTITHREADING
+	help
+	  A Buffer that wraps another and gives a semaphore after each write,
+	  so that the thread calling SolidSyslog_Service can wait for a record.
+
 config SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
 	bool "Atomic counter over atomic_t"
 	default y
@@ -241,6 +249,13 @@ config SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE
 	default 1
 	help
 	  Sets SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE
+	int "Signal buffers"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
+	help
+	  Sets SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 config SOLIDSYSLOG_UDP_SENDER_POOL_SIZE
 	int "UDP senders"

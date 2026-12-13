@@ -72,6 +72,18 @@ zephyr_add_test(SolidSyslogZephyrMutexTest
         ErrorHandlerFake
 )
 
+zephyr_add_test(SolidSyslogZephyrSignalBufferTest
+    SOURCES
+        SolidSyslogZephyrSignalBufferTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBuffer.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferStatic.c
+        ${ZEPHYR_FAKES}/ZephyrSemFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
 # Both modes of the one class: the system call as a direct call, and as a trap
 # into its verification function, which only a build with user mode compiles.
 zephyr_add_test(SolidSyslogZephyrChannelTest
