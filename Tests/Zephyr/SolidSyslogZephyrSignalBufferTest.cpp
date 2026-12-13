@@ -25,6 +25,11 @@ struct InnerSpy
     unsigned WriteCount;
     const void* WrittenData;
     size_t WrittenSize;
+    unsigned GivesSeenAtWrite;
+    bool ReadResult;
+    size_t ReadSize;
+    void* ReadData;
+    size_t ReadMaxSize;
 };
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables) -- one spy, reset in setup
@@ -36,6 +41,16 @@ void InnerSpy_Write(struct SolidSyslogBuffer* base, const void* data, size_t siz
     innerSpy.WriteCount++;
     innerSpy.WrittenData = data;
     innerSpy.WrittenSize = size;
+    innerSpy.GivesSeenAtWrite = ZephyrSemFake_GiveCallCount();
+}
+
+bool InnerSpy_Read(struct SolidSyslogBuffer* base, void* data, size_t maxSize, size_t* bytesRead)
+{
+    (void) base;
+    innerSpy.ReadData = data;
+    innerSpy.ReadMaxSize = maxSize;
+    *bytesRead = innerSpy.ReadSize;
+    return innerSpy.ReadResult;
 }
 } // namespace
 
@@ -50,6 +65,7 @@ TEST_GROUP(SolidSyslogZephyrSignalBuffer)
         ZephyrSemFake_Reset();
         innerSpy = {};
         innerSpy.Base.Write = InnerSpy_Write;
+        innerSpy.Base.Read = InnerSpy_Read;
         buffer = SolidSyslogZephyrSignalBuffer_Create(&innerSpy.Base, &signal);
     }
 
@@ -84,6 +100,28 @@ TEST(SolidSyslogZephyrSignalBuffer, WriteGivesTheSemaphoreCreateWasHandedOnce)
 
     CALLED_FAKE(ZephyrSemFake_Give, ONCE);
     POINTERS_EQUAL(&signal, ZephyrSemFake_LastGiven());
+}
+
+TEST(SolidSyslogZephyrSignalBuffer, TheSemaphoreIsGivenOnlyOnceTheRecordIsInTheInnerBuffer)
+{
+    SolidSyslogBuffer_Write(buffer, "hello", 5);
+
+    LONGS_EQUAL(0, innerSpy.GivesSeenAtWrite);
+}
+
+TEST(SolidSyslogZephyrSignalBuffer, ReadAnswersWhatTheInnerBufferAnswers)
+{
+    innerSpy.ReadResult = true;
+    innerSpy.ReadSize = 7;
+    char data[16] = {};
+    size_t bytesRead = 0;
+
+    bool read = SolidSyslogBuffer_Read(buffer, data, sizeof(data), &bytesRead);
+
+    CHECK_TRUE(read);
+    LONGS_EQUAL(7, bytesRead);
+    POINTERS_EQUAL(data, innerSpy.ReadData);
+    LONGS_EQUAL(sizeof(data), innerSpy.ReadMaxSize);
 }
 
 // clang-format off
