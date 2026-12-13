@@ -177,6 +177,17 @@ TEST(SolidSyslogPosixChannel, ARequestThatCouldNotBeSentIsCountedInTheNextThatIs
     LONGS_EQUAL(1, lostCarried());
 }
 
+TEST(SolidSyslogPosixChannel, ACountIsCarriedOnce)
+{
+    create();
+    logWhileNothingCanBeSent(1);
+    SolidSyslogChannel_Log(channel, &message);
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(0, lostCarried());
+}
+
 TEST(SolidSyslogPosixChannel, TheSocketPathIsCopiedSoItNeedNotOutliveCreate)
 {
     char path[] = "/run/copied.sock";
