@@ -20,6 +20,7 @@
 #include "BddBakedClientCertPem.h"
 #include "BddBakedClientKeyPem.h"
 #include "BddTargetMtlsConfig.h"
+#include "BddTargetSharedTlsSlot.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsConfig.h"
 #include "SolidSyslogAddress.h"
@@ -38,8 +39,6 @@ enum
     TAG_CAPACITY = 2,
     PEER_NAME_CAPACITY = 64
 };
-
-static const uint32_t MTLS_MODE_VERSION_BIT = 0x80000000U;
 
 /* Zephyr keeps the pointer it is given, and its PEM parser wants the
  * terminator the baked arrays do not carry. */
@@ -268,8 +267,7 @@ static void RedrawingStream_Close(struct SolidSyslogStream* base)
 static uint32_t RedrawingStream_Version(struct SolidSyslogStream* base)
 {
     (void) base;
-    uint32_t mode = BddTargetSwitchConfig_IsMtlsMode() ? MTLS_MODE_VERSION_BIT : 0U;
-    return BddTargetTlsConfig_GetStreamVersion(NULL) ^ mode;
+    return BddTargetSharedTlsSlot_GetStreamVersion(NULL);
 }
 
 /* tls and mtls share the one sender, and differ in the port they go to. */

@@ -24,6 +24,7 @@
 
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetOsPrimitives.h"
+#include "BddTargetSharedTlsSlot.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsConfig.h"
 #include "BddTargetTlsInnerStream.h"
@@ -44,8 +45,6 @@ struct SolidSyslogResolver;
 #define BDD_TARGET_WOLFSSL_MEMORY_BYTES (128U * 1024U)
 #endif
 
-static const uint32_t MTLS_MODE_VERSION_BIT = 0x80000000U;
-
 static unsigned char wolfSslMemory[BDD_TARGET_WOLFSSL_MEMORY_BYTES];
 static WOLFSSL_HEAP_HINT* wolfSslHeap;
 static bool wolfSslInitialised;
@@ -59,7 +58,6 @@ static void EnsureWolfSslInitialised(void);
 static void EnsureWolfSslMemoryLoaded(void);
 static void DispatchEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 static uint32_t DispatchEndpointVersion(void* context);
-static uint32_t StreamVersion(void* context);
 static void BddTargetTlsSender_Profile(struct SolidSyslogWolfSslProfile* profile, void* context);
 static void BddTargetTlsSender_ApplyCipherPolicy(struct SolidSyslogWolfSslProfile* profile);
 
@@ -83,7 +81,7 @@ struct SolidSyslogSender* BddTargetTlsSender_Create(struct SolidSyslogResolver* 
     tlsStreamConfig.Transport = underlyingStream;
     tlsStreamConfig.Sleep = BddTargetOsPrimitives_Sleep;
     tlsStreamConfig.Heap = wolfSslHeap;
-    tlsStreamConfig.Version = StreamVersion;
+    tlsStreamConfig.Version = BddTargetSharedTlsSlot_GetStreamVersion;
     tlsStreamConfig.Profile = BddTargetTlsSender_Profile;
     tlsStreamConfig.Credentials = BddTargetWolfSslCredentials_Get();
     tlsStream = SolidSyslogWolfSslStream_Create(&tlsStreamConfig);
@@ -175,16 +173,6 @@ static uint32_t DispatchEndpointVersion(void* context)
 {
     return BddTargetSwitchConfig_IsMtlsMode() ? BddTargetMtlsConfig_GetEndpointVersion(context)
                                               : BddTargetTlsConfig_GetEndpointVersion(context);
-}
-
-/* What the sender reads from the stream to decide whether to reconnect: it
-   moves when the harness changes a TLS setting, and when it changes between
-   tls and mtls. The endpoint version above cannot stand in for it - the
-   mutual-TLS endpoint's version never moves. */
-static uint32_t StreamVersion(void* context)
-{
-    uint32_t mode = BddTargetSwitchConfig_IsMtlsMode() ? MTLS_MODE_VERSION_BIT : 0U;
-    return BddTargetTlsConfig_GetStreamVersion(context) ^ mode;
 }
 
 static void BddTargetTlsSender_Profile(struct SolidSyslogWolfSslProfile* profile, void* context)
