@@ -17,6 +17,7 @@ struct k_sem;
 struct SolidSyslogZephyrSignalBuffer
 {
     struct SolidSyslogBuffer Base;
+    struct SolidSyslogBuffer* Inner;
 };
 
 void SolidSyslogZephyrSignalBuffer_Initialise(

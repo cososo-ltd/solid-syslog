@@ -4,6 +4,9 @@
 
 #include "SolidSyslogZephyrSignalBuffer.h"
 
+#include <stddef.h>
+
+#include "SolidSyslogBuffer.h"
 #include "SolidSyslogBufferDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogZephyrSignalBufferErrors.h"
@@ -14,18 +17,33 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrSignalBufferErrorSource = {
     SolidSyslogZephyrSignalBufferErrors_Name
 };
 
+static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void* data, size_t size);
+
+static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromBase(struct SolidSyslogBuffer* base);
+
 void SolidSyslogZephyrSignalBuffer_Initialise(
     struct SolidSyslogBuffer* base,
     struct SolidSyslogBuffer* inner,
     struct k_sem* signal
 )
 {
-    (void) base;
-    (void) inner;
+    struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
     (void) signal;
+    self->Base.Write = ZephyrSignalBuffer_Write;
+    self->Inner = inner;
+}
+
+static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromBase(struct SolidSyslogBuffer* base)
+{
+    return (struct SolidSyslogZephyrSignalBuffer*) base;
 }
 
 void SolidSyslogZephyrSignalBuffer_Cleanup(struct SolidSyslogBuffer* base)
 {
     (void) base;
+}
+
+static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void* data, size_t size)
+{
+    SolidSyslogBuffer_Write(ZephyrSignalBuffer_SelfFromBase(base)->Inner, data, size);
 }
