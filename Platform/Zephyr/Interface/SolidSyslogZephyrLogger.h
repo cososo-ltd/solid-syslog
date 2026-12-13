@@ -21,6 +21,12 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  level of Zephyr's start-up, so it is there from main onwards. */
     struct SolidSyslog* SolidSyslogZephyrLogger_Get(void);
 
+    /** Name the collector, for a device that learns it while it runs. The
+     *  host is copied, up to SOLIDSYSLOG_MAX_HOST_SIZE - 1 bytes, and the
+     *  sender resolves it before the next record it sends. It starts as the
+     *  host Kconfig names. */
+    void SolidSyslogZephyrLogger_SetHost(const char* host);
+
     /** Say whether the device captures. The logger starts as Kconfig says,
      *  on or undecided, and asks at each log and each service pass, so the
      *  answer may change while the device runs. SolidSyslogConfig's

@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include <zephyr/init.h>
+#include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 
 #include "SolidSyslogCircularBuffer.h"
@@ -44,6 +45,7 @@ static int ZephyrLogger_Init(void);
 static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
+static uint32_t ZephyrLogger_GetEndpointVersion(void* context);
 static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
 static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
@@ -56,11 +58,28 @@ static struct SolidSyslogSender* ZephyrLogger_Sender;
 static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
 static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
 static struct SolidSyslog* ZephyrLogger_Instance;
+static struct k_mutex ZephyrLogger_HostLock;
+static char ZephyrLogger_Host[SOLIDSYSLOG_MAX_HOST_SIZE] = CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST;
+static atomic_t ZephyrLogger_HostVersion = ATOMIC_INIT(0);
 static atomic_t ZephyrLogger_CaptureState = ATOMIC_INIT(SOLIDSYSLOG_CAPTURE_ON);
 
 struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
 {
     return ZephyrLogger_Instance;
+}
+
+void SolidSyslogZephyrLogger_SetHost(const char* host)
+{
+    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
+    size_t length = 0U;
+    while ((length < (sizeof(ZephyrLogger_Host) - 1U)) && (host[length] != '\0'))
+    {
+        ZephyrLogger_Host[length] = host[length];
+        length++;
+    }
+    ZephyrLogger_Host[length] = '\0';
+    (void) atomic_set(&ZephyrLogger_HostVersion, atomic_get(&ZephyrLogger_HostVersion) + 1);
+    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
 }
 
 void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
@@ -70,6 +89,7 @@ void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
 
 static int ZephyrLogger_Init(void)
 {
+    (void) k_mutex_init(&ZephyrLogger_HostLock);
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
     ZephyrLogger_Buffer = SolidSyslogCircularBuffer_Create(
         ZephyrLogger_Mutex,
@@ -86,6 +106,7 @@ static int ZephyrLogger_Init(void)
         .Datagram = ZephyrLogger_Datagram,
         .Address = ZephyrLogger_Address,
         .Endpoint = ZephyrLogger_GetEndpoint,
+        .EndpointVersion = ZephyrLogger_GetEndpointVersion,
     };
     ZephyrLogger_Sender = SolidSyslogUdpSender_Create(&senderConfig);
     ZephyrLogger_Counter = SolidSyslogZephyrAtomicCounter_Create();
@@ -126,8 +147,16 @@ static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogEndpointHost_String(endpoint->Host, CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST, SOLIDSYSLOG_MAX_HOST_SIZE);
+    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
+    SolidSyslogEndpointHost_String(endpoint->Host, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
+    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
     endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT;
+}
+
+static uint32_t ZephyrLogger_GetEndpointVersion(void* context)
+{
+    (void) context;
+    return (uint32_t) atomic_get(&ZephyrLogger_HostVersion);
 }
 
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context)
