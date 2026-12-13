@@ -43,6 +43,9 @@ static int socketFakeLookupFamily = NET_AF_INET;
 static int socketFakeLookupReturn;
 
 static unsigned socketFakeGetAddrInfoCount;
+/* A copy: the caller's host is often on a stack that is gone by the time a
+ * test asks. */
+static char socketFakeHostCopy[256];
 static const char* socketFakeHost;
 static const char* socketFakeService;
 static int socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
@@ -253,7 +256,18 @@ int zsock_getaddrinfo(
 )
 {
     socketFakeGetAddrInfoCount++;
-    socketFakeHost = host;
+    socketFakeHost = NULL;
+    if (host != NULL)
+    {
+        size_t length = strlen(host);
+        if (length >= sizeof(socketFakeHostCopy))
+        {
+            length = sizeof(socketFakeHostCopy) - 1U;
+        }
+        (void) memcpy(socketFakeHostCopy, host, length);
+        socketFakeHostCopy[length] = '\0';
+        socketFakeHost = socketFakeHostCopy;
+    }
     socketFakeService = service;
     socketFakeHintsFamily = (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
     *res = NULL;

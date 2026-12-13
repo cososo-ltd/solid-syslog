@@ -12,7 +12,9 @@
 #include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogEndpoint.h"
+#include "SolidSyslogEndpointHost.h"
 #include "SolidSyslogNullStore.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogUdpSender.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrDatagram.h"
@@ -62,8 +64,9 @@ static int ZephyrLogger_Init(void)
 
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
-    (void) endpoint;
     (void) context;
+    SolidSyslogEndpointHost_String(endpoint->Host, CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST, SOLIDSYSLOG_MAX_HOST_SIZE);
+    endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT;
 }
 
 SYS_INIT(ZephyrLogger_Init, APPLICATION, 90);
