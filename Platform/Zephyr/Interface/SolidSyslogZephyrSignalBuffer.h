@@ -16,10 +16,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     struct SolidSyslogBuffer;
     struct k_sem;
 
-    /** Create a buffer over @p inner that gives @p signal after each Write.
-     *  Both must outlive the buffer. An exhausted pool falls back to the
-     *  shared NullBuffer. */
-    struct SolidSyslogBuffer* SolidSyslogZephyrSignalBuffer_Create(struct SolidSyslogBuffer * inner, struct k_sem * signal);
+    /** Create a buffer over @p inner that gives @p signal once each Write has
+     *  reached @p inner. Read and IsFull are the inner buffer's own. Both
+     *  arguments must outlive the buffer. A NULL @p inner or a NULL @p signal
+     *  is reported as SOLIDSYSLOG_CAT_BAD_CONFIG and Create returns the shared
+     *  NullBuffer, as it does when the pool is exhausted. */
+    struct SolidSyslogBuffer* SolidSyslogZephyrSignalBuffer_Create(
+        struct SolidSyslogBuffer * inner,
+        struct k_sem * signal
+    );
     /** Release the pool slot. Neither the inner buffer nor the semaphore is
      *  touched; the caller owns both. */
     void SolidSyslogZephyrSignalBuffer_Destroy(struct SolidSyslogBuffer * base);
