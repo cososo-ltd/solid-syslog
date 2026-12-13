@@ -171,6 +171,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         SOCKETFAKE_PATH_HOLDS_A_SOCKET,
         SOCKETFAKE_PATH_HOLDS_A_FILE
     };
+
     void SocketFake_SetPathHolds(enum SocketFakePathHolds holds);
     void SocketFake_BindMakesNoFile(void);
     void SocketFake_SetFileIdentity(unsigned long device, unsigned long inode);

@@ -27,7 +27,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         /** Where the socket is bound. It is copied, so it need not outlive
          *  Create. A socket file already at the path is removed first, so a
          *  receiver that starts on a path another still holds takes it over
-         *  without an error. */
+         *  without an error. A path that holds anything else is refused, and
+         *  what it holds is left. */
         const char* SocketPath;
         /** The permission bits of the socket's file, as chmod takes them. The
          *  file never exists with wider ones. */
@@ -35,13 +36,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     };
 
     /** A NULL config, Logger or SocketPath, a path too long for a socket
-     *  address, a socket that cannot be opened and bound with its mode, or an
+     *  address or holding something other than a socket, a socket that
+     *  cannot be opened and bound with its mode, or an
      *  exhausted pool, is reported and gives a receiver that receives
      *  nothing. The pool holds SOLIDSYSLOG_CHANNEL_POOL_SIZE receivers. */
     struct SolidSyslogPosixChannelReceiver* SolidSyslogPosixChannelReceiver_Create(
         const struct SolidSyslogPosixChannelReceiverConfig* config
     );
-    /** Release the pool slot, close the socket and remove its file. */
+    /** Release the pool slot, close the socket and remove its file. A file
+     *  another receiver has since put at the path is left. */
     void SolidSyslogPosixChannelReceiver_Destroy(struct SolidSyslogPosixChannelReceiver * receiver);
 
     /** Take one waiting request, if there is one, and pass it to
