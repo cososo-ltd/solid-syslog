@@ -2,6 +2,7 @@
 #include <string>
 
 #include "CppUTest/TestHarness.h"
+#include "InvalidPrival.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogFormatter.h"
 #include "SolidSyslogMessageFormatter.h"
@@ -118,18 +119,28 @@ TEST(SolidSyslogMessageFormatter, HighestSeverityProducesCorrectPrival)
 
 TEST(SolidSyslogMessageFormatter, OutOfRangeFacilityProducesErrorPrival)
 {
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) -- intentionally testing out-of-range input
-    message.Facility = (enum SolidSyslogFacility) 24;
+    InvalidPrival_SetFacility(&message, 24U);
+    format();
+    CHECK_PRIVAL("<43>");
+}
+
+TEST(SolidSyslogMessageFormatter, FacilityWhoseLowByteIsInRangeProducesErrorPrival)
+{
+    InvalidPrival_SetFacility(&message, 256U);
     format();
     CHECK_PRIVAL("<43>");
 }
 
 TEST(SolidSyslogMessageFormatter, OutOfRangeSeverityProducesErrorPrival)
 {
-    enum SolidSyslogSeverity invalid = SOLIDSYSLOG_SEVERITY_DEBUG;
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) -- intentionally testing out-of-range input
-    invalid = static_cast<enum SolidSyslogSeverity>(static_cast<int>(invalid) + 1);
-    message.Severity = invalid;
+    InvalidPrival_SetSeverity(&message, 8U);
+    format();
+    CHECK_PRIVAL("<43>");
+}
+
+TEST(SolidSyslogMessageFormatter, SeverityWhoseLowByteIsInRangeProducesErrorPrival)
+{
+    InvalidPrival_SetSeverity(&message, 256U);
     format();
     CHECK_PRIVAL("<43>");
 }
