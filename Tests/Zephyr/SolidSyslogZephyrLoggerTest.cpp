@@ -77,3 +77,8 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsHostname)
 
     STRCMP_EQUAL("device-7", SentField(SYSLOG_FIELD_HOSTNAME).c_str());
 }
+
+TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheAppNameKconfigNames)
+{
+    STRCMP_EQUAL("pump-controller", SentField(SYSLOG_FIELD_APP_NAME).c_str());
+}
