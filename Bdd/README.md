@@ -50,8 +50,8 @@ From inside the `gcc` devcontainer:
 
 ```bash
 behave Bdd/features/syslog.feature              # one feature
-behave --tags='not @wip and not @no_rtc and not @passthrough' Bdd/features/   # full Linux suite
-BDD_BUFFER=passthrough behave --tags='not @wip and not @no_rtc and not @buffered' Bdd/features/   # the passthrough lane
+behave --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/   # full Linux suite
+BDD_BUFFER=passthrough behave --tags='not @wip and not @no_rtc and not @buffered and not @isolated_caller' Bdd/features/   # the passthrough lane
 ```
 
 The target binary and oracle path default to the values

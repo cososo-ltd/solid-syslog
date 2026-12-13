@@ -9,7 +9,9 @@ whichever the store's path names. Either is sealed or encrypted through the
 pack's PSA Crypto policies where a scenario asks. Its TLS sender registers the test credentials with
 Zephyr and draws a new stream from the pack when the harness changes a TLS
 setting. The harness leaves out the scenarios tagged `@cipher`, which the
-pack's stream does not offer.
+pack's stream does not offer. It is built with user mode, and runs
+[an isolated caller](#the-isolated-caller) that logs through the pack's
+channel.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. `bdd-zephyr-norflash-syslogng` runs the
@@ -34,6 +36,8 @@ a linker script or a driver source.
 | `boards/<board>.overlay` | What the target changes in Zephyr's devicetree for one board, found the same way |
 | `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
 | `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, written by polling and received under interrupt, and Zephyr's fatal error handler |
+| `BddTargetIsolatedCaller_UserMode.c` | The isolated caller: a thread in user mode, its memory domain, and the pack's channel it logs through |
+| `BddTargetIsolatedCaller_NoUserMode.c` | The same command in a build without user mode, where the channel calls the logger directly and nothing is isolated |
 | `BddTargetBoardRun_Semihosting.c` | The end of a run under an emulator, through semihosting |
 | `BddTargetBoardRun_Console.c` | A run on a board with only its console: a banner at the start, and an exit line and a halt at the end |
 | `BddTargetBoardClock_System.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
@@ -57,7 +61,8 @@ UART and the Ethernet controller are found there and not in this directory.
 Where two boards need different code, each has a whole file and
 `CMakeLists.txt` adds one of them, by what the board's settings build in:
 `CONFIG_SEMIHOST` for how a run ends and where the store's files are, and
-`CONFIG_RTC` for the clock. No source file tests which board it is built for.
+`CONFIG_RTC` for the clock. `CONFIG_USERSPACE` chooses the isolated caller's
+file the same way. No source file tests which board it is built for.
 
 The library reaches the application as a Zephyr module. `CMakeLists.txt` adds
 the repository's root to `EXTRA_ZEPHYR_MODULES`, Zephyr reads
@@ -114,7 +119,40 @@ target's ELF.
   show that a byte can be programmed twice. The run on the board does.
 - A run ends through semihosting, which `CONFIG_SEMIHOST` builds in and QEMU
   turns into its own exit status. A fatal error Zephyr raises is written to
-  the console as `[board] fault:` and ends the run with status 3.
+  the console as `[board] fault:` and ends the run with status 3, unless the
+  thread at fault is the isolated caller.
+
+## The isolated caller
+
+`prj.conf` turns on `CONFIG_USERSPACE` for every board. The pipeline's threads
+stay in supervisor mode, so the scenarios the target ran before run as they
+did. `set isolated <request>` at the prompt runs one more thread, from start
+to finish, in user mode:
+
+| Request | The thread |
+|---|---|
+| `send` | logs the current message with `SolidSyslogChannel_Log` |
+| `send-custom` | logs it with a structured-data element of its own, `caller@32473` |
+| `bad-memory` | submits a request whose MSG is memory it cannot read |
+
+- The channel is created for the thread in supervisor mode and destroyed when
+  the thread has ended, with `IsolatedCaller` as its APP-NAME and `caller-1`
+  as its PROCID.
+- The thread's memory domain holds the pack's channel partition, a partition
+  with the copy of the message it logs, and Zephyr's C library partition.
+  The logger and the rest of the target are outside it.
+- The answer is `[isolated] returned`, or `[isolated] ended by the kernel:`
+  and Zephyr's reason. The target's fatal error handler returns for this
+  thread and no other, so Zephyr ends the thread and the run continues.
+- `CONFIG_PRIVILEGED_STACK_SIZE` is raised to hold the record the logger makes
+  on the thread's privileged stack.
+- The scenarios are those tagged `@isolated_caller`. `behave-zephyr` selects
+  them under QEMU, and the board's run script selects them for this image.
+
+Building with `-DCONFIG_USERSPACE=n` after `--` gives the same target with no
+user mode. `set isolated send` then logs through a channel on the interactive
+thread, and the other requests are refused. `build-zephyr` builds it that way
+as well, and does not run it.
 
 ## On the NUCLEO-F767ZI
 

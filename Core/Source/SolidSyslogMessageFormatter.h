@@ -14,8 +14,25 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
+    /* Storage sizes of the header fields: each carries a NUL slot, so the
+     * usable width is one less. */
+    enum
+    {
+        SOLIDSYSLOG_MAX_APP_NAME_SIZE = 49,
+        SOLIDSYSLOG_MAX_HOSTNAME_SIZE = 256,
+        SOLIDSYSLOG_MAX_MSGID_SIZE = 33,
+        SOLIDSYSLOG_MAX_PROCESS_ID_SIZE = 129
+    };
+
+    /* The UTF-8 byte order mark that opens MSG. */
+    enum
+    {
+        SOLIDSYSLOG_BOM_SIZE = 3
+    };
+
     struct SolidSyslogFormatter;
     struct SolidSyslogMessage;
+    struct SolidSyslogRequest;
     struct SolidSyslogStructuredData;
 
     /* The per-instance inputs the message formatter reads while building an
@@ -46,6 +63,16 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         const struct SolidSyslogMessageFormatterContext* context,
         struct SolidSyslogStructuredData** messageSd,
         size_t messageSdCount
+    );
+
+    /* As SolidSyslogMessageFormatter_Format, for an event that arrived as a
+     * request: APP-NAME, PROCID and the SD that follows the per-instance SDs
+     * are the request's, and context's GetAppName and GetProcessId are not
+     * called. No byte outside a request text's stated length is read. */
+    void SolidSyslogMessageFormatter_FormatRequest(
+        struct SolidSyslogFormatter * formatter,
+        const struct SolidSyslogRequest* request,
+        const struct SolidSyslogMessageFormatterContext* context
     );
 
 SOLIDSYSLOG_EXTERN_C_END

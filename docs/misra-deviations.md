@@ -276,13 +276,14 @@ boundary. Each affected wrapper concentrates the cast in a single
 not one per callback (see `LwipRawTcpStream_SelfFromArg` for the
 canonical shape).
 
-The same shape arises once inside Core, where the library runs a
+The same shape arises inside Core, where the library runs a
 continuation of its own rather than a third party's. `SolidSyslog_Log`
 hands a `struct LogRequest*` to the scratch's `WithScratch` as its
 `void* context`, and the continuation in `SolidSyslog.c` casts it back to
 `struct LogRequest*`. Every scratch passes the pointer through unchanged,
 so the cast only ever meets the pointer the logger supplied. Accepted
-under S38.01 (#633).
+under S38.01 (#633). `SolidSyslog_LogRequest` makes the same round trip
+with a `struct LogRequestCall*`, accepted under S37.20 (#1382).
 
 The Zephyr pack's TLS refusal unit has the same round trip with a scalar
 behind it. It registers a certificate verification callback with Zephyr
@@ -302,8 +303,8 @@ third-party API contract (the public `Send` / `SendTo` interface) is
 ### Scope
 
 - **Strict level** - `Core/Source/`: the `SelfFromBase` helpers on every vtable
-  class, the Formatter storage cast of sub-case (b), and the one
-  continuation-context cast of sub-case (c) in `SolidSyslog.c`.
+  class, the Formatter storage cast of sub-case (b), and the
+  continuation-context casts of sub-case (c) in `SolidSyslog.c`.
 - **Pragmatic level** - `Platform/*/Source/`: the same `SelfFromBase` shape in
   each adapter, the per-platform Address downcasts, and the callback `void*`
   casts of sub-case (c). Every pack that declares a vtable class is in scope.

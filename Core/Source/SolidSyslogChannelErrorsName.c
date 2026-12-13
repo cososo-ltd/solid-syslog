@@ -1,0 +1,22 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#include "SolidSyslogChannelErrors.h"
+
+#include <stdint.h>
+
+#include "SolidSyslogErrorName.h"
+
+/* Indexed by the enum, so no name can shift; a code without one is NULL. */
+const char* SolidSyslogChannelErrors_Name(int32_t detail)
+{
+    static const char* const names[SOLIDSYSLOG_CHANNEL_ERROR_MAX] = {
+        [SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED] = "POOL_EXHAUSTED",
+        [SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY] = "UNKNOWN_DESTROY",
+        [SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG] = "CREATE_NULL_CONFIG",
+        [SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_LOGGER] = "CREATE_NULL_LOGGER",
+    };
+
+    return SolidSyslogErrorName_Lookup(names, (int32_t) SOLIDSYSLOG_CHANNEL_ERROR_MAX, detail);
+}

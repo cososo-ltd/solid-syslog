@@ -4,9 +4,11 @@
  * code serves whichever board the build names. It is written by polling and
  * received under interrupt, because a line sent whole arrives faster than a
  * thread can poll for it. A fatal error Zephyr raises is reported through
- * BddTargetBoard_Fault. How a run ends is the board's, in
- * BddTargetBoardRun_*.c. */
+ * BddTargetBoard_Fault, unless the isolated caller raised it. How a run ends
+ * is the board's, in BddTargetBoardRun_*.c. */
 #include "BddTargetBoard.h"
+
+#include "BddTargetIsolatedCaller.h"
 
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
@@ -89,11 +91,16 @@ void BddTargetBoard_Fault(const char* what, const char* where)
 }
 
 /* Replaces Zephyr's own handler, which is a weak symbol, so that a fatal error
- * ends the run as any other fault does. */
+ * ends the run as any other fault does. A fault of the isolated caller is the
+ * exception: the handler returns, and Zephyr ends that thread alone. */
 void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf* esf)
 {
     (void) esf;
-    BddTargetBoard_Fault("Zephyr fatal error:", FatalReasonName(reason));
+    const char* name = FatalReasonName(reason);
+    if (!BddTargetIsolatedCaller_IsAtFault(name))
+    {
+        BddTargetBoard_Fault("Zephyr fatal error:", name);
+    }
 }
 
 static inline const char* FatalReasonName(unsigned int reason)

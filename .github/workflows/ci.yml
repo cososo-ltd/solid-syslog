@@ -1220,6 +1220,10 @@ jobs:
           -DKEEP_PEER_CERT=1
           -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1
           -DSOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1
+          -DCONFIG_USERSPACE=1
+          '-DK_APP_BMEM(partition)='
+          '-DK_APP_DMEM(partition)='
+          '-DK_APPMEM_PARTITION_DEFINE(name)=struct k_mem_partition name'
           -ICore/Interface
           -ICore/Source
           -IPlatform/StdAtomic/Interface
@@ -1332,6 +1336,10 @@ jobs:
             -DKEEP_PEER_CERT=1 \
             -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1 \
             -DSOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1 \
+            -DCONFIG_USERSPACE=1 \
+            '-DK_APP_BMEM(partition)=' \
+            '-DK_APP_DMEM(partition)=' \
+            '-DK_APPMEM_PARTITION_DEFINE(name)=struct k_mem_partition name' \
             -DMAXHOSTNAMELEN=256 \
             -DINET_ADDR_LEN=18 \
             -ICore/Interface \
@@ -1408,6 +1416,10 @@ jobs:
             -DKEEP_PEER_CERT=1 \
             -DCONFIG_SOLIDSYSLOG_ZEPHYR_STREAM_TLS_PEER_INSPECTION=1 \
             -DSOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1 \
+            -DCONFIG_USERSPACE=1 \
+            '-DK_APP_BMEM(partition)=' \
+            '-DK_APP_DMEM(partition)=' \
+            '-DK_APPMEM_PARTITION_DEFINE(name)=struct k_mem_partition name' \
             -DMAXHOSTNAMELEN=256 \
             -DINET_ADDR_LEN=18 \
             -ICore/Interface \
@@ -1629,7 +1641,7 @@ jobs:
           ORACLE_FORMAT: otel-jsonl
         run: >
           behave --junit --junit-directory Bdd/junit
-          --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough'
+          --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller'
           Bdd/features/
 
       - name: BDD Test Report (Windows)
@@ -2792,6 +2804,15 @@ jobs:
             echo "::error::SolidSyslog was built with CONFIG_SOLIDSYSLOG off"
             exit 1
           fi
+
+      # The pack's channel crosses to the logger by a system call, which is a
+      # direct call in a build without user mode. The target is built that
+      # way as well, so that the channel is compiled and linked without it.
+      - name: Build the Zephyr BDD target with user mode off
+        run: |
+          west build -b mps2/an385 -d build/zephyr-usermode-off Bdd/Targets/Zephyr -- -DCONFIG_USERSPACE=n
+          grep -q '^# CONFIG_USERSPACE is not set$' build/zephyr-usermode-off/zephyr/.config \
+            || { echo "::error::the build still has user mode"; exit 1; }
 
       - name: Upload Zephyr BDD target ELF
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

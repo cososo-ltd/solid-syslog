@@ -1125,3 +1125,38 @@ TEST(SolidSyslogFormatter, WritingThroughBytesMovesNothing)
 
     CHECK_LENGTH(0);
 }
+
+TEST(SolidSyslogFormatter, BoundedBytesWritesTheBytesWithinLength)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "hello", 3);
+
+    CHECK_FORMATTED("hel");
+}
+
+TEST(SolidSyslogFormatter, BoundedBytesStopsAtANulWithinLength)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "he\0lo", 5);
+
+    CHECK_FORMATTED("he");
+}
+
+TEST(SolidSyslogFormatter, BoundedBytesReplacesAnInvalidByte)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "a\xFFz", 3);
+
+    CHECK_FORMATTED("a\xEF\xBF\xBDz");
+}
+
+TEST(SolidSyslogFormatter, BoundedBytesPassesAValidFourByteCodepointThrough)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "\xF0\x9F\x98\x80!", 5);
+
+    CHECK_FORMATTED("\xF0\x9F\x98\x80!");
+}
+
+TEST(SolidSyslogFormatter, BoundedBytesReplacesALeadWhoseContinuationLiesBeyondLength)
+{
+    SolidSyslogFormatter_BoundedBytes(formatter, "a\xC3\xA9", 2);
+
+    CHECK_FORMATTED("a\xEF\xBF\xBD");
+}

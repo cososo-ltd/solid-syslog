@@ -15,6 +15,7 @@
  * keeps it. */
 #include "BddTargetBoard.h"
 #include "BddTargetCountingNorFlash.h"
+#include "BddTargetIsolatedCaller.h"
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
@@ -60,6 +61,7 @@ static const struct BddTargetRtosPipelineConfig pipelineConfig = {
     .CreateStoreBlockDevice = BddTargetStore_CreateBlockDevice,
     .DestroyStoreBlockDevice = BddTargetStore_DestroyBlockDevice,
     .DescribeStoreMedium = BddTargetCountingNorFlash_Describe,
+    .RunIsolatedCaller = BddTargetIsolatedCaller_Run,
 };
 
 int main(void)

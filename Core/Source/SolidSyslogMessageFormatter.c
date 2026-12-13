@@ -13,6 +13,7 @@
 #include "SolidSyslogHeaderFieldFunction.h"
 #include "SolidSyslogHeaderFieldPrivate.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogRequest.h"
 #include "SolidSyslogSdElementPrivate.h"
 #include "SolidSyslogStructuredData.h"
 #include "SolidSyslogTimestamp.h"
@@ -21,16 +22,16 @@
 
 struct SolidSyslogFormatter;
 
-enum
-{
-    SOLIDSYSLOG_MAX_APP_NAME_SIZE = 49,
-    SOLIDSYSLOG_MAX_HOSTNAME_SIZE = 256,
-    SOLIDSYSLOG_MAX_MSGID_SIZE = 33,
-    SOLIDSYSLOG_MAX_PROCESS_ID_SIZE = 129
-};
-
+static inline void MessageFormatter_FormatUpToHostname(
+    struct SolidSyslogFormatter* formatter,
+    uint8_t prival,
+    const struct SolidSyslogMessageFormatterContext* context
+);
 static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* formatter, uint8_t prival);
-static inline uint8_t MessageFormatter_MakePrival(const struct SolidSyslogMessage* message);
+static inline uint8_t MessageFormatter_MakePrival(
+    enum SolidSyslogFacility requestedFacility,
+    enum SolidSyslogSeverity requestedSeverity
+);
 static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(uint8_t facility, uint8_t severity);
 static inline bool MessageFormatter_PrivalComponentsAreValid(uint8_t facility, uint8_t severity);
 static inline bool MessageFormatter_FacilityIsValid(uint8_t facility);
@@ -46,6 +47,27 @@ static inline void MessageFormatter_FormatStringField(
     size_t maxSize
 );
 static inline void MessageFormatter_FormatMsgId(struct SolidSyslogFormatter* formatter, const char* messageId);
+static inline void MessageFormatter_FormatTextField(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* text,
+    size_t maxSize
+);
+static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text);
+static inline void MessageFormatter_FormatRequestMsg(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* msg
+);
+static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInText(
+    const struct SolidSyslogRequestText* msg
+);
+static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRequestText* text);
+static inline bool MessageFormatter_TextHasContent(const struct SolidSyslogRequestText* text);
+static inline void MessageFormatter_FormatRequestStructuredData(
+    struct SolidSyslogFormatter* formatter,
+    struct SolidSyslogStructuredData** baseSd,
+    size_t baseSdCount,
+    const struct SolidSyslogRequestText* requestSd
+);
 static inline bool MessageFormatter_StringIsValid(const char* value);
 static inline void MessageFormatter_FormatStructuredData(
     struct SolidSyslogFormatter* formatter,
@@ -70,16 +92,10 @@ void SolidSyslogMessageFormatter_Format(
     size_t messageSdCount
 )
 {
-    MessageFormatter_FormatPrival(formatter, MessageFormatter_MakePrival(message));
-    SolidSyslogFormatter_AsciiCharacter(formatter, '1');
-    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
-    MessageFormatter_FormatTimestamp(formatter, context->Clock);
-    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
-    MessageFormatter_FormatStringField(
+    MessageFormatter_FormatUpToHostname(
         formatter,
-        context->GetHostname,
-        context->GetHostnameContext,
-        SOLIDSYSLOG_MAX_HOSTNAME_SIZE
+        MessageFormatter_MakePrival(message->Facility, message->Severity),
+        context
     );
     SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
     MessageFormatter_FormatStringField(
@@ -102,6 +118,27 @@ void SolidSyslogMessageFormatter_Format(
     MessageFormatter_FormatMsg(formatter, message->Msg);
 }
 
+/* <PRIVAL>1 TIMESTAMP HOSTNAME: the start of the header, common to a
+ * message and a request. */
+static inline void MessageFormatter_FormatUpToHostname(
+    struct SolidSyslogFormatter* formatter,
+    uint8_t prival,
+    const struct SolidSyslogMessageFormatterContext* context
+)
+{
+    MessageFormatter_FormatPrival(formatter, prival);
+    SolidSyslogFormatter_AsciiCharacter(formatter, '1');
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatTimestamp(formatter, context->Clock);
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatStringField(
+        formatter,
+        context->GetHostname,
+        context->GetHostnameContext,
+        SOLIDSYSLOG_MAX_HOSTNAME_SIZE
+    );
+}
+
 static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* formatter, uint8_t prival)
 {
     SolidSyslogFormatter_AsciiCharacter(formatter, '<');
@@ -109,10 +146,13 @@ static inline void MessageFormatter_FormatPrival(struct SolidSyslogFormatter* fo
     SolidSyslogFormatter_AsciiCharacter(formatter, '>');
 }
 
-static inline uint8_t MessageFormatter_MakePrival(const struct SolidSyslogMessage* message)
+static inline uint8_t MessageFormatter_MakePrival(
+    enum SolidSyslogFacility requestedFacility,
+    enum SolidSyslogSeverity requestedSeverity
+)
 {
-    uint8_t facility = (uint8_t) message->Facility;
-    uint8_t severity = (uint8_t) message->Severity;
+    uint8_t facility = (uint8_t) requestedFacility;
+    uint8_t severity = (uint8_t) requestedSeverity;
     uint8_t prival =
         MessageFormatter_CombineFacilityAndSeverity(SOLIDSYSLOG_FACILITY_SYSLOG, SOLIDSYSLOG_SEVERITY_ERROR);
 
@@ -267,4 +307,120 @@ static inline const char* MessageFormatter_SkipLeadingBom(const char* msg)
         result = &msg[3];
     }
     return result;
+}
+
+void SolidSyslogMessageFormatter_FormatRequest(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequest* request,
+    const struct SolidSyslogMessageFormatterContext* context
+)
+{
+    MessageFormatter_FormatUpToHostname(
+        formatter,
+        MessageFormatter_MakePrival(request->Facility, request->Severity),
+        context
+    );
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatTextField(formatter, &request->AppName, SOLIDSYSLOG_MAX_APP_NAME_SIZE);
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatTextField(formatter, &request->ProcessId, SOLIDSYSLOG_MAX_PROCESS_ID_SIZE);
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatTextField(formatter, &request->MessageId, SOLIDSYSLOG_MAX_MSGID_SIZE);
+    SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+    MessageFormatter_FormatRequestStructuredData(formatter, context->Sd, context->SdCount, &request->Sd);
+    MessageFormatter_FormatRequestMsg(formatter, &request->Msg);
+}
+
+/* maxSize carries a NUL slot, as it does for a field a callback writes. */
+static inline void MessageFormatter_FormatTextField(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* text,
+    size_t maxSize
+)
+{
+    size_t lengthBefore = SolidSyslogFormatter_Length(formatter);
+
+    if (MessageFormatter_TextIsPresent(text))
+    {
+        size_t width = maxSize - 1U;
+        SolidSyslogFormatter_PrintUsAsciiString(formatter, text->Bytes, (text->Length < width) ? text->Length : width);
+    }
+
+    if (SolidSyslogFormatter_Length(formatter) == lengthBefore)
+    {
+        SolidSyslogFormatter_NilValue(formatter);
+    }
+}
+
+static inline bool MessageFormatter_TextIsPresent(const struct SolidSyslogRequestText* text)
+{
+    return (text->Bytes != NULL) && (text->Length > 0U);
+}
+
+static inline void MessageFormatter_FormatRequestStructuredData(
+    struct SolidSyslogFormatter* formatter,
+    struct SolidSyslogStructuredData** baseSd,
+    size_t baseSdCount,
+    const struct SolidSyslogRequestText* requestSd
+)
+{
+    size_t lengthBefore = SolidSyslogFormatter_Length(formatter);
+    struct SolidSyslogSdElement element;
+
+    SolidSyslogSdElement_FromFormatter(&element, formatter);
+    MessageFormatter_FormatSdElements(&element, baseSd, baseSdCount);
+
+    if (MessageFormatter_TextIsPresent(requestSd))
+    {
+        SolidSyslogFormatter_BoundedBytes(formatter, requestSd->Bytes, requestSd->Length);
+    }
+
+    if (SolidSyslogFormatter_Length(formatter) == lengthBefore)
+    {
+        SolidSyslogFormatter_NilValue(formatter);
+    }
+}
+
+static inline void MessageFormatter_FormatRequestMsg(
+    struct SolidSyslogFormatter* formatter,
+    const struct SolidSyslogRequestText* msg
+)
+{
+    struct SolidSyslogRequestText body = MessageFormatter_SkipLeadingBomInText(msg);
+
+    if (MessageFormatter_TextHasContent(&body))
+    {
+        SolidSyslogFormatter_AsciiCharacter(formatter, ' ');
+        SolidSyslogFormatter_Bom(formatter);
+        SolidSyslogFormatter_BoundedBytes(formatter, body.Bytes, body.Length);
+    }
+}
+
+/* A text ends at a NUL, so one that starts with a NUL has nothing in it. */
+static inline bool MessageFormatter_TextHasContent(const struct SolidSyslogRequestText* text)
+{
+    return MessageFormatter_TextIsPresent(text) && (text->Bytes[0] != '\0');
+}
+
+static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInText(
+    const struct SolidSyslogRequestText* msg
+)
+{
+    struct SolidSyslogRequestText body = *msg;
+
+    if (MessageFormatter_TextStartsWithBom(msg))
+    {
+        body.Bytes = &msg->Bytes[SOLIDSYSLOG_BOM_SIZE];
+        body.Length = msg->Length - (size_t) SOLIDSYSLOG_BOM_SIZE;
+    }
+
+    return body;
+}
+
+static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRequestText* text)
+{
+    const unsigned char* bytes = (const unsigned char*) text->Bytes;
+
+    return (bytes != NULL) && (text->Length >= (size_t) SOLIDSYSLOG_BOM_SIZE) && (bytes[0] == 0xEFU) &&
+           (bytes[1] == 0xBBU) && (bytes[2] == 0xBFU);
 }

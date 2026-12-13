@@ -112,6 +112,24 @@ ALLOWED = [
         "zephyr/ directory here holds the module definition and none of Zephyr",
     ),
     (
+        "docs/platforms/zephyr/setup.md",
+        "zephyr/app_memory/app_memdomain.h",
+        "a header of Zephyr's own, which an application includes by this path; the "
+        "zephyr/ directory here holds the module definition and none of Zephyr",
+    ),
+    (
+        "docs/platforms/zephyr/setup.md",
+        "zephyr/kernel.h",
+        "a header of Zephyr's own, which an application includes by this path; the "
+        "zephyr/ directory here holds the module definition and none of Zephyr",
+    ),
+    (
+        "docs/platforms/zephyr/setup.md",
+        "zephyr/sys/libc-hooks.h",
+        "a header of Zephyr's own, which an application includes by this path; the "
+        "zephyr/ directory here holds the module definition and none of Zephyr",
+    ),
+    (
         "docs/NAMING.md",
         WHOLE_FILE,
         "is about identifiers rather than written with them, so it quotes rejected "

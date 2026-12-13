@@ -363,10 +363,10 @@ End-to-end tests run against per-target oracle pairs. The Linux pair uses the
 rebuilding, or run from the gcc container:
 
 ```bash
-behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough'
+behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller'
 ```
 
-In the behave-linux container, Ctrl+Shift+B runs `behave Bdd/features/` automatically.
+In the behave-linux container, Ctrl+Shift+B runs the same command.
 
 For the FreeRTOS pair (cross-build the BDD target ELF, then drive QEMU through
 Behave inside `freertos-target`), see `Bdd/README.md`.

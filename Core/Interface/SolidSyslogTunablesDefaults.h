@@ -618,6 +618,25 @@
 #endif
 
 /**
+ * Role pool: Channel. Number of channel instances each compiled
+ * implementation's static pool can hold at once.
+ *
+ * Default 1 - one channel carries one identity, so a device whose isolated
+ * code logs under a single APP-NAME and PROCID callback needs one. Bump via
+ * SOLIDSYSLOG_USER_TUNABLES_FILE for each further identity, or each further
+ * logger isolated code reaches.
+ *
+ * Floor: 1. Sub-floor values rejected at compile time.
+ */
+#ifndef SOLIDSYSLOG_CHANNEL_POOL_SIZE
+#define SOLIDSYSLOG_CHANNEL_POOL_SIZE 1U
+#endif
+
+#if SOLIDSYSLOG_CHANNEL_POOL_SIZE < 1
+#error "SOLIDSYSLOG_CHANNEL_POOL_SIZE must be >= 1"
+#endif
+
+/**
  * Role pool: TLS stream. Number of TLS stream instances each compiled
  * implementation's static pool can hold at once.
  *

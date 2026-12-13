@@ -26,6 +26,14 @@ config SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
 	help
 	  Build SolidSyslogZephyrAtomicCounter, which fills the AtomicCounter role.
 
+config SOLIDSYSLOG_ZEPHYR_CHANNEL
+	bool "Channel over a system call"
+	default y
+	help
+	  Build SolidSyslogZephyrChannel, which fills the Channel role. With
+	  USERSPACE a thread in user mode logs through it. Without, it calls
+	  the logger directly.
+
 config SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME
 	bool "Uptime callback over k_uptime_get"
 	default y
@@ -301,6 +309,13 @@ config SOLIDSYSLOG_ATOMIC_COUNTER_POOL_SIZE
 	depends on SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
 	help
 	  Sets SOLIDSYSLOG_ATOMIC_COUNTER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
+config SOLIDSYSLOG_CHANNEL_POOL_SIZE
+	int "channels"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_CHANNEL
+	help
+	  Sets SOLIDSYSLOG_CHANNEL_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
 config SOLIDSYSLOG_ADDRESS_POOL_SIZE
 	int "destination addresses"

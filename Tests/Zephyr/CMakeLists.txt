@@ -72,6 +72,25 @@ zephyr_add_test(SolidSyslogZephyrMutexTest
         ErrorHandlerFake
 )
 
+# Both modes of the one class: the system call as a direct call, and as a trap
+# into its verification function, which only a build with user mode compiles.
+zephyr_add_test(SolidSyslogZephyrChannelTest
+    SOURCES
+        SolidSyslogZephyrChannelTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannel.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelUserMode.c
+        ${ZEPHYR_FAKES}/ZephyrUserModeFake.c
+        ${CMAKE_SOURCE_DIR}/Tests/SenderFake.c
+        ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Tests
+)
+target_compile_definitions(SolidSyslogZephyrChannelTest PRIVATE CONFIG_USERSPACE=1)
+
 # The counter's own tests beside the shared AtomicCounter contract suite.
 zephyr_add_test(SolidSyslogZephyrAtomicCounterTest
     SOURCES

@@ -36,7 +36,7 @@ misra-c2012-11.3:Core/Source/SolidSyslogBlockStore.c:87
 misra-c2012-11.3:Core/Source/SolidSyslogCircularBuffer.c:190
 misra-c2012-11.3:Core/Source/SolidSyslogEventSd.c:61
 misra-c2012-11.3:Core/Source/SolidSyslogFileBlockDevice.c:115
-misra-c2012-11.3:Core/Source/SolidSyslogFormatter.c:83
+misra-c2012-11.3:Core/Source/SolidSyslogFormatter.c:89
 misra-c2012-11.3:Core/Source/SolidSyslogMetaSd.c:64
 misra-c2012-11.3:Core/Source/SolidSyslogNorFlashBlockDevice.c:125
 misra-c2012-11.3:Core/Source/SolidSyslogOriginSd.c:64
@@ -110,6 +110,7 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:36
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:56
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicy.c:79
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c:40
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrChannel.c:56
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:77
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrFsFile.c:64
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256Policy.c:68
@@ -142,7 +143,8 @@ misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:896
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:756
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1075
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
-misra-c2012-11.5:Core/Source/SolidSyslog.c:953
+misra-c2012-11.5:Core/Source/SolidSyslog.c:966
+misra-c2012-11.5:Core/Source/SolidSyslog.c:1012
 misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspectionCallback.c:103
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
@@ -155,23 +157,21 @@ misra-c2012-18.7:Core/Source/SolidSyslogFormatter.c:16
 
 # D.006 — Rule 11.8: const-strip false-positives + platform-API (Winsock, lwIP, VxWorks)
 # See docs/misra-deviations.md#d006
-misra-c2012-11.8:Core/Source/SolidSyslog.c:157
-misra-c2012-11.8:Core/Source/SolidSyslog.c:158
-misra-c2012-11.8:Core/Source/SolidSyslog.c:159
-misra-c2012-11.8:Core/Source/SolidSyslog.c:160
-misra-c2012-11.8:Core/Source/SolidSyslog.c:161
-misra-c2012-11.8:Core/Source/SolidSyslog.c:162
-misra-c2012-11.8:Core/Source/SolidSyslog.c:163
-misra-c2012-11.8:Core/Source/SolidSyslog.c:164
-misra-c2012-11.8:Core/Source/SolidSyslog.c:165
-misra-c2012-11.8:Core/Source/SolidSyslog.c:166
-misra-c2012-11.8:Core/Source/SolidSyslog.c:167
-misra-c2012-11.8:Core/Source/SolidSyslog.c:168
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:76
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:78
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:85
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:92
+misra-c2012-11.8:Core/Source/SolidSyslog.c:170
+misra-c2012-11.8:Core/Source/SolidSyslog.c:171
+misra-c2012-11.8:Core/Source/SolidSyslog.c:172
+misra-c2012-11.8:Core/Source/SolidSyslog.c:173
+misra-c2012-11.8:Core/Source/SolidSyslog.c:174
+misra-c2012-11.8:Core/Source/SolidSyslog.c:175
+misra-c2012-11.8:Core/Source/SolidSyslog.c:176
+misra-c2012-11.8:Core/Source/SolidSyslog.c:177
+misra-c2012-11.8:Core/Source/SolidSyslog.c:178
+misra-c2012-11.8:Core/Source/SolidSyslog.c:179
+misra-c2012-11.8:Core/Source/SolidSyslog.c:180
+misra-c2012-11.8:Core/Source/SolidSyslog.c:181
 misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:101
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:108
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:117
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:65
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:97
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:227
@@ -202,7 +202,6 @@ misra-c2012-2.4:Core/Interface/SolidSyslogTransport.h:12
 misra-c2012-2.4:Core/Interface/SolidSyslogUdpPayload.h:22
 misra-c2012-2.4:Core/Source/SolidSyslogBlockSequence.c:20
 misra-c2012-2.4:Core/Source/SolidSyslogFormatter.h:18
-misra-c2012-2.4:Core/Source/SolidSyslogMessageFormatter.c:25
 misra-c2012-2.4:Core/Source/SolidSyslogRecordStore.c:18
 misra-c2012-2.4:Core/Source/SolidSyslogStreamSender.c:32
 misra-c2012-2.4:Platform/WolfSsl/Source/SolidSyslogWolfSslAesGcmPolicyPrivate.h:18
@@ -220,7 +219,6 @@ misra-c2012-5.7:Core/Source/SolidSyslogCrc16.c:16
 misra-c2012-5.7:Core/Source/SolidSyslogCrc16Policy.c:14
 misra-c2012-5.7:Core/Source/SolidSyslogFileBlockDevice.c:30
 misra-c2012-5.7:Core/Source/SolidSyslogFormatter.h:18
-misra-c2012-5.7:Core/Source/SolidSyslogMessageFormatter.c:25
 misra-c2012-5.7:Core/Source/SolidSyslogOriginSdPrivate.h:17
 misra-c2012-5.7:Core/Source/SolidSyslogRecordStore.c:18
 misra-c2012-5.7:Core/Source/SolidSyslogRecordStorePrivate.h:18

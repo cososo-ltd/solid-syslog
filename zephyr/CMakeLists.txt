@@ -44,6 +44,9 @@ if(CONFIG_SOLIDSYSLOG)
     zephyr_library_sources(${SOLIDSYSLOG_CORE_SOURCES} ${solidsyslog_pack_sources})
     zephyr_library_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source)
 
+    # The channel's system call is declared in a header of the pack's own.
+    zephyr_syscall_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source)
+
     # Zephyr 4.5 gave a flash driver the means to say whether its erased bytes
     # read back, and the NOR flash asks where it can.
     if(NOT KERNEL_VERSION_STRING VERSION_LESS 4.5)

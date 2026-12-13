@@ -2,6 +2,8 @@
 # includes this file, so there is one list.
 set(SOLIDSYSLOG_CORE_SOURCES
     SolidSyslog.c
+    SolidSyslogChannel.c
+    SolidSyslogNullChannel.c
     SolidSyslogStatic.c
     SolidSyslogError.c
     SolidSyslogPendingEvents.c
@@ -76,6 +78,7 @@ set(SOLIDSYSLOG_CORE_SOURCES
     SolidSyslogAddressErrorsName.c
     SolidSyslogAesGcmPolicyErrorsName.c
     SolidSyslogAtomicCounterErrorsName.c
+    SolidSyslogChannelErrorsName.c
     SolidSyslogBlockStoreErrorsName.c
     SolidSyslogCircularBufferErrorsName.c
     SolidSyslogErrorsName.c

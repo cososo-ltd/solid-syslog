@@ -288,6 +288,7 @@ nav:
           - A store on NOR flash: roles/flash-store-costs.md
           - Mutex: api/structSolidSyslogMutex.md
           - AtomicCounter: api/structSolidSyslogAtomicCounter.md
+          - Channel: api/structSolidSyslogChannel.md
           - StructuredData: api/structSolidSyslogStructuredData.md
           - SecurityPolicy: api/structSolidSyslogSecurityPolicy.md
   # What CI measured in the build that produced the site, published so it can

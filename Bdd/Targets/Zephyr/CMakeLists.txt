@@ -88,6 +88,14 @@ else()
         "BDD_TARGET_BOARD_NAME=\"${bdd_board_name}\";BDD_TARGET_BOARD_IMAGE=\"ZEPHYR\";BDD_TARGET_BOARD_BUILD_COMMIT=\"${bdd_board_build_commit}\"")
 endif()
 
+# The isolated caller is a thread in user mode. A build without user mode
+# has the channel and no isolation.
+if(CONFIG_USERSPACE)
+    target_sources(app PRIVATE BddTargetIsolatedCaller_UserMode.c)
+else()
+    target_sources(app PRIVATE BddTargetIsolatedCaller_NoUserMode.c)
+endif()
+
 # A board with a real-time clock keeps the time through a reset.
 if(CONFIG_RTC)
     target_sources(app PRIVATE BddTargetBoardClock_Rtc.c)
