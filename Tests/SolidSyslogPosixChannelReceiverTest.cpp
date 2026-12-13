@@ -409,3 +409,163 @@ TEST(SolidSyslogPosixChannelReceiver, TheErrorSourceNamesItsDetailsThroughChanne
     STRCMP_EQUAL("PosixChannelReceiver", SolidSyslogPosixChannelReceiverErrorSource.Name);
     POINTERS_EQUAL(SolidSyslogChannelErrors_Name, SolidSyslogPosixChannelReceiverErrorSource.DetailName);
 }
+
+static const uint8_t headerOnly[] = {1, 16, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+#define CHECK_REQUEST_REFUSED_ONCE(detail)                   \
+    CHECK_ERROR_REPORTED_ONCE(                               \
+        SOLIDSYSLOG_SEVERITY_WARNING,                        \
+        &SolidSyslogPosixChannelReceiverErrorSource,         \
+        SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED,             \
+        detail                                               \
+    )
+
+TEST(SolidSyslogPosixChannelReceiver, ARequestWithNoTextsIsARecordOfNilValues)
+{
+    create();
+    SocketFake_SetRecvData(headerOnly, sizeof(headerOnly));
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
+    STRCMP_EQUAL("-", field(SYSLOG_FIELD_APP_NAME).c_str());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ADatagramShorterThanItsHeaderIsTakenRefusedAndReported)
+{
+    create();
+    SocketFake_SetRecvData(headerOnly, sizeof(headerOnly) - 1U);
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_REQUEST_REFUSED_ONCE(SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TOO_SHORT);
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ADatagramOfAnotherVersionIsRefusedAndReported)
+{
+    std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
+    datagram[0] = 2;
+    create();
+    SocketFake_SetRecvData(datagram.data(), datagram.size());
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_REQUEST_REFUSED_ONCE(SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_VERSION_UNKNOWN);
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ATextThatRunsPastTheEndOfItsDatagramIsRefusedAndReported)
+{
+    std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
+    datagram[17] = 5; // MSG claims five bytes
+    datagram.insert(datagram.end(), {'h', 'e', 'l', 'l'});
+    create();
+    SocketFake_SetRecvData(datagram.data(), datagram.size());
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_REQUEST_REFUSED_ONCE(SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TEXT_PAST_END);
+    CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AnEarlierTextThatRunsPastTheEndIsRefusedWhateverFollowsIt)
+{
+    std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
+    datagram[10] = 0xFF; // MSGID claims 65280 bytes
+    datagram.insert(datagram.end(), {'h', 'e', 'l', 'l'});
+    create();
+    SocketFake_SetRecvData(datagram.data(), datagram.size());
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_REQUEST_REFUSED_ONCE(SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TEXT_PAST_END);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ARunOfRefusedRequestsIsReportedOnce)
+{
+    create();
+    ErrorHandlerFake_Install(nullptr);
+
+    SocketFake_SetRecvData(headerOnly, 3);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+    SocketFake_SetRecvData(headerOnly, 3);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ARequestThatMakesARecordEndsTheRunOfRefusals)
+{
+    create();
+    SocketFake_SetRecvData(headerOnly, 3);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+    SocketFake_SetRecvData(headerOnly, sizeof(headerOnly));
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+    ErrorHandlerFake_Install(nullptr);
+
+    SocketFake_SetRecvData(headerOnly, 3);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+
+    CHECK_REQUEST_REFUSED_ONCE(SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TOO_SHORT);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AReceiveThatFailsIsReportedWithItsErrnoAndNothingIsTaken)
+{
+    create();
+    SocketFake_FailNextRecvWithErrno(EBADF);
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogPosixChannelReceiverErrorSource,
+        SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,
+        SOLIDSYSLOG_CHANNEL_ERROR_RECEIVE_FAILED,
+        EBADF
+    );
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AnInterruptedReceiveIsNothingWaitingAndNotAFault)
+{
+    create();
+    SocketFake_FailNextRecvWithErrno(EINTR);
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ARunOfFailedReceivesIsReportedOnce)
+{
+    create();
+    ErrorHandlerFake_Install(nullptr);
+
+    SocketFake_FailNextRecvWithErrno(EBADF);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+    SocketFake_FailNextRecvWithErrno(EBADF);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ADatagramTakenEndsTheRunOfFailedReceives)
+{
+    create();
+    SocketFake_FailNextRecvWithErrno(EBADF);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+    SocketFake_SetRecvData(headerOnly, sizeof(headerOnly));
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+    ErrorHandlerFake_Install(nullptr);
+
+    SocketFake_FailNextRecvWithErrno(EBADF);
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
