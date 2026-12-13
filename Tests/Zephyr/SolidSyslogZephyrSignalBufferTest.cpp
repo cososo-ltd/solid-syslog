@@ -68,6 +68,24 @@ TEST(SolidSyslogZephyrSignalBuffer, WriteReachesTheInnerBufferOnce)
     LONGS_EQUAL(1, innerSpy.WriteCount);
 }
 
+TEST(SolidSyslogZephyrSignalBuffer, WriteHandsTheInnerBufferTheRecord)
+{
+    const char record[] = "hello";
+
+    SolidSyslogBuffer_Write(buffer, record, 5);
+
+    POINTERS_EQUAL(record, innerSpy.WrittenData);
+    LONGS_EQUAL(5, innerSpy.WrittenSize);
+}
+
+TEST(SolidSyslogZephyrSignalBuffer, WriteGivesTheSemaphoreCreateWasHandedOnce)
+{
+    SolidSyslogBuffer_Write(buffer, "hello", 5);
+
+    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+    POINTERS_EQUAL(&signal, ZephyrSemFake_LastGiven());
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrSignalBufferPool)
 {
