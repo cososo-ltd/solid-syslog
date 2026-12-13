@@ -12,21 +12,36 @@
 #include "SolidSyslogError.h"
 #include "SolidSyslogPosixChannelReceiver.h"
 #include "SolidSyslogPosixChannelReceiverErrors.h"
-#include "SolidSyslogPosixChannelWire.h"
 #include "SolidSyslogPrival.h"
+
+enum
+{
+    SOLIDSYSLOG_POSIX_CHANNEL_RECEIVER_NO_SOCKET = -1
+};
 
 struct SolidSyslogPosixChannelReceiver
 {
     struct SolidSyslog* Logger;
     struct sockaddr_un Address;
     int Fd;
-    uint8_t Datagram[SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES];
+    bool IsBound;
 };
 
-void SolidSyslogPosixChannelReceiver_Initialise(
+/* False where the socket could not be opened and bound, which it has
+ * reported. */
+bool SolidSyslogPosixChannelReceiver_Initialise(
     struct SolidSyslogPosixChannelReceiver* self,
     const struct SolidSyslogPosixChannelReceiverConfig* config
 );
 void SolidSyslogPosixChannelReceiver_Cleanup(struct SolidSyslogPosixChannelReceiver* self);
+
+static inline void PosixChannelReceiver_Report(
+    enum SolidSyslogSeverity severity,
+    uint16_t category,
+    enum SolidSyslogChannelErrors code
+)
+{
+    SolidSyslog_Error(severity, &SolidSyslogPosixChannelReceiverErrorSource, category, (int32_t) code);
+}
 
 #endif /* SOLIDSYSLOGPOSIXCHANNELRECEIVERPRIVATE_H */

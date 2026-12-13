@@ -6,10 +6,21 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
+#include <sys/un.h>
 
+#include "SolidSyslogChannelErrors.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogPoolAllocator.h"
 #include "SolidSyslogPosixChannelReceiverPrivate.h"
+#include "SolidSyslogPrival.h"
 #include "SolidSyslogTunables.h"
+
+static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChannelReceiverConfig* config);
+static inline bool PosixChannelReceiver_PathFitsAnAddress(const char* path);
+static inline size_t PosixChannelReceiver_IndexFromHandle(const struct SolidSyslogPosixChannelReceiver* receiver);
+static inline void PosixChannelReceiver_CleanupAtIndex(size_t index, void* context);
 
 static bool PosixChannelReceiver_InUse[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
 static struct SolidSyslogPosixChannelReceiver PosixChannelReceiver_Pool[SOLIDSYSLOG_CHANNEL_POOL_SIZE];
@@ -18,19 +29,127 @@ static struct SolidSyslogPoolAllocator PosixChannelReceiver_Allocator = {
     SOLIDSYSLOG_CHANNEL_POOL_SIZE
 };
 
+/* What Create returns when it cannot make one: a receiver with no socket. */
+static struct SolidSyslogPosixChannelReceiver PosixChannelReceiver_Fallback = {
+    .Fd = SOLIDSYSLOG_POSIX_CHANNEL_RECEIVER_NO_SOCKET,
+};
+
 struct SolidSyslogPosixChannelReceiver* SolidSyslogPosixChannelReceiver_Create(
     const struct SolidSyslogPosixChannelReceiverConfig* config
 )
 {
-    size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&PosixChannelReceiver_Allocator);
+    struct SolidSyslogPosixChannelReceiver* handle = &PosixChannelReceiver_Fallback;
 
-    SolidSyslogPosixChannelReceiver_Initialise(&PosixChannelReceiver_Pool[index], config);
+    if (PosixChannelReceiver_ConfigIsValid(config))
+    {
+        size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&PosixChannelReceiver_Allocator);
 
-    return &PosixChannelReceiver_Pool[index];
+        if (SolidSyslogPoolAllocator_IndexIsValid(&PosixChannelReceiver_Allocator, index) == false)
+        {
+            PosixChannelReceiver_Report(
+                SOLIDSYSLOG_POOL_EXHAUSTED_SEVERITY,
+                SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+                SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED
+            );
+        }
+        else if (SolidSyslogPosixChannelReceiver_Initialise(&PosixChannelReceiver_Pool[index], config))
+        {
+            handle = &PosixChannelReceiver_Pool[index];
+        }
+        else
+        {
+            (void) SolidSyslogPoolAllocator_FreeIfInUse(&PosixChannelReceiver_Allocator, index, NULL, NULL);
+        }
+    }
+
+    return handle;
+}
+
+static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChannelReceiverConfig* config)
+{
+    bool valid = false;
+
+    if (config == NULL)
+    {
+        PosixChannelReceiver_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG
+        );
+    }
+    else if (config->Logger == NULL)
+    {
+        PosixChannelReceiver_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_LOGGER
+        );
+    }
+    else if (config->SocketPath == NULL)
+    {
+        PosixChannelReceiver_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_SOCKET_PATH
+        );
+    }
+    else if (!PosixChannelReceiver_PathFitsAnAddress(config->SocketPath))
+    {
+        PosixChannelReceiver_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_TOO_LONG
+        );
+    }
+    else
+    {
+        valid = true;
+    }
+
+    return valid;
+}
+
+static inline bool PosixChannelReceiver_PathFitsAnAddress(const char* path)
+{
+    return strlen(path) < sizeof(((struct sockaddr_un*) NULL)->sun_path);
 }
 
 void SolidSyslogPosixChannelReceiver_Destroy(struct SolidSyslogPosixChannelReceiver* receiver)
 {
-    (void) receiver;
-    (void) SolidSyslogPoolAllocator_FreeIfInUse(&PosixChannelReceiver_Allocator, 0U, NULL, NULL);
+    size_t index = PosixChannelReceiver_IndexFromHandle(receiver);
+    bool released = SolidSyslogPoolAllocator_IndexIsValid(&PosixChannelReceiver_Allocator, index) &&
+                    SolidSyslogPoolAllocator_FreeIfInUse(
+                        &PosixChannelReceiver_Allocator,
+                        index,
+                        PosixChannelReceiver_CleanupAtIndex,
+                        NULL
+                    );
+    if (!released)
+    {
+        PosixChannelReceiver_Report(
+            SOLIDSYSLOG_UNKNOWN_DESTROY_SEVERITY,
+            SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+            SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+        );
+    }
+}
+
+static inline size_t PosixChannelReceiver_IndexFromHandle(const struct SolidSyslogPosixChannelReceiver* receiver)
+{
+    size_t result = SOLIDSYSLOG_CHANNEL_POOL_SIZE;
+    for (size_t poolIndex = 0U; poolIndex < SOLIDSYSLOG_CHANNEL_POOL_SIZE; poolIndex++)
+    {
+        if (receiver == &PosixChannelReceiver_Pool[poolIndex])
+        {
+            result = poolIndex;
+            break;
+        }
+    }
+    return result;
+}
+
+static inline void PosixChannelReceiver_CleanupAtIndex(size_t index, void* context)
+{
+    (void) context;
+    SolidSyslogPosixChannelReceiver_Cleanup(&PosixChannelReceiver_Pool[index]);
 }
