@@ -33,6 +33,7 @@
 enum
 {
     ZEPHYR_LOGGER_SD_META,
+    ZEPHYR_LOGGER_SD_TIME_QUALITY,
     ZEPHYR_LOGGER_SD_ORIGIN,
     ZEPHYR_LOGGER_SD_COUNT
 };
@@ -84,6 +85,7 @@ static int ZephyrLogger_Init(void)
         .GetSysUpTime = SolidSyslogZephyr_GetSysUpTime,
     };
     ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META] = SolidSyslogMetaSd_Create(&metaConfig);
+    ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_TIME_QUALITY] = SolidSyslogZephyrLoggerTimeQuality_Create();
     ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN] = SolidSyslogZephyrLoggerOrigin_Create();
     const struct SolidSyslogConfig config = {
         .Buffer = ZephyrLogger_Buffer,

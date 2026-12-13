@@ -10,5 +10,6 @@ struct SolidSyslogStructuredData;
 /* Each is one of two source files, which the build chooses between: the one
  * that creates the piece, or the one that answers NULL for a build without. */
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
+struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
 
 #endif /* SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H */
