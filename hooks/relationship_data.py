@@ -96,13 +96,12 @@ def build_graph(root):
         for role, info in roles.items()
         if ("SolidSyslog" + role + ".h" in headers) or ("SolidSyslog" + role + "Definition.h" in headers)
     }
-    core = os.path.join(root, "Core", "Interface")
     defined = _defined_structs(root)
     for role, info in roles.items():
         # The file page: the dispatch header if there is one (what users browse),
         # else the Definition header (e.g. SecurityPolicy has no plain
         # SolidSyslogSecurityPolicy.h, only the vtable Definition).
-        if os.path.exists(os.path.join(core, "SolidSyslog" + role + ".h")):
+        if "SolidSyslog" + role + ".h" in headers:
             info["base_page"] = "SolidSyslog" + role + "_8h"
         else:
             info["base_page"] = "SolidSyslog" + role + "Definition_8h"
