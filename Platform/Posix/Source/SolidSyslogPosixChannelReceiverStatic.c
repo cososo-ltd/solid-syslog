@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/un.h>
 
 #include "SolidSyslogChannelErrors.h"
@@ -19,6 +20,7 @@
 
 static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChannelReceiverConfig* config);
 static inline bool PosixChannelReceiver_PathFitsAnAddress(const char* path);
+static bool PosixChannelReceiver_PathHoldsSomethingElse(const char* path);
 static inline size_t PosixChannelReceiver_IndexFromHandle(const struct SolidSyslogPosixChannelReceiver* receiver);
 static inline void PosixChannelReceiver_CleanupAtIndex(size_t index, void* context);
 
@@ -100,6 +102,14 @@ static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChan
             SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_TOO_LONG
         );
     }
+    else if (PosixChannelReceiver_PathHoldsSomethingElse(config->SocketPath))
+    {
+        PosixChannelReceiver_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_NOT_A_SOCKET
+        );
+    }
     else
     {
         valid = true;
@@ -111,6 +121,15 @@ static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChan
 static inline bool PosixChannelReceiver_PathFitsAnAddress(const char* path)
 {
     return strlen(path) < sizeof(((struct sockaddr_un*) NULL)->sun_path);
+}
+
+/* Create removes what is at the path, so it must be a socket an earlier
+ * receiver left, or nothing. */
+static bool PosixChannelReceiver_PathHoldsSomethingElse(const char* path)
+{
+    struct stat found;
+
+    return (lstat(path, &found) == 0) && !S_ISSOCK(found.st_mode);
 }
 
 void SolidSyslogPosixChannelReceiver_Destroy(struct SolidSyslogPosixChannelReceiver* receiver)
