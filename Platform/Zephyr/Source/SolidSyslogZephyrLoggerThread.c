@@ -20,6 +20,8 @@ struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidS
 
 void SolidSyslogZephyrLoggerThread_ServiceOnce(void)
 {
-    (void) SolidSyslog_Service(SolidSyslogZephyrLogger_Get());
-    (void) k_sem_take(&ZephyrLoggerThread_Logged, K_FOREVER);
+    if (SolidSyslog_Service(SolidSyslogZephyrLogger_Get()) != SOLIDSYSLOG_SERVICE_READY)
+    {
+        (void) k_sem_take(&ZephyrLoggerThread_Logged, K_FOREVER);
+    }
 }
