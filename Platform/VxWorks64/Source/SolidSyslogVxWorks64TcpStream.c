@@ -58,6 +58,11 @@ static bool VxWorks64TcpStream_PeerIsStillThere(const struct SolidSyslogVxWorks6
 static inline bool VxWorks64TcpStream_WouldBlock(int err);
 static inline bool VxWorks64TcpStream_WroteAllBytes(int sent, size_t expected);
 static SolidSyslogSsize VxWorks64TcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
+static SolidSyslogSsize VxWorks64TcpStream_Receive(
+    struct SolidSyslogVxWorks64TcpStream* self,
+    void* buffer,
+    size_t size
+);
 static inline int VxWorks64TcpStream_ClampToTheStack(size_t size);
 static void VxWorks64TcpStream_Close(struct SolidSyslogStream* base);
 static uint32_t VxWorks64TcpStream_Version(struct SolidSyslogStream* base);
@@ -398,6 +403,22 @@ static inline bool VxWorks64TcpStream_WroteAllBytes(int sent, size_t expected)
 static SolidSyslogSsize VxWorks64TcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
 {
     struct SolidSyslogVxWorks64TcpStream* self = VxWorks64TcpStream_SelfFromBase(base);
+    SolidSyslogSsize result = 0;
+    /* A read of no bytes asks the stack nothing: a zero given in answer to one
+     * would pass for a peer that has closed. */
+    if (size > 0U)
+    {
+        result = VxWorks64TcpStream_Receive(self, buffer, size);
+    }
+    return result;
+}
+
+static SolidSyslogSsize VxWorks64TcpStream_Receive(
+    struct SolidSyslogVxWorks64TcpStream* self,
+    void* buffer,
+    size_t size
+)
+{
     int received = recv(self->Fd, (char*) buffer, VxWorks64TcpStream_ClampToTheStack(size), MSG_DONTWAIT);
     int recvErrno = (received == ERROR) ? errno : 0;
     SolidSyslogSsize result = -1;

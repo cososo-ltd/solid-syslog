@@ -501,6 +501,16 @@ TEST(SolidSyslogVxWorks64TcpStream, ReadClosesTheConnectionWhenItReportsATeardow
     LONGS_EQUAL(VxWorks64NetFake_SocketFd(), VxWorks64IoFake_LastClosedFd());
 }
 
+/* A stack that answers a zero-length read with 0 while bytes wait has not said
+ * that the peer closed. */
+TEST(SolidSyslogVxWorks64TcpStream, ReadOfNoBytesReturnsZeroAndKeepsTheConnection)
+{
+    char buffer[1] = {};
+    VxWorks64NetFake_RecvDelivers("abc", 3);
+    LONGS_EQUAL(0, OpenAndRead(buffer, 0U));
+    CALLED_FAKE(VxWorks64IoFake_Close, NEVER);
+}
+
 TEST(SolidSyslogVxWorks64TcpStream, ReadOffersTheStackNoMoreThanItCanBeToldOf)
 {
     char buffer[16];

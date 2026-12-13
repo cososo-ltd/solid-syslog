@@ -128,6 +128,7 @@ static bool WinsockTcpStream_TakeSocketAndConnect(
 );
 static bool WinsockTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize WinsockTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
+static SolidSyslogSsize WinsockTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void WinsockTcpStream_Close(struct SolidSyslogStream* base);
 static uint32_t WinsockTcpStream_Version(struct SolidSyslogStream* base);
 
@@ -644,6 +645,19 @@ static bool WinsockTcpStream_WroteAllBytes(int sent, size_t expected)
 }
 
 static SolidSyslogSsize WinsockTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
+{
+    SolidSyslogSsize result = 0;
+    /* recv answers a read of no bytes with zero while bytes the peer sent are
+     * still queued, which would pass for a peer that has closed, so such a
+     * read asks the socket nothing. */
+    if (size > 0U)
+    {
+        result = WinsockTcpStream_Receive(base, buffer, size);
+    }
+    return result;
+}
+
+static SolidSyslogSsize WinsockTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size)
 {
     struct SolidSyslogWinsockTcpStream* self = WinsockTcpStream_SelfFromBase(base);
     int n = WinsockTcpStream_recv(self->Fd, (char*) buffer, (int) size, 0);

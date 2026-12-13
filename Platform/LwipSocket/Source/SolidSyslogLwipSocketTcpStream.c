@@ -45,6 +45,11 @@ static bool LwipSocketTcpStream_TakeSocketAndConnect(
 );
 static bool LwipSocketTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize LwipSocketTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
+static SolidSyslogSsize LwipSocketTcpStream_Receive(
+    struct SolidSyslogLwipSocketTcpStream* self,
+    void* buffer,
+    size_t size
+);
 static void LwipSocketTcpStream_Close(struct SolidSyslogStream* base);
 static uint32_t LwipSocketTcpStream_Version(struct SolidSyslogStream* base);
 static void LwipSocketTcpStream_CloseSocket(struct SolidSyslogLwipSocketTcpStream* self);
@@ -358,6 +363,23 @@ static bool LwipSocketTcpStream_WroteAllBytes(ssize_t sent, size_t expected)
 static SolidSyslogSsize LwipSocketTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
 {
     struct SolidSyslogLwipSocketTcpStream* self = LwipSocketTcpStream_SelfFromBase(base);
+    SolidSyslogSsize result = 0;
+    /* lwip_recv answers a read of no bytes with zero while bytes the peer sent
+     * are still queued, which would pass for a peer that has closed, so such a
+     * read asks the socket nothing. */
+    if (size > 0U)
+    {
+        result = LwipSocketTcpStream_Receive(self, buffer, size);
+    }
+    return result;
+}
+
+static SolidSyslogSsize LwipSocketTcpStream_Receive(
+    struct SolidSyslogLwipSocketTcpStream* self,
+    void* buffer,
+    size_t size
+)
+{
     ssize_t received = lwip_recv(self->Fd, buffer, size, 0);
     /* Captured immediately after lwip_recv so the test below satisfies
      * MISRA 22.10 - no intervening library call between the errno-setting

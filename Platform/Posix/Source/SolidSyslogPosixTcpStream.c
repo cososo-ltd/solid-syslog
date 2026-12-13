@@ -61,6 +61,7 @@ static bool PosixTcpStream_Open(struct SolidSyslogStream* base, const struct Sol
 static bool PosixTcpStream_TakeSocketAndConnect(struct SolidSyslogPosixTcpStream* self, const struct sockaddr_in* sin);
 static bool PosixTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize PosixTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
+static SolidSyslogSsize PosixTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void PosixTcpStream_Close(struct SolidSyslogStream* base);
 static uint32_t PosixTcpStream_Version(struct SolidSyslogStream* base);
 
@@ -574,6 +575,19 @@ static bool PosixTcpStream_WroteAllBytes(ssize_t sent, size_t expected)
 }
 
 static SolidSyslogSsize PosixTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size)
+{
+    SolidSyslogSsize result = 0;
+    /* recv answers a read of no bytes with zero while bytes the peer sent are
+     * still queued, which would pass for a peer that has closed, so such a
+     * read asks the socket nothing. */
+    if (size > 0U)
+    {
+        result = PosixTcpStream_Receive(base, buffer, size);
+    }
+    return result;
+}
+
+static SolidSyslogSsize PosixTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size)
 {
     struct SolidSyslogPosixTcpStream* self = PosixTcpStream_SelfFromBase(base);
     ssize_t n = recv(self->Fd, buffer, size, 0);

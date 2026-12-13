@@ -72,7 +72,12 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         /** Return 0 when nothing is available, never a negative - the two are
          *  acted on differently, and a would-block reported as an error costs a
          *  reconnect on an idle link. Reserve the negative return for a real
-         *  teardown, and close internally before making it. */
+         *  teardown, and close internally before making it.
+         *
+         *  A read of no bytes returns 0 and leaves the connection open. Some
+         *  stacks answer a zero-length read with zero, the value that otherwise
+         *  reports a peer close, so return before calling the stack rather than
+         *  interpreting its answer. */
         SolidSyslogSsize (*Read)(struct SolidSyslogStream* base, void* buffer, size_t size);
         /** Idempotent, and leaves the instance reusable - a later Open
          *  reconnects it. Called on a stream that is already closed, on one that
