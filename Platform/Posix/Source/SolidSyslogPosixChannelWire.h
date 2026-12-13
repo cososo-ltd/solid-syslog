@@ -17,9 +17,11 @@
 #ifndef SOLIDSYSLOGPOSIXCHANNELWIRE_H
 #define SOLIDSYSLOGPOSIXCHANNELWIRE_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#include "SolidSyslogChannelErrors.h"
 #include "SolidSyslogTunables.h"
 
 struct SolidSyslogRequest;
@@ -35,7 +37,14 @@ enum
  * SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES, and returns the bytes written. */
 size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint8_t* datagram);
 
-/* Makes request from datagram. Its texts point into datagram. */
-void SolidSyslogPosixChannelWire_Decode(const uint8_t* datagram, struct SolidSyslogRequest* request);
+/* Makes request from the length bytes of datagram, and its texts point into
+ * them. False where they are not a request this version wrote, with fault
+ * saying why; request is then not to be used. */
+bool SolidSyslogPosixChannelWire_Decode(
+    const uint8_t* datagram,
+    size_t length,
+    struct SolidSyslogRequest* request,
+    enum SolidSyslogChannelErrors* fault
+);
 
 #endif /* SOLIDSYSLOGPOSIXCHANNELWIRE_H */

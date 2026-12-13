@@ -21,6 +21,7 @@
 #include "SolidSyslogPosixChannelReceiverErrors.h"
 #include "SolidSyslogPosixChannelReceiverPrivate.h"
 #include "SolidSyslogPosixChannelWire.h"
+#include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
 
 const struct SolidSyslogErrorSource SolidSyslogPosixChannelReceiverErrorSource = {
@@ -33,6 +34,13 @@ static inline bool PosixChannelReceiver_RemoveFile(const struct SolidSyslogPosix
 static inline void PosixChannelReceiver_ReportCreateFailure(enum SolidSyslogChannelErrors code);
 static void PosixChannelReceiver_Close(struct SolidSyslogPosixChannelReceiver* self);
 static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver);
+static void PosixChannelReceiver_LogDatagram(
+    struct SolidSyslogPosixChannelReceiver* self,
+    const uint8_t* datagram,
+    size_t length
+);
+static void PosixChannelReceiver_NoteNothingTaken(struct SolidSyslogPosixChannelReceiver* self, int receiveErrno);
+static inline bool PosixChannelReceiver_IsAFault(int receiveErrno);
 
 bool SolidSyslogPosixChannelReceiver_Initialise(
     struct SolidSyslogPosixChannelReceiver* self,
@@ -44,6 +52,8 @@ bool SolidSyslogPosixChannelReceiver_Initialise(
     self->Address.sun_family = AF_UNIX;
     (void) memcpy(self->Address.sun_path, config->SocketPath, strlen(config->SocketPath));
     self->IsBound = false;
+    self->IsRefusingRequests = false;
+    self->IsFailingToReceive = false;
     self->Fd = socket(AF_UNIX, SOCK_DGRAM, 0);
 
     bool ok = PosixChannelReceiver_HasSocket(self);
@@ -145,14 +155,65 @@ bool SolidSyslogPosixChannelReceiver_Service(struct SolidSyslogPosixChannelRecei
         taken = (received >= 0);
         if (taken)
         {
-            struct SolidSyslogRequest request;
-
-            SolidSyslogPosixChannelWire_Decode(datagram, &request);
-            SolidSyslog_LogRequest(receiver->Logger, &request);
+            receiver->IsFailingToReceive = false;
+            PosixChannelReceiver_LogDatagram(receiver, datagram, (size_t) received);
+        }
+        else
+        {
+            PosixChannelReceiver_NoteNothingTaken(receiver, errno);
         }
     }
 
     return taken;
+}
+
+/* A caller is not trusted, so a run of datagrams that are not requests is
+ * reported once, and again only after one that is. */
+static void PosixChannelReceiver_LogDatagram(
+    struct SolidSyslogPosixChannelReceiver* self,
+    const uint8_t* datagram,
+    size_t length
+)
+{
+    struct SolidSyslogRequest request;
+    enum SolidSyslogChannelErrors fault = SOLIDSYSLOG_CHANNEL_ERROR_MAX;
+
+    if (SolidSyslogPosixChannelWire_Decode(datagram, length, &request, &fault))
+    {
+        self->IsRefusingRequests = false;
+        SolidSyslog_LogRequest(self->Logger, &request);
+    }
+    else if (!self->IsRefusingRequests)
+    {
+        self->IsRefusingRequests = true;
+        PosixChannelReceiver_Report(SOLIDSYSLOG_SEVERITY_WARNING, SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED, fault);
+    }
+    else
+    {
+        /* Later in a run already reported. */
+    }
+}
+
+/* Nothing waiting is the ordinary answer; anything else is a fault, reported
+ * once per run of them. */
+static void PosixChannelReceiver_NoteNothingTaken(struct SolidSyslogPosixChannelReceiver* self, int receiveErrno)
+{
+    if (PosixChannelReceiver_IsAFault(receiveErrno) && !self->IsFailingToReceive)
+    {
+        self->IsFailingToReceive = true;
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            &SolidSyslogPosixChannelReceiverErrorSource,
+            SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,
+            (int32_t) SOLIDSYSLOG_CHANNEL_ERROR_RECEIVE_FAILED,
+            (int32_t) receiveErrno
+        );
+    }
+}
+
+static inline bool PosixChannelReceiver_IsAFault(int receiveErrno)
+{
+    return (receiveErrno != EAGAIN) && (receiveErrno != EINTR);
 }
 
 static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver)

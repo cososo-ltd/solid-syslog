@@ -25,6 +25,8 @@ struct SolidSyslogPosixChannelReceiver
     struct sockaddr_un Address;
     int Fd;
     bool IsBound;
+    bool IsRefusingRequests;
+    bool IsFailingToReceive;
 };
 
 /* False where the socket could not be opened and bound, which it has

@@ -4,10 +4,12 @@
 
 #include "SolidSyslogPosixChannelWire.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
+#include "SolidSyslogChannelErrors.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
 
@@ -24,6 +26,7 @@ enum
 static inline void PosixChannelWire_PutUint32(uint8_t* at, uint32_t value);
 static inline void PosixChannelWire_PutUint16(uint8_t* at, size_t value);
 static inline size_t PosixChannelWire_SmallerOf(size_t a, size_t b);
+static bool PosixChannelWire_DecodeTexts(const uint8_t* datagram, size_t length, struct SolidSyslogRequest* request);
 static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at);
 static inline size_t PosixChannelWire_GetUint16(const uint8_t* at);
 
@@ -58,7 +61,40 @@ size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* reque
     return used;
 }
 
-void SolidSyslogPosixChannelWire_Decode(const uint8_t* datagram, struct SolidSyslogRequest* request)
+bool SolidSyslogPosixChannelWire_Decode(
+    const uint8_t* datagram,
+    size_t length,
+    struct SolidSyslogRequest* request,
+    enum SolidSyslogChannelErrors* fault
+)
+{
+    bool ok = false;
+
+    if (length < (size_t) SOLIDSYSLOG_POSIX_CHANNEL_WIRE_HEADER_BYTES)
+    {
+        *fault = SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TOO_SHORT;
+    }
+    else if (datagram[0] != (uint8_t) SOLIDSYSLOG_POSIX_CHANNEL_WIRE_VERSION)
+    {
+        *fault = SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_VERSION_UNKNOWN;
+    }
+    else if (!PosixChannelWire_DecodeTexts(datagram, length, request))
+    {
+        *fault = SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TEXT_PAST_END;
+    }
+    else
+    {
+        request->Facility = (enum SolidSyslogFacility) PosixChannelWire_GetUint32(&datagram[WIRE_FACILITY_OFFSET]);
+        request->Severity = (enum SolidSyslogSeverity) PosixChannelWire_GetUint32(&datagram[WIRE_SEVERITY_OFFSET]);
+        ok = true;
+    }
+
+    return ok;
+}
+
+/* Each text is checked against what is left of the datagram before the next
+ * is placed, so no length is trusted further than the bytes received. */
+static bool PosixChannelWire_DecodeTexts(const uint8_t* datagram, size_t length, struct SolidSyslogRequest* request)
 {
     struct SolidSyslogRequestText* texts[WIRE_TEXT_COUNT] = {
         &request->MessageId,
@@ -68,16 +104,22 @@ void SolidSyslogPosixChannelWire_Decode(const uint8_t* datagram, struct SolidSys
         &request->Msg,
     };
     size_t used = SOLIDSYSLOG_POSIX_CHANNEL_WIRE_HEADER_BYTES;
+    bool ok = true;
 
-    request->Facility = (enum SolidSyslogFacility) PosixChannelWire_GetUint32(&datagram[WIRE_FACILITY_OFFSET]);
-    request->Severity = (enum SolidSyslogSeverity) PosixChannelWire_GetUint32(&datagram[WIRE_SEVERITY_OFFSET]);
-
-    for (size_t i = 0U; i < (size_t) WIRE_TEXT_COUNT; i++)
+    for (size_t i = 0U; (i < (size_t) WIRE_TEXT_COUNT) && ok; i++)
     {
-        texts[i]->Bytes = (const char*) &datagram[used];
-        texts[i]->Length = PosixChannelWire_GetUint16(&datagram[(size_t) WIRE_LENGTHS_OFFSET + (i * sizeof(uint16_t))]);
-        used += texts[i]->Length;
+        size_t textLength = PosixChannelWire_GetUint16(&datagram[(size_t) WIRE_LENGTHS_OFFSET + (i * sizeof(uint16_t))]);
+
+        ok = (textLength <= (length - used));
+        if (ok)
+        {
+            texts[i]->Bytes = (const char*) &datagram[used];
+            texts[i]->Length = textLength;
+            used += textLength;
+        }
     }
+
+    return ok;
 }
 
 static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at)
