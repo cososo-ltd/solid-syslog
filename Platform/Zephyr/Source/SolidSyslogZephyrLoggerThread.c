@@ -2,6 +2,8 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
+#include <stddef.h>
+
 #include <zephyr/kernel.h>
 
 #include "SolidSyslog.h"
@@ -48,3 +50,27 @@ void SolidSyslogZephyrLoggerThread_ServiceOnce(void)
         /* READY: the next pass follows at once. */
     }
 }
+
+/* Target only: an entry point does not return, so no host test runs it. */
+static void ZephyrLoggerThread_Run(void* unused1, void* unused2, void* unused3)
+{
+    (void) unused1;
+    (void) unused2;
+    (void) unused3;
+    for (;;)
+    {
+        SolidSyslogZephyrLoggerThread_ServiceOnce();
+    }
+}
+
+K_THREAD_DEFINE(
+    SolidSyslogZephyrLoggerThread,
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE,
+    ZephyrLoggerThread_Run,
+    NULL,
+    NULL,
+    NULL,
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY,
+    0,
+    0
+);
