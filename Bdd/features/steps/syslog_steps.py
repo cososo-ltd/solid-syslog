@@ -36,6 +36,7 @@ from target_driver import (
 from tls_collectors import fingerprint_of, listener
 from syslog_severities import severity_value
 from store_files import corrupt_first_unsent_record
+from channel_reports import reported_channel_losses
 from security_policy_reports import reported_keys_unavailable
 from stream_reports import reported_connect_failures, reported_delivery_restorations
 from tls_error_codes import sender_error_code, tcp_stream_error_code
@@ -978,6 +979,44 @@ def step_isolated_caller_sends_custom_message(context):
     run_isolated_caller(context, "send-custom")
     assert "[isolated] returned" in context.isolated_caller_reply, (
         f"The isolated caller did not return: {context.isolated_caller_reply}"
+    )
+
+
+@when("an isolated caller logs faster than the logger takes its requests")
+def step_isolated_caller_floods(context):
+    run_isolated_caller(context, "flood")
+    said = re.search(r"\[isolated\] returned sent=(\d+)", context.isolated_caller_reply)
+    assert said, f"The isolated caller did not return: {context.isolated_caller_reply}"
+    context.isolated_caller_sent = int(said.group(1))
+
+
+@then("the target reports that requests were lost on their way to the logger")
+def step_target_reports_channel_losses(context):
+    losses = _reports_once_made(reported_channel_losses, context.interactive_process)
+
+    assert losses, "Expected lost requests to be reported; nothing was"
+    severities = {severity for severity, _count in losses}
+    assert severities == {severity_value("WARNING")}, (
+        f"Expected every lost-requests report at WARNING, got {losses}"
+    )
+
+
+@then("every request the caller made is received or counted as lost")
+def step_every_request_received_or_counted(context):
+    # The reports and the records arrive on their own paths, so both are read
+    # until they account for every request, or time runs out.
+    sent = context.isolated_caller_sent
+    deadline = time.monotonic() + CONDITION_TIMEOUT_SECONDS
+    lost = received = 0
+    while time.monotonic() < deadline:
+        lost = sum(count for _severity, count in reported_channel_losses(context.interactive_process))
+        records = read_new_oracle_records(context.received_log, context.oracle_format, context.lines_before)
+        received = len(client_records(records, context.oracle_format))
+        if (lost + received) >= sent:
+            break
+        time.sleep(0.1)
+    assert (lost + received) == sent, (
+        f"The caller logged {sent} times: {received} were received and {lost} counted as lost"
     )
 
 

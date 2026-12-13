@@ -30,15 +30,29 @@ enum
     EXEC_FAILED_STATUS = 127,
     CALLER_ENTERPRISE_NUMBER = 32473,
     TAKE_ATTEMPTS = 2000,
-    TAKE_INTERVAL_MILLISECONDS = 1
+    TAKE_INTERVAL_MILLISECONDS = 1,
+    /* A flood is a burst the socket cannot hold, then requests slow enough
+     * to be taken, so that one arrives after the losses with their count.
+     * The receiver is serviced slowly meanwhile, so the burst overruns it. */
+    FLOOD_BURST = 100,
+    FLOOD_TRICKLE = 20,
+    FLOOD_TRICKLE_INTERVAL_MILLISECONDS = 20,
+    FLOOD_TAKE_INTERVAL_MILLISECONDS = 5
 };
 
 static const char* const CALLER_MARKER = "--isolated-caller";
 static const char* const OWN_IMAGE = "/proc/self/exe";
 
 static bool IsKnown(const char* request);
-static int RunCallerProcess(char* const callerArgv[]);
+static inline bool IsFlood(const char* request);
+static int RunCallerProcess(
+    char* const callerArgv[],
+    struct SolidSyslogPosixChannelReceiver* receiver,
+    bool takeWhileItRuns
+);
 static bool TakeRequest(struct SolidSyslogPosixChannelReceiver* receiver);
+static void TakeAllWaiting(struct SolidSyslogPosixChannelReceiver* receiver);
+static void LogFlood(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message);
 static void WriteAppName(struct SolidSyslogHeaderField* field, void* context);
 static void WriteProcessId(struct SolidSyslogHeaderField* field, void* context);
 static void FormatCallerSd(struct SolidSyslogStructuredData* base, struct SolidSyslogSdElement* element);
@@ -66,11 +80,16 @@ bool BddTargetIsolatedCaller_Run(
             {
                 callerArgv[i + CALLER_ARGUMENT_COUNT] = argv[i];
             }
-            status = RunCallerProcess(callerArgv);
+            status = RunCallerProcess(callerArgv, receiver, IsFlood(request));
         }
         if (status != 0)
         {
             (void) printf("[isolated] failed: the caller exited with status %d\n", status);
+        }
+        else if (IsFlood(request))
+        {
+            TakeAllWaiting(receiver);
+            (void) printf("[isolated] returned sent=%d\n", FLOOD_BURST + FLOOD_TRICKLE);
         }
         else if (!TakeRequest(receiver))
         {
@@ -86,12 +105,21 @@ bool BddTargetIsolatedCaller_Run(
 
 static bool IsKnown(const char* request)
 {
-    return (strcmp(request, "send") == 0) || (strcmp(request, "send-custom") == 0);
+    return (strcmp(request, "send") == 0) || (strcmp(request, "send-custom") == 0) || IsFlood(request);
+}
+
+static inline bool IsFlood(const char* request)
+{
+    return strcmp(request, "flood") == 0;
 }
 
 /* The caller is this program started again, so that it begins with none of
  * this process's memory. */
-static int RunCallerProcess(char* const callerArgv[])
+static int RunCallerProcess(
+    char* const callerArgv[],
+    struct SolidSyslogPosixChannelReceiver* receiver,
+    bool takeWhileItRuns
+)
 {
     int status = -1;
     (void) fflush(stdout);
@@ -102,7 +130,17 @@ static int RunCallerProcess(char* const callerArgv[])
         _exit(EXEC_FAILED_STATUS);
     }
     int waited = 0;
-    if ((child > 0) && (waitpid(child, &waited, 0) == child) && WIFEXITED(waited))
+    pid_t ended = (child > 0) ? 0 : child;
+    while (ended == 0)
+    {
+        ended = waitpid(child, &waited, takeWhileItRuns ? WNOHANG : 0);
+        if (ended == 0)
+        {
+            (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+            SolidSyslogPosix_Sleep(FLOOD_TAKE_INTERVAL_MILLISECONDS);
+        }
+    }
+    if ((child > 0) && (ended == child) && WIFEXITED(waited))
     {
         status = WEXITSTATUS(waited);
     }
@@ -123,6 +161,13 @@ static bool TakeRequest(struct SolidSyslogPosixChannelReceiver* receiver)
         }
     }
     return taken;
+}
+
+static void TakeAllWaiting(struct SolidSyslogPosixChannelReceiver* receiver)
+{
+    while (SolidSyslogPosixChannelReceiver_Service(receiver))
+    {
+    }
 }
 
 bool BddTargetIsolatedCaller_IsCaller(int argc, const char* firstArgument)
@@ -157,6 +202,10 @@ int BddTargetIsolatedCaller_Main(int argc, char* argv[])
             struct SolidSyslogStructuredData* sd[] = {&callerSd};
             SolidSyslogChannel_LogWithSd(channel, &message, sd, 1U);
         }
+        else if (IsFlood(request))
+        {
+            LogFlood(channel, &message);
+        }
         else
         {
             SolidSyslogChannel_Log(channel, &message);
@@ -166,6 +215,19 @@ int BddTargetIsolatedCaller_Main(int argc, char* argv[])
     }
 
     return status;
+}
+
+static void LogFlood(struct SolidSyslogChannel* channel, const struct SolidSyslogMessage* message)
+{
+    for (int i = 0; i < FLOOD_BURST; i++)
+    {
+        SolidSyslogChannel_Log(channel, message);
+    }
+    for (int i = 0; i < FLOOD_TRICKLE; i++)
+    {
+        SolidSyslogPosix_Sleep(FLOOD_TRICKLE_INTERVAL_MILLISECONDS);
+        SolidSyslogChannel_Log(channel, message);
+    }
 }
 
 static void WriteAppName(struct SolidSyslogHeaderField* field, void* context)
