@@ -15,6 +15,7 @@
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslog;
+    struct SolidSyslogChannel;
     struct SolidSyslogTimeQuality;
 
     /** The transports Kconfig can build into the logger. */
@@ -28,6 +29,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** The logger, for SolidSyslog_Log. It is created at the application
      *  level of Zephyr's start-up, so it is there from main onwards. */
     struct SolidSyslog* SolidSyslogZephyrLogger_Get(void);
+
+    /** The channel onto the logger, for SolidSyslogChannel_Log from a thread
+     *  in user mode, which cannot reach the logger itself. It carries the
+     *  APP-NAME Kconfig names. The handle is in
+     *  SolidSyslogZephyrChannelPartition, which each memory domain whose
+     *  threads log must hold. Defined only in a build whose Kconfig turns
+     *  the logger's channel on, so a build without it that calls this does
+     *  not link. */
+    struct SolidSyslogChannel* SolidSyslogZephyrLogger_GetChannel(void);
 
     /** Name the collector, for a device that learns it while it runs. The
      *  host is copied, up to SOLIDSYSLOG_MAX_HOST_SIZE - 1 bytes, and the

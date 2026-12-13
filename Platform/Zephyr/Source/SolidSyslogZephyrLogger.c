@@ -58,7 +58,6 @@ static uint8_t ZephyrLogger_SelectSender(void* context);
 static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static bool ZephyrLogger_IsDestinationKnown(void* context);
-static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
 static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
@@ -175,7 +174,7 @@ static int ZephyrLogger_Init(void)
         .Sender = ZephyrLogger_Sender,
         .Clock = SolidSyslogZephyr_GetTimestamp,
         .GetHostname = SolidSyslogZephyr_GetHostname,
-        .GetAppName = ZephyrLogger_GetAppName,
+        .GetAppName = SolidSyslogZephyrLogger_WriteAppName,
         .Store = SolidSyslogNullStore_Get(),
         .Sd = ZephyrLogger_Sd,
         .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
@@ -184,6 +183,7 @@ static int ZephyrLogger_Init(void)
         .GetCaptureState = ZephyrLogger_GetCaptureState,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
+    SolidSyslogZephyrLoggerChannel_Create(ZephyrLogger_Instance);
     return 0;
 }
 
@@ -253,7 +253,7 @@ static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context)
     return (enum SolidSyslogCaptureState) atomic_get(&ZephyrLogger_CaptureState);
 }
 
-static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context)
+void SolidSyslogZephyrLogger_WriteAppName(struct SolidSyslogHeaderField* field, void* context)
 {
     (void) context;
     SolidSyslogHeaderField_PrintUsAscii(
