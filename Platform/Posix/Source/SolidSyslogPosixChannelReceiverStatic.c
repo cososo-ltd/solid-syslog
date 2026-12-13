@@ -4,6 +4,7 @@
 
 #include "SolidSyslogPosixChannelReceiver.h"
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
@@ -20,7 +21,7 @@
 
 static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChannelReceiverConfig* config);
 static inline bool PosixChannelReceiver_PathFitsAnAddress(const char* path);
-static bool PosixChannelReceiver_PathHoldsSomethingElse(const char* path);
+static bool PosixChannelReceiver_PathIsFreeOrASocket(const char* path);
 static inline size_t PosixChannelReceiver_IndexFromHandle(const struct SolidSyslogPosixChannelReceiver* receiver);
 static inline void PosixChannelReceiver_CleanupAtIndex(size_t index, void* context);
 
@@ -102,7 +103,7 @@ static bool PosixChannelReceiver_ConfigIsValid(const struct SolidSyslogPosixChan
             SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_TOO_LONG
         );
     }
-    else if (PosixChannelReceiver_PathHoldsSomethingElse(config->SocketPath))
+    else if (!PosixChannelReceiver_PathIsFreeOrASocket(config->SocketPath))
     {
         PosixChannelReceiver_Report(
             SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
@@ -123,13 +124,15 @@ static inline bool PosixChannelReceiver_PathFitsAnAddress(const char* path)
     return strlen(path) < sizeof(((struct sockaddr_un*) NULL)->sun_path);
 }
 
-/* Create removes what is at the path, so it must be a socket an earlier
- * receiver left, or nothing. */
-static bool PosixChannelReceiver_PathHoldsSomethingElse(const char* path)
+/* Create removes what is at the path, so it goes on only where that is known
+ * to be a socket an earlier receiver left, or nothing. */
+static bool PosixChannelReceiver_PathIsFreeOrASocket(const char* path)
 {
     struct stat found;
+    int status = lstat(path, &found);
+    int lstatErrno = (status != 0) ? errno : 0;
 
-    return (lstat(path, &found) == 0) && !S_ISSOCK(found.st_mode);
+    return (status == 0) ? S_ISSOCK(found.st_mode) : (lstatErrno == ENOENT);
 }
 
 void SolidSyslogPosixChannelReceiver_Destroy(struct SolidSyslogPosixChannelReceiver* receiver)

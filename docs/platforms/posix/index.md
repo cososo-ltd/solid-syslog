@@ -157,7 +157,8 @@ that structured data counts these records with the logger's own.
   left behind. It also takes the path from a receiver still running, so give
   each logger a path of its own. The receiver that lost the path leaves the
   new file alone when it is destroyed. A path that holds anything but a
-  socket is refused as bad configuration, and what it holds is left.
+  socket, or that cannot be examined, is refused as bad configuration, and
+  what it holds is left.
 - **Both ends build the datagram on the calling thread's stack**: a message of
   `SOLIDSYSLOG_MAX_MESSAGE_SIZE` and a short header, in the caller as it logs
   and in the receiver as it is serviced.

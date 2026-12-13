@@ -27,8 +27,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         /** Where the socket is bound. It is copied, so it need not outlive
          *  Create. A socket file already at the path is removed first, so a
          *  receiver that starts on a path another still holds takes it over
-         *  without an error. A path that holds anything else is refused, and
-         *  what it holds is left. */
+         *  without an error. A path that holds anything else, or that
+         *  cannot be examined, is refused, and what it holds is left. */
         const char* SocketPath;
         /** The permission bits of the socket's file, as chmod takes them. The
          *  file never exists with wider ones. */
