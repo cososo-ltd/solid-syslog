@@ -93,8 +93,12 @@ TEST_GROUP(SolidSyslogPosixChannel)
     /* The count of lost requests the last datagram carried. */
     [[nodiscard]] static uint32_t lostCarried()
     {
-        return datagram()[9] | (datagram()[10] << 8U) | (datagram()[11] << 16U) |
-               (static_cast<uint32_t>(datagram()[12]) << 24U);
+        uint32_t lost = 0U;
+        for (size_t i = 0U; i < sizeof(lost); i++)
+        {
+            lost |= static_cast<uint32_t>(datagram()[9U + i]) << (8U * i);
+        }
+        return lost;
     }
 };
 

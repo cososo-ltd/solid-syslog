@@ -48,7 +48,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void SolidSyslogPosixChannelReceiver_Destroy(struct SolidSyslogPosixChannelReceiver * receiver);
 
     /** Take one waiting request, if there is one, and pass it to
-     *  SolidSyslog_LogRequest. It never waits. True where a request was
+     *  SolidSyslog_LogRequest. A request that says others were lost before it
+     *  is reported first, as SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST with their
+     *  count. It never waits. True where a request was
      *  taken, whether or not a record was made from it, so a caller with
      *  nothing else to do calls again; false where none was waiting. Call it
      *  from the task that calls SolidSyslog_Service, or from any other. */

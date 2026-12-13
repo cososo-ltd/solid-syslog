@@ -149,6 +149,14 @@ that structured data counts these records with the logger's own.
   queue is full because the receiver is not being serviced as fast as callers
   log. Nothing is raised in the calling process for it, and the record does
   not take a `sequenceId`, so the collector sees no gap.
+- **Dropped requests are counted, and the count is reported where the logger
+  is.** The channel counts the requests it could not send, and the count goes
+  with the next one it does. The receiver reports it as
+  [`SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST`](../../api/SolidSyslogChannelCategories_8h.md),
+  with the count as the event's native code, before it makes that request's
+  record. A caller that ends, or sends nothing more, before a request gets
+  through leaves its losses unreported. The count is the caller's word, as
+  its APP-NAME is.
 - **A caller reaches a receiver that starts again.** Each request is addressed
   to the path as it is sent, so the calling process does nothing when the
   process that holds the logger restarts.
