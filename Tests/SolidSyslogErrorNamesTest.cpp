@@ -9,6 +9,7 @@
 #include "SolidSyslogBlockStoreErrors.h"
 #include "SolidSyslogCircularBufferErrors.h"
 #include "SolidSyslogBufferCategories.h"
+#include "SolidSyslogChannelCategories.h"
 #include "SolidSyslogDatagramCategories.h"
 #include "SolidSyslogDatagramErrors.h"
 #include "SolidSyslogErrorCategory.h"
@@ -219,6 +220,12 @@ TEST(SolidSyslogErrorNames, ARoleCategoryIsNamedAsTheDocumentationNamesIt)
     );
 }
 
+TEST(SolidSyslogErrorNames, TheChannelCategoriesAreNamed)
+{
+    STRCMP_EQUAL("CHANNEL_BACKEND_FAILED", SolidSyslogErrorCategory_Name(SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED));
+    STRCMP_EQUAL("CHANNEL_REQUEST_REFUSED", SolidSyslogErrorCategory_Name(SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED));
+}
+
 TEST(SolidSyslogErrorNames, EveryCategoryHasAName)
 {
     static const uint16_t categories[] = {
@@ -248,6 +255,8 @@ TEST(SolidSyslogErrorNames, EveryCategoryHasAName)
         SOLIDSYSLOG_CAT_DATAGRAM_NEXT_HOP_UNRESOLVED,
         SOLIDSYSLOG_CAT_LOGGER_HALTED,
         SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
+        SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,
+        SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED,
     };
     for (uint16_t category : categories)
     {
