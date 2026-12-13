@@ -497,7 +497,7 @@ TEST(SolidSyslogPosixChannelReceiver, TheErrorSourceNamesItsDetailsThroughChanne
     POINTERS_EQUAL(SolidSyslogChannelErrors_Name, SolidSyslogPosixChannelReceiverErrorSource.DetailName);
 }
 
-static const uint8_t headerOnly[] = {1, 16, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static const uint8_t headerOnly[] = {1, 16, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 #define CHECK_REQUEST_REFUSED_ONCE(detail)           \
     CHECK_ERROR_REPORTED_ONCE(                       \
@@ -558,7 +558,7 @@ TEST(SolidSyslogPosixChannelReceiver, ADatagramOfAnotherVersionIsRefusedAndRepor
 TEST(SolidSyslogPosixChannelReceiver, ATextThatRunsPastTheEndOfItsDatagramIsRefusedAndReported)
 {
     std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
-    datagram[17] = 5; // MSG claims five bytes
+    datagram[21] = 5; // MSG claims five bytes
     datagram.insert(datagram.end(), {'h', 'e', 'l', 'l'});
     create();
     SocketFake_SetRecvData(datagram.data(), datagram.size());
@@ -573,7 +573,7 @@ TEST(SolidSyslogPosixChannelReceiver, ATextThatRunsPastTheEndOfItsDatagramIsRefu
 TEST(SolidSyslogPosixChannelReceiver, AnEarlierTextThatRunsPastTheEndIsRefusedWhateverFollowsIt)
 {
     std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
-    datagram[10] = 0xFF; // MSGID claims 65280 bytes
+    datagram[14] = 0xFF; // MSGID claims 65280 bytes
     datagram.insert(datagram.end(), {'h', 'e', 'l', 'l'});
     create();
     SocketFake_SetRecvData(datagram.data(), datagram.size());
