@@ -32,8 +32,10 @@ const struct SolidSyslogErrorSource SolidSyslogPosixChannelReceiverErrorSource =
 static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver);
 static bool PosixChannelReceiver_BindWithMode(struct SolidSyslogPosixChannelReceiver* self, mode_t mode);
 static inline bool PosixChannelReceiver_RemoveFile(const struct SolidSyslogPosixChannelReceiver* self);
+static void PosixChannelReceiver_NoteItsFile(struct SolidSyslogPosixChannelReceiver* self);
 static inline void PosixChannelReceiver_ReportCreateFailure(enum SolidSyslogChannelErrors code);
 static void PosixChannelReceiver_Close(struct SolidSyslogPosixChannelReceiver* self);
+static bool PosixChannelReceiver_FileIsStillItsOwn(const struct SolidSyslogPosixChannelReceiver* self);
 static void PosixChannelReceiver_LogDatagram(
     struct SolidSyslogPosixChannelReceiver* self,
     const uint8_t* datagram,
@@ -51,7 +53,7 @@ bool SolidSyslogPosixChannelReceiver_Initialise(
     (void) memset(&self->Address, 0, sizeof(self->Address));
     self->Address.sun_family = AF_UNIX;
     (void) memcpy(self->Address.sun_path, config->SocketPath, strlen(config->SocketPath));
-    self->IsBound = false;
+    self->KnowsItsFile = false;
     self->IsRefusingRequests = false;
     self->IsFailingToReceive = false;
     self->Fd = socket(AF_UNIX, SOCK_DGRAM, 0);
@@ -101,7 +103,7 @@ static bool PosixChannelReceiver_BindWithMode(struct SolidSyslogPosixChannelRece
     }
     else
     {
-        self->IsBound = true;
+        PosixChannelReceiver_NoteItsFile(self);
         ok = (chmod(self->Address.sun_path, mode) == 0);
         if (!ok)
         {
@@ -121,6 +123,18 @@ static inline bool PosixChannelReceiver_RemoveFile(const struct SolidSyslogPosix
     return (status == 0) || (unlinkErrno == ENOENT);
 }
 
+static void PosixChannelReceiver_NoteItsFile(struct SolidSyslogPosixChannelReceiver* self)
+{
+    struct stat own;
+
+    self->KnowsItsFile = (lstat(self->Address.sun_path, &own) == 0);
+    if (self->KnowsItsFile)
+    {
+        self->FileDevice = own.st_dev;
+        self->FileInode = own.st_ino;
+    }
+}
+
 static inline void PosixChannelReceiver_ReportCreateFailure(enum SolidSyslogChannelErrors code)
 {
     SolidSyslog_ErrorWithNativeCode(
@@ -136,11 +150,26 @@ static void PosixChannelReceiver_Close(struct SolidSyslogPosixChannelReceiver* s
 {
     (void) close(self->Fd);
     self->Fd = SOLIDSYSLOG_POSIX_CHANNEL_RECEIVER_NO_SOCKET;
-    if (self->IsBound)
+    if (PosixChannelReceiver_FileIsStillItsOwn(self))
     {
         (void) PosixChannelReceiver_RemoveFile(self);
-        self->IsBound = false;
     }
+    self->KnowsItsFile = false;
+}
+
+/* Another receiver may have taken the path since, and its file is not this
+ * one's to remove. */
+static bool PosixChannelReceiver_FileIsStillItsOwn(const struct SolidSyslogPosixChannelReceiver* self)
+{
+    struct stat found;
+    bool own = false;
+
+    if (self->KnowsItsFile && (lstat(self->Address.sun_path, &found) == 0))
+    {
+        own = (found.st_dev == self->FileDevice) && (found.st_ino == self->FileInode);
+    }
+
+    return own;
 }
 
 void SolidSyslogPosixChannelReceiver_Cleanup(struct SolidSyslogPosixChannelReceiver* self)

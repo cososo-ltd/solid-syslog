@@ -7,6 +7,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <sys/types.h>
 #include <sys/un.h>
 
 #include "SolidSyslogError.h"
@@ -24,7 +25,9 @@ struct SolidSyslogPosixChannelReceiver
     struct SolidSyslog* Logger;
     struct sockaddr_un Address;
     int Fd;
-    bool IsBound;
+    bool KnowsItsFile;
+    dev_t FileDevice;
+    ino_t FileInode;
     bool IsRefusingRequests;
     bool IsFailingToReceive;
 };
