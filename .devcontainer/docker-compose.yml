@@ -42,6 +42,10 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
+        # The control socket is in a named volume, and a stopped collector
+        # leaves it there. Remove it, so that the wait below and the health
+        # check pass only on the socket this syslog-ng makes.
+        rm -f /var/lib/syslog-ng/syslog-ng.ctl
         syslog-ng -F &
         pid=$$!
         deadline=$$((SECONDS + 30))
@@ -62,6 +66,11 @@ services:
       linux:
         aliases:
           - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
 
   behave-linux:
     image: ghcr.io/cososo-ltd/behave@sha256:4c693232c26fa6bbdb2a8451f9f4879f4271a554cbcba356fc7fc38ff5bac65d # sha-be8da62
@@ -80,7 +89,8 @@ services:
     networks:
       - linux
     depends_on:
-      - syslog-ng-linux
+      syslog-ng-linux:
+        condition: service_healthy
     command: sleep infinity
 
   clang:
@@ -134,6 +144,7 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
+        rm -f /var/lib/syslog-ng/syslog-ng.ctl
         syslog-ng -F &
         pid=$$!
         deadline=$$((SECONDS + 30))
@@ -151,6 +162,11 @@ services:
       freertos:
         aliases:
           - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
 
   freertos-target:
     image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:0f8da81d7ee6014cf02db2b1d02e43adf3cc207462e0cdca3348f8e3ede2b9bf # sha-b797ed1
@@ -173,7 +189,8 @@ services:
     user: developer
     working_dir: /workspaces/SolidSyslog
     depends_on:
-      - syslog-ng-freertos
+      syslog-ng-freertos:
+        condition: service_healthy
     command: sleep infinity
 
   # Zephyr pair - the same shape again. zephyr-target is the Zephyr image,
@@ -191,6 +208,7 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
+        rm -f /var/lib/syslog-ng/syslog-ng.ctl
         syslog-ng -F &
         pid=$$!
         deadline=$$((SECONDS + 30))
