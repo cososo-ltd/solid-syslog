@@ -73,7 +73,7 @@ TEST(SocketFake, ConnectKeepsThePathOfAUnixAddress)
 {
     struct sockaddr_un address = UnixAddress("/run/a.sock");
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) -- the sockets API takes its addresses this way
-    connect(3, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address));
+    LONGS_EQUAL(0, connect(3, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address)));
     STRCMP_EQUAL("/run/a.sock", SocketFake_LastConnectPath());
 }
 
@@ -145,11 +145,11 @@ TEST(SocketFake, ChmodKeepsItsPathAndModeAndFailsWhenAsked)
 
 TEST(SocketFake, TheCallLogNamesTheCallsInOrder)
 {
-    int fd = socket(AF_UNIX, SOCK_DGRAM, 0);
-    fchmod(fd, 0600);
+    socket(AF_UNIX, SOCK_DGRAM, 0);
+    fchmod(6, 0600);
     unlink("/run/e.sock");
     chmod("/run/e.sock", 0600);
-    close(fd);
+    close(6);
     STRCMP_EQUAL("socket fchmod unlink chmod close", SocketFake_CallLog());
 }
 
