@@ -42,12 +42,14 @@ enum
 size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint32_t lost, uint8_t* datagram);
 
 /* Makes request from the length bytes of datagram, and its texts point into
- * them. False where they are not a request this version wrote, with fault
- * saying why; request is then not to be used. */
+ * them; lost is the count of requests the caller could not send before it.
+ * False where they are not a request this version wrote, with fault saying
+ * why; request and lost are then not to be used. */
 bool SolidSyslogPosixChannelWire_Decode(
     const uint8_t* datagram,
     size_t length,
     struct SolidSyslogRequest* request,
+    uint32_t* lost,
     enum SolidSyslogChannelErrors* fault
 );
 

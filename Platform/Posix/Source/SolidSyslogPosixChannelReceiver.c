@@ -213,11 +213,19 @@ static void PosixChannelReceiver_LogDatagram(
 )
 {
     struct SolidSyslogRequest request;
+    uint32_t lost = 0U;
     enum SolidSyslogChannelErrors fault = SOLIDSYSLOG_CHANNEL_ERROR_MAX;
 
-    if (SolidSyslogPosixChannelWire_Decode(datagram, length, &request, &fault))
+    if (SolidSyslogPosixChannelWire_Decode(datagram, length, &request, &lost, &fault))
     {
         self->IsRefusingRequests = false;
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_SEVERITY_WARNING,
+            &SolidSyslogPosixChannelReceiverErrorSource,
+            SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST,
+            (int32_t) SOLIDSYSLOG_CHANNEL_ERROR_REQUESTS_NOT_SENT,
+            (int32_t) lost
+        );
         SolidSyslog_LogRequest(self->Logger, &request);
     }
     else if (!self->IsRefusingRequests)

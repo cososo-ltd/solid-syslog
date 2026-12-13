@@ -88,6 +88,7 @@ bool SolidSyslogPosixChannelWire_Decode(
     const uint8_t* datagram,
     size_t length,
     struct SolidSyslogRequest* request,
+    uint32_t* lost,
     enum SolidSyslogChannelErrors* fault
 )
 {
@@ -109,6 +110,7 @@ bool SolidSyslogPosixChannelWire_Decode(
     {
         request->Facility = (enum SolidSyslogFacility) PosixChannelWire_GetUint32(&datagram[WIRE_FACILITY_OFFSET]);
         request->Severity = (enum SolidSyslogSeverity) PosixChannelWire_GetUint32(&datagram[WIRE_SEVERITY_OFFSET]);
+        *lost = PosixChannelWire_GetUint32(&datagram[WIRE_LOST_OFFSET]);
         ok = true;
     }
 
