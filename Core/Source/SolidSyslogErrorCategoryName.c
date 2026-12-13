@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "SolidSyslogBufferCategories.h"
+#include "SolidSyslogChannelCategories.h"
 #include "SolidSyslogDatagramCategories.h"
 #include "SolidSyslogFileCategories.h"
 #include "SolidSyslogLoggerCategories.h"
@@ -102,6 +103,12 @@ const char* SolidSyslogErrorCategory_Name(uint16_t category)
             break;
         case SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED:
             name = "NOR_FLASH_IO_FAILED";
+            break;
+        case SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED:
+            name = "CHANNEL_BACKEND_FAILED";
+            break;
+        case SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED:
+            name = "CHANNEL_REQUEST_REFUSED";
             break;
         default:
             /* Unassigned, or in the integrator range. */
