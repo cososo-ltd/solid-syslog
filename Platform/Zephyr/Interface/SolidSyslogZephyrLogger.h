@@ -17,6 +17,14 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     struct SolidSyslog;
     struct SolidSyslogTimeQuality;
 
+    /** The transports Kconfig can build into the logger. */
+    enum SolidSyslogZephyrLoggerTransport
+    {
+        SOLIDSYSLOG_ZEPHYR_LOGGER_UDP,
+        SOLIDSYSLOG_ZEPHYR_LOGGER_TCP,
+        SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX /**< One past the last transport; never selected. */
+    };
+
     /** The logger, for SolidSyslog_Log. It is created at the application
      *  level of Zephyr's start-up, so it is there from main onwards. */
     struct SolidSyslog* SolidSyslogZephyrLogger_Get(void);
@@ -26,6 +34,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  sender resolves it before the next record it sends. It starts as the
      *  host Kconfig names. */
     void SolidSyslogZephyrLogger_SetHost(const char* host);
+
+    /** Choose the transport the next record leaves by, among those Kconfig
+     *  built. The logger starts on the one Kconfig names. Leaving a
+     *  transport closes its connection. */
+    void SolidSyslogZephyrLogger_SelectTransport(enum SolidSyslogZephyrLoggerTransport transport);
 
     /** Say whether the device captures. The logger starts as Kconfig says,
      *  on or undecided, and asks at each log and each service pass, so the

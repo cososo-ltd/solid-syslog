@@ -63,7 +63,10 @@ zephyr_add_test(SolidSyslogZephyrHostnameTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
         ${ZEPHYR_FAKES}/ZephyrKernelFake.c
@@ -113,7 +116,10 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
         ${ZEPHYR_FAKES}/ZephyrKernelFake.c
@@ -130,6 +136,8 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
 target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.test"
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SOFTWARE="pump"

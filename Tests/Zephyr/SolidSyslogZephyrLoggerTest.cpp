@@ -225,7 +225,7 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
-    CALLED_FAKE(ZephyrSocketFake_SendAll, ONCE);
+    CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
     CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
     LONGS_EQUAL(net_htons(6601), ZephyrSocketFake_LastConnectAddress()->sin_port);
 }

@@ -20,6 +20,7 @@ uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context);
 /* Each is one of two source files, which the build chooses between: the one
  * that creates the piece, or the one that answers NULL for a build without. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogResolver* resolver);
+struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
 

@@ -21,6 +21,7 @@
 #include "SolidSyslogHeaderField.h"
 #include "SolidSyslogMetaSd.h"
 #include "SolidSyslogNullStore.h"
+#include "SolidSyslogSwitchingSender.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrAtomicCounter.h"
 #include "SolidSyslogZephyrClock.h"
@@ -39,7 +40,11 @@ enum
     ZEPHYR_LOGGER_SD_COUNT
 };
 
+typedef struct SolidSyslogSender* (*ZephyrLoggerSenderCreateFunction)(struct SolidSyslogResolver* resolver);
+
 static int ZephyrLogger_Init(void);
+static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void);
+static uint8_t ZephyrLogger_SelectSender(void* context);
 static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static bool ZephyrLogger_IsDestinationKnown(void* context);
@@ -49,6 +54,11 @@ static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_S
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
 static struct SolidSyslogBuffer* ZephyrLogger_Buffer;
 static struct SolidSyslogResolver* ZephyrLogger_Resolver;
+/* The senders the build holds, packed, and where each transport's is. */
+static struct SolidSyslogSender* ZephyrLogger_Senders[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX];
+static size_t ZephyrLogger_SenderCount;
+static uint8_t ZephyrLogger_SenderOf[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX];
+static atomic_t ZephyrLogger_SelectedSender = ATOMIC_INIT(0);
 static struct SolidSyslogSender* ZephyrLogger_Sender;
 static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
 static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
@@ -90,6 +100,11 @@ uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context)
     return (uint32_t) atomic_get(&ZephyrLogger_HostVersion);
 }
 
+void SolidSyslogZephyrLogger_SelectTransport(enum SolidSyslogZephyrLoggerTransport transport)
+{
+    (void) atomic_set(&ZephyrLogger_SelectedSender, (atomic_val_t) ZephyrLogger_SenderOf[transport]);
+}
+
 void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
 {
     (void) atomic_set(&ZephyrLogger_CaptureState, (atomic_val_t) state);
@@ -107,7 +122,7 @@ static int ZephyrLogger_Init(void)
         NULL
     );
     ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
-    ZephyrLogger_Sender = SolidSyslogZephyrLoggerUdp_Create(ZephyrLogger_Resolver);
+    ZephyrLogger_Sender = ZephyrLogger_CreateSender();
     ZephyrLogger_Counter = SolidSyslogZephyrAtomicCounter_Create();
     const struct SolidSyslogMetaSdConfig metaConfig = {
         .Counter = ZephyrLogger_Counter,
@@ -130,6 +145,33 @@ static int ZephyrLogger_Init(void)
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     return 0;
+}
+
+static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
+{
+    static const ZephyrLoggerSenderCreateFunction create[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX] = {
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_UDP] = SolidSyslogZephyrLoggerUdp_Create,
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_TCP] = SolidSyslogZephyrLoggerTcp_Create,
+    };
+    ZephyrLogger_SenderCount = 0U;
+    for (size_t transport = 0U; transport < (size_t) SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX; transport++)
+    {
+        ZephyrLogger_Senders[ZephyrLogger_SenderCount] = create[transport](ZephyrLogger_Resolver);
+        ZephyrLogger_SenderOf[transport] = (uint8_t) ZephyrLogger_SenderCount;
+        ZephyrLogger_SenderCount++;
+    }
+    const struct SolidSyslogSwitchingSenderConfig config = {
+        .Senders = ZephyrLogger_Senders,
+        .SenderCount = ZephyrLogger_SenderCount,
+        .Selector = ZephyrLogger_SelectSender,
+    };
+    return SolidSyslogSwitchingSender_Create(&config);
+}
+
+static uint8_t ZephyrLogger_SelectSender(void* context)
+{
+    (void) context;
+    return (uint8_t) atomic_get(&ZephyrLogger_SelectedSender);
 }
 
 /* Kconfig numbers its choice in this order. */

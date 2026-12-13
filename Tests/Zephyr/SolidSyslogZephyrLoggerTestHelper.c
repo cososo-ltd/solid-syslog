@@ -2,6 +2,7 @@
  * on a device ever releases. */
 // NOLINTBEGIN(bugprone-suspicious-include) -- whitebox helper
 #include "SolidSyslogZephyrLogger.c"
+#include "SolidSyslogZephyrLoggerTcp.c"
 #include "SolidSyslogZephyrLoggerUdp.c"
 // NOLINTEND(bugprone-suspicious-include)
 
@@ -29,6 +30,11 @@ void ZephyrLoggerTestHelper_Teardown(void)
         SolidSyslogOriginSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN]);
     }
     SolidSyslogZephyrAtomicCounter_Destroy(ZephyrLogger_Counter);
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    SolidSyslogSwitchingSender_Destroy(ZephyrLogger_Sender);
+    SolidSyslogStreamSender_Destroy(ZephyrLoggerTcp_Sender);
+    SolidSyslogZephyrStream_Destroy(ZephyrLoggerTcp_Stream);
+    SolidSyslogZephyrAddress_Destroy(ZephyrLoggerTcp_Address);
     SolidSyslogUdpSender_Destroy(ZephyrLoggerUdp_Sender);
     SolidSyslogZephyrDatagram_Destroy(ZephyrLoggerUdp_Datagram);
     SolidSyslogZephyrAddress_Destroy(ZephyrLoggerUdp_Address);
