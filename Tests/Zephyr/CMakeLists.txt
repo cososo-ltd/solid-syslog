@@ -128,6 +128,8 @@ target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+    # Newest, which the default does not give.
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
 )
 
 # Both modes of the one class: the system call as a direct call, and as a trap

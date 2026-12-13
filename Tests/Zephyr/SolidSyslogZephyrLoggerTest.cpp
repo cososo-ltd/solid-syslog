@@ -65,6 +65,15 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &full);
     }
 
+    static std::string LastSentField(int index)
+    {
+        std::string record(
+            static_cast<const char*>(ZephyrSocketFake_LastSendToPayload()),
+            ZephyrSocketFake_LastSendToSize()
+        );
+        return SyslogField(record.c_str(), index);
+    }
+
     static void ServiceUntilIdle()
     {
         while (SolidSyslog_Service(SolidSyslogZephyrLogger_Get()) == SOLIDSYSLOG_SERVICE_READY)
@@ -132,4 +141,15 @@ TEST(SolidSyslogZephyrLogger, TheBufferHoldsTheNumberOfFullSizeRecordsKconfigNam
     ServiceUntilIdle();
 
     LONGS_EQUAL(3, ZephyrSocketFake_SendToCallCount());
+}
+
+TEST(SolidSyslogZephyrLogger, AFullBufferRefusesTheNewestRecordWhenKconfigChoosesNewest)
+{
+    LogAFullSizeRecord("first");
+    LogAFullSizeRecord("second");
+    LogAFullSizeRecord("third");
+    LogAFullSizeRecord("fourth");
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL("third", LastSentField(SYSLOG_FIELD_MSGID).c_str());
 }
