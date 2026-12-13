@@ -11,6 +11,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/sys/util_macro.h>
+
 #ifdef __cplusplus
 extern "C"
 {

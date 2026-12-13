@@ -105,3 +105,16 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ALoneTransportIsWiredDirectlyAndTakesNoSwit
 
     LONGS_EQUAL(0, ErrorHandlerFake_HandleCallCount());
 }
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordIsHeldWhileCaptureIsUndecidedAndLeavesOnceItIsOn)
+{
+    SolidSyslogZephyrLogger_SetHost("collector.test");
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    CALLED_FAKE(ZephyrSocketFake_SendAll, NEVER);
+
+    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    ServiceUntilIdle();
+
+    CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
