@@ -217,3 +217,15 @@ TEST(SolidSyslogZephyrLogger, ARecordWaitsWhileNoHostIsKnownAndLeavesOnceOneIs)
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
     STRCMP_EQUAL("late.test", ZephyrSocketFake_LastHost());
 }
+
+TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
+{
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrSocketFake_SendAll, ONCE);
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+    LONGS_EQUAL(net_htons(6601), ZephyrSocketFake_LastConnectAddress()->sin_port);
+}
