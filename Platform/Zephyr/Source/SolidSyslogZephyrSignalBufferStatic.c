@@ -32,19 +32,30 @@ static struct SolidSyslogPoolAllocator ZephyrSignalBuffer_Allocator = {
 struct SolidSyslogBuffer* SolidSyslogZephyrSignalBuffer_Create(struct SolidSyslogBuffer* inner, struct k_sem* signal)
 {
     struct SolidSyslogBuffer* handle = SolidSyslogNullBuffer_Get();
-    size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrSignalBuffer_Allocator);
-    if (SolidSyslogPoolAllocator_IndexIsValid(&ZephyrSignalBuffer_Allocator, index) == true)
+    if (inner == NULL)
     {
-        SolidSyslogZephyrSignalBuffer_Initialise(&ZephyrSignalBuffer_Pool[index].Base, inner, signal);
-        handle = &ZephyrSignalBuffer_Pool[index].Base;
+        ZephyrSignalBuffer_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_NULL_INNER
+        );
     }
     else
     {
-        ZephyrSignalBuffer_Report(
-            SOLIDSYSLOG_POOL_EXHAUSTED_SEVERITY,
-            SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
-            SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_POOL_EXHAUSTED
-        );
+        size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrSignalBuffer_Allocator);
+        if (SolidSyslogPoolAllocator_IndexIsValid(&ZephyrSignalBuffer_Allocator, index) == true)
+        {
+            SolidSyslogZephyrSignalBuffer_Initialise(&ZephyrSignalBuffer_Pool[index].Base, inner, signal);
+            handle = &ZephyrSignalBuffer_Pool[index].Base;
+        }
+        else
+        {
+            ZephyrSignalBuffer_Report(
+                SOLIDSYSLOG_POOL_EXHAUSTED_SEVERITY,
+                SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+                SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_POOL_EXHAUSTED
+            );
+        }
     }
     return handle;
 }

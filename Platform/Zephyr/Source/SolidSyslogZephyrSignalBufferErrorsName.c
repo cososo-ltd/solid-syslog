@@ -14,6 +14,7 @@ const char* SolidSyslogZephyrSignalBufferErrors_Name(int32_t detail)
     static const char* const names[SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_MAX] = {
         [SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_POOL_EXHAUSTED] = "POOL_EXHAUSTED",
         [SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_UNKNOWN_DESTROY] = "UNKNOWN_DESTROY",
+        [SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_NULL_INNER] = "NULL_INNER",
     };
 
     return SolidSyslogErrorName_Lookup(names, (int32_t) SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_MAX, detail);
