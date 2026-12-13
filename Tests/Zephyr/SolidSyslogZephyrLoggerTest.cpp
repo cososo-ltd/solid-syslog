@@ -1,0 +1,46 @@
+#include "TestUtils.h"
+#include "CppUTest/TestHarness.h"
+
+using namespace CososoTesting;
+
+#include "SolidSyslog.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerTestHelper.h"
+#include "ZephyrMutexFake.h"
+#include "ZephyrSocketFake.h"
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrLogger)
+{
+    struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID", "text"};
+
+    void setup() override
+    {
+        ZephyrSocketFake_Reset();
+        ZephyrMutexFake_Reset();
+        ZephyrLoggerTestHelper_Init();
+    }
+
+    void teardown() override
+    {
+        ZephyrLoggerTestHelper_Teardown();
+    }
+
+    static void ServiceUntilIdle()
+    {
+        while (SolidSyslog_Service(SolidSyslogZephyrLogger_Get()) == SOLIDSYSLOG_SERVICE_READY)
+        {
+        }
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrLogger, AMessageLoggedAfterInitLeavesAsOneDatagram)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
+}

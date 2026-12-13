@@ -84,6 +84,27 @@ zephyr_add_test(SolidSyslogZephyrSignalBufferTest
         ErrorHandlerFake
 )
 
+# The logger the pack wires from Kconfig, over the pack's own classes and
+# the fakes beneath them. The helper compiles the logger's source into itself.
+zephyr_add_test(SolidSyslogZephyrLoggerTest
+    SOURCES
+        SolidSyslogZephyrLoggerTest.cpp
+        SolidSyslogZephyrLoggerTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagramStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+        ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
 # Both modes of the one class: the system call as a direct call, and as a trap
 # into its verification function, which only a build with user mode compiles.
 zephyr_add_test(SolidSyslogZephyrChannelTest
