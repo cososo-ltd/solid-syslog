@@ -98,3 +98,10 @@ TEST(SolidSyslogZephyrLogger, TheFirstRecordIsNumberedOne)
 {
     CHECK_TRUE(SentField(SYSLOG_FIELD_SDATA).find("sequenceId=\"1\"") != std::string::npos);
 }
+
+TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsUptimeInHundredthsOfASecond)
+{
+    ZephyrKernelFake_SetUptimeMilliseconds(5000);
+
+    CHECK_TRUE(SentField(SYSLOG_FIELD_SDATA).find("sysUpTime=\"500\"") != std::string::npos);
+}
