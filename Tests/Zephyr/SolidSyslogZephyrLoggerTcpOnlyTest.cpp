@@ -130,15 +130,17 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordIsHeldWhileCaptureIsUndecidedAndLeav
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
 }
 
-TEST(SolidSyslogZephyrLoggerTcpOnly, TheLoggerHaltsWhenTheBufferRefusesARecordAndKconfigChoosesHalt)
+// With no collector named the logger holds the first record, and the buffer
+// fills behind it.
+TEST(SolidSyslogZephyrLoggerTcpOnly, TheLoggerHaltsWhenTheBufferFillsBehindAHeldRecordAndKconfigChoosesHalt)
 {
-    NameTheCollectorAndCapture();
-    LogAFullSizeRecord();
-    LogAFullSizeRecord();
-    LogAFullSizeRecord();
-    LogAFullSizeRecord();
-
+    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
+    LogAFullSizeRecord();
+    LogAFullSizeRecord();
+    LogAFullSizeRecord();
+    LogAFullSizeRecord();
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_HALTED, SolidSyslog_Service(SolidSyslogZephyrLogger_Get()));
 }

@@ -173,6 +173,7 @@ static int ZephyrLogger_Init(void)
         .Store = SolidSyslogNullStore_Get(),
         .Sd = ZephyrLogger_Sd,
         .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
+        .GetDiscardPolicy = ZephyrLogger_GetDiscardPolicy,
         .IsDestinationKnown = ZephyrLogger_IsDestinationKnown,
         .GetCaptureState = ZephyrLogger_GetCaptureState,
     };
