@@ -11,6 +11,8 @@ using namespace CososoTesting;
 #include "SolidSyslog.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogNullSender.h"
+#include "SolidSyslogSwitchingSender.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerErrors.h"
