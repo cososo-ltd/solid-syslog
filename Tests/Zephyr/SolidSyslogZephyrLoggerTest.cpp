@@ -9,6 +9,7 @@ using namespace CososoTesting;
 
 #include "SolidSyslog.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
@@ -46,6 +47,19 @@ TEST_GROUP(SolidSyslogZephyrLogger)
             ZephyrSocketFake_LastSendToSize()
         );
         return SyslogField(record.c_str(), index);
+    }
+
+    // A message long enough to fill the largest record the build allows.
+    void LogAFullSizeRecord(const char* messageId)
+    {
+        static const std::string longText(SOLIDSYSLOG_MAX_MESSAGE_SIZE, 'x');
+        struct SolidSyslogMessage full = {
+            SOLIDSYSLOG_FACILITY_LOCAL0,
+            SOLIDSYSLOG_SEVERITY_INFORMATIONAL,
+            messageId,
+            longText.c_str()
+        };
+        SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &full);
     }
 
     static void ServiceUntilIdle()
@@ -104,4 +118,15 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsUptimeInHundredthsOfASecond
     ZephyrKernelFake_SetUptimeMilliseconds(5000);
 
     CHECK_TRUE(SentField(SYSLOG_FIELD_SDATA).find("sysUpTime=\"500\"") != std::string::npos);
+}
+
+TEST(SolidSyslogZephyrLogger, TheBufferHoldsTheNumberOfFullSizeRecordsKconfigNames)
+{
+    LogAFullSizeRecord("first");
+    LogAFullSizeRecord("second");
+    LogAFullSizeRecord("third");
+    LogAFullSizeRecord("fourth");
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(3, ZephyrSocketFake_SendToCallCount());
 }
