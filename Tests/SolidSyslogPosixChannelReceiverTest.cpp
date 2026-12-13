@@ -687,3 +687,30 @@ TEST(SolidSyslogPosixChannelReceiver, ARequestThatSaysOthersWereLostBeforeItIsRe
     );
     CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
 }
+
+TEST(SolidSyslogPosixChannelReceiver, ARequestWithNoneLostBeforeItReportsNothing)
+{
+    create();
+    SocketFake_SetRecvData(headerOnly, sizeof(headerOnly));
+    ErrorHandlerFake_Install(nullptr);
+
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ACountTooLargeForTheReportIsReportedAsTheLargestItHolds)
+{
+    std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
+    datagram[9] = 0xFF;
+    datagram[10] = 0xFF;
+    datagram[11] = 0xFF;
+    datagram[12] = 0xFF;
+    create();
+    SocketFake_SetRecvData(datagram.data(), datagram.size());
+    ErrorHandlerFake_Install(nullptr);
+
+    (void) SolidSyslogPosixChannelReceiver_Service(receiver);
+
+    LONGS_EQUAL(INT32_MAX, ErrorHandlerFake_LastNativeCode());
+}
