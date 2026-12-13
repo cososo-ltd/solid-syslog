@@ -180,3 +180,232 @@ TEST(SolidSyslogPosixChannelReceiver, ASocketFileLeftAtThePathIsRemovedBeforeThe
 
     STRCMP_EQUAL("/run/logger.sock", SocketFake_LastUnlinkPath());
 }
+
+#define CHECK_CREATE_REFUSED(category, detail)                                                                       \
+    {                                                                                                                \
+        CHECK_ERROR_REPORTED_ONCE(SOLIDSYSLOG_SEVERITY_CRITICAL, &SolidSyslogPosixChannelReceiverErrorSource, category, detail); \
+        CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused));                                               \
+        CALLED_FAKE(SocketFake_Recv, NEVER);                                                                         \
+    }
+
+#define CHECK_CREATE_FAILED(detail, nativeCode)                         \
+    {                                                                   \
+        CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(                     \
+            SOLIDSYSLOG_SEVERITY_CRITICAL,                              \
+            &SolidSyslogPosixChannelReceiverErrorSource,                \
+            SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,                     \
+            detail,                                                     \
+            nativeCode                                                  \
+        );                                                              \
+        CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused));  \
+        CALLED_FAKE(SocketFake_Recv, NEVER);                            \
+    }
+
+TEST(SolidSyslogPosixChannelReceiver, CreateWithNoConfigIsReportedAndGivesAReceiverThatReceivesNothing)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(nullptr);
+
+    CHECK_CREATE_REFUSED(SOLIDSYSLOG_CAT_BAD_CONFIG, SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, CreateWithNoLoggerIsReportedAndGivesAReceiverThatReceivesNothing)
+{
+    config.Logger = nullptr;
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_REFUSED(SOLIDSYSLOG_CAT_BAD_CONFIG, SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_LOGGER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, CreateWithNoSocketPathIsReportedAndGivesAReceiverThatReceivesNothing)
+{
+    config.SocketPath = nullptr;
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_REFUSED(SOLIDSYSLOG_CAT_BAD_CONFIG, SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_SOCKET_PATH);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ASocketPathThatFillsTheAddressWithNoRoomForItsTerminatorIsRefused)
+{
+    std::string tooLong(sizeof(sockaddr_un::sun_path), 'p');
+    config.SocketPath = tooLong.c_str();
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_REFUSED(SOLIDSYSLOG_CAT_BAD_CONFIG, SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_TOO_LONG);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, TheLongestSocketPathAnAddressHoldsIsAccepted)
+{
+    std::string longest(sizeof(sockaddr_un::sun_path) - 1U, 'p');
+    config.SocketPath = longest.c_str();
+
+    create();
+
+    STRCMP_EQUAL(longest.c_str(), SocketFake_LastBindPath());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, CreateFromAnExhaustedPoolIsReportedAndGivesAReceiverThatReceivesNothing)
+{
+    for (auto& each : pooled)
+    {
+        each = SolidSyslogPosixChannelReceiver_Create(&config);
+    }
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_REFUSED(SOLIDSYSLOG_CAT_POOL_EXHAUSTED, SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ASocketThatCannotBeOpenedIsReportedWithItsErrno)
+{
+    SocketFake_SetSocketFails(true);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_FAILED(SOLIDSYSLOG_CHANNEL_ERROR_SOCKET_FAILED, ENFILE);
+    STRCMP_EQUAL("socket", SocketFake_CallLog());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AModeTheSocketWillNotTakeIsReportedAndTheSocketIsClosedUnbound)
+{
+    SocketFake_FailNextFchmodWithErrno(EPERM);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_FAILED(SOLIDSYSLOG_CHANNEL_ERROR_SET_MODE_FAILED, EPERM);
+    STRCMP_EQUAL("socket fchmod close", SocketFake_CallLog());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AFileAtThePathThatCannotBeRemovedIsReportedAndTheSocketIsClosedUnbound)
+{
+    SocketFake_FailNextUnlinkWithErrno(EACCES);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_FAILED(SOLIDSYSLOG_CHANNEL_ERROR_REMOVE_FAILED, EACCES);
+    STRCMP_EQUAL("socket fchmod unlink close", SocketFake_CallLog());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, NoFileAtThePathIsNotAFault)
+{
+    SocketFake_FailNextUnlinkWithErrno(ENOENT);
+    ErrorHandlerFake_Install(nullptr);
+
+    create();
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+    CALLED_FAKE(SocketFake_Bind, ONCE);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ABindThatFailsIsReportedAndTheSocketIsClosed)
+{
+    SocketFake_FailNextBindWithErrno(EADDRINUSE);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_FAILED(SOLIDSYSLOG_CHANNEL_ERROR_BIND_FAILED, EADDRINUSE);
+    STRCMP_EQUAL("socket fchmod unlink bind close", SocketFake_CallLog());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AModeTheFileWillNotTakeIsReportedAndTheSocketIsClosedAndItsFileRemoved)
+{
+    SocketFake_FailNextChmodWithErrno(EPERM);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_FAILED(SOLIDSYSLOG_CHANNEL_ERROR_SET_MODE_FAILED, EPERM);
+    STRCMP_EQUAL("socket fchmod unlink bind chmod close unlink", SocketFake_CallLog());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ASocketThatCannotBeBoundLeavesItsSlotFree)
+{
+    for (size_t i = 0; i < SOLIDSYSLOG_CHANNEL_POOL_SIZE; i++)
+    {
+        SocketFake_FailNextBindWithErrno(EADDRINUSE);
+        (void) SolidSyslogPosixChannelReceiver_Create(&config);
+    }
+    ErrorHandlerFake_Install(nullptr);
+
+    create();
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, DestroyClosesTheSocketAndRemovesItsFile)
+{
+    create();
+    int fd = SocketFake_SocketFd();
+
+    SolidSyslogPosixChannelReceiver_Destroy(receiver);
+    receiver = nullptr;
+
+    STRCMP_EQUAL("socket fchmod unlink bind chmod close unlink", SocketFake_CallLog());
+    LONGS_EQUAL(fd, SocketFake_LastClosedFd());
+    STRCMP_EQUAL("/run/logger.sock", SocketFake_LastUnlinkPath());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ADestroyedReceiverReceivesNothing)
+{
+    create();
+    SolidSyslogPosixChannelReceiver_Destroy(receiver);
+
+    CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(receiver));
+    receiver = nullptr;
+
+    CALLED_FAKE(SocketFake_Recv, NEVER);
+}
+
+TEST(SolidSyslogPosixChannelReceiver, ServiceOfNoReceiverReceivesNothing)
+{
+    CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(nullptr));
+}
+
+TEST(SolidSyslogPosixChannelReceiver, DestroyOfAHandleThePoolDoesNotHoldIsReported)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogPosixChannelReceiver_Destroy(nullptr);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogPosixChannelReceiverErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogPosixChannelReceiver, DestroyingAReceiverTwiceReportsTheSecond)
+{
+    create();
+    SolidSyslogPosixChannelReceiver_Destroy(receiver);
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogPosixChannelReceiver_Destroy(receiver);
+
+    receiver = nullptr;
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogPosixChannelReceiverErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogPosixChannelReceiver, TheErrorSourceNamesItsDetailsThroughChannelErrors)
+{
+    STRCMP_EQUAL("PosixChannelReceiver", SolidSyslogPosixChannelReceiverErrorSource.Name);
+    POINTERS_EQUAL(SolidSyslogChannelErrors_Name, SolidSyslogPosixChannelReceiverErrorSource.DetailName);
+}
