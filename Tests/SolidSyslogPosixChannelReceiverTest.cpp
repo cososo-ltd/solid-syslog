@@ -667,3 +667,23 @@ TEST(SolidSyslogPosixChannelReceiver, ADatagramTakenEndsTheRunOfFailedReceives)
 
     CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
 }
+
+TEST(SolidSyslogPosixChannelReceiver, ARequestThatSaysOthersWereLostBeforeItIsReportedWithTheirCount)
+{
+    std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
+    datagram[9] = 3;
+    create();
+    SocketFake_SetRecvData(datagram.data(), datagram.size());
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogPosixChannelReceiverErrorSource,
+        SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST,
+        SOLIDSYSLOG_CHANNEL_ERROR_REQUESTS_NOT_SENT,
+        3
+    );
+    CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
+}
