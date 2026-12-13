@@ -147,6 +147,51 @@ target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
 )
 
+# The same logger as a different Kconfig would build it: TCP alone, neither
+# optional element, no collector named, capture undecided at boot, and Halt.
+zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
+    SOURCES
+        SolidSyslogZephyrLoggerTcpOnlyTest.cpp
+        SolidSyslogZephyrLoggerTcpOnlyTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp_None.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
+        ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+        ${ZEPHYR_FAKES}/ZephyrClockFake.c
+        ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+        ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+        ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+        ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+target_compile_definitions(SolidSyslogZephyrLoggerTcpOnlyTest PRIVATE
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST=""
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=1
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+    # Halt.
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=2
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT=1
+)
+
 # Both modes of the one class: the system call as a direct call, and as a trap
 # into its verification function, which only a build with user mode compiles.
 zephyr_add_test(SolidSyslogZephyrChannelTest

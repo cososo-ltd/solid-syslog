@@ -1,0 +1,66 @@
+#include "TestUtils.h"
+#include "CppUTest/TestHarness.h"
+
+using namespace CososoTesting;
+
+#include <zephyr/net/socket.h>
+
+#include <string>
+
+#include "ErrorHandlerFake.h"
+#include "SolidSyslog.h"
+#include "SolidSyslogPrival.h"
+#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerTestHelper.h"
+#include "SyslogFieldParser.h"
+#include "ZephyrClockFake.h"
+#include "ZephyrKernelFake.h"
+#include "ZephyrMutexFake.h"
+#include "ZephyrSocketFake.h"
+
+// The build this suite is of: TCP alone, no optional structured data, no
+// collector named, capture undecided at boot, and a full buffer halts.
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
+{
+    struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID", "text"};
+
+    void setup() override
+    {
+        ZephyrSocketFake_Reset();
+        ZephyrMutexFake_Reset();
+        ZephyrClockFake_Reset();
+        ZephyrKernelFake_Reset();
+        ZephyrLoggerTestHelper_Init();
+    }
+
+    void teardown() override
+    {
+        ZephyrLoggerTestHelper_Teardown();
+    }
+
+    static void NameTheCollectorAndCapture()
+    {
+        SolidSyslogZephyrLogger_SetHost("collector.test");
+        SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    }
+
+    static void ServiceUntilIdle()
+    {
+        while (SolidSyslog_Service(SolidSyslogZephyrLogger_Get()) == SOLIDSYSLOG_SERVICE_READY)
+        {
+        }
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordLeavesOverTheStreamWithNoTransportSelected)
+{
+    NameTheCollectorAndCapture();
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
