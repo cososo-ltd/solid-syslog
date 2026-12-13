@@ -14,10 +14,12 @@
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHost.h"
 #include "SolidSyslogHeaderField.h"
+#include "SolidSyslogMetaSd.h"
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogUdpSender.h"
 #include "SolidSyslogZephyrAddress.h"
+#include "SolidSyslogZephyrAtomicCounter.h"
 #include "SolidSyslogZephyrClock.h"
 #include "SolidSyslogZephyrDatagram.h"
 #include "SolidSyslogZephyrHostname.h"
@@ -35,6 +37,8 @@ static struct SolidSyslogResolver* ZephyrLogger_Resolver;
 static struct SolidSyslogAddress* ZephyrLogger_Address;
 static struct SolidSyslogDatagram* ZephyrLogger_Datagram;
 static struct SolidSyslogSender* ZephyrLogger_Sender;
+static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
+static struct SolidSyslogStructuredData* ZephyrLogger_Sd[1];
 static struct SolidSyslog* ZephyrLogger_Instance;
 
 struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
@@ -57,6 +61,11 @@ static int ZephyrLogger_Init(void)
         .Endpoint = ZephyrLogger_GetEndpoint,
     };
     ZephyrLogger_Sender = SolidSyslogUdpSender_Create(&senderConfig);
+    ZephyrLogger_Counter = SolidSyslogZephyrAtomicCounter_Create();
+    const struct SolidSyslogMetaSdConfig metaConfig = {
+        .Counter = ZephyrLogger_Counter,
+    };
+    ZephyrLogger_Sd[0] = SolidSyslogMetaSd_Create(&metaConfig);
     const struct SolidSyslogConfig config = {
         .Buffer = ZephyrLogger_Buffer,
         .Sender = ZephyrLogger_Sender,
@@ -64,6 +73,8 @@ static int ZephyrLogger_Init(void)
         .GetHostname = SolidSyslogZephyr_GetHostname,
         .GetAppName = ZephyrLogger_GetAppName,
         .Store = SolidSyslogNullStore_Get(),
+        .Sd = ZephyrLogger_Sd,
+        .SdCount = 1U,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     return 0;
