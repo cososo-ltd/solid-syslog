@@ -12,6 +12,8 @@ void ZephyrLoggerTestHelper_Init(void)
 void ZephyrLoggerTestHelper_Teardown(void)
 {
     SolidSyslog_Destroy(ZephyrLogger_Instance);
+    SolidSyslogMetaSd_Destroy(ZephyrLogger_Sd[0]);
+    SolidSyslogZephyrAtomicCounter_Destroy(ZephyrLogger_Counter);
     SolidSyslogUdpSender_Destroy(ZephyrLogger_Sender);
     SolidSyslogZephyrDatagram_Destroy(ZephyrLogger_Datagram);
     SolidSyslogZephyrAddress_Destroy(ZephyrLogger_Address);

@@ -57,9 +57,14 @@ endif()
 zephyr_add_test(SolidSyslogZephyrHostnameTest
     SOURCES
         SolidSyslogZephyrHostnameTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+        ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
+        ${ZEPHYR_FAKES}/ZephyrKernelFake.c
         ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
 )
 
@@ -100,9 +105,14 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+        ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
+        ${ZEPHYR_FAKES}/ZephyrKernelFake.c
         ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
         ${ZEPHYR_FAKES}/ZephyrMutexFake.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c

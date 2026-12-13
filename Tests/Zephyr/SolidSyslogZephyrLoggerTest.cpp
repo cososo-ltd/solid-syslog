@@ -14,6 +14,7 @@ using namespace CososoTesting;
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrHostnameFake.h"
+#include "ZephyrKernelFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
@@ -27,6 +28,7 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrSocketFake_Reset();
         ZephyrMutexFake_Reset();
         ZephyrClockFake_Reset();
+        ZephyrKernelFake_Reset();
         ZephyrLoggerTestHelper_Init();
     }
 
@@ -90,4 +92,9 @@ TEST(SolidSyslogZephyrLogger, TheRecordIsStampedFromZephyrsRealtimeClock)
     ZephyrClockFake_SetRealtimeOffset(1237766400, 0);
 
     STRCMP_EQUAL("2009-03-23T00:00:00", SentField(SYSLOG_FIELD_TIMESTAMP).substr(0, 19).c_str());
+}
+
+TEST(SolidSyslogZephyrLogger, TheFirstRecordIsNumberedOne)
+{
+    CHECK_TRUE(SentField(SYSLOG_FIELD_SDATA).find("sequenceId=\"1\"") != std::string::npos);
 }
