@@ -256,3 +256,15 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadDoesNotWaitWhileThereIsMoreToDo)
 
     CALLED_FAKE(ZephyrSemFake_Take, NEVER);
 }
+
+TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileARecordWaitsOnTheCollector)
+{
+    SolidSyslogZephyrLogger_SetHost("");
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
+
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
+
+    CALLED_FAKE(ZephyrSemFake_Take, ONCE);
+    LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
+}
