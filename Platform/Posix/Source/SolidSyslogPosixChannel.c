@@ -4,14 +4,19 @@
 
 #include "SolidSyslogPosixChannel.h"
 
+#include <errno.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <unistd.h>
 
+#include "SolidSyslogChannelCategories.h"
 #include "SolidSyslogChannelDefinition.h"
 #include "SolidSyslogError.h"
+#include "SolidSyslogNullChannel.h"
 #include "SolidSyslogPosixChannelErrors.h"
 #include "SolidSyslogPosixChannelPrivate.h"
 #include "SolidSyslogPosixChannelWire.h"
@@ -27,7 +32,7 @@ static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct So
 
 static inline struct SolidSyslogPosixChannel* PosixChannel_SelfFromBase(struct SolidSyslogChannel* base);
 
-void SolidSyslogPosixChannel_Initialise(
+bool SolidSyslogPosixChannel_Initialise(
     struct SolidSyslogPosixChannel* self,
     const struct SolidSyslogPosixChannelConfig* config
 )
@@ -41,6 +46,29 @@ void SolidSyslogPosixChannel_Initialise(
     self->Receiver.sun_family = AF_UNIX;
     (void) memcpy(self->Receiver.sun_path, config->SocketPath, strlen(config->SocketPath));
     self->Fd = socket(AF_UNIX, SOCK_DGRAM, 0);
+
+    bool opened = (self->Fd >= 0);
+
+    if (!opened)
+    {
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            &SolidSyslogPosixChannelErrorSource,
+            SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,
+            (int32_t) SOLIDSYSLOG_CHANNEL_ERROR_SOCKET_FAILED,
+            (int32_t) errno
+        );
+    }
+
+    return opened;
+}
+
+void SolidSyslogPosixChannel_Cleanup(struct SolidSyslogChannel* base)
+{
+    (void) close(PosixChannel_SelfFromBase(base)->Fd);
+    /* The Null channel's content, so a call through a destroyed handle is
+     * carried nowhere. */
+    *base = *SolidSyslogNullChannel_Get();
 }
 
 /* The datagram is built on the calling thread's stack and addressed as it is

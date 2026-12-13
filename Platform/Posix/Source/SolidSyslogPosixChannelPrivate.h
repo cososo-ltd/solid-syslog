@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGPOSIXCHANNELPRIVATE_H
 #define SOLIDSYSLOGPOSIXCHANNELPRIVATE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <sys/un.h>
 
@@ -21,7 +22,8 @@ struct SolidSyslogPosixChannel
     int Fd;
 };
 
-void SolidSyslogPosixChannel_Initialise(
+/* False where the socket could not be opened, which it has reported. */
+bool SolidSyslogPosixChannel_Initialise(
     struct SolidSyslogPosixChannel* self,
     const struct SolidSyslogPosixChannelConfig* config
 );
