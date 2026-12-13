@@ -79,6 +79,23 @@ TEST_GROUP(SolidSyslogPosixChannel)
     {
         return static_cast<const uint8_t*>(SocketFake_LastBuf());
     }
+
+    void logWhileNothingCanBeSent(int times)
+    {
+        SocketFake_SetSendtoFails(true);
+        for (int i = 0; i < times; i++)
+        {
+            SolidSyslogChannel_Log(channel, &message);
+        }
+        SocketFake_SetSendtoFails(false);
+    }
+
+    /* The count of lost requests the last datagram carried. */
+    [[nodiscard]] static uint32_t lostCarried()
+    {
+        return datagram()[9] | (datagram()[10] << 8U) | (datagram()[11] << 16U) |
+               (static_cast<uint32_t>(datagram()[12]) << 24U);
+    }
 };
 
 // clang-format on
@@ -148,6 +165,16 @@ TEST(SolidSyslogPosixChannel, TextsBeyondWhatADatagramHoldsAreCutAndTheLengthsSa
     LONGS_EQUAL(sizeof(sd) >> 8U, datagram()[20]);
     LONGS_EQUAL(2, datagram()[21]);
     LONGS_EQUAL(0, datagram()[22]);
+}
+
+TEST(SolidSyslogPosixChannel, ARequestThatCouldNotBeSentIsCountedInTheNextThatIs)
+{
+    create();
+    logWhileNothingCanBeSent(1);
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(1, lostCarried());
 }
 
 TEST(SolidSyslogPosixChannel, TheSocketPathIsCopiedSoItNeedNotOutliveCreate)
