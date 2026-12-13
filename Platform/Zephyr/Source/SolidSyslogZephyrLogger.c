@@ -4,6 +4,7 @@
 
 #include "SolidSyslogZephyrLogger.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -46,6 +47,7 @@ static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 static uint32_t ZephyrLogger_GetEndpointVersion(void* context);
+static bool ZephyrLogger_IsDestinationKnown(void* context);
 static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
 static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
@@ -126,6 +128,7 @@ static int ZephyrLogger_Init(void)
         .Store = SolidSyslogNullStore_Get(),
         .Sd = ZephyrLogger_Sd,
         .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
+        .IsDestinationKnown = ZephyrLogger_IsDestinationKnown,
         .GetCaptureState = ZephyrLogger_GetCaptureState,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
@@ -157,6 +160,13 @@ static uint32_t ZephyrLogger_GetEndpointVersion(void* context)
 {
     (void) context;
     return (uint32_t) atomic_get(&ZephyrLogger_HostVersion);
+}
+
+/* The first byte alone is read, which SetHost writes whole. */
+static bool ZephyrLogger_IsDestinationKnown(void* context)
+{
+    (void) context;
+    return ZephyrLogger_Host[0] != '\0';
 }
 
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context)
