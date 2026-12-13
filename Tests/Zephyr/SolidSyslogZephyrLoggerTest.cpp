@@ -12,6 +12,7 @@ using namespace CososoTesting;
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
+#include "ZephyrClockFake.h"
 #include "ZephyrHostnameFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
@@ -25,6 +26,7 @@ TEST_GROUP(SolidSyslogZephyrLogger)
     {
         ZephyrSocketFake_Reset();
         ZephyrMutexFake_Reset();
+        ZephyrClockFake_Reset();
         ZephyrLoggerTestHelper_Init();
     }
 
@@ -81,4 +83,11 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsHostname)
 TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheAppNameKconfigNames)
 {
     STRCMP_EQUAL("pump-controller", SentField(SYSLOG_FIELD_APP_NAME).c_str());
+}
+
+TEST(SolidSyslogZephyrLogger, TheRecordIsStampedFromZephyrsRealtimeClock)
+{
+    ZephyrClockFake_SetRealtimeOffset(1237766400, 0);
+
+    STRCMP_EQUAL("2009-03-23T00:00:00", SentField(SYSLOG_FIELD_TIMESTAMP).substr(0, 19).c_str());
 }
