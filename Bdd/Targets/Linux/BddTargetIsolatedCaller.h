@@ -24,8 +24,9 @@ bool BddTargetIsolatedCaller_Run(
     char* argv[]
 );
 
-/* True where this process was started as the caller. */
-bool BddTargetIsolatedCaller_IsCaller(int argc, char* argv[]);
+/* True where this process was started as the caller. firstArgument is
+ * argv[1], which is NULL where the program was given no arguments. */
+bool BddTargetIsolatedCaller_IsCaller(int argc, const char* firstArgument);
 
 /* The caller's whole run: its exit status. */
 int BddTargetIsolatedCaller_Main(int argc, char* argv[]);

@@ -298,7 +298,7 @@ static bool OnSet(const char* name, const char* value)
 
 int main(int argc, char* argv[])
 {
-    if (BddTargetIsolatedCaller_IsCaller(argc, argv))
+    if (BddTargetIsolatedCaller_IsCaller(argc, argv[1]))
     {
         return BddTargetIsolatedCaller_Main(argc, argv);
     }

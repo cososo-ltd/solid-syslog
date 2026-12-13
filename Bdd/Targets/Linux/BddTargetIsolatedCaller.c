@@ -14,7 +14,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -25,6 +24,10 @@ enum
     /* The caller's own arguments, ahead of the ones this process was given:
      * the marker, the request and the socket's path. */
     CALLER_ARGUMENT_COUNT = 3,
+    OWN_ARGUMENTS_MAX = 60,
+    /* Both sets of arguments, and the NULL that ends them. */
+    CALLER_ARGV_SIZE = OWN_ARGUMENTS_MAX + CALLER_ARGUMENT_COUNT + 1,
+    EXEC_FAILED_STATUS = 127,
     CALLER_ENTERPRISE_NUMBER = 32473,
     TAKE_ATTEMPTS = 2000,
     TAKE_INTERVAL_MILLISECONDS = 1
@@ -34,7 +37,7 @@ static const char* const CALLER_MARKER = "--isolated-caller";
 static const char* const OWN_IMAGE = "/proc/self/exe";
 
 static bool IsKnown(const char* request);
-static int RunCallerProcess(const char* socketPath, const char* request, int argc, char* argv[]);
+static int RunCallerProcess(char* const callerArgv[]);
 static bool TakeRequest(struct SolidSyslogPosixChannelReceiver* receiver);
 static void WriteAppName(struct SolidSyslogHeaderField* field, void* context);
 static void WriteProcessId(struct SolidSyslogHeaderField* field, void* context);
@@ -53,7 +56,18 @@ bool BddTargetIsolatedCaller_Run(
     bool known = IsKnown(request);
     if (known)
     {
-        int status = RunCallerProcess(socketPath, request, argc, argv);
+        int status = -1;
+        if (argc <= OWN_ARGUMENTS_MAX)
+        {
+            /* The caller is given this process's own arguments after its
+             * own, which is where it reads the message from. */
+            char* callerArgv[CALLER_ARGV_SIZE] = {argv[0], (char*) CALLER_MARKER, (char*) request, (char*) socketPath};
+            for (int i = 1; i < argc; i++)
+            {
+                callerArgv[i + CALLER_ARGUMENT_COUNT] = argv[i];
+            }
+            status = RunCallerProcess(callerArgv);
+        }
         if (status != 0)
         {
             (void) printf("[isolated] failed: the caller exited with status %d\n", status);
@@ -76,36 +90,21 @@ static bool IsKnown(const char* request)
 }
 
 /* The caller is this program started again, so that it begins with none of
- * this process's memory. It is given this process's own arguments after its
- * own, which is where it reads the message from. */
-static int RunCallerProcess(const char* socketPath, const char* request, int argc, char* argv[])
+ * this process's memory. */
+static int RunCallerProcess(char* const callerArgv[])
 {
     int status = -1;
-    size_t count = (size_t) argc + (size_t) CALLER_ARGUMENT_COUNT;
-    char** callerArgv = calloc(count + 1U, sizeof(char*));
-    if (callerArgv != NULL)
+    (void) fflush(stdout);
+    pid_t child = fork();
+    if (child == 0)
     {
-        callerArgv[0] = argv[0];
-        callerArgv[1] = (char*) CALLER_MARKER;
-        callerArgv[2] = (char*) request;
-        callerArgv[3] = (char*) socketPath;
-        for (int i = 1; i < argc; i++)
-        {
-            callerArgv[(size_t) i + (size_t) CALLER_ARGUMENT_COUNT] = argv[i];
-        }
-        (void) fflush(stdout);
-        pid_t child = fork();
-        if (child == 0)
-        {
-            (void) execv(OWN_IMAGE, callerArgv);
-            _exit(127);
-        }
-        int waited = 0;
-        if ((child > 0) && (waitpid(child, &waited, 0) == child) && WIFEXITED(waited))
-        {
-            status = WEXITSTATUS(waited);
-        }
-        free(callerArgv);
+        (void) execv(OWN_IMAGE, callerArgv);
+        _exit(EXEC_FAILED_STATUS);
+    }
+    int waited = 0;
+    if ((child > 0) && (waitpid(child, &waited, 0) == child) && WIFEXITED(waited))
+    {
+        status = WEXITSTATUS(waited);
     }
     return status;
 }
@@ -126,9 +125,9 @@ static bool TakeRequest(struct SolidSyslogPosixChannelReceiver* receiver)
     return taken;
 }
 
-bool BddTargetIsolatedCaller_IsCaller(int argc, char* argv[])
+bool BddTargetIsolatedCaller_IsCaller(int argc, const char* firstArgument)
 {
-    return (argc > CALLER_ARGUMENT_COUNT) && (strcmp(argv[1], CALLER_MARKER) == 0);
+    return (argc > CALLER_ARGUMENT_COUNT) && (strcmp(firstArgument, CALLER_MARKER) == 0);
 }
 
 int BddTargetIsolatedCaller_Main(int argc, char* argv[])
