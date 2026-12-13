@@ -234,6 +234,7 @@ endif()
 
 if(SOLIDSYSLOG_POSIX)
     list(APPEND TEST_SOURCES
+        SolidSyslogPosixChannelTest.cpp
         SolidSyslogPosixClockTest.cpp
         SolidSyslogPosixMutexTest.cpp
         SolidSyslogPosixSleepTest.cpp

@@ -77,6 +77,14 @@ TEST(SocketFake, ConnectKeepsThePathOfAUnixAddress)
     STRCMP_EQUAL("/run/a.sock", SocketFake_LastConnectPath());
 }
 
+TEST(SocketFake, SendtoKeepsThePathOfAUnixAddress)
+{
+    struct sockaddr_un address = UnixAddress("/run/s.sock");
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) -- the sockets API takes its addresses this way
+    sendto(3, "x", 1, 0, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address));
+    STRCMP_EQUAL("/run/s.sock", SocketFake_LastSendtoPath());
+}
+
 TEST(SocketFake, BindKeepsItsDescriptorAndPath)
 {
     struct sockaddr_un address = UnixAddress("/run/b.sock");

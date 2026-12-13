@@ -132,6 +132,7 @@ enum
 };
 
 static char lastConnectPath[SOCKETFAKE_MAX_PATH];
+static char lastSendtoPath[SOCKETFAKE_MAX_PATH];
 static int nextBindErrno;
 static int bindCallCount;
 static int lastBindFd;
@@ -182,6 +183,7 @@ static int ResultOf(int* nextErrno)
 void SocketFake_Reset(void)
 {
     lastConnectPath[0] = '\0';
+    lastSendtoPath[0] = '\0';
     nextBindErrno = 0;
     bindCallCount = 0;
     lastBindFd = -1;
@@ -749,6 +751,11 @@ ssize_t sendto(int sockfd, const void* buf, size_t len, int flags, const struct 
     lastFlags = flags;
     lastAddr = *(const struct sockaddr_in*) dest_addr;
     lastAddrLen = addrlen;
+    lastSendtoPath[0] = '\0';
+    if (dest_addr->sa_family == AF_UNIX)
+    {
+        SafeString_Copy(lastSendtoPath, sizeof(lastSendtoPath), ((const struct sockaddr_un*) dest_addr)->sun_path);
+    }
     if (nextSendtoShouldFailWithErrno)
     {
         errno = nextSendtoErrno;
@@ -944,6 +951,11 @@ void SocketFake_SetRecvData(const void* data, size_t length)
 const char* SocketFake_LastConnectPath(void)
 {
     return lastConnectPath;
+}
+
+const char* SocketFake_LastSendtoPath(void)
+{
+    return lastSendtoPath;
 }
 
 // NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names

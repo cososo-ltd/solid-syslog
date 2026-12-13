@@ -135,8 +135,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /* A Unix-domain socket's calls. bind, fchmod and chmod succeed until one
      * is told to fail. unlink removes the file for real unless told to fail,
      * so a path that is not there answers ENOENT. connect keeps the path of an
-     * AF_UNIX address. */
+     * AF_UNIX address, and so does sendto. */
     const char* SocketFake_LastConnectPath(void);
+    const char* SocketFake_LastSendtoPath(void);
 
     void SocketFake_FailNextBindWithErrno(int errnoValue);
     int SocketFake_BindCallCount(void);
