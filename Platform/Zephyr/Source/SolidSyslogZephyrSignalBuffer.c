@@ -12,6 +12,7 @@
 #include "SolidSyslogBuffer.h"
 #include "SolidSyslogBufferDefinition.h"
 #include "SolidSyslogError.h"
+#include "SolidSyslogNullBuffer.h"
 #include "SolidSyslogZephyrSignalBufferErrors.h"
 #include "SolidSyslogZephyrSignalBufferPrivate.h"
 
@@ -47,7 +48,9 @@ static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromB
 
 void SolidSyslogZephyrSignalBuffer_Cleanup(struct SolidSyslogBuffer* base)
 {
-    (void) base;
+    /* Overwrite the abstract base with the shared NullBuffer vtable so
+     * use-after-destroy is a safe no-op rather than a NULL-fn-pointer crash. */
+    *base = *SolidSyslogNullBuffer_Get();
 }
 
 static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void* data, size_t size)
