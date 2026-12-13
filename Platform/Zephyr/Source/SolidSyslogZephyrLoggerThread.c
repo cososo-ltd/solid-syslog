@@ -4,6 +4,8 @@
 
 #include <zephyr/kernel.h>
 
+#include "SolidSyslog.h"
+#include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerPrivate.h"
 #include "SolidSyslogZephyrSignalBuffer.h"
 
@@ -14,4 +16,10 @@ static K_SEM_DEFINE(ZephyrLoggerThread_Logged, 0, 1);
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner)
 {
     return SolidSyslogZephyrSignalBuffer_Create(inner, &ZephyrLoggerThread_Logged);
+}
+
+void SolidSyslogZephyrLoggerThread_ServiceOnce(void)
+{
+    (void) SolidSyslog_Service(SolidSyslogZephyrLogger_Get());
+    (void) k_sem_take(&ZephyrLoggerThread_Logged, K_FOREVER);
 }
