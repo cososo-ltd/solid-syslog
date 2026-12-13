@@ -30,6 +30,7 @@ struct InnerSpy
     size_t ReadSize;
     void* ReadData;
     size_t ReadMaxSize;
+    bool Full;
 };
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables) -- one spy, reset in setup
@@ -52,6 +53,12 @@ bool InnerSpy_Read(struct SolidSyslogBuffer* base, void* data, size_t maxSize, s
     *bytesRead = innerSpy.ReadSize;
     return innerSpy.ReadResult;
 }
+
+bool InnerSpy_IsFull(struct SolidSyslogBuffer* base)
+{
+    (void) base;
+    return innerSpy.Full;
+}
 } // namespace
 
 // clang-format off
@@ -66,6 +73,7 @@ TEST_GROUP(SolidSyslogZephyrSignalBuffer)
         innerSpy = {};
         innerSpy.Base.Write = InnerSpy_Write;
         innerSpy.Base.Read = InnerSpy_Read;
+        innerSpy.Base.IsFull = InnerSpy_IsFull;
         buffer = SolidSyslogZephyrSignalBuffer_Create(&innerSpy.Base, &signal);
     }
 
@@ -122,6 +130,23 @@ TEST(SolidSyslogZephyrSignalBuffer, ReadAnswersWhatTheInnerBufferAnswers)
     LONGS_EQUAL(7, bytesRead);
     POINTERS_EQUAL(data, innerSpy.ReadData);
     LONGS_EQUAL(sizeof(data), innerSpy.ReadMaxSize);
+}
+
+TEST(SolidSyslogZephyrSignalBuffer, ReadGivesNothing)
+{
+    char data[16] = {};
+    size_t bytesRead = 0;
+
+    (void) SolidSyslogBuffer_Read(buffer, data, sizeof(data), &bytesRead);
+
+    CALLED_FAKE(ZephyrSemFake_Give, NEVER);
+}
+
+TEST(SolidSyslogZephyrSignalBuffer, IsFullWhenTheInnerBufferIs)
+{
+    innerSpy.Full = true;
+
+    CHECK_TRUE(SolidSyslogBuffer_IsFull(buffer));
 }
 
 // clang-format off
