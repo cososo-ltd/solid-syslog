@@ -18,6 +18,8 @@ extern "C"
     typedef long atomic_t;
     typedef atomic_t atomic_val_t;
 
+#define ATOMIC_INIT(value) (value)
+
     bool atomic_cas(atomic_t* target, atomic_val_t old_value, atomic_val_t new_value);
     atomic_val_t atomic_get(const atomic_t* target);
     atomic_val_t atomic_set(atomic_t* target, atomic_val_t value);

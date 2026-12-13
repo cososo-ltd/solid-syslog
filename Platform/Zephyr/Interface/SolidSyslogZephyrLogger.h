@@ -9,6 +9,7 @@
 #ifndef SOLIDSYSLOGZEPHYRLOGGER_H
 #define SOLIDSYSLOGZEPHYRLOGGER_H
 
+#include "SolidSyslogCaptureState.h"
 #include "SolidSyslogExternC.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
@@ -19,6 +20,12 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** The logger, for SolidSyslog_Log. It is created at the application
      *  level of Zephyr's start-up, so it is there from main onwards. */
     struct SolidSyslog* SolidSyslogZephyrLogger_Get(void);
+
+    /** Say whether the device captures. The logger starts as Kconfig says,
+     *  on or undecided, and asks at each log and each service pass, so the
+     *  answer may change while the device runs. SolidSyslogConfig's
+     *  GetCaptureState says what each state does to a record. */
+    void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state);
 
     /** Yours to define, in a build whose Kconfig turns the timeQuality
      *  element on; a build that does not define it does not link. The logger

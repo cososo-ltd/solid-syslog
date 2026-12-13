@@ -13,6 +13,7 @@ void ZephyrLoggerTestHelper_Init(void)
 
 void ZephyrLoggerTestHelper_Teardown(void)
 {
+    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
     SolidSyslog_Destroy(ZephyrLogger_Instance);
     SolidSyslogMetaSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META]);
     if (ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_TIME_QUALITY] != NULL)

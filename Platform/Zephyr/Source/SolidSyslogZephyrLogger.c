@@ -8,8 +8,10 @@
 #include <stdint.h>
 
 #include <zephyr/init.h>
+#include <zephyr/sys/atomic.h>
 
 #include "SolidSyslogCircularBuffer.h"
+#include "SolidSyslogCaptureState.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogDiscardPolicy.h"
 #include "SolidSyslogEndpoint.h"
@@ -40,6 +42,7 @@ enum
 
 static int ZephyrLogger_Init(void);
 static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
+static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
@@ -53,10 +56,16 @@ static struct SolidSyslogSender* ZephyrLogger_Sender;
 static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
 static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
 static struct SolidSyslog* ZephyrLogger_Instance;
+static atomic_t ZephyrLogger_CaptureState = ATOMIC_INIT(SOLIDSYSLOG_CAPTURE_ON);
 
 struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
 {
     return ZephyrLogger_Instance;
+}
+
+void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
+{
+    (void) atomic_set(&ZephyrLogger_CaptureState, (atomic_val_t) state);
 }
 
 static int ZephyrLogger_Init(void)
@@ -96,6 +105,7 @@ static int ZephyrLogger_Init(void)
         .Store = SolidSyslogNullStore_Get(),
         .Sd = ZephyrLogger_Sd,
         .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
+        .GetCaptureState = ZephyrLogger_GetCaptureState,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     return 0;
@@ -118,6 +128,12 @@ static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void*
     (void) context;
     SolidSyslogEndpointHost_String(endpoint->Host, CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST, SOLIDSYSLOG_MAX_HOST_SIZE);
     endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT;
+}
+
+static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context)
+{
+    (void) context;
+    return (enum SolidSyslogCaptureState) atomic_get(&ZephyrLogger_CaptureState);
 }
 
 static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context)
