@@ -15,6 +15,12 @@ if(CONFIG_SOLIDSYSLOG)
         endif()
     endforeach()
 
+    if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER AND NOT CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+            AND NOT CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
+        message(FATAL_ERROR "SOLIDSYSLOG_ZEPHYR_LOGGER has no transport: "
+            "set SOLIDSYSLOG_ZEPHYR_LOGGER_UDP or SOLIDSYSLOG_ZEPHYR_LOGGER_TCP")
+    endif()
+
     # The tunables Kconfig carries, written as the header the library reads
     # its overrides from. A negative value is written without the suffix, so
     # that the library's own floor check sees it as negative and refuses it.

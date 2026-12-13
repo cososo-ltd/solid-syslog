@@ -11,6 +11,7 @@ set(SOLIDSYSLOG_ZEPHYR_CLASSES
     FS_FILE
     HMAC_SHA256_POLICY
     HOSTNAME
+    LOGGER
     MUTEX
     NOR_FLASH
     RESOLVER
@@ -62,6 +63,27 @@ set(SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY_SOURCES
 
 set(SOLIDSYSLOG_ZEPHYR_HOSTNAME_SOURCES
     SolidSyslogZephyrHostname.c
+)
+
+# Each optional part of the logger is a pair, and each file of a pair builds
+# to nothing unless Kconfig chose it.
+set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
+    SolidSyslogZephyrLogger.c
+    SolidSyslogZephyrLoggerChannel.c
+    SolidSyslogZephyrLoggerChannel_None.c
+    SolidSyslogZephyrLoggerErrorsName.c
+    SolidSyslogZephyrLoggerOrigin.c
+    SolidSyslogZephyrLoggerOrigin_None.c
+    SolidSyslogZephyrLoggerScratch_Shared.c
+    SolidSyslogZephyrLoggerScratch_Stack.c
+    SolidSyslogZephyrLoggerTcp.c
+    SolidSyslogZephyrLoggerTcp_None.c
+    SolidSyslogZephyrLoggerThread.c
+    SolidSyslogZephyrLoggerThread_None.c
+    SolidSyslogZephyrLoggerTimeQuality.c
+    SolidSyslogZephyrLoggerTimeQuality_None.c
+    SolidSyslogZephyrLoggerUdp.c
+    SolidSyslogZephyrLoggerUdp_None.c
 )
 
 set(SOLIDSYSLOG_ZEPHYR_MUTEX_SOURCES
