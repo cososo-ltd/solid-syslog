@@ -15,6 +15,7 @@ using namespace CososoTesting;
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerPrivate.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
@@ -237,4 +238,12 @@ TEST(SolidSyslogZephyrLogger, ALogGivesTheServiceThreadsSemaphore)
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
 
     CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, TheServiceThreadWaitsForALogWhenNothingIsLeftToDo)
+{
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
+
+    CALLED_FAKE(ZephyrSemFake_Take, ONCE);
+    CHECK_TRUE(ZephyrSemFake_LastTakeWaitedForever());
 }
