@@ -50,8 +50,7 @@ static char clientKeyPem[sizeof(bdd_baked_client_key_pem) + 1U];
 static struct SolidSyslogStream* packStream;
 static bool packStreamIsCurrent;
 static bool packStreamIsFromThePool;
-static uint32_t settingsVersionAtCreate;
-static bool mtlsModeAtCreate;
+static uint32_t versionAtDraw;
 static sec_tag_t tags[TAG_CAPACITY];
 static char peerName[PEER_NAME_CAPACITY];
 
@@ -124,8 +123,7 @@ const struct SolidSyslogErrorSource* BddTargetTlsSender_ErrorSource(void)
 static bool RedrawingStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
 {
     (void) base;
-    bool settingsMoved = (BddTargetTlsConfig_GetStreamVersion(NULL) != settingsVersionAtCreate) ||
-                         (BddTargetSwitchConfig_IsMtlsMode() != mtlsModeAtCreate);
+    bool settingsMoved = BddTargetSharedTlsSlot_GetStreamVersion(NULL) != versionAtDraw;
     if (!packStreamIsCurrent || settingsMoved)
     {
         DrawPackStream();
@@ -136,8 +134,7 @@ static bool RedrawingStream_Open(struct SolidSyslogStream* base, const struct So
 static void DrawPackStream(void)
 {
     ReturnPackStream();
-    settingsVersionAtCreate = BddTargetTlsConfig_GetStreamVersion(NULL);
-    mtlsModeAtCreate = BddTargetSwitchConfig_IsMtlsMode();
+    versionAtDraw = BddTargetSharedTlsSlot_GetStreamVersion(NULL);
 
     /* NULL asks for no name and no opt-out, and "" is the opt-out. */
     const char* name = BddTargetTlsConfig_GetServerName();

@@ -361,11 +361,8 @@ static void EnsureMbedTlsInitialised(void)
 /* Dispatch the StreamSender's endpoint+version callbacks based on whether
  * the harness most recently selected `tls` or `mtls` over the UART. tls
  * and mtls share BDD_TARGET_SWITCH_TLS (and therefore one TLS stream / one
- * TCP socket / one mbedTLS context); only the destination port (6514 vs
- * 6515) differs at Connect time. The mTLS port's syslog-ng listener
- * peer-verifies the client cert that the wrapper wires unconditionally
- * below, and the plain-TLS port's listener accepts it as optional-untrusted
- * - so the same client identity works on both ports. */
+ * TCP socket / one mbedTLS context). The mode selects the destination port
+ * here, and what the client presents in BddTargetMbedTlsCredentials. */
 static void DispatchEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     if (BddTargetSwitchConfig_IsMtlsMode())
@@ -424,12 +421,12 @@ static void BddTargetTlsSender_ApplyCipherPolicy(struct SolidSyslogMbedTlsProfil
 
 struct SolidSyslogSender* BddTargetTlsSender_Create(struct SolidSyslogResolver* resolver, bool mtls)
 {
-    /* `mtls` is honoured for cross-platform contract uniformity but does not
-     * gate cert wiring on FreeRTOS - both TLS and mTLS BDD scenarios share
-     * one Switching slot here, and `set transport mtls` arrives over the UART
-     * AFTER this Create call has run. Wiring the client identity
-     * unconditionally lets the dispatcher above flip ports at runtime without
-     * needing a sender re-create. */
+    /* `mtls` is taken for cross-platform contract uniformity and not used:
+     * both TLS and mTLS BDD scenarios share one Switching slot here, and
+     * `set transport mtls` arrives over the UART AFTER this Create call has
+     * run. The parsed client identity is handed to the credentials backend
+     * either way, which decides per connection whether to present it, so
+     * the mode changes at runtime without a sender re-create. */
     (void) mtls;
 
     EnsureMbedTlsInitialised();

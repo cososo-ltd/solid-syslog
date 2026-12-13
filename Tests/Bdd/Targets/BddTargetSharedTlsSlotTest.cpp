@@ -21,6 +21,12 @@ TEST_GROUP(BddTargetSharedTlsSlot)
 
 // clang-format on
 
+TEST(BddTargetSharedTlsSlot, TheStreamVersionHoldsWhileNothingChanges)
+{
+    uint32_t before = BddTargetSharedTlsSlot_GetStreamVersion(nullptr);
+    UNSIGNED_LONGS_EQUAL(before, BddTargetSharedTlsSlot_GetStreamVersion(nullptr));
+}
+
 TEST(BddTargetSharedTlsSlot, TheStreamVersionMovesWhenATlsSettingChanges)
 {
     uint32_t before = BddTargetSharedTlsSlot_GetStreamVersion(nullptr);

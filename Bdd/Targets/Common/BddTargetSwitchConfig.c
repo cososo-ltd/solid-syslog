@@ -24,10 +24,9 @@ void BddTargetSwitchConfig_SetByName(const char* name)
     }
     else if (strcmp(name, "mtls") == 0)
     {
-        /* mTLS shares the reliable/TLS slot. The wrapper wires the client
-         * cert+key at startup regardless of mode, and the TLS sender's
-         * Endpoint callback dispatches on mtlsMode to pick the right port
-         * (6514 vs 6515) at Connect time. */
+        /* mTLS shares the reliable/TLS slot. The TLS sender's Endpoint
+         * callback dispatches on mtlsMode to pick the port, and the
+         * credentials backend reads it to present the client credential. */
         selectedIndex = BDD_TARGET_SWITCH_TLS;
         mtlsMode = true;
     }
