@@ -15,7 +15,6 @@ using namespace CososoTesting;
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
-#include "SolidSyslogZephyrLoggerPrivate.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
@@ -24,6 +23,11 @@ using namespace CososoTesting;
 #include "ZephyrMutexFake.h"
 #include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
+
+extern "C"
+{
+#include "SolidSyslogZephyrLoggerPrivate.h"
+}
 
 // The application's own, which the logger finds by name at link.
 void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality* timeQuality)
@@ -261,10 +265,10 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileARecordW
 {
     SolidSyslogZephyrLogger_SetHost("");
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
-    SolidSyslogZephyrLoggerThread_ServiceOnce();
 
     SolidSyslogZephyrLoggerThread_ServiceOnce();
 
     CALLED_FAKE(ZephyrSemFake_Take, ONCE);
+    CHECK_FALSE(ZephyrSemFake_LastTakeWaitedForever());
     LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
