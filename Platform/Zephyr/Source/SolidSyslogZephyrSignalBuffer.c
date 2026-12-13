@@ -6,6 +6,8 @@
 
 #include <stddef.h>
 
+#include <zephyr/kernel.h>
+
 #include "SolidSyslogBuffer.h"
 #include "SolidSyslogBufferDefinition.h"
 #include "SolidSyslogError.h"
@@ -28,9 +30,9 @@ void SolidSyslogZephyrSignalBuffer_Initialise(
 )
 {
     struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
-    (void) signal;
     self->Base.Write = ZephyrSignalBuffer_Write;
     self->Inner = inner;
+    self->Signal = signal;
 }
 
 static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromBase(struct SolidSyslogBuffer* base)
@@ -45,5 +47,7 @@ void SolidSyslogZephyrSignalBuffer_Cleanup(struct SolidSyslogBuffer* base)
 
 static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void* data, size_t size)
 {
-    SolidSyslogBuffer_Write(ZephyrSignalBuffer_SelfFromBase(base)->Inner, data, size);
+    struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
+    SolidSyslogBuffer_Write(self->Inner, data, size);
+    k_sem_give(self->Signal);
 }
