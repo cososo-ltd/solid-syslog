@@ -181,3 +181,13 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheTimeQualityTheApplicationAnswer
 
     CHECK_TRUE(sdata.find("[timeQuality tzKnown=\"1\" isSynced=\"1\" syncAccuracy=\"250\"]") != std::string::npos);
 }
+
+TEST(SolidSyslogZephyrLogger, NothingIsCapturedOnceTheApplicationTurnsCaptureOff)
+{
+    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_OFF);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+}
