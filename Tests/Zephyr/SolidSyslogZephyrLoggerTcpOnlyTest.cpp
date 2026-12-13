@@ -9,8 +9,11 @@ using namespace CososoTesting;
 
 #include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerErrors.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
@@ -62,5 +65,23 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordLeavesOverTheStreamWithNoTransportSe
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
+    CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, SelectingATransportTheBuildLeftOutIsReportedAndChangesNothing)
+{
+    NameTheCollectorAndCapture();
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrLoggerErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT
+    );
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
 }

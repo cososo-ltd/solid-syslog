@@ -102,6 +102,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
     SOURCES
         SolidSyslogZephyrLoggerTest.cpp
         SolidSyslogZephyrLoggerTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
@@ -153,6 +154,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
     SOURCES
         SolidSyslogZephyrLoggerTcpOnlyTest.cpp
         SolidSyslogZephyrLoggerTcpOnlyTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
