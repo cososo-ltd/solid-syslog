@@ -4,16 +4,24 @@
 using namespace CososoTesting;
 
 #include <cstdint>
+#include <cerrno>
 #include <cstring>
+#include <string>
 #include <sys/socket.h>
+#include <sys/un.h>
 
 #include "ErrorHandlerFake.h"
 #include "SocketFake.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogChannel.h"
+#include "SolidSyslogChannelCategories.h"
 #include "SolidSyslogChannelDefinition.h"
+#include "SolidSyslogChannelErrors.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogHeaderField.h"
 #include "SolidSyslogPosixChannel.h"
+#include "SolidSyslogPosixChannelErrors.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
 #include "SolidSyslogTunables.h"
@@ -38,6 +46,7 @@ TEST_GROUP(SolidSyslogPosixChannel)
 {
     struct SolidSyslogPosixChannelConfig config = {};
     struct SolidSyslogChannel* channel = nullptr;
+    struct SolidSyslogChannel* pooled[SOLIDSYSLOG_CHANNEL_POOL_SIZE] = {};
     struct SolidSyslogMessage message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID47", "hello"};
 
     void setup() override
@@ -51,6 +60,13 @@ TEST_GROUP(SolidSyslogPosixChannel)
         if (channel != nullptr)
         {
             SolidSyslogPosixChannel_Destroy(channel);
+        }
+        for (auto* each : pooled)
+        {
+            if (each != nullptr)
+            {
+                SolidSyslogPosixChannel_Destroy(each);
+            }
         }
     }
 
@@ -131,4 +147,206 @@ TEST(SolidSyslogPosixChannel, TextsBeyondWhatADatagramHoldsAreCutAndTheLengthsSa
     LONGS_EQUAL(sizeof(sd) >> 8U, datagram()[16]);
     LONGS_EQUAL(2, datagram()[17]);
     LONGS_EQUAL(0, datagram()[18]);
+}
+
+TEST(SolidSyslogPosixChannel, TheSocketPathIsCopiedSoItNeedNotOutliveCreate)
+{
+    char path[] = "/run/copied.sock";
+    config.SocketPath = path;
+    create();
+    path[5] = 'X';
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    STRCMP_EQUAL("/run/copied.sock", SocketFake_LastSendtoPath());
+}
+
+TEST(SolidSyslogPosixChannel, ASendThatFailsIsDroppedAndNotReported)
+{
+    create();
+    ErrorHandlerFake_Install(nullptr);
+    SocketFake_SetSendtoFails(true);
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    CALLED_FAKE(SocketFake_Sendto, ONCE);
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, CreateWithNoConfigIsReportedAndGivesAChannelThatCarriesNothing)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogChannel* refused = SolidSyslogPosixChannel_Create(nullptr);
+    SolidSyslogChannel_Log(refused, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_CONFIG
+    );
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, CreateWithNoSocketPathIsReportedAndGivesAChannelThatCarriesNothing)
+{
+    config.SocketPath = nullptr;
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogChannel* refused = SolidSyslogPosixChannel_Create(&config);
+    SolidSyslogChannel_Log(refused, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_CHANNEL_ERROR_CREATE_NULL_SOCKET_PATH
+    );
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, ASocketPathThatFillsTheAddressWithNoRoomForItsTerminatorIsRefused)
+{
+    std::string tooLong(sizeof(sockaddr_un::sun_path), 'p');
+    config.SocketPath = tooLong.c_str();
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogChannel* refused = SolidSyslogPosixChannel_Create(&config);
+    SolidSyslogChannel_Log(refused, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_TOO_LONG
+    );
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, TheLongestSocketPathAnAddressHoldsIsAccepted)
+{
+    std::string longest(sizeof(sockaddr_un::sun_path) - 1U, 'p');
+    config.SocketPath = longest.c_str();
+    create();
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    STRCMP_EQUAL(longest.c_str(), SocketFake_LastSendtoPath());
+}
+
+TEST(SolidSyslogPosixChannel, ASocketThatCannotBeOpenedIsReportedWithItsErrnoAndGivesAChannelThatCarriesNothing)
+{
+    SocketFake_SetSocketFails(true);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogChannel* refused = SolidSyslogPosixChannel_Create(&config);
+    SolidSyslogChannel_Log(refused, &message);
+
+    CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,
+        SOLIDSYSLOG_CHANNEL_ERROR_SOCKET_FAILED,
+        ENFILE
+    );
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, ASocketThatCannotBeOpenedLeavesItsSlotFree)
+{
+    SocketFake_SetSocketFails(true);
+    for (size_t i = 0; i < SOLIDSYSLOG_CHANNEL_POOL_SIZE; i++)
+    {
+        (void) SolidSyslogPosixChannel_Create(&config);
+    }
+    SocketFake_SetSocketFails(false);
+    ErrorHandlerFake_Install(nullptr);
+
+    create();
+    SolidSyslogChannel_Log(channel, &message);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+    CALLED_FAKE(SocketFake_Sendto, ONCE);
+}
+
+TEST(SolidSyslogPosixChannel, CreateFromAnExhaustedPoolIsReportedAndGivesAChannelThatCarriesNothing)
+{
+    for (auto& each : pooled)
+    {
+        each = SolidSyslogPosixChannel_Create(&config);
+    }
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogChannel* overflow = SolidSyslogPosixChannel_Create(&config);
+    SolidSyslogChannel_Log(overflow, &message);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
+        SOLIDSYSLOG_CHANNEL_ERROR_POOL_EXHAUSTED
+    );
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, DestroyClosesTheSocket)
+{
+    create();
+    int fd = SocketFake_SocketFd();
+
+    SolidSyslogPosixChannel_Destroy(channel);
+    channel = nullptr;
+
+    CALLED_FAKE(SocketFake_Close, ONCE);
+    LONGS_EQUAL(fd, SocketFake_LastClosedFd());
+}
+
+TEST(SolidSyslogPosixChannel, WhatIsLoggedThroughADestroyedChannelIsDropped)
+{
+    create();
+    SolidSyslogPosixChannel_Destroy(channel);
+
+    SolidSyslogChannel_Log(channel, &message);
+    channel = nullptr;
+
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogPosixChannel, DestroyOfAHandleThePoolDoesNotHoldIsReported)
+{
+    struct SolidSyslogChannel stranger = {};
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogPosixChannel_Destroy(&stranger);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogPosixChannel, DestroyingAChannelTwiceReportsTheSecond)
+{
+    create();
+    SolidSyslogPosixChannel_Destroy(channel);
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslogPosixChannel_Destroy(channel);
+
+    channel = nullptr;
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_WARNING,
+        &SolidSyslogPosixChannelErrorSource,
+        SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
+        SOLIDSYSLOG_CHANNEL_ERROR_UNKNOWN_DESTROY
+    );
+}
+
+TEST(SolidSyslogPosixChannel, TheErrorSourceNamesItsDetailsThroughChannelErrors)
+{
+    STRCMP_EQUAL("PosixChannel", SolidSyslogPosixChannelErrorSource.Name);
+    POINTERS_EQUAL(SolidSyslogChannelErrors_Name, SolidSyslogPosixChannelErrorSource.DetailName);
 }
