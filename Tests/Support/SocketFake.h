@@ -144,6 +144,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     int SocketFake_LastBindFd(void);
     const char* SocketFake_LastBindPath(void);
 
+    /* unlink records its call and removes nothing, unless a test that keeps
+     * real files asks for the real removal. */
+    void SocketFake_UnlinkRemovesFiles(void);
     void SocketFake_FailNextUnlinkWithErrno(int errnoValue);
     int SocketFake_UnlinkCallCount(void);
     const char* SocketFake_LastUnlinkPath(void);
@@ -157,6 +160,20 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     int SocketFake_ChmodCallCount(void);
     const char* SocketFake_LastChmodPath(void);
     unsigned int SocketFake_LastChmodMode(void);
+
+    /* What lstat finds, whatever path it is asked about: nothing until a
+     * bind succeeds, a socket from then until an unlink succeeds. A test can
+     * say otherwise, and can stop bind from leaving a file. The identity
+     * lstat reports is the same until a test changes it. */
+    enum SocketFakePathHolds
+    {
+        SOCKETFAKE_PATH_HOLDS_NOTHING,
+        SOCKETFAKE_PATH_HOLDS_A_SOCKET,
+        SOCKETFAKE_PATH_HOLDS_A_FILE
+    };
+    void SocketFake_SetPathHolds(enum SocketFakePathHolds holds);
+    void SocketFake_BindMakesNoFile(void);
+    void SocketFake_SetFileIdentity(unsigned long device, unsigned long inode);
 
     /* socket, fchmod, unlink, bind, chmod and close, in the order they were
      * called, as their names with a space between. */

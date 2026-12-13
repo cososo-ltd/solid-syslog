@@ -139,6 +139,11 @@ static int lastBindFd;
 static char lastBindPath[SOCKETFAKE_MAX_PATH];
 static int nextUnlinkErrno;
 static int unlinkCallCount;
+static bool unlinkRemovesFiles;
+static enum SocketFakePathHolds pathHolds;
+static bool bindMakesAFile;
+static unsigned long fileDevice;
+static unsigned long fileInode;
 static char lastUnlinkPath[SOCKETFAKE_MAX_PATH];
 static int nextFchmodErrno;
 static int fchmodCallCount;
@@ -151,6 +156,7 @@ static unsigned int lastChmodMode;
 static char callLog[SOCKETFAKE_CALL_LOG_SIZE];
 static char recvData[SOCKETFAKE_MAX_BUFFER_SIZE];
 static size_t recvDataLength;
+static bool recvDataIsWaiting;
 
 static void LogCall(const char* name)
 {
@@ -190,6 +196,11 @@ void SocketFake_Reset(void)
     lastBindPath[0] = '\0';
     nextUnlinkErrno = 0;
     unlinkCallCount = 0;
+    unlinkRemovesFiles = false;
+    pathHolds = SOCKETFAKE_PATH_HOLDS_NOTHING;
+    bindMakesAFile = true;
+    fileDevice = 1UL;
+    fileInode = 1UL;
     lastUnlinkPath[0] = '\0';
     nextFchmodErrno = 0;
     fchmodCallCount = 0;
@@ -201,6 +212,7 @@ void SocketFake_Reset(void)
     lastChmodMode = 0U;
     callLog[0] = '\0';
     recvDataLength = 0U;
+    recvDataIsWaiting = false;
     /* Reset errno so a stale value from a prior test (notably EINTR set via
      * FailNextSendWithErrno) cannot leak into the next test's retry loop. */
     errno = 0;
@@ -928,11 +940,11 @@ ssize_t recv(int sockfd, void* buf, size_t len, int flags)
         nextRecvShouldFailWithErrno = false;
         return (ssize_t) -1;
     }
-    if (recvDataLength > 0U)
+    if (recvDataIsWaiting)
     {
         size_t given = (recvDataLength < len) ? recvDataLength : len;
         memcpy(buf, recvData, given);
-        recvDataLength = 0U;
+        recvDataIsWaiting = false;
         return (ssize_t) given;
     }
     if (recvReturn < 0)
@@ -946,6 +958,7 @@ void SocketFake_SetRecvData(const void* data, size_t length)
 {
     recvDataLength = (length < sizeof(recvData)) ? length : sizeof(recvData);
     memcpy(recvData, data, recvDataLength);
+    recvDataIsWaiting = true;
 }
 
 const char* SocketFake_LastConnectPath(void)
@@ -970,7 +983,17 @@ int bind(int sockfd, const struct sockaddr* addr, socklen_t addrlen)
     {
         SafeString_Copy(lastBindPath, sizeof(lastBindPath), ((const struct sockaddr_un*) addr)->sun_path);
     }
-    return ResultOf(&nextBindErrno);
+    int result = ResultOf(&nextBindErrno);
+    if ((result == 0) && bindMakesAFile)
+    {
+        pathHolds = SOCKETFAKE_PATH_HOLDS_A_SOCKET;
+    }
+    return result;
+}
+
+void SocketFake_BindMakesNoFile(void)
+{
+    bindMakesAFile = false;
 }
 
 void SocketFake_FailNextBindWithErrno(int errnoValue)
@@ -999,14 +1022,53 @@ int unlink(const char* pathname)
     LogCall("unlink");
     unlinkCallCount++;
     SafeString_Copy(lastUnlinkPath, sizeof(lastUnlinkPath), pathname);
-    /* The real removal, by another name, unless a test asked for a failure:
-     * the file tests in this binary remove real files. */
     int result = ResultOf(&nextUnlinkErrno);
     if (result == 0)
     {
-        result = unlinkat(AT_FDCWD, pathname, 0);
+        pathHolds = SOCKETFAKE_PATH_HOLDS_NOTHING;
+        if (unlinkRemovesFiles)
+        {
+            /* The real removal, by another name. */
+            result = unlinkat(AT_FDCWD, pathname, 0);
+        }
     }
     return result;
+}
+
+void SocketFake_UnlinkRemovesFiles(void)
+{
+    unlinkRemovesFiles = true;
+}
+
+// NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names
+int lstat(const char* pathname, struct stat* statbuf)
+{
+    (void) pathname;
+    int result = -1;
+    if (pathHolds == SOCKETFAKE_PATH_HOLDS_NOTHING)
+    {
+        errno = ENOENT;
+    }
+    else
+    {
+        memset(statbuf, 0, sizeof(*statbuf));
+        statbuf->st_mode = (pathHolds == SOCKETFAKE_PATH_HOLDS_A_SOCKET) ? S_IFSOCK : S_IFREG;
+        statbuf->st_dev = (dev_t) fileDevice;
+        statbuf->st_ino = (ino_t) fileInode;
+        result = 0;
+    }
+    return result;
+}
+
+void SocketFake_SetPathHolds(enum SocketFakePathHolds holds)
+{
+    pathHolds = holds;
+}
+
+void SocketFake_SetFileIdentity(unsigned long device, unsigned long inode)
+{
+    fileDevice = device;
+    fileInode = inode;
 }
 
 void SocketFake_FailNextUnlinkWithErrno(int errnoValue)

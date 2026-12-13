@@ -115,10 +115,59 @@ TEST(SocketFake, UnlinkKeepsItsPathAndFailsWhenAsked)
     LONGS_EQUAL(1, SocketFake_UnlinkCallCount());
 }
 
-TEST(SocketFake, UnlinkOfAPathThatIsNotThereAnswersAsTheRealCallDoes)
+TEST(SocketFake, UnlinkRemovesNothingUnlessAsked)
 {
+    LONGS_EQUAL(0, unlink("/nonexistent-directory/c.sock"));
+}
+
+TEST(SocketFake, UnlinkAskedToRemoveFilesAnswersAsTheRealCallDoes)
+{
+    SocketFake_UnlinkRemovesFiles();
     LONGS_EQUAL(-1, unlink("/nonexistent-directory/c.sock"));
     LONGS_EQUAL(ENOENT, errno);
+}
+
+TEST(SocketFake, LstatFindsNothingUntilABindAndASocketUntilAnUnlink)
+{
+    struct sockaddr_un address = UnixAddress("/run/f.sock");
+    struct stat found = {};
+    LONGS_EQUAL(-1, lstat("/run/f.sock", &found));
+    LONGS_EQUAL(ENOENT, errno);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) -- the sockets API takes its addresses this way
+    LONGS_EQUAL(0, bind(5, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address)));
+    LONGS_EQUAL(0, lstat("/run/f.sock", &found));
+    CHECK_TRUE(S_ISSOCK(found.st_mode));
+    LONGS_EQUAL(0, unlink("/run/f.sock"));
+    LONGS_EQUAL(-1, lstat("/run/f.sock", &found));
+}
+
+TEST(SocketFake, LstatFindsWhatATestSaysThePathHoldsWithTheIdentityItGives)
+{
+    struct stat found = {};
+    SocketFake_SetPathHolds(SOCKETFAKE_PATH_HOLDS_A_FILE);
+    SocketFake_SetFileIdentity(7UL, 9UL);
+    LONGS_EQUAL(0, lstat("/run/g.sock", &found));
+    CHECK_TRUE(S_ISREG(found.st_mode));
+    LONGS_EQUAL(7, found.st_dev);
+    LONGS_EQUAL(9, found.st_ino);
+}
+
+TEST(SocketFake, ABindToldToMakeNoFileLeavesNothingAtThePath)
+{
+    struct sockaddr_un address = UnixAddress("/run/h.sock");
+    struct stat found = {};
+    SocketFake_BindMakesNoFile();
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) -- the sockets API takes its addresses this way
+    LONGS_EQUAL(0, bind(5, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address)));
+    LONGS_EQUAL(-1, lstat("/run/h.sock", &found));
+}
+
+TEST(SocketFake, AnEmptyDatagramIsGivenOnceAsAnyOtherIs)
+{
+    char buffer[4] = {};
+    SocketFake_SetRecvData("", 0);
+    LONGS_EQUAL(0, recv(3, buffer, sizeof(buffer), 0));
+    LONGS_EQUAL(-1, recv(3, buffer, sizeof(buffer), 0));
 }
 
 TEST(SocketFake, FchmodKeepsItsDescriptorAndModeAndFailsWhenAsked)

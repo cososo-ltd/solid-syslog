@@ -448,6 +448,17 @@ TEST(SolidSyslogPosixChannelReceiver, ADatagramShorterThanItsHeaderIsTakenRefuse
     CALLED_FAKE_ON(SenderFake_Send, sender, NEVER);
 }
 
+TEST(SolidSyslogPosixChannelReceiver, AnEmptyDatagramIsTakenRefusedAndReported)
+{
+    create();
+    SocketFake_SetRecvData("", 0U);
+    ErrorHandlerFake_Install(nullptr);
+
+    CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
+
+    CHECK_REQUEST_REFUSED_ONCE(SOLIDSYSLOG_CHANNEL_ERROR_REQUEST_TOO_SHORT);
+}
+
 TEST(SolidSyslogPosixChannelReceiver, ADatagramOfAnotherVersionIsRefusedAndReported)
 {
     std::vector<uint8_t> datagram(headerOnly, headerOnly + sizeof(headerOnly));
