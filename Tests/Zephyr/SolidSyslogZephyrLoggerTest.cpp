@@ -203,3 +203,17 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterTheHostChangesGoesToTheNewHost)
 
     STRCMP_EQUAL("second.test", ZephyrSocketFake_LastHost());
 }
+
+TEST(SolidSyslogZephyrLogger, ARecordWaitsWhileNoHostIsKnownAndLeavesOnceOneIs)
+{
+    SolidSyslogZephyrLogger_SetHost("");
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+
+    SolidSyslogZephyrLogger_SetHost("late.test");
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
+    STRCMP_EQUAL("late.test", ZephyrSocketFake_LastHost());
+}
