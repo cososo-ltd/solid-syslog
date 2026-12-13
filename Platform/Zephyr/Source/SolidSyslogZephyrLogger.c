@@ -62,6 +62,7 @@ static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* 
 
 static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
+static struct SolidSyslogBuffer* ZephyrLogger_RingBuffer;
 static struct SolidSyslogBuffer* ZephyrLogger_Buffer;
 static struct SolidSyslogResolver* ZephyrLogger_Resolver;
 /* The senders the build holds, packed, and where each transport's is. */
@@ -147,13 +148,14 @@ static int ZephyrLogger_Init(void)
                                                                                 : SOLIDSYSLOG_CAPTURE_ON
     );
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
-    ZephyrLogger_Buffer = SolidSyslogCircularBuffer_Create(
+    ZephyrLogger_RingBuffer = SolidSyslogCircularBuffer_Create(
         ZephyrLogger_Mutex,
         ZephyrLogger_Ring,
         sizeof(ZephyrLogger_Ring),
         ZephyrLogger_GetDiscardPolicy,
         NULL
     );
+    ZephyrLogger_Buffer = SolidSyslogZephyrLoggerThread_WrapBuffer(ZephyrLogger_RingBuffer);
     ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
     ZephyrLogger_Sender = ZephyrLogger_CreateSender();
     ZephyrLogger_Counter = SolidSyslogZephyrAtomicCounter_Create();

@@ -7,6 +7,7 @@
 
 #include <stdint.h>
 
+struct SolidSyslogBuffer;
 struct SolidSyslogEndpointHost;
 struct SolidSyslogResolver;
 struct SolidSyslogSender;
@@ -23,5 +24,9 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogRe
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
+
+/* The service thread's part: the one that defines the thread and wakes it,
+ * or the one for a build that leaves the thread out. */
+struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner);
 
 #endif /* SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H */
