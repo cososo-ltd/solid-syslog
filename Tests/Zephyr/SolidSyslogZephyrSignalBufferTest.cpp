@@ -17,6 +17,57 @@ using namespace CososoTesting;
 #include "SolidSyslogZephyrSignalBufferErrors.h"
 #include "ZephyrSemFake.h"
 
+namespace
+{
+struct InnerSpy
+{
+    struct SolidSyslogBuffer Base;
+    unsigned WriteCount;
+    const void* WrittenData;
+    size_t WrittenSize;
+};
+
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables) -- one spy, reset in setup
+InnerSpy innerSpy;
+
+void InnerSpy_Write(struct SolidSyslogBuffer* base, const void* data, size_t size)
+{
+    (void) base;
+    innerSpy.WriteCount++;
+    innerSpy.WrittenData = data;
+    innerSpy.WrittenSize = size;
+}
+} // namespace
+
+// clang-format off
+TEST_GROUP(SolidSyslogZephyrSignalBuffer)
+{
+    struct k_sem              signal = {};
+    struct SolidSyslogBuffer* buffer = nullptr;
+
+    void setup() override
+    {
+        ZephyrSemFake_Reset();
+        innerSpy = {};
+        innerSpy.Base.Write = InnerSpy_Write;
+        buffer = SolidSyslogZephyrSignalBuffer_Create(&innerSpy.Base, &signal);
+    }
+
+    void teardown() override
+    {
+        SolidSyslogZephyrSignalBuffer_Destroy(buffer);
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogZephyrSignalBuffer, WriteReachesTheInnerBufferOnce)
+{
+    SolidSyslogBuffer_Write(buffer, "hello", 5);
+
+    LONGS_EQUAL(1, innerSpy.WriteCount);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrSignalBufferPool)
 {
