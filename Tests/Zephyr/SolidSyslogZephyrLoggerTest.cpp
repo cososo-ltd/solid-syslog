@@ -8,7 +8,9 @@ using namespace CososoTesting;
 
 #include <zephyr/net/socket.h>
 
+#include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
+#include "SolidSyslogBufferCategories.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
@@ -134,13 +136,15 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsUptimeInHundredthsOfASecond
 
 TEST(SolidSyslogZephyrLogger, TheBufferHoldsTheNumberOfFullSizeRecordsKconfigNames)
 {
+    ErrorHandlerFake_Install(nullptr);
     LogAFullSizeRecord("first");
     LogAFullSizeRecord("second");
     LogAFullSizeRecord("third");
-    LogAFullSizeRecord("fourth");
-    ServiceUntilIdle();
+    LONGS_EQUAL(0, ErrorHandlerFake_HandleCallCount());
 
-    LONGS_EQUAL(3, ZephyrSocketFake_SendToCallCount());
+    LogAFullSizeRecord("fourth");
+
+    LONGS_EQUAL(SOLIDSYSLOG_CAT_BUFFER_RECORDS_LOST, ErrorHandlerFake_LastCategory());
 }
 
 TEST(SolidSyslogZephyrLogger, AFullBufferRefusesTheNewestRecordWhenKconfigChoosesNewest)
@@ -149,6 +153,7 @@ TEST(SolidSyslogZephyrLogger, AFullBufferRefusesTheNewestRecordWhenKconfigChoose
     LogAFullSizeRecord("second");
     LogAFullSizeRecord("third");
     LogAFullSizeRecord("fourth");
+
     ServiceUntilIdle();
 
     STRCMP_EQUAL("third", LastSentField(SYSLOG_FIELD_MSGID).c_str());
