@@ -10,6 +10,9 @@
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
 #include <sys/time.h>
 
 struct timeval;
@@ -122,8 +125,96 @@ static struct sockaddr_in fakeResolvedAddr;
 static struct addrinfo fakeAddrInfo;
 static int freeAddrInfoCallCount;
 
+enum
+{
+    SOCKETFAKE_MAX_PATH = sizeof(((struct sockaddr_un*) 0)->sun_path),
+    SOCKETFAKE_CALL_LOG_SIZE = 256
+};
+
+static char lastConnectPath[SOCKETFAKE_MAX_PATH];
+static char lastSendtoPath[SOCKETFAKE_MAX_PATH];
+static int nextBindErrno;
+static int bindCallCount;
+static int lastBindFd;
+static char lastBindPath[SOCKETFAKE_MAX_PATH];
+static int nextUnlinkErrno;
+static int unlinkCallCount;
+static bool unlinkRemovesFiles;
+static int nextLstatErrno;
+static enum SocketFakePathHolds pathHolds;
+static bool bindMakesAFile;
+static unsigned long fileDevice;
+static unsigned long fileInode;
+static char lastUnlinkPath[SOCKETFAKE_MAX_PATH];
+static int nextFchmodErrno;
+static int fchmodCallCount;
+static int lastFchmodFd;
+static unsigned int lastFchmodMode;
+static int nextChmodErrno;
+static int chmodCallCount;
+static char lastChmodPath[SOCKETFAKE_MAX_PATH];
+static unsigned int lastChmodMode;
+static char callLog[SOCKETFAKE_CALL_LOG_SIZE];
+static char recvData[SOCKETFAKE_MAX_BUFFER_SIZE];
+static size_t recvDataLength;
+static bool recvDataIsWaiting;
+
+static void LogCall(const char* name)
+{
+    size_t used = strlen(callLog);
+    size_t length = strlen(name);
+    if ((used + length + 2U) <= sizeof(callLog))
+    {
+        if (used > 0U)
+        {
+            callLog[used] = ' ';
+            used++;
+        }
+        memcpy(&callLog[used], name, length + 1U);
+    }
+}
+
+/* Answers -1 with the errno a test asked for, once; 0 otherwise. */
+static int ResultOf(int* nextErrno)
+{
+    int result = 0;
+    if (*nextErrno != 0)
+    {
+        errno = *nextErrno;
+        *nextErrno = 0;
+        result = -1;
+    }
+    return result;
+}
+
 void SocketFake_Reset(void)
 {
+    lastConnectPath[0] = '\0';
+    lastSendtoPath[0] = '\0';
+    nextBindErrno = 0;
+    bindCallCount = 0;
+    lastBindFd = -1;
+    lastBindPath[0] = '\0';
+    nextUnlinkErrno = 0;
+    unlinkCallCount = 0;
+    unlinkRemovesFiles = false;
+    nextLstatErrno = 0;
+    pathHolds = SOCKETFAKE_PATH_HOLDS_NOTHING;
+    bindMakesAFile = true;
+    fileDevice = 1UL;
+    fileInode = 1UL;
+    lastUnlinkPath[0] = '\0';
+    nextFchmodErrno = 0;
+    fchmodCallCount = 0;
+    lastFchmodFd = -1;
+    lastFchmodMode = 0U;
+    nextChmodErrno = 0;
+    chmodCallCount = 0;
+    lastChmodPath[0] = '\0';
+    lastChmodMode = 0U;
+    callLog[0] = '\0';
+    recvDataLength = 0U;
+    recvDataIsWaiting = false;
     /* Reset errno so a stale value from a prior test (notably EINTR set via
      * FailNextSendWithErrno) cannot leak into the next test's retry loop. */
     errno = 0;
@@ -644,6 +735,7 @@ int SocketFake_FreeAddrInfoCallCount(void)
 int socket(int domain, int type, int protocol)
 {
     (void) protocol;
+    LogCall("socket");
     socketCallCount++;
     lastSocketDomain = domain;
     lastSocketType = type;
@@ -673,6 +765,11 @@ ssize_t sendto(int sockfd, const void* buf, size_t len, int flags, const struct 
     lastFlags = flags;
     lastAddr = *(const struct sockaddr_in*) dest_addr;
     lastAddrLen = addrlen;
+    lastSendtoPath[0] = '\0';
+    if (dest_addr->sa_family == AF_UNIX)
+    {
+        SafeString_Copy(lastSendtoPath, sizeof(lastSendtoPath), ((const struct sockaddr_un*) dest_addr)->sun_path);
+    }
     if (nextSendtoShouldFailWithErrno)
     {
         errno = nextSendtoErrno;
@@ -772,6 +869,11 @@ int connect(int sockfd, const struct sockaddr* addr, socklen_t addrlen)
     connectCallCount++;
     lastConnectFd = sockfd;
     lastConnectAddr = *(const struct sockaddr_in*) addr;
+    lastConnectPath[0] = '\0';
+    if (addr->sa_family == AF_UNIX)
+    {
+        SafeString_Copy(lastConnectPath, sizeof(lastConnectPath), ((const struct sockaddr_un*) addr)->sun_path);
+    }
     if (nextConnectShouldFailWithErrno)
     {
         errno = nextConnectErrno;
@@ -806,6 +908,7 @@ int setsockopt(int sockfd, int level, int optname, const void* optval, socklen_t
 
 int close(int fd)
 {
+    LogCall("close");
     closeCallCount++;
     lastClosedFd = fd;
     int result = 0;
@@ -839,11 +942,223 @@ ssize_t recv(int sockfd, void* buf, size_t len, int flags)
         nextRecvShouldFailWithErrno = false;
         return (ssize_t) -1;
     }
+    if (recvDataIsWaiting)
+    {
+        size_t given = (recvDataLength < len) ? recvDataLength : len;
+        memcpy(buf, recvData, given);
+        recvDataIsWaiting = false;
+        return (ssize_t) given;
+    }
     if (recvReturn < 0)
     {
         errno = EAGAIN;
     }
     return recvReturn;
+}
+
+void SocketFake_SetRecvData(const void* data, size_t length)
+{
+    recvDataLength = (length < sizeof(recvData)) ? length : sizeof(recvData);
+    memcpy(recvData, data, recvDataLength);
+    recvDataIsWaiting = true;
+}
+
+const char* SocketFake_LastConnectPath(void)
+{
+    return lastConnectPath;
+}
+
+const char* SocketFake_LastSendtoPath(void)
+{
+    return lastSendtoPath;
+}
+
+// NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names
+int bind(int sockfd, const struct sockaddr* addr, socklen_t addrlen)
+{
+    (void) addrlen;
+    LogCall("bind");
+    bindCallCount++;
+    lastBindFd = sockfd;
+    lastBindPath[0] = '\0';
+    if (addr->sa_family == AF_UNIX)
+    {
+        SafeString_Copy(lastBindPath, sizeof(lastBindPath), ((const struct sockaddr_un*) addr)->sun_path);
+    }
+    int result = ResultOf(&nextBindErrno);
+    if ((result == 0) && bindMakesAFile)
+    {
+        pathHolds = SOCKETFAKE_PATH_HOLDS_A_SOCKET;
+    }
+    return result;
+}
+
+void SocketFake_BindMakesNoFile(void)
+{
+    bindMakesAFile = false;
+}
+
+void SocketFake_FailNextBindWithErrno(int errnoValue)
+{
+    nextBindErrno = errnoValue;
+}
+
+int SocketFake_BindCallCount(void)
+{
+    return bindCallCount;
+}
+
+int SocketFake_LastBindFd(void)
+{
+    return lastBindFd;
+}
+
+const char* SocketFake_LastBindPath(void)
+{
+    return lastBindPath;
+}
+
+// NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names
+int unlink(const char* pathname)
+{
+    LogCall("unlink");
+    unlinkCallCount++;
+    SafeString_Copy(lastUnlinkPath, sizeof(lastUnlinkPath), pathname);
+    int result = ResultOf(&nextUnlinkErrno);
+    if (result == 0)
+    {
+        pathHolds = SOCKETFAKE_PATH_HOLDS_NOTHING;
+        if (unlinkRemovesFiles)
+        {
+            /* The real removal, by another name. */
+            result = unlinkat(AT_FDCWD, pathname, 0);
+        }
+    }
+    return result;
+}
+
+void SocketFake_UnlinkRemovesFiles(void)
+{
+    unlinkRemovesFiles = true;
+}
+
+// NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names
+int lstat(const char* pathname, struct stat* statbuf)
+{
+    (void) pathname;
+    int result = ResultOf(&nextLstatErrno);
+    if (result != 0)
+    {
+        /* Asked to fail, and errno says how. */
+    }
+    else if (pathHolds == SOCKETFAKE_PATH_HOLDS_NOTHING)
+    {
+        errno = ENOENT;
+        result = -1;
+    }
+    else
+    {
+        memset(statbuf, 0, sizeof(*statbuf));
+        statbuf->st_mode = (pathHolds == SOCKETFAKE_PATH_HOLDS_A_SOCKET) ? S_IFSOCK : S_IFREG;
+        statbuf->st_dev = (dev_t) fileDevice;
+        statbuf->st_ino = (ino_t) fileInode;
+    }
+    return result;
+}
+
+void SocketFake_FailNextLstatWithErrno(int errnoValue)
+{
+    nextLstatErrno = errnoValue;
+}
+
+void SocketFake_SetPathHolds(enum SocketFakePathHolds holds)
+{
+    pathHolds = holds;
+}
+
+void SocketFake_SetFileIdentity(unsigned long device, unsigned long inode)
+{
+    fileDevice = device;
+    fileInode = inode;
+}
+
+void SocketFake_FailNextUnlinkWithErrno(int errnoValue)
+{
+    nextUnlinkErrno = errnoValue;
+}
+
+int SocketFake_UnlinkCallCount(void)
+{
+    return unlinkCallCount;
+}
+
+const char* SocketFake_LastUnlinkPath(void)
+{
+    return lastUnlinkPath;
+}
+
+int fchmod(int fd, mode_t mode)
+{
+    LogCall("fchmod");
+    fchmodCallCount++;
+    lastFchmodFd = fd;
+    lastFchmodMode = (unsigned int) mode;
+    return ResultOf(&nextFchmodErrno);
+}
+
+void SocketFake_FailNextFchmodWithErrno(int errnoValue)
+{
+    nextFchmodErrno = errnoValue;
+}
+
+int SocketFake_FchmodCallCount(void)
+{
+    return fchmodCallCount;
+}
+
+int SocketFake_LastFchmodFd(void)
+{
+    return lastFchmodFd;
+}
+
+unsigned int SocketFake_LastFchmodMode(void)
+{
+    return lastFchmodMode;
+}
+
+// NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names
+int chmod(const char* pathname, mode_t mode)
+{
+    LogCall("chmod");
+    chmodCallCount++;
+    SafeString_Copy(lastChmodPath, sizeof(lastChmodPath), pathname);
+    lastChmodMode = (unsigned int) mode;
+    return ResultOf(&nextChmodErrno);
+}
+
+void SocketFake_FailNextChmodWithErrno(int errnoValue)
+{
+    nextChmodErrno = errnoValue;
+}
+
+int SocketFake_ChmodCallCount(void)
+{
+    return chmodCallCount;
+}
+
+const char* SocketFake_LastChmodPath(void)
+{
+    return lastChmodPath;
+}
+
+unsigned int SocketFake_LastChmodMode(void)
+{
+    return lastChmodMode;
+}
+
+const char* SocketFake_CallLog(void)
+{
+    return callLog;
 }
 
 /* fcntl is variadic in glibc; its third argument is an int when cmd is F_GETFL/

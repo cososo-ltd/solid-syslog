@@ -44,7 +44,7 @@ services:
         condition: service_healthy
     environment:
       - BDD_TARGET=linux
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault' Bdd/features/
 
   # The same binary over its passthrough wiring: no service thread, the logger
   # serviced on the thread that logs. It runs every scenario that does not
@@ -67,7 +67,7 @@ services:
     environment:
       - BDD_TARGET=linux
       - BDD_BUFFER=passthrough
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @buffered and not @isolated_caller' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @buffered and not @caller_memory_fault' Bdd/features/
 
   # The same Linux pair driving the wolfSSL build of the target. Only the
   # binary differs, so EXAMPLE_BINARY names it. The tag filter also leaves out
@@ -92,7 +92,7 @@ services:
     environment:
       - BDD_TARGET=linux
       - EXAMPLE_BINARY=build/tunable-override-wolfssl/Bdd/Targets/SolidSyslogBddTarget
-    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault' Bdd/features/
 
   # Each BDD target pairs with its own syslog-ng instance on its own
   # bridge network so the `syslog-ng` DNS alias is scoped per-pair —

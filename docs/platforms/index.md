@@ -48,8 +48,8 @@ The Raw flash column is a NOR flash a store keeps its blocks on directly, with
 no filesystem and so no File beneath it.
 
 The matrix has no column for the Channel role, which carries an event to the
-logger from code isolated from it. Zephyr ships the only implementation, for
-a thread in user mode.
+logger from code isolated from it. Zephyr fills it for a thread in user mode,
+and Posix for a second process.
 
 The matrix has no column for the Buffer role either: Core ships the Passthrough
 and Circular buffers, and no platform ships one of its own.

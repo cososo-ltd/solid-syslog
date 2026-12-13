@@ -132,6 +132,59 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     int SocketFake_FreeAddrInfoCallCount(void);
 
+    /* A Unix-domain socket's calls. bind, fchmod and chmod succeed until one
+     * is told to fail. unlink removes the file for real unless told to fail,
+     * so a path that is not there answers ENOENT. connect keeps the path of an
+     * AF_UNIX address, and so does sendto. */
+    const char* SocketFake_LastConnectPath(void);
+    const char* SocketFake_LastSendtoPath(void);
+
+    void SocketFake_FailNextBindWithErrno(int errnoValue);
+    int SocketFake_BindCallCount(void);
+    int SocketFake_LastBindFd(void);
+    const char* SocketFake_LastBindPath(void);
+
+    /* unlink records its call and removes nothing, unless a test that keeps
+     * real files asks for the real removal. */
+    void SocketFake_UnlinkRemovesFiles(void);
+    void SocketFake_FailNextUnlinkWithErrno(int errnoValue);
+    int SocketFake_UnlinkCallCount(void);
+    const char* SocketFake_LastUnlinkPath(void);
+
+    void SocketFake_FailNextFchmodWithErrno(int errnoValue);
+    int SocketFake_FchmodCallCount(void);
+    int SocketFake_LastFchmodFd(void);
+    unsigned int SocketFake_LastFchmodMode(void);
+
+    void SocketFake_FailNextChmodWithErrno(int errnoValue);
+    int SocketFake_ChmodCallCount(void);
+    const char* SocketFake_LastChmodPath(void);
+    unsigned int SocketFake_LastChmodMode(void);
+
+    /* What lstat finds, whatever path it is asked about: nothing until a
+     * bind succeeds, a socket from then until an unlink succeeds. A test can
+     * say otherwise, and can stop bind from leaving a file. The identity
+     * lstat reports is the same until a test changes it. */
+    enum SocketFakePathHolds
+    {
+        SOCKETFAKE_PATH_HOLDS_NOTHING,
+        SOCKETFAKE_PATH_HOLDS_A_SOCKET,
+        SOCKETFAKE_PATH_HOLDS_A_FILE
+    };
+
+    void SocketFake_SetPathHolds(enum SocketFakePathHolds holds);
+    void SocketFake_FailNextLstatWithErrno(int errnoValue);
+    void SocketFake_BindMakesNoFile(void);
+    void SocketFake_SetFileIdentity(unsigned long device, unsigned long inode);
+
+    /* socket, fchmod, unlink, bind, chmod and close, in the order they were
+     * called, as their names with a space between. */
+    const char* SocketFake_CallLog(void);
+
+    /* The next recv copies these bytes into its buffer and answers their
+     * count, as one waiting datagram would. It is given once. */
+    void SocketFake_SetRecvData(const void* data, size_t length);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* SOCKETFAKE_H */

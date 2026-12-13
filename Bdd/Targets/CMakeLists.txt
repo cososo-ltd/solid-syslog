@@ -15,6 +15,7 @@ if(SOLIDSYSLOG_POSIX)
     set(LINUX_SOURCES
         Linux/main.c
         Linux/BddTargetCommandLine.c
+        Linux/BddTargetIsolatedCaller.c
         Linux/BddTargetTcpConfig.c
         Linux/BddTargetUdpConfig.c
         Common/BddTargetAppName.c

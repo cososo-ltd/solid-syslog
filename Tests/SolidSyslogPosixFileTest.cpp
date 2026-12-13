@@ -54,6 +54,7 @@ TEST_GROUP(SolidSyslogPosixFile)
     void setup() override
     {
         SocketFake_Reset();
+        SocketFake_UnlinkRemovesFiles();
         remove(TEST_PATH);
         remove(TEST_FIFO_PATH);
         file = SolidSyslogPosixFile_Create();

@@ -22,6 +22,7 @@
 #include "SolidSyslogBlockStoreErrors.h"
 #include "SolidSyslogBuffer.h"
 #include "SolidSyslogBufferCategories.h"
+#include "SolidSyslogChannelCategories.h"
 #include "SolidSyslogBufferDefinition.h"
 #include "SolidSyslogCaptureState.h"
 #include "SolidSyslogChannel.h"

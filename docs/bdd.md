@@ -187,7 +187,8 @@ etc.) without rewriting feature tags.
 | `@pins` | Needs a TLS stream that authorises a peer by certificate fingerprint. |
 | `@cipher` | Needs a TLS stream that takes a cipher policy. Excluded on the Zephyr target, whose stream does not. |
 | `@tls13` | Scenario asserts the handshake against a server that refuses everything below TLS 1.3, so delivery alone proves the version negotiated. |
-| `@isolated_caller` | Needs a caller the target's kernel isolates from the logger, which logs through a Channel. Selected for the Zephyr target, under QEMU and on the NUCLEO-F767ZI, whose caller is a thread in user mode; excluded by name on Linux and Windows, and left out by every other runner's transport tags, which the feature does not carry. |
+| `@isolated_caller` | Needs a caller the target's kernel isolates from the logger, which logs through a Channel. Run on Linux, whose caller is a second process, and selected for the Zephyr target, under QEMU and on the NUCLEO-F767ZI, whose caller is a thread in user mode; excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
+| `@caller_memory_fault` | Needs a caller that can hand the channel memory it cannot read, and a kernel that ends the caller for it. Carried alongside `@isolated_caller`, and excluded on Linux, whose caller sends its request by value. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 
@@ -317,11 +318,11 @@ docker compose -f .devcontainer/docker-compose.yml exec gcc \
 
 # Run Behave
 docker compose -f .devcontainer/docker-compose.yml run --rm behave-linux \
-    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller'
+    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault'
 
 # The same over the passthrough wiring
 docker compose -f .devcontainer/docker-compose.yml run --rm -e BDD_BUFFER=passthrough behave-linux \
-    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered and not @isolated_caller'
+    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered and not @caller_memory_fault'
 ```
 
 For the QEMU targets (cross-build the ELF, then run Behave via QEMU
