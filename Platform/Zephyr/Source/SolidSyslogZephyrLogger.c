@@ -24,9 +24,18 @@
 #include "SolidSyslogZephyrClock.h"
 #include "SolidSyslogZephyrDatagram.h"
 #include "SolidSyslogZephyrHostname.h"
+#include "SolidSyslogZephyrLoggerPrivate.h"
 #include "SolidSyslogZephyrMutex.h"
 #include "SolidSyslogZephyrResolver.h"
 #include "SolidSyslogZephyrSysUpTime.h"
+
+/* An element the build leaves out is a NULL here, which the logger skips. */
+enum
+{
+    ZEPHYR_LOGGER_SD_META,
+    ZEPHYR_LOGGER_SD_ORIGIN,
+    ZEPHYR_LOGGER_SD_COUNT
+};
 
 static int ZephyrLogger_Init(void);
 static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
@@ -41,7 +50,7 @@ static struct SolidSyslogAddress* ZephyrLogger_Address;
 static struct SolidSyslogDatagram* ZephyrLogger_Datagram;
 static struct SolidSyslogSender* ZephyrLogger_Sender;
 static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
-static struct SolidSyslogStructuredData* ZephyrLogger_Sd[1];
+static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
 static struct SolidSyslog* ZephyrLogger_Instance;
 
 struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
@@ -74,7 +83,8 @@ static int ZephyrLogger_Init(void)
         .Counter = ZephyrLogger_Counter,
         .GetSysUpTime = SolidSyslogZephyr_GetSysUpTime,
     };
-    ZephyrLogger_Sd[0] = SolidSyslogMetaSd_Create(&metaConfig);
+    ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META] = SolidSyslogMetaSd_Create(&metaConfig);
+    ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN] = SolidSyslogZephyrLoggerOrigin_Create();
     const struct SolidSyslogConfig config = {
         .Buffer = ZephyrLogger_Buffer,
         .Sender = ZephyrLogger_Sender,
@@ -83,7 +93,7 @@ static int ZephyrLogger_Init(void)
         .GetAppName = ZephyrLogger_GetAppName,
         .Store = SolidSyslogNullStore_Get(),
         .Sd = ZephyrLogger_Sd,
-        .SdCount = 1U,
+        .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     return 0;
