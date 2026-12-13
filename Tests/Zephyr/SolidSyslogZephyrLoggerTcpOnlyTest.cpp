@@ -5,6 +5,7 @@ using namespace CososoTesting;
 
 #include <zephyr/net/socket.h>
 
+#include <cstring>
 #include <string>
 
 #include "ErrorHandlerFake.h"
@@ -13,6 +14,7 @@ using namespace CososoTesting;
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullSender.h"
 #include "SolidSyslogSwitchingSender.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerErrors.h"
@@ -48,6 +50,15 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
     {
         SolidSyslogZephyrLogger_SetHost("collector.test");
         SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    }
+
+    static void LogAFullSizeRecord()
+    {
+        char longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1U];
+        memset(longText, 'x', SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+        longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE] = '\0';
+        struct SolidSyslogMessage full = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID", longText};
+        SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &full);
     }
 
     static void ServiceUntilIdle()
@@ -117,4 +128,17 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordIsHeldWhileCaptureIsUndecidedAndLeav
     ServiceUntilIdle();
 
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, TheLoggerHaltsWhenTheBufferRefusesARecordAndKconfigChoosesHalt)
+{
+    NameTheCollectorAndCapture();
+    LogAFullSizeRecord();
+    LogAFullSizeRecord();
+    LogAFullSizeRecord();
+    LogAFullSizeRecord();
+
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(SOLIDSYSLOG_SERVICE_HALTED, SolidSyslog_Service(SolidSyslogZephyrLogger_Get()));
 }
