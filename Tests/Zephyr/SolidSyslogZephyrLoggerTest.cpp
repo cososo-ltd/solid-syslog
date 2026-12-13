@@ -3,12 +3,16 @@
 
 using namespace CososoTesting;
 
+#include <string>
+
 #include <zephyr/net/socket.h>
 
 #include "SolidSyslog.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
+#include "SyslogFieldParser.h"
+#include "ZephyrHostnameFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
@@ -27,6 +31,17 @@ TEST_GROUP(SolidSyslogZephyrLogger)
     void teardown() override
     {
         ZephyrLoggerTestHelper_Teardown();
+    }
+
+    std::string SentField(int index)
+    {
+        SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+        ServiceUntilIdle();
+        std::string record(
+            static_cast<const char*>(ZephyrSocketFake_LastSendToPayload()),
+            ZephyrSocketFake_LastSendToSize()
+        );
+        return SyslogField(record.c_str(), index);
     }
 
     static void ServiceUntilIdle()
@@ -54,4 +69,11 @@ TEST(SolidSyslogZephyrLogger, TheDatagramGoesToTheHostAndUdpPortKconfigNames)
 
     STRCMP_EQUAL("collector.test", ZephyrSocketFake_LastHost());
     LONGS_EQUAL(net_htons(6514), ZephyrSocketFake_LastSendToAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsHostname)
+{
+    ZephyrHostnameFake_SetHostname("device-7");
+
+    STRCMP_EQUAL("device-7", SentField(SYSLOG_FIELD_HOSTNAME).c_str());
 }

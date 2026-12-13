@@ -98,8 +98,11 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
         ${ZEPHYR_FAKES}/ZephyrMutexFake.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
     LIBRARIES
         ConfigLockFake
         ErrorHandlerFake
