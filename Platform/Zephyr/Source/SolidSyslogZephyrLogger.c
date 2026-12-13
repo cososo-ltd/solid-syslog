@@ -51,6 +51,7 @@ enum
 
 typedef struct SolidSyslogSender* (*ZephyrLoggerSenderCreateFunction)(struct SolidSyslogResolver* resolver);
 
+static inline void ZephyrLogger_KeepHost(const char* host);
 static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
 static int ZephyrLogger_Init(void);
 static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void);
@@ -75,7 +76,7 @@ static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
 static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
 static struct SolidSyslog* ZephyrLogger_Instance;
 static struct k_mutex ZephyrLogger_HostLock;
-static char ZephyrLogger_Host[SOLIDSYSLOG_MAX_HOST_SIZE] = CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST;
+static char ZephyrLogger_Host[SOLIDSYSLOG_MAX_HOST_SIZE];
 static atomic_t ZephyrLogger_HostVersion = ATOMIC_INIT(0);
 const struct SolidSyslogErrorSource SolidSyslogZephyrLoggerErrorSource = {
     "ZephyrLogger",
@@ -91,6 +92,12 @@ struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
 
 void SolidSyslogZephyrLogger_SetHost(const char* host)
 {
+    ZephyrLogger_KeepHost(host);
+    SolidSyslogZephyrLoggerThread_Wake();
+}
+
+static inline void ZephyrLogger_KeepHost(const char* host)
+{
     (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
     size_t length = 0U;
     while ((length < (sizeof(ZephyrLogger_Host) - 1U)) && (host[length] != '\0'))
@@ -101,7 +108,6 @@ void SolidSyslogZephyrLogger_SetHost(const char* host)
     ZephyrLogger_Host[length] = '\0';
     (void) atomic_set(&ZephyrLogger_HostVersion, atomic_get(&ZephyrLogger_HostVersion) + 1);
     (void) k_mutex_unlock(&ZephyrLogger_HostLock);
-    SolidSyslogZephyrLoggerThread_Wake();
 }
 
 void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host)
@@ -149,6 +155,7 @@ void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
 static int ZephyrLogger_Init(void)
 {
     (void) k_mutex_init(&ZephyrLogger_HostLock);
+    ZephyrLogger_KeepHost(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST);
     (void) atomic_set(
         &ZephyrLogger_CaptureState,
         IS_ENABLED(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT) ? SOLIDSYSLOG_CAPTURE_UNDECIDED
