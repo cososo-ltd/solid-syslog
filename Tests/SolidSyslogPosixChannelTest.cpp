@@ -116,14 +116,14 @@ TEST(SolidSyslogPosixChannel, TheDatagramCarriesItsVersionThePrivalPartsAndEachT
     SolidSyslogChannel_Log(channel, &message);
 
     static const uint8_t expected[] = {
-        1,                      // version
-        16,  0, 0, 0,           // facility local0
-        6,   0, 0, 0,           // severity informational
-        4,   0,                 // MSGID length
-        3,   0,                 // APP-NAME length
-        2,   0,                 // PROCID length
-        0,   0,                 // structured data length
-        5,   0,                 // MSG length
+        1, // version
+        16,  0,   0,   0, // facility local0
+        6,   0,   0,   0, // severity informational
+        4,   0, // MSGID length
+        3,   0, // APP-NAME length
+        2,   0, // PROCID length
+        0,   0, // structured data length
+        5,   0, // MSG length
         'I', 'D', '4', '7', 'A', 'p', 'p', '7', '7', 'h', 'e', 'l', 'l', 'o',
     };
     LONGS_EQUAL(sizeof(expected), SocketFake_LastLen());

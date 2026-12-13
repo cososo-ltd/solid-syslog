@@ -51,7 +51,8 @@ size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* reque
 
         if (texts[i]->Bytes != NULL)
         {
-            length = PosixChannelWire_SmallerOf(texts[i]->Length, (size_t) SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES - used);
+            length =
+                PosixChannelWire_SmallerOf(texts[i]->Length, (size_t) SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES - used);
             (void) memcpy(&datagram[used], texts[i]->Bytes, length);
         }
         PosixChannelWire_PutUint16(&datagram[(size_t) WIRE_LENGTHS_OFFSET + (i * sizeof(uint16_t))], length);
@@ -59,6 +60,26 @@ size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* reque
     }
 
     return used;
+}
+
+static inline void PosixChannelWire_PutUint32(uint8_t* at, uint32_t value)
+{
+    for (size_t i = 0U; i < sizeof(uint32_t); i++)
+    {
+        at[i] = (uint8_t) ((value >> (i * (size_t) WIRE_BITS_PER_BYTE)) & (uint32_t) WIRE_BYTE_MASK);
+    }
+}
+
+/* A length is at most SOLIDSYSLOG_MAX_MESSAGE_SIZE, which fits. */
+static inline void PosixChannelWire_PutUint16(uint8_t* at, size_t value)
+{
+    at[0] = (uint8_t) (value & (size_t) WIRE_BYTE_MASK);
+    at[1] = (uint8_t) ((value >> (size_t) WIRE_BITS_PER_BYTE) & (size_t) WIRE_BYTE_MASK);
+}
+
+static inline size_t PosixChannelWire_SmallerOf(size_t a, size_t b)
+{
+    return (a < b) ? a : b;
 }
 
 bool SolidSyslogPosixChannelWire_Decode(
@@ -108,7 +129,8 @@ static bool PosixChannelWire_DecodeTexts(const uint8_t* datagram, size_t length,
 
     for (size_t i = 0U; (i < (size_t) WIRE_TEXT_COUNT) && ok; i++)
     {
-        size_t textLength = PosixChannelWire_GetUint16(&datagram[(size_t) WIRE_LENGTHS_OFFSET + (i * sizeof(uint16_t))]);
+        size_t textLength =
+            PosixChannelWire_GetUint16(&datagram[(size_t) WIRE_LENGTHS_OFFSET + (i * sizeof(uint16_t))]);
 
         ok = (textLength <= (length - used));
         if (ok)
@@ -128,7 +150,7 @@ static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at)
 
     for (size_t i = 0U; i < sizeof(uint32_t); i++)
     {
-        value |= ((uint32_t) at[i]) << (i * (size_t) WIRE_BITS_PER_BYTE);
+        value |= (uint32_t) (((uint32_t) at[i]) << (i * (size_t) WIRE_BITS_PER_BYTE));
     }
 
     return value;
@@ -137,24 +159,4 @@ static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at)
 static inline size_t PosixChannelWire_GetUint16(const uint8_t* at)
 {
     return (size_t) at[0] | ((size_t) at[1] << (size_t) WIRE_BITS_PER_BYTE);
-}
-
-static inline void PosixChannelWire_PutUint32(uint8_t* at, uint32_t value)
-{
-    for (size_t i = 0U; i < sizeof(uint32_t); i++)
-    {
-        at[i] = (uint8_t) ((value >> (i * (size_t) WIRE_BITS_PER_BYTE)) & (uint32_t) WIRE_BYTE_MASK);
-    }
-}
-
-/* A length is at most SOLIDSYSLOG_MAX_MESSAGE_SIZE, which fits. */
-static inline void PosixChannelWire_PutUint16(uint8_t* at, size_t value)
-{
-    at[0] = (uint8_t) (value & (size_t) WIRE_BYTE_MASK);
-    at[1] = (uint8_t) ((value >> (size_t) WIRE_BITS_PER_BYTE) & (size_t) WIRE_BYTE_MASK);
-}
-
-static inline size_t PosixChannelWire_SmallerOf(size_t a, size_t b)
-{
-    return (a < b) ? a : b;
 }

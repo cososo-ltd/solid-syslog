@@ -40,7 +40,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         struct SolidSyslogRequestText Msg; /**< RFC 5424 MSG. */
         struct SolidSyslogRequestText AppName; /**< The caller's APP-NAME; absent gives NILVALUE. */
         struct SolidSyslogRequestText ProcessId; /**< The caller's PROCID; absent gives NILVALUE. */
-        struct SolidSyslogRequestText Sd; /**< The caller's own SD-ELEMENTs, already formatted. */
+        /** The caller's own SD-ELEMENTs, already formatted. They are written
+         *  as given, after the logger's own: that they are well formed, and
+         *  that no SD-ID repeats one of the logger's, is the caller's to
+         *  ensure. */
+        struct SolidSyslogRequestText Sd;
     };
 
     /** As SolidSyslog_Log, for an event that arrived as a request: the record

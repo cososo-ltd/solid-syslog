@@ -17,6 +17,11 @@
 # such library, so compile them explicitly with everything else.
 
 # Posix:
+Platform/Posix/Source/SolidSyslogPosixChannel.c
+Platform/Posix/Source/SolidSyslogPosixChannelReceiver.c
+Platform/Posix/Source/SolidSyslogPosixChannelReceiverStatic.c
+Platform/Posix/Source/SolidSyslogPosixChannelStatic.c
+Platform/Posix/Source/SolidSyslogPosixChannelWire.c
 Platform/Posix/Source/SolidSyslogPosixClock.c
 Platform/Posix/Source/SolidSyslogPosixHostname.c
 Platform/Posix/Source/SolidSyslogPosixMutex.c

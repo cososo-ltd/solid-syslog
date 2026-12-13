@@ -29,11 +29,11 @@ const struct SolidSyslogErrorSource SolidSyslogPosixChannelReceiverErrorSource =
     SolidSyslogChannelErrors_Name
 };
 
+static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver);
 static bool PosixChannelReceiver_BindWithMode(struct SolidSyslogPosixChannelReceiver* self, mode_t mode);
 static inline bool PosixChannelReceiver_RemoveFile(const struct SolidSyslogPosixChannelReceiver* self);
 static inline void PosixChannelReceiver_ReportCreateFailure(enum SolidSyslogChannelErrors code);
 static void PosixChannelReceiver_Close(struct SolidSyslogPosixChannelReceiver* self);
-static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver);
 static void PosixChannelReceiver_LogDatagram(
     struct SolidSyslogPosixChannelReceiver* self,
     const uint8_t* datagram,
@@ -78,6 +78,11 @@ bool SolidSyslogPosixChannelReceiver_Initialise(
 /* A socket's mode before it is bound is the most its file is created with,
  * so the file never exists with wider permissions than asked. The process's
  * umask can still narrow it, which the chmod puts right. */
+static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver)
+{
+    return (receiver != NULL) && (receiver->Fd >= 0);
+}
+
 static bool PosixChannelReceiver_BindWithMode(struct SolidSyslogPosixChannelReceiver* self, mode_t mode)
 {
     bool ok = false;
@@ -110,7 +115,10 @@ static bool PosixChannelReceiver_BindWithMode(struct SolidSyslogPosixChannelRece
 /* No file at the path is what a first start finds. */
 static inline bool PosixChannelReceiver_RemoveFile(const struct SolidSyslogPosixChannelReceiver* self)
 {
-    return (unlink(self->Address.sun_path) == 0) || (errno == ENOENT);
+    int status = unlink(self->Address.sun_path);
+    int unlinkErrno = (status != 0) ? errno : 0;
+
+    return (status == 0) || (unlinkErrno == ENOENT);
 }
 
 static inline void PosixChannelReceiver_ReportCreateFailure(enum SolidSyslogChannelErrors code)
@@ -214,9 +222,4 @@ static void PosixChannelReceiver_NoteNothingTaken(struct SolidSyslogPosixChannel
 static inline bool PosixChannelReceiver_IsAFault(int receiveErrno)
 {
     return (receiveErrno != EAGAIN) && (receiveErrno != EINTR);
-}
-
-static inline bool PosixChannelReceiver_HasSocket(const struct SolidSyslogPosixChannelReceiver* receiver)
-{
-    return (receiver != NULL) && (receiver->Fd >= 0);
 }

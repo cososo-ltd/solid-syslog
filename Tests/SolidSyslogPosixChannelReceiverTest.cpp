@@ -181,24 +181,29 @@ TEST(SolidSyslogPosixChannelReceiver, ASocketFileLeftAtThePathIsRemovedBeforeThe
     STRCMP_EQUAL("/run/logger.sock", SocketFake_LastUnlinkPath());
 }
 
-#define CHECK_CREATE_REFUSED(category, detail)                                                                       \
-    {                                                                                                                \
-        CHECK_ERROR_REPORTED_ONCE(SOLIDSYSLOG_SEVERITY_CRITICAL, &SolidSyslogPosixChannelReceiverErrorSource, category, detail); \
-        CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused));                                               \
-        CALLED_FAKE(SocketFake_Recv, NEVER);                                                                         \
+#define CHECK_CREATE_REFUSED(category, detail)                         \
+    {                                                                  \
+        CHECK_ERROR_REPORTED_ONCE(                                     \
+            SOLIDSYSLOG_SEVERITY_CRITICAL,                             \
+            &SolidSyslogPosixChannelReceiverErrorSource,               \
+            category,                                                  \
+            detail                                                     \
+        );                                                             \
+        CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused)); \
+        CALLED_FAKE(SocketFake_Recv, NEVER);                           \
     }
 
-#define CHECK_CREATE_FAILED(detail, nativeCode)                         \
-    {                                                                   \
-        CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(                     \
-            SOLIDSYSLOG_SEVERITY_CRITICAL,                              \
-            &SolidSyslogPosixChannelReceiverErrorSource,                \
-            SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,                     \
-            detail,                                                     \
-            nativeCode                                                  \
-        );                                                              \
-        CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused));  \
-        CALLED_FAKE(SocketFake_Recv, NEVER);                            \
+#define CHECK_CREATE_FAILED(detail, nativeCode)                        \
+    {                                                                  \
+        CHECK_ERROR_REPORTED_ONCE_WITH_NATIVE_CODE(                    \
+            SOLIDSYSLOG_SEVERITY_CRITICAL,                             \
+            &SolidSyslogPosixChannelReceiverErrorSource,               \
+            SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,                    \
+            detail,                                                    \
+            nativeCode                                                 \
+        );                                                             \
+        CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused)); \
+        CALLED_FAKE(SocketFake_Recv, NEVER);                           \
     }
 
 TEST(SolidSyslogPosixChannelReceiver, CreateWithNoConfigIsReportedAndGivesAReceiverThatReceivesNothing)
@@ -412,12 +417,12 @@ TEST(SolidSyslogPosixChannelReceiver, TheErrorSourceNamesItsDetailsThroughChanne
 
 static const uint8_t headerOnly[] = {1, 16, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-#define CHECK_REQUEST_REFUSED_ONCE(detail)                   \
-    CHECK_ERROR_REPORTED_ONCE(                               \
-        SOLIDSYSLOG_SEVERITY_WARNING,                        \
-        &SolidSyslogPosixChannelReceiverErrorSource,         \
-        SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED,             \
-        detail                                               \
+#define CHECK_REQUEST_REFUSED_ONCE(detail)           \
+    CHECK_ERROR_REPORTED_ONCE(                       \
+        SOLIDSYSLOG_SEVERITY_WARNING,                \
+        &SolidSyslogPosixChannelReceiverErrorSource, \
+        SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED,     \
+        detail                                       \
     )
 
 TEST(SolidSyslogPosixChannelReceiver, ARequestWithNoTextsIsARecordOfNilValues)

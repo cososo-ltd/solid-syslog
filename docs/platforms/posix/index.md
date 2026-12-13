@@ -1,11 +1,11 @@
 # Posix
 
 `Platform/Posix/` wraps the standard POSIX APIs - BSD sockets, pthreads,
-`clock_gettime`, stdio
+`clock_gettime`, stdio, Unix-domain sockets
 ([POSIX.1-2017 specification](https://pubs.opengroup.org/onlinepubs/9699919799/)).
 It needs Linux; see the requirements below.
 
-Fills the Resolver, Datagram, Stream, File and Mutex
+Fills the Resolver, Datagram, Stream, File, Mutex and Channel
 [roles](../../roles/index.md), plus the clock / hostname / process-id / sleep / sysUpTime
 callbacks.
 
@@ -120,6 +120,58 @@ reported as delivered, so the records inside that time are released by
 store-and-forward and lost with the connection. A shorter idle period or
 interval costs probe traffic on an idle link; a lower probe count costs
 tolerance of a lost probe on a lossy one.
+
+### A second process logs through a channel
+
+A process that does not hold the logger logs through a
+[channel](../../api/SolidSyslogPosixChannel_8h.md), which fills the
+[Channel](../../api/structSolidSyslogChannel.md) role with a Unix-domain
+datagram socket. Each event crosses as one datagram to the process that holds
+the logger, where a
+[receiver](../../api/SolidSyslogPosixChannelReceiver_8h.md) makes the record
+with the logger's TIMESTAMP, HOSTNAME and structured data. A `sequenceId` in
+that structured data counts these records with the logger's own.
+
+- **Who may log is who may write to the socket's file.** The receiver creates
+  the file with the mode you give it, and the file never exists with a wider
+  one. The directory the path is in, and who else runs as the file's owner,
+  are yours to set and to verify.
+- **APP-NAME and PROCID are the caller's claim.** The channel's callbacks
+  write them in the calling process, and the receiver records what arrives.
+  Nothing attests them, so a process allowed to log can name itself as any
+  other.
+- **A request is checked for shape, not for content.** The receiver refuses a
+  datagram it cannot rebuild a request from, and reports it as
+  [`SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED`](../../api/SolidSyslogChannelCategories_8h.md),
+  once per run of them. What the texts say is not checked.
+- **A send never waits, and a request that cannot be sent is dropped.** That
+  is the case while no receiver is bound to the path, and while the socket's
+  queue is full because the receiver is not being serviced as fast as callers
+  log. Nothing is raised in the calling process for it, and the record does
+  not take a `sequenceId`, so the collector sees no gap.
+- **A caller reaches a receiver that starts again.** Each request is addressed
+  to the path as it is sent, so the calling process does nothing when the
+  process that holds the logger restarts.
+- **A receiver that starts on a path removes the socket file already there.**
+  That clears the file a process that ended without destroying its receiver
+  left behind. It also takes the path from a receiver still running, so give
+  each logger a path of its own.
+- **Both ends build the datagram on the calling thread's stack**: a message of
+  `SOLIDSYSLOG_MAX_MESSAGE_SIZE` and a short header, in the caller as it logs
+  and in the receiver as it is serviced.
+- **A receiver that cannot be set up, or cannot read, says so.** A socket
+  that cannot be opened, bound or given its mode is reported as
+  [`SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED`](../../api/SolidSyslogChannelCategories_8h.md)
+  with the `errno`, and Create returns a receiver that receives nothing. A
+  failed read is reported under the same category, once per run of them.
+  [Error severity](../../error-severity.md) gives the level of each.
+- **Nothing limits how often a process logs.** One that floods the logger
+  fills the socket's queue, where its own and other callers' requests are
+  dropped, and then the logger's buffer.
+
+The form a request takes on the socket is private to this pack and carries a
+version. Build both processes from the same release of the library: a receiver
+refuses a version it does not know.
 
 ### The blocking surface is bounded but not zero
 

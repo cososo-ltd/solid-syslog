@@ -52,6 +52,49 @@ role. Where `Log` and `Service` run on the same thread, inject
 `SolidSyslogNullMutex_Get()` instead: a NULL mutex is refused as bad configuration and
 Create returns the Null buffer.
 
+## Logging from a second process
+
+[A second process logs through a channel](index.md#a-second-process-logs-through-a-channel)
+has what the channel guarantees and what it leaves to you. In the process that
+holds the logger, create a receiver beside it and service it:
+
+```c
+#include "SolidSyslogPosixChannelReceiver.h"
+
+static struct SolidSyslogPosixChannelReceiverConfig receiverConfig;
+receiverConfig = (struct SolidSyslogPosixChannelReceiverConfig) {0};
+receiverConfig.Logger     = logger;
+receiverConfig.SocketPath = "/run/myapp/syslog.sock";
+receiverConfig.Mode       = 0660;
+struct SolidSyslogPosixChannelReceiver* receiver =
+    SolidSyslogPosixChannelReceiver_Create(&receiverConfig);
+
+/* Wherever the application calls SolidSyslog_Service: */
+while (SolidSyslogPosixChannelReceiver_Service(receiver))
+{
+}
+```
+
+In each process that logs, create a channel on the same path and log through
+it in place of the logger:
+
+```c
+#include "SolidSyslogChannel.h"
+#include "SolidSyslogPosixChannel.h"
+
+static struct SolidSyslogPosixChannelConfig channelConfig;
+channelConfig = (struct SolidSyslogPosixChannelConfig) {0};
+channelConfig.SocketPath   = "/run/myapp/syslog.sock";
+channelConfig.GetAppName   = MyAppName;
+channelConfig.GetProcessId = MyProcessId;
+struct SolidSyslogChannel* channel = SolidSyslogPosixChannel_Create(&channelConfig);
+
+SolidSyslogChannel_Log(channel, &message);
+```
+
+That process links the library and creates no logger. Destroy the receiver
+before the logger it serves.
+
 ## When it does not work
 
 Install an error handler before you start; [error severity](../../error-severity.md)

@@ -71,11 +71,11 @@ DESCRIPTIONS = {
     ),
     "platforms/posix/index.md": (
         "The POSIX adapter pack — sockets, pthreads, "
-        "clock_gettime and stdio — filling five of the library's roles on Linux."
+        "clock_gettime and stdio — and a channel for a second process, on Linux."
     ),
     "platforms/posix/setup.md": (
         "Wire the POSIX adapters: what to link, building a sender, "
-        "the clock and hostname callbacks, and what threading needs from you."
+        "the clock and hostname callbacks, threading, and logging from a second process."
     ),
     "platforms/windows/index.md": (
         "The Win32 and Winsock adapter pack for MSVC targets, filling the "

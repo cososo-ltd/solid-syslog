@@ -29,16 +29,15 @@ static struct SolidSyslogPoolAllocator PosixChannelReceiver_Allocator = {
     SOLIDSYSLOG_CHANNEL_POOL_SIZE
 };
 
-/* What Create returns when it cannot make one: a receiver with no socket. */
-static struct SolidSyslogPosixChannelReceiver PosixChannelReceiver_Fallback = {
-    .Fd = SOLIDSYSLOG_POSIX_CHANNEL_RECEIVER_NO_SOCKET,
-};
-
 struct SolidSyslogPosixChannelReceiver* SolidSyslogPosixChannelReceiver_Create(
     const struct SolidSyslogPosixChannelReceiverConfig* config
 )
 {
-    struct SolidSyslogPosixChannelReceiver* handle = &PosixChannelReceiver_Fallback;
+    /* What Create returns when it cannot make one: a receiver with no socket. */
+    static struct SolidSyslogPosixChannelReceiver fallback = {
+        .Fd = SOLIDSYSLOG_POSIX_CHANNEL_RECEIVER_NO_SOCKET,
+    };
+    struct SolidSyslogPosixChannelReceiver* handle = &fallback;
 
     if (PosixChannelReceiver_ConfigIsValid(config))
     {
