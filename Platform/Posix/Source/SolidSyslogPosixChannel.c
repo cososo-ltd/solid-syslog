@@ -79,7 +79,11 @@ static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct So
 {
     struct SolidSyslogPosixChannel* self = PosixChannel_SelfFromBase(base);
     uint8_t datagram[SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES];
-    size_t length = SolidSyslogPosixChannelWire_Encode(request, self->Lost, datagram);
+    uint32_t carried = self->Lost;
+
+    self->Lost = 0U;
+
+    size_t length = SolidSyslogPosixChannelWire_Encode(request, carried, datagram);
     ssize_t sent = sendto(
         self->Fd,
         datagram,
