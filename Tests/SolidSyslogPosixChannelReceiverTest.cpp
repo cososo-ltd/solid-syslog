@@ -126,11 +126,11 @@ TEST(SolidSyslogPosixChannelReceiver, ARequestACallerSentBecomesARecordWithTheCa
     CHECK_TRUE(SolidSyslogPosixChannelReceiver_Service(receiver));
 
     CALLED_FAKE_ON(SenderFake_Send, sender, ONCE);
-    STRCMP_EQUAL("<134>1", field(SYSLOG_FIELD_PRI_VERSION).c_str());
+    STRCMP_EQUAL("<134>1", field(SYSLOG_FIELD_HEADER).c_str());
     STRCMP_EQUAL("CallersApp", field(SYSLOG_FIELD_APP_NAME).c_str());
     STRCMP_EQUAL("CallersId", field(SYSLOG_FIELD_PROCID).c_str());
     STRCMP_EQUAL("ID47", field(SYSLOG_FIELD_MSGID).c_str());
-    STRCMP_EQUAL("hello", field(SYSLOG_FIELD_MSG).c_str());
+    STRCMP_EQUAL("hello", SyslogMsg(SenderFake_LastBufferAsString(sender)).c_str());
 }
 
 TEST(SolidSyslogPosixChannelReceiver, WithNothingWaitingServiceSaysSoAndMakesNoRecord)

@@ -35,4 +35,7 @@ enum
  * SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES, and returns the bytes written. */
 size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint8_t* datagram);
 
+/* Makes request from datagram. Its texts point into datagram. */
+void SolidSyslogPosixChannelWire_Decode(const uint8_t* datagram, struct SolidSyslogRequest* request);
+
 #endif /* SOLIDSYSLOGPOSIXCHANNELWIRE_H */

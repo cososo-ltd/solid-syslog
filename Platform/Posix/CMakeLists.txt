@@ -1,5 +1,7 @@
 target_sources(${PROJECT_NAME} PRIVATE
     Source/SolidSyslogPosixChannel.c
+    Source/SolidSyslogPosixChannelReceiver.c
+    Source/SolidSyslogPosixChannelReceiverStatic.c
     Source/SolidSyslogPosixChannelStatic.c
     Source/SolidSyslogPosixChannelWire.c
     Source/SolidSyslogPosixClock.c

@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "SolidSyslogPrival.h"
 #include "SolidSyslogRequest.h"
 
 enum
@@ -23,6 +24,8 @@ enum
 static inline void PosixChannelWire_PutUint32(uint8_t* at, uint32_t value);
 static inline void PosixChannelWire_PutUint16(uint8_t* at, size_t value);
 static inline size_t PosixChannelWire_SmallerOf(size_t a, size_t b);
+static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at);
+static inline size_t PosixChannelWire_GetUint16(const uint8_t* at);
 
 size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint8_t* datagram)
 {
@@ -53,6 +56,45 @@ size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* reque
     }
 
     return used;
+}
+
+void SolidSyslogPosixChannelWire_Decode(const uint8_t* datagram, struct SolidSyslogRequest* request)
+{
+    struct SolidSyslogRequestText* texts[WIRE_TEXT_COUNT] = {
+        &request->MessageId,
+        &request->AppName,
+        &request->ProcessId,
+        &request->Sd,
+        &request->Msg,
+    };
+    size_t used = SOLIDSYSLOG_POSIX_CHANNEL_WIRE_HEADER_BYTES;
+
+    request->Facility = (enum SolidSyslogFacility) PosixChannelWire_GetUint32(&datagram[WIRE_FACILITY_OFFSET]);
+    request->Severity = (enum SolidSyslogSeverity) PosixChannelWire_GetUint32(&datagram[WIRE_SEVERITY_OFFSET]);
+
+    for (size_t i = 0U; i < (size_t) WIRE_TEXT_COUNT; i++)
+    {
+        texts[i]->Bytes = (const char*) &datagram[used];
+        texts[i]->Length = PosixChannelWire_GetUint16(&datagram[(size_t) WIRE_LENGTHS_OFFSET + (i * sizeof(uint16_t))]);
+        used += texts[i]->Length;
+    }
+}
+
+static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at)
+{
+    uint32_t value = 0U;
+
+    for (size_t i = 0U; i < sizeof(uint32_t); i++)
+    {
+        value |= ((uint32_t) at[i]) << (i * (size_t) WIRE_BITS_PER_BYTE);
+    }
+
+    return value;
+}
+
+static inline size_t PosixChannelWire_GetUint16(const uint8_t* at)
+{
+    return (size_t) at[0] | ((size_t) at[1] << (size_t) WIRE_BITS_PER_BYTE);
 }
 
 static inline void PosixChannelWire_PutUint32(uint8_t* at, uint32_t value)
