@@ -9,9 +9,11 @@
  *   byte  0        version
  *   bytes 1-4      facility, least significant byte first
  *   bytes 5-8      severity, likewise
- *   bytes 9-18     the lengths of MSGID, APP-NAME, PROCID, the structured
+ *   bytes 9-12     the requests the caller could not send since the last
+ *                  one it did, likewise
+ *   bytes 13-22    the lengths of MSGID, APP-NAME, PROCID, the structured
  *                  data and MSG, two bytes each, least significant first
- *   bytes 19-      the texts, in that order
+ *   bytes 23-      the texts, in that order
  *
  * The texts are cut to what one record can hold, last text first. */
 #ifndef SOLIDSYSLOGPOSIXCHANNELWIRE_H
@@ -29,14 +31,15 @@ struct SolidSyslogRequest;
 enum
 {
     SOLIDSYSLOG_POSIX_CHANNEL_WIRE_VERSION = 1,
-    SOLIDSYSLOG_POSIX_CHANNEL_WIRE_HEADER_BYTES = 19,
+    SOLIDSYSLOG_POSIX_CHANNEL_WIRE_HEADER_BYTES = 23,
     SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES =
         SOLIDSYSLOG_POSIX_CHANNEL_WIRE_HEADER_BYTES + SOLIDSYSLOG_MAX_MESSAGE_SIZE
 };
 
-/* Writes the request into datagram, which holds
- * SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES, and returns the bytes written. */
-size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint8_t* datagram);
+/* Writes the request and the count of those lost before it into datagram,
+ * which holds SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES, and returns the bytes
+ * written. */
+size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint32_t lost, uint8_t* datagram);
 
 /* Makes request from the length bytes of datagram, and its texts point into
  * them. False where they are not a request this version wrote, with fault

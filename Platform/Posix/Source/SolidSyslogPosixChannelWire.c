@@ -17,7 +17,8 @@ enum
 {
     WIRE_FACILITY_OFFSET = 1,
     WIRE_SEVERITY_OFFSET = 5,
-    WIRE_LENGTHS_OFFSET = 9,
+    WIRE_LOST_OFFSET = 9,
+    WIRE_LENGTHS_OFFSET = 13,
     WIRE_TEXT_COUNT = 5,
     WIRE_BITS_PER_BYTE = 8,
     WIRE_BYTE_MASK = 0xFF
@@ -30,7 +31,7 @@ static bool PosixChannelWire_DecodeTexts(const uint8_t* datagram, size_t length,
 static inline uint32_t PosixChannelWire_GetUint32(const uint8_t* at);
 static inline size_t PosixChannelWire_GetUint16(const uint8_t* at);
 
-size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint8_t* datagram)
+size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* request, uint32_t lost, uint8_t* datagram)
 {
     const struct SolidSyslogRequestText* texts[WIRE_TEXT_COUNT] = {
         &request->MessageId,
@@ -44,6 +45,7 @@ size_t SolidSyslogPosixChannelWire_Encode(const struct SolidSyslogRequest* reque
     datagram[0] = (uint8_t) SOLIDSYSLOG_POSIX_CHANNEL_WIRE_VERSION;
     PosixChannelWire_PutUint32(&datagram[WIRE_FACILITY_OFFSET], (uint32_t) request->Facility);
     PosixChannelWire_PutUint32(&datagram[WIRE_SEVERITY_OFFSET], (uint32_t) request->Severity);
+    PosixChannelWire_PutUint32(&datagram[WIRE_LOST_OFFSET], lost);
 
     for (size_t i = 0U; i < (size_t) WIRE_TEXT_COUNT; i++)
     {
