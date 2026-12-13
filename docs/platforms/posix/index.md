@@ -1,9 +1,9 @@
 # Posix
 
-`Platform/Posix/` wraps the standard POSIX APIs - BSD sockets, pthreads,
-`clock_gettime`, stdio, Unix-domain sockets
-([POSIX.1-2017 specification](https://pubs.opengroup.org/onlinepubs/9699919799/)).
-It needs Linux; see the requirements below.
+`Platform/Posix/` is the pack for Linux. It wraps the POSIX APIs - BSD
+sockets, pthreads, `clock_gettime`, stdio, Unix-domain sockets
+([POSIX.1-2017 specification](https://pubs.opengroup.org/onlinepubs/9699919799/)) -
+as Linux provides them, with the Linux facilities the requirements below name.
 
 Fills the Resolver, Datagram, Stream, File, Mutex and Channel
 [roles](../../roles/index.md), plus the clock / hostname / process-id / sleep / sysUpTime
@@ -13,8 +13,11 @@ callbacks.
 
 ## Requirements
 
-Linux. The pack uses `CLOCK_BOOTTIME`, `IP_MTU`, `IP_MTU_DISCOVER` and
-`TCP_USER_TIMEOUT`, which POSIX does not define. The pack is tested with GNU 14.2.0 and Clang 19.1.7 in CI.
+Linux. The pack is written for Linux and tested on it, and is not offered for
+POSIX systems in general. It uses `CLOCK_BOOTTIME`, `IP_MTU`,
+`IP_MTU_DISCOVER` and `TCP_USER_TIMEOUT`, which POSIX does not define, and in
+places it relies on what Linux does where POSIX leaves the behaviour open. It
+may serve as a model for a port to another POSIX system. The pack is tested with GNU 14.2.0 and Clang 19.1.7 in CI.
 <!-- tested-with: GNU 14.2.0 -->
 <!-- tested-with: Clang 19.1.7 -->
 
