@@ -53,7 +53,7 @@ jobs:
           cmake --build build/no-plustcp
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (unit-linux-gcc)
@@ -106,7 +106,7 @@ jobs:
         run: cd build/debug && ./Tests/OpenSslIntegration/OpenSslIntegrationTests -v -ojunit -k OpenSslIntegrationTests
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (integration-linux-openssl)
@@ -156,7 +156,7 @@ jobs:
         run: cd build/debug && ./Tests/LittleFsIntegration/LittleFsIntegrationTests -v -ojunit -k LittleFsIntegrationTests
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (integration-linux-littlefs)
@@ -206,7 +206,7 @@ jobs:
         run: cd build/debug && ./Tests/MbedTlsIntegration/MbedTlsIntegrationTests -v -ojunit -k MbedTlsIntegrationTests
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (integration-linux-mbedtls)
@@ -262,7 +262,7 @@ jobs:
         run: cd build/debug && ./Tests/WolfSslIntegration/WolfSslBaselineIntegrationTests -v -ojunit -k WolfSslBaselineIntegrationTests
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (integration-linux-wolfssl)
@@ -310,7 +310,7 @@ jobs:
           ./OpenSslIntegrationTests.exe -v -ojunit -k OpenSslIntegrationTests
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (integration-windows-openssl)
@@ -357,7 +357,7 @@ jobs:
         run: cmake --build --preset tunable-override-debug --target junit SolidSyslogBddTarget
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (unit-linux-gcc-tunables)
@@ -426,7 +426,7 @@ jobs:
         run: cmake --build --preset clang-debug --target junit
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (unit-linux-clang)
@@ -499,7 +499,7 @@ jobs:
           exit "$missing"
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (unit-linux-gcc-release)
@@ -624,7 +624,7 @@ jobs:
         run: setarch "$(uname -m)" -R cmake --build --preset sanitize --target junit
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (unit-linux-gcc-sanitize)
@@ -1500,7 +1500,7 @@ jobs:
         run: cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (unit-windows-msvc)
@@ -1645,7 +1645,7 @@ jobs:
           Bdd/features/
 
       - name: BDD Test Report (Windows)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-windows-openssl-otel)
@@ -1708,7 +1708,7 @@ jobs:
           behave-linux syslog-ng-linux
 
       - name: BDD Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-linux-openssl-syslogng)
@@ -1771,7 +1771,7 @@ jobs:
           behave-linux-passthrough syslog-ng-linux
 
       - name: BDD Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-linux-openssl-syslogng-passthrough)
@@ -1823,7 +1823,7 @@ jobs:
         run: cmake --build --preset tunable-override-wolfssl --target junit SolidSyslogBddTarget
 
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (build-linux-wolfssl)
@@ -1902,7 +1902,7 @@ jobs:
           behave-linux-wolfssl syslog-ng-linux
 
       - name: BDD Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-linux-wolfssl-syslogng)
@@ -2480,7 +2480,7 @@ jobs:
           behave-freertos syslog-ng-freertos
 
       - name: BDD Test Report (FreeRTOS)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-freertos-plustcp-mbedtls-plusfat-syslogng)
@@ -2544,7 +2544,7 @@ jobs:
           behave-freertos-lwip syslog-ng-freertos-lwip
 
       - name: BDD Test Report (FreeRTOS+lwIP)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-freertos-lwipraw-mbedtls-fatfs-syslogng)
@@ -2612,7 +2612,7 @@ jobs:
           behave-cmsis-lwip syslog-ng-cmsis-lwip
 
       - name: BDD Test Report (CmsisLwip)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng)
@@ -2672,7 +2672,7 @@ jobs:
           behave-cmsis-lwip-wolfssl syslog-ng-cmsis-lwip-wolfssl
 
       - name: BDD Test Report (CmsisLwip wolfSSL)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng)
@@ -2732,7 +2732,7 @@ jobs:
           behave-cmsis-lwip-norflash syslog-ng-cmsis-lwip-norflash
 
       - name: BDD Test Report (CmsisLwip NOR flash)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng)
@@ -2911,7 +2911,7 @@ jobs:
           behave-zephyr syslog-ng-zephyr
 
       - name: BDD Test Report (Zephyr)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-zephyr-syslogng)
@@ -2975,7 +2975,7 @@ jobs:
           behave-zephyr-norflash syslog-ng-zephyr
 
       - name: BDD Test Report (Zephyr, store on NOR flash)
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
           name: Test Results (bdd-zephyr-norflash-syslogng)
