@@ -3,6 +3,8 @@
 
 using namespace CososoTesting;
 
+#include <zephyr/net/socket.h>
+
 #include "SolidSyslog.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
@@ -43,4 +45,13 @@ TEST(SolidSyslogZephyrLogger, AMessageLoggedAfterInitLeavesAsOneDatagram)
     ServiceUntilIdle();
 
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, TheDatagramGoesToTheHostAndUdpPortKconfigNames)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL("collector.test", ZephyrSocketFake_LastHost());
+    LONGS_EQUAL(net_htons(6514), ZephyrSocketFake_LastSendToAddress()->sin_port);
 }

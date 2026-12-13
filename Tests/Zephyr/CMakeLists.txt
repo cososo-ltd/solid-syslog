@@ -104,6 +104,12 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         ConfigLockFake
         ErrorHandlerFake
 )
+# What the application's Kconfig would say. The port is not 514, whose two
+# bytes are the same in either order.
+target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.test"
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
+)
 
 # Both modes of the one class: the system call as a direct call, and as a trap
 # into its verification function, which only a build with user mode compiles.
