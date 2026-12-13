@@ -25,6 +25,7 @@
 #include "SolidSyslogZephyrHostname.h"
 #include "SolidSyslogZephyrMutex.h"
 #include "SolidSyslogZephyrResolver.h"
+#include "SolidSyslogZephyrSysUpTime.h"
 
 static int ZephyrLogger_Init(void);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
@@ -64,6 +65,7 @@ static int ZephyrLogger_Init(void)
     ZephyrLogger_Counter = SolidSyslogZephyrAtomicCounter_Create();
     const struct SolidSyslogMetaSdConfig metaConfig = {
         .Counter = ZephyrLogger_Counter,
+        .GetSysUpTime = SolidSyslogZephyr_GetSysUpTime,
     };
     ZephyrLogger_Sd[0] = SolidSyslogMetaSd_Create(&metaConfig);
     const struct SolidSyslogConfig config = {
