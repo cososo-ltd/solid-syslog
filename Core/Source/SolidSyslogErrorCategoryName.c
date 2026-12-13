@@ -110,6 +110,9 @@ const char* SolidSyslogErrorCategory_Name(uint16_t category)
         case SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED:
             name = "CHANNEL_REQUEST_REFUSED";
             break;
+        case SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST:
+            name = "CHANNEL_REQUESTS_LOST";
+            break;
         default:
             /* Unassigned, or in the integrator range. */
             break;

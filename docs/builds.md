@@ -363,7 +363,7 @@ End-to-end tests run against per-target oracle pairs. The Linux pair uses the
 rebuilding, or run from the gcc container:
 
 ```bash
-behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @isolated_caller'
+behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault'
 ```
 
 In the behave-linux container, Ctrl+Shift+B runs the same command.

@@ -224,6 +224,7 @@ TEST(SolidSyslogErrorNames, TheChannelCategoriesAreNamed)
 {
     STRCMP_EQUAL("CHANNEL_BACKEND_FAILED", SolidSyslogErrorCategory_Name(SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED));
     STRCMP_EQUAL("CHANNEL_REQUEST_REFUSED", SolidSyslogErrorCategory_Name(SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED));
+    STRCMP_EQUAL("CHANNEL_REQUESTS_LOST", SolidSyslogErrorCategory_Name(SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST));
 }
 
 TEST(SolidSyslogErrorNames, EveryCategoryHasAName)
@@ -257,6 +258,7 @@ TEST(SolidSyslogErrorNames, EveryCategoryHasAName)
         SOLIDSYSLOG_CAT_NOR_FLASH_IO_FAILED,
         SOLIDSYSLOG_CAT_CHANNEL_BACKEND_FAILED,
         SOLIDSYSLOG_CAT_CHANNEL_REQUEST_REFUSED,
+        SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST,
     };
     for (uint16_t category : categories)
     {

@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGPOSIXCHANNELPRIVATE_H
 #define SOLIDSYSLOGPOSIXCHANNELPRIVATE_H
 
+#include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <sys/un.h>
@@ -20,6 +21,8 @@ struct SolidSyslogPosixChannel
     struct SolidSyslogChannel Base;
     struct sockaddr_un Receiver;
     int Fd;
+    pthread_mutex_t LostLock;
+    uint32_t Lost;
 };
 
 /* False where the socket could not be opened, which it has reported. */

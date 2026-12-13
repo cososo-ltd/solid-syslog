@@ -189,6 +189,7 @@ etc.) without rewriting feature tags.
 | `@tls13` | Scenario asserts the handshake against a server that refuses everything below TLS 1.3, so delivery alone proves the version negotiated. |
 | `@isolated_caller` | Needs a caller the target's kernel isolates from the logger, which logs through a Channel. Run on Linux, whose caller is a second process, and selected for the Zephyr target, under QEMU and on the NUCLEO-F767ZI, whose caller is a thread in user mode; excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 | `@caller_memory_fault` | Needs a caller that can hand the channel memory it cannot read, and a kernel that ends the caller for it. Carried alongside `@isolated_caller`, and excluded on Linux, whose caller sends its request by value. |
+| `@channel_loss` | Needs a channel that can lose a request before it reaches the logger, and a caller that can outrun the logger. Run on Linux, excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 
@@ -290,7 +291,7 @@ cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
 RECEIVED_LOG=Bdd/output/received.jsonl \
 ORACLE_FORMAT=otel-jsonl \
-behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller' Bdd/features/
+behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss' Bdd/features/
 ```
 
 If port 5514 is busy, stop the dev-container's syslog-ng:

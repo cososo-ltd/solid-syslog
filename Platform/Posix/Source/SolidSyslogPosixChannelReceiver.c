@@ -41,6 +41,7 @@ static void PosixChannelReceiver_LogDatagram(
     const uint8_t* datagram,
     size_t length
 );
+static void PosixChannelReceiver_ReportLost(uint32_t lost);
 static void PosixChannelReceiver_NoteNothingTaken(struct SolidSyslogPosixChannelReceiver* self, int receiveErrno);
 static inline bool PosixChannelReceiver_IsAFault(int receiveErrno);
 
@@ -213,11 +214,13 @@ static void PosixChannelReceiver_LogDatagram(
 )
 {
     struct SolidSyslogRequest request;
+    uint32_t lost = 0U;
     enum SolidSyslogChannelErrors fault = SOLIDSYSLOG_CHANNEL_ERROR_MAX;
 
-    if (SolidSyslogPosixChannelWire_Decode(datagram, length, &request, &fault))
+    if (SolidSyslogPosixChannelWire_Decode(datagram, length, &request, &lost, &fault))
     {
         self->IsRefusingRequests = false;
+        PosixChannelReceiver_ReportLost(lost);
         SolidSyslog_LogRequest(self->Logger, &request);
     }
     else if (!self->IsRefusingRequests)
@@ -228,6 +231,22 @@ static void PosixChannelReceiver_LogDatagram(
     else
     {
         /* Later in a run already reported. */
+    }
+}
+
+/* The count is the caller's, and comes once with the request that follows
+ * its losses, so each is reported as it arrives. */
+static void PosixChannelReceiver_ReportLost(uint32_t lost)
+{
+    if (lost > 0U)
+    {
+        SolidSyslog_ErrorWithNativeCode(
+            SOLIDSYSLOG_SEVERITY_WARNING,
+            &SolidSyslogPosixChannelReceiverErrorSource,
+            SOLIDSYSLOG_CAT_CHANNEL_REQUESTS_LOST,
+            (int32_t) SOLIDSYSLOG_CHANNEL_ERROR_REQUESTS_NOT_SENT,
+            (lost > (uint32_t) INT32_MAX) ? INT32_MAX : (int32_t) lost
+        );
     }
 }
 

@@ -38,7 +38,7 @@ static char callersId[] = "77";
 
 enum
 {
-    WIRE_HEADER_BYTES = 19
+    WIRE_HEADER_BYTES = 23
 };
 
 // clang-format off
@@ -78,6 +78,27 @@ TEST_GROUP(SolidSyslogPosixChannel)
     [[nodiscard]] static const uint8_t* datagram()
     {
         return static_cast<const uint8_t*>(SocketFake_LastBuf());
+    }
+
+    void logWhileNothingCanBeSent(int times)
+    {
+        SocketFake_SetSendtoFails(true);
+        for (int i = 0; i < times; i++)
+        {
+            SolidSyslogChannel_Log(channel, &message);
+        }
+        SocketFake_SetSendtoFails(false);
+    }
+
+    /* The count of lost requests the last datagram carried. */
+    [[nodiscard]] static uint32_t lostCarried()
+    {
+        uint32_t lost = 0U;
+        for (size_t i = 0U; i < sizeof(lost); i++)
+        {
+            lost |= static_cast<uint32_t>(datagram()[9U + i]) << (8U * i);
+        }
+        return lost;
     }
 };
 
@@ -119,6 +140,7 @@ TEST(SolidSyslogPosixChannel, TheDatagramCarriesItsVersionThePrivalPartsAndEachT
         1, // version
         16,  0,   0,   0, // facility local0
         6,   0,   0,   0, // severity informational
+        0,   0,   0,   0, // requests lost before this one
         4,   0, // MSGID length
         3,   0, // APP-NAME length
         2,   0, // PROCID length
@@ -143,10 +165,41 @@ TEST(SolidSyslogPosixChannel, TextsBeyondWhatADatagramHoldsAreCutAndTheLengthsSa
     channel->Submit(channel, &request);
 
     LONGS_EQUAL(WIRE_HEADER_BYTES + SOLIDSYSLOG_MAX_MESSAGE_SIZE, SocketFake_LastLen());
-    LONGS_EQUAL(sizeof(sd) & 0xFFU, datagram()[15]);
-    LONGS_EQUAL(sizeof(sd) >> 8U, datagram()[16]);
-    LONGS_EQUAL(2, datagram()[17]);
-    LONGS_EQUAL(0, datagram()[18]);
+    LONGS_EQUAL(sizeof(sd) & 0xFFU, datagram()[19]);
+    LONGS_EQUAL(sizeof(sd) >> 8U, datagram()[20]);
+    LONGS_EQUAL(2, datagram()[21]);
+    LONGS_EQUAL(0, datagram()[22]);
+}
+
+TEST(SolidSyslogPosixChannel, ARequestThatCouldNotBeSentIsCountedInTheNextThatIs)
+{
+    create();
+    logWhileNothingCanBeSent(1);
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(1, lostCarried());
+}
+
+TEST(SolidSyslogPosixChannel, ACountIsCarriedOnce)
+{
+    create();
+    logWhileNothingCanBeSent(1);
+    SolidSyslogChannel_Log(channel, &message);
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(0, lostCarried());
+}
+
+TEST(SolidSyslogPosixChannel, ACountWhoseOwnRequestCouldNotBeSentIsCarriedByTheNext)
+{
+    create();
+    logWhileNothingCanBeSent(3);
+
+    SolidSyslogChannel_Log(channel, &message);
+
+    LONGS_EQUAL(3, lostCarried());
 }
 
 TEST(SolidSyslogPosixChannel, TheSocketPathIsCopiedSoItNeedNotOutliveCreate)

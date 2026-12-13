@@ -8,7 +8,9 @@
  *  SolidSyslogPosixChannelReceiver makes the record.
  *
  *  A send never waits. A request that cannot be sent - no receiver is bound
- *  to the socket, or its queue is full - is dropped. */
+ *  to the socket, or its queue is full - is dropped and counted, and the
+ *  count goes with the next request that is sent, for the receiver to
+ *  report. */
 #ifndef SOLIDSYSLOGPOSIXCHANNEL_H
 #define SOLIDSYSLOGPOSIXCHANNEL_H
 
