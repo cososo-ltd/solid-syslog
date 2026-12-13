@@ -31,7 +31,7 @@ static int ZephyrLogger_Init(void);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
-static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(4U)];
+static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
 static struct SolidSyslogBuffer* ZephyrLogger_Buffer;
 static struct SolidSyslogResolver* ZephyrLogger_Resolver;

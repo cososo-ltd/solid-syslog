@@ -3,6 +3,7 @@
 
 using namespace CososoTesting;
 
+#include <cstring>
 #include <string>
 
 #include <zephyr/net/socket.h>
@@ -52,12 +53,14 @@ TEST_GROUP(SolidSyslogZephyrLogger)
     // A message long enough to fill the largest record the build allows.
     void LogAFullSizeRecord(const char* messageId)
     {
-        static const std::string longText(SOLIDSYSLOG_MAX_MESSAGE_SIZE, 'x');
+        char longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1U];
+        memset(longText, 'x', SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+        longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE] = '\0';
         struct SolidSyslogMessage full = {
             SOLIDSYSLOG_FACILITY_LOCAL0,
             SOLIDSYSLOG_SEVERITY_INFORMATIONAL,
             messageId,
-            longText.c_str()
+            longText
         };
         SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &full);
     }
