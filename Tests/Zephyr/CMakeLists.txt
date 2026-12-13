@@ -62,6 +62,7 @@ zephyr_add_test(SolidSyslogZephyrHostnameTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
@@ -111,6 +112,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c

@@ -12,6 +12,7 @@ using namespace CososoTesting;
 #include "SolidSyslog.h"
 #include "SolidSyslogBufferCategories.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
@@ -21,6 +22,14 @@ using namespace CososoTesting;
 #include "ZephyrKernelFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
+
+// The application's own, which the logger finds by name at link.
+void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality* timeQuality)
+{
+    timeQuality->TzKnown = true;
+    timeQuality->IsSynced = true;
+    timeQuality->SyncAccuracyMicroseconds = 250U;
+}
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrLogger)
@@ -164,4 +173,11 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheOriginKconfigNames)
     std::string sdata = SentField(SYSLOG_FIELD_SDATA);
 
     CHECK_TRUE(sdata.find("[origin software=\"pump\" enterpriseId=\"32473\"]") != std::string::npos);
+}
+
+TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheTimeQualityTheApplicationAnswers)
+{
+    std::string sdata = SentField(SYSLOG_FIELD_SDATA);
+
+    CHECK_TRUE(sdata.find("[timeQuality tzKnown=\"1\" isSynced=\"1\" syncAccuracy=\"250\"]") != std::string::npos);
 }
