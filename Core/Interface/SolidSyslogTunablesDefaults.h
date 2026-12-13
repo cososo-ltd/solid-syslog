@@ -284,25 +284,6 @@
 #endif
 
 /**
- * Number of SolidSyslogPosixMessageQueueBuffer instances the library's
- * internal static pool can simultaneously hold. Each instance carries
- * an mqd_t plus the per-process queue name (Formatter storage).
- *
- * Default 1 - almost all integrators wire a single MQ-backed buffer.
- * Each slot opens its own queue, `/solidsyslog_<pid>_<slot>`, so
- * instances in one process never share one.
- *
- * Floor: 1. Sub-floor values rejected at compile time.
- */
-#ifndef SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE
-#define SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE 1U
-#endif
-
-#if SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE < 1
-#error "SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE must be >= 1"
-#endif
-
-/**
  * Number of SolidSyslogPassthroughBuffer instances the library's
  * internal static pool can simultaneously hold. Each instance is
  * tiny (vtable + a Sender pointer).

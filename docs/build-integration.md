@@ -88,7 +88,7 @@ command line. Each platform also has its own switch (`-DSOLIDSYSLOG_LWIPRAW=ON`,
 
 | Platform | Roles filled | Backed by |
 |---|---|---|
-| `Posix` | network, file, mutex, clock, uptime | POSIX sockets, `pthread`, `mqueue` |
+| `Posix` | network, file, mutex, clock, uptime | POSIX sockets, `pthread` |
 | `Windows` | network, file, mutex, clock, uptime, atomics | Winsock, `CRITICAL_SECTION`, Win32 |
 | `StdAtomic` | atomics | C11 `<stdatomic.h>` |
 | `OpenSsl` | tls | OpenSSL 3.0+ |
@@ -109,8 +109,7 @@ command line. Each platform also has its own switch (`-DSOLIDSYSLOG_LWIPRAW=ON`,
 <!-- /platforms -->
 
 `Posix`, `Windows` and `VxWorks64` each carry more than the roles above - a
-hostname callback and a sleep wrapper, a process-id callback on the two hosts,
-and on POSIX a message-queue buffer.
+hostname callback and a sleep wrapper, and a process-id callback on the two hosts.
 Those are extras rather than roles, because nothing forces you to pick a
 platform for them: the core ships buffers of its own, and the callbacks have
 bring-your-own seams.

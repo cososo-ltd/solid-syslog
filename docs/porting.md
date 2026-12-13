@@ -141,8 +141,8 @@ report and carry on, they never crash the caller.
 
 The rule and its single exception are in
 [Naming conventions](NAMING.md#role-detail-codes-are-named-by-role-not-platform):
-a class with no role siblings to share a vocabulary with keeps codes of its own,
-and `SolidSyslogPosixMessageQueueBuffer` is the only one left. If you are porting
+a class with no role siblings to share a vocabulary with keeps codes of its own.
+If you are porting
 a TLS stream, [Port a TLS stream](tls-porting.md) covers the credentials role
 alongside it.
 

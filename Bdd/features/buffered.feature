@@ -2,10 +2,9 @@
 Feature: Buffered message delivery
   An example wired with a real (non-Null) buffer drives messages
   through a service thread that drains the buffer and sends to the
-  oracle. Linux runner uses the pthread-driven Threaded example with
-  PosixMessageQueueBuffer; Windows runner uses the Win32-thread-driven
-  example with the portable CircularBuffer (S13.18); a board image is
-  buffered with CircularBuffer, its kernel's mutex and a Service task.
+  oracle. Every runner buffers with the portable CircularBuffer: the
+  Linux runner drains it from a pthread, the Windows runner from a Win32
+  thread, and a board image from a Service task under its kernel's mutex.
   The same scenario pins all three wirings.
 
   Scenario: Single buffered message arrives at the oracle

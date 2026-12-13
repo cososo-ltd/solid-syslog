@@ -235,7 +235,6 @@ endif()
 if(SOLIDSYSLOG_POSIX)
     list(APPEND TEST_SOURCES
         SolidSyslogPosixClockTest.cpp
-        SolidSyslogPosixMessageQueueBufferTest.cpp
         SolidSyslogPosixMutexTest.cpp
         SolidSyslogPosixSleepTest.cpp
         SolidSyslogPosixSysUpTimeTest.cpp
@@ -248,7 +247,6 @@ if(SOLIDSYSLOG_POSIX)
         SolidSyslogPosixResolverTest.cpp
         SolidSyslogPosixDatagramTest.cpp
         SolidSyslogPosixTcpStreamTest.cpp
-        MqFakeTest.cpp
         SocketFakeTest.cpp
     )
     # Measures stack depth on a painted thread stack; ASan relocates stack

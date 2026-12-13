@@ -2,7 +2,7 @@
 # Pragmatic level per docs/NAMING.md.
 #
 # Inherits the root .clang-tidy. Local names that mirror third-party
-# POSIX-API identifiers (mqd_t mq, struct sockaddr_in addr, pthread_*
+# POSIX-API identifiers (struct sockaddr_in addr, pthread_*
 # wrappers, etc.) and parameters in adapter wrappers are exempt from
 # the lowerCamelCase rule when the upstream name would force a different
 # shape. Add IgnoredRegexp entries here as real exemptions surface;

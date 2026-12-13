@@ -1,11 +1,11 @@
 # Posix
 
-`Platform/Posix/` wraps the standard POSIX APIs - BSD sockets, pthreads, POSIX
-message queues, `clock_gettime`, stdio
+`Platform/Posix/` wraps the standard POSIX APIs - BSD sockets, pthreads,
+`clock_gettime`, stdio
 ([POSIX.1-2017 specification](https://pubs.opengroup.org/onlinepubs/9699919799/)).
 It needs Linux; see the requirements below.
 
-Fills the Resolver, Datagram, Stream, Buffer, File and Mutex
+Fills the Resolver, Datagram, Stream, File and Mutex
 [roles](../../roles/index.md), plus the clock / hostname / process-id / sleep / sysUpTime
 callbacks.
 
@@ -14,8 +14,7 @@ callbacks.
 ## Requirements
 
 Linux. The pack uses `CLOCK_BOOTTIME`, `IP_MTU`, `IP_MTU_DISCOVER` and
-`TCP_USER_TIMEOUT`, which POSIX does not define. The message-queue buffer needs
-POSIX message queues. The pack is tested with GNU 14.2.0 and Clang 19.1.7 in CI.
+`TCP_USER_TIMEOUT`, which POSIX does not define. The pack is tested with GNU 14.2.0 and Clang 19.1.7 in CI.
 <!-- tested-with: GNU 14.2.0 -->
 <!-- tested-with: Clang 19.1.7 -->
 
@@ -121,34 +120,6 @@ reported as delivered, so the records inside that time are released by
 store-and-forward and lost with the connection. A shorter idle period or
 interval costs probe traffic on an idle link; a lower probe count costs
 tolerance of a lost probe on a lossy one.
-
-### The message-queue buffer is capped by the system, not by you
-
-`SolidSyslogPosixMessageQueueBuffer_Create` passes its `maxMessages`, and
-`SOLIDSYSLOG_MAX_MESSAGE_SIZE` as the message size, to `mq_open`, and an
-unprivileged process cannot exceed `fs/mqueue/msg_max` and
-`fs/mqueue/msgsize_max` - 10 messages and 8192 bytes on a default Linux, where
-asking for 11 already fails. The message size is set only by the tunable, so one
-raised past `msgsize_max` fails every open. A failed open reports `ERROR`, with
-the errno as the event's native code, and returns the Null buffer, so nothing
-is delivered through it. Size the queue within the limits, or raise them for
-the deployment.
-
-### The message-queue buffer has no name once it is open
-
-The queue is created as a kernel object named `/solidsyslog_<pid>_<slot>`,
-readable and writable by its owner alone, and the name is unlinked as soon as
-the open returns. From then on the queue is reached only through the descriptor
-this process holds, which a forked child inherits, and the kernel frees it when
-the last descriptor closes. The name exists for the moment between the create
-and the unlink, and a process running as the same user that opens it in that
-moment keeps its descriptor: it can then read the records waiting in the queue
-and add records of its own, which the library stores, seals and delivers as
-this device's. Where that matters, give the process a private IPC namespace, or
-use a buffer that stays in the process. A queue that already exists under the
-name when the buffer creates its own is refused rather than adopted, so a queue
-planted ahead of this process cannot hand it records or read its own; the
-refusal leaves that queue in place.
 
 ### The blocking surface is bounded but not zero
 

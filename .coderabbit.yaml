@@ -124,7 +124,7 @@ reviews:
         - No Hungarian; no `p`/`P` prefix or `Ptr` suffix on pointers; no
           single-letter identifiers; booleans `isX`/`hasX`/`canX`; no lazy
           abbreviations (`buffer` not `buf`) but domain terms
-          (tls/tcp/udp/crc/mq/dns/RFC field names) are real names, keep them.
+          (tls/tcp/udp/crc/dns/RFC field names) are real names, keep them.
 
         Clean Code:
         - One level of abstraction per function; read top-down.
@@ -152,9 +152,8 @@ reviews:
       instructions: |
         Pragmatic level (adapter code wrapping third-party APIs). Everything in
         the production-C baseline still applies, with these relaxations only:
-        - Local names that mirror a third-party API are fine (`mqd_t mq`,
-          `SOCKET sock`, `FIL file`, `buf`/`len` in send/recv wrappers,
-          `attr` for `struct mq_attr`). Do not demand renames to the
+        - Local names that mirror a third-party API are fine (`SOCKET sock`,
+          `FIL file`, `buf`/`len` in send/recv wrappers). Do not demand renames to the
           no-abbreviation rule for these.
         - Rule 5.3 shadowing is relaxed when the shadowed name is a
           third-party identifier.

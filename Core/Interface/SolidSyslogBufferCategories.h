@@ -15,8 +15,7 @@
 /**
  * Portable Buffer-role error categories. Any Buffer implementation reuses
  * these; a portable handler switch on event->Category reacts to a buffer
- * backend failure identically regardless of the underlying mechanism
- * (POSIX message queue, ring...).
+ * backend failure identically regardless of the underlying mechanism.
  */
 
 /** The buffer's backend failed: a write or read the mechanism refused for a

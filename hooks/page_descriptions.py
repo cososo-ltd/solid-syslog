@@ -70,8 +70,8 @@ DESCRIPTIONS = {
         "lwIP, OpenSSL, Mbed TLS, FatFs and more — and the capabilities each fills."
     ),
     "platforms/posix/index.md": (
-        "The POSIX adapter pack — sockets, pthreads, message queues, "
-        "clock_gettime and stdio — filling six of the library's roles on Linux."
+        "The POSIX adapter pack — sockets, pthreads, "
+        "clock_gettime and stdio — filling five of the library's roles on Linux."
     ),
     "platforms/posix/setup.md": (
         "Wire the POSIX adapters: what to link, building a sender, "

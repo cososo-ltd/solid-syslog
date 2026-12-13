@@ -13,12 +13,6 @@ link:
 set(SOLIDSYSLOG_PLATFORMS "Posix")
 ```
 
-The message-queue buffer needs the POSIX message-queue functions, which sit in
-`librt` on glibc before 2.34 and in `libc` from 2.34 onwards. Selecting this
-platform puts `rt` on the library's public link interface, so a CMake consumer
-inherits it and has nothing to add. If you consume `libSolidSyslog.a` directly -
-a manifest build, or your own makefile - add `-lrt` yourself on the older glibc.
-
 ## Wiring a sender
 
 ```c
@@ -57,12 +51,6 @@ circular buffer between them with `SolidSyslogPosixMutex` filling the mutex
 role. Where `Log` and `Service` run on the same thread, inject
 `SolidSyslogNullMutex_Get()` instead: a NULL mutex is refused as bad configuration and
 Create returns the Null buffer.
-
-The message-queue buffer needs `SolidSyslogPosixMutex` whenever `Log` and
-`Service` run on different threads, not only when several threads log: the
-kernel keeps the queue itself consistent, but the two threads share the buffer's
-record of whether the queue has filled. Inject `SolidSyslogNullMutex_Get()` only
-when one thread both logs and drains.
 
 ## When it does not work
 
