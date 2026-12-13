@@ -198,12 +198,17 @@ static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
         &ZephyrLogger_SelectedSender,
         (atomic_val_t) ZephyrLogger_SenderOf[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT]
     );
-    const struct SolidSyslogSwitchingSenderConfig config = {
-        .Senders = ZephyrLogger_Senders,
-        .SenderCount = ZephyrLogger_SenderCount,
-        .Selector = ZephyrLogger_SelectSender,
-    };
-    return SolidSyslogSwitchingSender_Create(&config);
+    struct SolidSyslogSender* sender = ZephyrLogger_Senders[0];
+    if (ZephyrLogger_SenderCount > 1U)
+    {
+        const struct SolidSyslogSwitchingSenderConfig config = {
+            .Senders = ZephyrLogger_Senders,
+            .SenderCount = ZephyrLogger_SenderCount,
+            .Selector = ZephyrLogger_SelectSender,
+        };
+        sender = SolidSyslogSwitchingSender_Create(&config);
+    }
+    return sender;
 }
 
 static uint8_t ZephyrLogger_SelectSender(void* context)
