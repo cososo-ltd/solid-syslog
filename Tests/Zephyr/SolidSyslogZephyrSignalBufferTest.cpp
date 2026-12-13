@@ -149,6 +149,17 @@ TEST(SolidSyslogZephyrSignalBuffer, IsFullWhenTheInnerBufferIs)
     CHECK_TRUE(SolidSyslogBuffer_IsFull(buffer));
 }
 
+TEST(SolidSyslogZephyrSignalBuffer, ADestroyedBufferReachesNeitherTheInnerBufferNorTheSemaphore)
+{
+    SolidSyslogZephyrSignalBuffer_Destroy(buffer);
+
+    SolidSyslogBuffer_Write(buffer, "hello", 5);
+    buffer = SolidSyslogZephyrSignalBuffer_Create(&innerSpy.Base, &signal);
+
+    LONGS_EQUAL(0, innerSpy.WriteCount);
+    CALLED_FAKE(ZephyrSemFake_Give, NEVER);
+}
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrSignalBufferPool)
 {
