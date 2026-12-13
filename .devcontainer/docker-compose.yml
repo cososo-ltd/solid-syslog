@@ -42,6 +42,10 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
+        # The control socket is in a named volume, and a stopped collector
+        # leaves it there. Remove it, so that the wait below and the health
+        # check pass only on the socket this syslog-ng makes.
+        rm -f /var/lib/syslog-ng/syslog-ng.ctl
         syslog-ng -F &
         pid=$$!
         deadline=$$((SECONDS + 30))
@@ -140,6 +144,7 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
+        rm -f /var/lib/syslog-ng/syslog-ng.ctl
         syslog-ng -F &
         pid=$$!
         deadline=$$((SECONDS + 30))
@@ -203,6 +208,7 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
+        rm -f /var/lib/syslog-ng/syslog-ng.ctl
         syslog-ng -F &
         pid=$$!
         deadline=$$((SECONDS + 30))
