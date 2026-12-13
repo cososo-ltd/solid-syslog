@@ -11,6 +11,7 @@
 #include "BddTargetEnterpriseId.h"
 #include "BddTargetInteractive.h"
 #include "BddTargetIps.h"
+#include "BddTargetIsolatedCaller.h"
 #include "BddTargetKey.h"
 #include "BddTargetSecurityPolicy.h"
 #include "BddTargetLanguage.h"
@@ -44,6 +45,7 @@
 #include "SolidSyslogPosixSysUpTime.h"
 #include "SolidSyslogPosixResolver.h"
 #include "SolidSyslogPosixAddress.h"
+#include "SolidSyslogPosixChannelReceiver.h"
 #include "SolidSyslogPosixDatagram.h"
 #include "SolidSyslogPosixTcpStream.h"
 #include "SolidSyslogSharedScratch.h"
@@ -56,7 +58,9 @@ struct SolidSyslogStore;
 
 enum
 {
-    BDD_TARGET_BUFFER_MESSAGES = 10
+    BDD_TARGET_BUFFER_MESSAGES = 10,
+    CHANNEL_SOCKET_PATH_SIZE = 64,
+    CHANNEL_SOCKET_MODE = 0600
 };
 
 static const char* const STORE_PATH_PREFIX = "/tmp/STORE";
@@ -87,6 +91,10 @@ static void GetTimeQuality(struct SolidSyslogTimeQuality* timeQuality)
 static volatile bool shutdown_flag;
 static struct SolidSyslog* solidSyslog;
 static struct SolidSyslogMutex* bufferMutex;
+static struct SolidSyslogPosixChannelReceiver* channelReceiver;
+static char channelSocketPath[CHANNEL_SOCKET_PATH_SIZE];
+static int ownArgc;
+static char** ownArgv;
 static uint8_t bufferRing[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(BDD_TARGET_BUFFER_MESSAGES)];
 
 static void* ServiceThreadEntry(void* arg)
@@ -267,10 +275,15 @@ static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetO
     /* else: NullStore is shared and immutable - nothing to destroy. */
 }
 
-/* Three owners of `set` names on this target, tried in turn: the error
-   handler's own knob, the demo key, then everything BddTargetTlsConfig owns. */
+/* `set isolated` runs the isolated caller. Otherwise three owners of `set`
+   names on this target, tried in turn: the error handler's own knob, the demo
+   key, then everything BddTargetTlsConfig owns. */
 static bool OnSet(const char* name, const char* value)
 {
+    if (strcmp(name, "isolated") == 0)
+    {
+        return BddTargetIsolatedCaller_Run(channelReceiver, channelSocketPath, value, ownArgc, ownArgv);
+    }
     bool applied = BddTargetStderrErrorHandler_SetByName(name, value);
     if (!applied)
     {
@@ -285,6 +298,13 @@ static bool OnSet(const char* name, const char* value)
 
 int main(int argc, char* argv[])
 {
+    if (BddTargetIsolatedCaller_IsCaller(argc, argv))
+    {
+        return BddTargetIsolatedCaller_Main(argc, argv);
+    }
+    ownArgc = argc;
+    ownArgv = argv;
+
     BddTargetStderrErrorHandler_Install();
     BddTargetStderrErrorHandler_SetTlsSource(BddTargetTlsSender_ErrorSource());
 
@@ -356,6 +376,16 @@ int main(int argc, char* argv[])
     };
     solidSyslog = SolidSyslog_Create(&config);
 
+    /* Where an isolated caller's requests arrive. The path is this process's
+       own, so targets running side by side do not take each other's. */
+    (void) snprintf(channelSocketPath, sizeof(channelSocketPath), "/tmp/solidsyslog-bdd-%ld.sock", (long) getpid());
+    struct SolidSyslogPosixChannelReceiverConfig receiverConfig = {
+        .Logger = solidSyslog,
+        .SocketPath = channelSocketPath,
+        .Mode = CHANNEL_SOCKET_MODE,
+    };
+    channelReceiver = SolidSyslogPosixChannelReceiver_Create(&receiverConfig);
+
     shutdown_flag = false;
     bool passthrough = IsPassthrough(&options);
 
@@ -388,6 +418,7 @@ int main(int argc, char* argv[])
         pthread_join(serviceThread, NULL);
     }
 
+    SolidSyslogPosixChannelReceiver_Destroy(channelReceiver);
     SolidSyslog_Destroy(solidSyslog);
     SolidSyslogSharedScratch_Destroy(scratch);
     SolidSyslogPosixMutex_Destroy(scratchMutex);

@@ -32,6 +32,7 @@ Feature: An isolated caller logs through the device's logger
     Then the syslog oracle receives 3 messages
     And the syslog oracle receives 3 messages with sequential sequenceId values
 
+  @caller_memory_fault
   Scenario: A request for memory the caller cannot read ends only the caller
     Given the syslog oracle is running
     And the BDD target is running with transport udp
