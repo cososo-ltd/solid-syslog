@@ -5,6 +5,7 @@
 #include "SolidSyslogPosixChannel.h"
 
 #include <errno.h>
+#include <pthread.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -29,6 +30,8 @@ const struct SolidSyslogErrorSource SolidSyslogPosixChannelErrorSource = {
 };
 
 static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct SolidSyslogRequest* request);
+static uint32_t PosixChannel_TakeLost(struct SolidSyslogPosixChannel* self);
+static void PosixChannel_AddLost(struct SolidSyslogPosixChannel* self, uint32_t count);
 
 static inline struct SolidSyslogPosixChannel* PosixChannel_SelfFromBase(struct SolidSyslogChannel* base);
 
@@ -60,29 +63,34 @@ bool SolidSyslogPosixChannel_Initialise(
             (int32_t) errno
         );
     }
+    else
+    {
+        (void) pthread_mutex_init(&self->LostLock, NULL);
+    }
 
     return opened;
 }
 
 void SolidSyslogPosixChannel_Cleanup(struct SolidSyslogChannel* base)
 {
-    (void) close(PosixChannel_SelfFromBase(base)->Fd);
+    struct SolidSyslogPosixChannel* self = PosixChannel_SelfFromBase(base);
+
+    (void) close(self->Fd);
+    (void) pthread_mutex_destroy(&self->LostLock);
     /* The Null channel's content, so a call through a destroyed handle is
      * carried nowhere. */
     *base = *SolidSyslogNullChannel_Get();
 }
 
 /* The datagram is built on the calling thread's stack and addressed as it is
- * sent, so threads share the channel without a lock and a receiver that
- * starts again is reached without one. */
+ * sent, so a receiver that starts again is reached without a connection. A
+ * request that could not be sent is counted, and the count goes with the
+ * next request: taken before the send, and put back if that fails too. */
 static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct SolidSyslogRequest* request)
 {
     struct SolidSyslogPosixChannel* self = PosixChannel_SelfFromBase(base);
     uint8_t datagram[SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES];
-    uint32_t carried = self->Lost;
-
-    self->Lost = 0U;
-
+    uint32_t carried = PosixChannel_TakeLost(self);
     size_t length = SolidSyslogPosixChannelWire_Encode(request, carried, datagram);
     ssize_t sent = sendto(
         self->Fd,
@@ -95,8 +103,29 @@ static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct So
 
     if (sent < 0)
     {
-        self->Lost += carried + 1U;
+        PosixChannel_AddLost(self, carried + 1U);
     }
+}
+
+/* The count is all that the threads logging through a channel share, so the
+ * lock is held for it alone and never across a send. */
+static uint32_t PosixChannel_TakeLost(struct SolidSyslogPosixChannel* self)
+{
+    (void) pthread_mutex_lock(&self->LostLock);
+
+    uint32_t taken = self->Lost;
+
+    self->Lost = 0U;
+    (void) pthread_mutex_unlock(&self->LostLock);
+
+    return taken;
+}
+
+static void PosixChannel_AddLost(struct SolidSyslogPosixChannel* self, uint32_t count)
+{
+    (void) pthread_mutex_lock(&self->LostLock);
+    self->Lost += count;
+    (void) pthread_mutex_unlock(&self->LostLock);
 }
 
 static inline struct SolidSyslogPosixChannel* PosixChannel_SelfFromBase(struct SolidSyslogChannel* base)
