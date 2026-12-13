@@ -142,6 +142,10 @@ void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
 static int ZephyrLogger_Init(void)
 {
     (void) k_mutex_init(&ZephyrLogger_HostLock);
+    SolidSyslogZephyrLogger_SetCaptureState(
+        IS_ENABLED(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT) ? SOLIDSYSLOG_CAPTURE_UNDECIDED
+                                                                                : SOLIDSYSLOG_CAPTURE_ON
+    );
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
     ZephyrLogger_Buffer = SolidSyslogCircularBuffer_Create(
         ZephyrLogger_Mutex,
