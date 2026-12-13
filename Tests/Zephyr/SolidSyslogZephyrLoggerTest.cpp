@@ -191,3 +191,15 @@ TEST(SolidSyslogZephyrLogger, NothingIsCapturedOnceTheApplicationTurnsCaptureOff
 
     CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
 }
+
+TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterTheHostChangesGoesToTheNewHost)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    SolidSyslogZephyrLogger_SetHost("second.test");
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL("second.test", ZephyrSocketFake_LastHost());
+}
