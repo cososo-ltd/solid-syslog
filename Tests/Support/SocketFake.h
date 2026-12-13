@@ -132,6 +132,39 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     int SocketFake_FreeAddrInfoCallCount(void);
 
+    /* A Unix-domain socket's calls. bind, fchmod and chmod succeed until one
+     * is told to fail. unlink removes the file for real unless told to fail,
+     * so a path that is not there answers ENOENT. connect keeps the path of an
+     * AF_UNIX address. */
+    const char* SocketFake_LastConnectPath(void);
+
+    void SocketFake_FailNextBindWithErrno(int errnoValue);
+    int SocketFake_BindCallCount(void);
+    int SocketFake_LastBindFd(void);
+    const char* SocketFake_LastBindPath(void);
+
+    void SocketFake_FailNextUnlinkWithErrno(int errnoValue);
+    int SocketFake_UnlinkCallCount(void);
+    const char* SocketFake_LastUnlinkPath(void);
+
+    void SocketFake_FailNextFchmodWithErrno(int errnoValue);
+    int SocketFake_FchmodCallCount(void);
+    int SocketFake_LastFchmodFd(void);
+    unsigned int SocketFake_LastFchmodMode(void);
+
+    void SocketFake_FailNextChmodWithErrno(int errnoValue);
+    int SocketFake_ChmodCallCount(void);
+    const char* SocketFake_LastChmodPath(void);
+    unsigned int SocketFake_LastChmodMode(void);
+
+    /* socket, fchmod, unlink, bind, chmod and close, in the order they were
+     * called, as their names with a space between. */
+    const char* SocketFake_CallLog(void);
+
+    /* The next recv copies these bytes into its buffer and answers their
+     * count, as one waiting datagram would. It is given once. */
+    void SocketFake_SetRecvData(const void* data, size_t length);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* SOCKETFAKE_H */
