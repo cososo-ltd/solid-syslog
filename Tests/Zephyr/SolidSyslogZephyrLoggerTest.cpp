@@ -158,3 +158,10 @@ TEST(SolidSyslogZephyrLogger, AFullBufferRefusesTheNewestRecordWhenKconfigChoose
 
     STRCMP_EQUAL("third", LastSentField(SYSLOG_FIELD_MSGID).c_str());
 }
+
+TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheOriginKconfigNames)
+{
+    std::string sdata = SentField(SYSLOG_FIELD_SDATA);
+
+    CHECK_TRUE(sdata.find("[origin software=\"pump\" enterpriseId=\"32473\"]") != std::string::npos);
+}

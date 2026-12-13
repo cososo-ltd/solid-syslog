@@ -61,6 +61,7 @@ zephyr_add_test(SolidSyslogZephyrHostnameTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
@@ -109,6 +110,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
         ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
         ${ZEPHYR_FAKES}/ZephyrClockFake.c
@@ -128,6 +130,9 @@ target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SOFTWARE="pump"
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION=""
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID="32473"
     # Newest, which the default does not give.
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
 )

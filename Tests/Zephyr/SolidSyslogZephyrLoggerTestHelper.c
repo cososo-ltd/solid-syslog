@@ -2,6 +2,7 @@
  * on a device ever releases. */
 #include "SolidSyslogZephyrLogger.c" // NOLINT(bugprone-suspicious-include) -- whitebox helper
 
+#include "SolidSyslogOriginSd.h"
 #include "SolidSyslogZephyrLoggerTestHelper.h"
 
 void ZephyrLoggerTestHelper_Init(void)
@@ -12,7 +13,11 @@ void ZephyrLoggerTestHelper_Init(void)
 void ZephyrLoggerTestHelper_Teardown(void)
 {
     SolidSyslog_Destroy(ZephyrLogger_Instance);
-    SolidSyslogMetaSd_Destroy(ZephyrLogger_Sd[0]);
+    SolidSyslogMetaSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META]);
+    if (ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN] != NULL)
+    {
+        SolidSyslogOriginSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN]);
+    }
     SolidSyslogZephyrAtomicCounter_Destroy(ZephyrLogger_Counter);
     SolidSyslogUdpSender_Destroy(ZephyrLogger_Sender);
     SolidSyslogZephyrDatagram_Destroy(ZephyrLogger_Datagram);
