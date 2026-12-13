@@ -13,6 +13,7 @@
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHost.h"
+#include "SolidSyslogHeaderField.h"
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogUdpSender.h"
@@ -24,6 +25,7 @@
 
 static int ZephyrLogger_Init(void);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
+static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
 static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(4U)];
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
@@ -58,6 +60,7 @@ static int ZephyrLogger_Init(void)
         .Buffer = ZephyrLogger_Buffer,
         .Sender = ZephyrLogger_Sender,
         .GetHostname = SolidSyslogZephyr_GetHostname,
+        .GetAppName = ZephyrLogger_GetAppName,
         .Store = SolidSyslogNullStore_Get(),
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
@@ -69,6 +72,16 @@ static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void*
     (void) context;
     SolidSyslogEndpointHost_String(endpoint->Host, CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST, SOLIDSYSLOG_MAX_HOST_SIZE);
     endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT;
+}
+
+static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context)
+{
+    (void) context;
+    SolidSyslogHeaderField_PrintUsAscii(
+        field,
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME,
+        sizeof(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME) - 1U
+    );
 }
 
 SYS_INIT(ZephyrLogger_Init, APPLICATION, 90);
