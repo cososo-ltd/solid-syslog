@@ -11,6 +11,7 @@
 
 #include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
+#include "SolidSyslogDiscardPolicy.h"
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHost.h"
 #include "SolidSyslogHeaderField.h"
@@ -28,6 +29,7 @@
 #include "SolidSyslogZephyrSysUpTime.h"
 
 static int ZephyrLogger_Init(void);
+static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 static void ZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
@@ -50,8 +52,13 @@ struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
 static int ZephyrLogger_Init(void)
 {
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
-    ZephyrLogger_Buffer =
-        SolidSyslogCircularBuffer_Create(ZephyrLogger_Mutex, ZephyrLogger_Ring, sizeof(ZephyrLogger_Ring), NULL, NULL);
+    ZephyrLogger_Buffer = SolidSyslogCircularBuffer_Create(
+        ZephyrLogger_Mutex,
+        ZephyrLogger_Ring,
+        sizeof(ZephyrLogger_Ring),
+        ZephyrLogger_GetDiscardPolicy,
+        NULL
+    );
     ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
     ZephyrLogger_Address = SolidSyslogZephyrAddress_Create();
     ZephyrLogger_Datagram = SolidSyslogZephyrDatagram_Create(NULL);
@@ -80,6 +87,18 @@ static int ZephyrLogger_Init(void)
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     return 0;
+}
+
+/* Kconfig numbers its choice in this order. */
+static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context)
+{
+    static const enum SolidSyslogDiscardPolicy policies[] = {
+        SOLIDSYSLOG_DISCARD_POLICY_OLDEST,
+        SOLIDSYSLOG_DISCARD_POLICY_NEWEST,
+        SOLIDSYSLOG_DISCARD_POLICY_HALT,
+    };
+    (void) context;
+    return policies[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY];
 }
 
 static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
