@@ -65,9 +65,7 @@ says what that leaves undetected.
 If you wire a Buffer whose producer and consumer sit in different processes or
 privilege domains, you own authenticity and integrity across that gap. The
 library treats whatever it reads back as trusted. The circular and passthrough
-buffers stay within one address space. The POSIX message-queue buffer does not: its
-queue is a kernel object reachable by name, and
-[its platform page](../platforms/posix/index.md) says who can reach it.
+buffers stay within one address space.
 
 ## What the library does not do
 

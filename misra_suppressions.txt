@@ -118,7 +118,6 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrNorFlash.c:84
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:173
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMessageQueueBuffer.c:370
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:152
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
@@ -249,8 +248,6 @@ misra-c2012-5.7:Platform/PlusTcp/Source/SolidSyslogPlusTcpTcpStream.c:45
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixDatagram.c:33
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixFile.c:29
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixHostname.c:14
-misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixMessageQueueBuffer.c:34
-misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixMessageQueueBufferPrivate.h:21
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixResolver.c:31
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixSleep.c:11
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixSysUpTime.c:10

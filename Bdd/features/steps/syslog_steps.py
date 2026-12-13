@@ -562,7 +562,7 @@ def run_example(context, extra_args=None, expected_messages=1, command="send"):
     """Run the BDD target via the prompt protocol.
 
     Every supported runner ships a single buffered binary now — Linux
-    (pthread + PosixMessageQueueBuffer), Windows (Win32 + CircularBuffer),
+    (pthread + CircularBuffer), Windows (Win32 + CircularBuffer),
     a board image (Service task + CircularBuffer) — and every runner's
     binary is named SolidSyslogBddTarget so the RFC 5424 APP-NAME field
     matches the platform-agnostic feature assertions without a pin

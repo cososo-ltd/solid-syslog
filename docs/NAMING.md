@@ -49,7 +49,7 @@ The rules apply with different strictness across the tree:
 | Level | Naming | MISRA | Directories |
 |------|--------|-------|-------------|
 | **Strict** | Full scheme | Full chosen subset | `Core/Interface/`, `Core/Source/`, `Platform/*/Interface/` |
-| **Pragmatic** | Full scheme applied; local names that mirror third-party APIs (e.g. `mqd_t mq`, `FIL file`, `SOCKET sock`) and parameters in adapter wrappers are exempt; 5.3 shadowing relaxed when the shadowed name is a third-party identifier | Full chosen subset; per-file deviations documented when third-party APIs force them | `Platform/*/Source/` |
+| **Pragmatic** | Full scheme applied; local names that mirror third-party APIs (e.g. `FIL file`, `SOCKET sock`) and parameters in adapter wrappers are exempt; 5.3 shadowing relaxed when the shadowed name is a third-party identifier | Full chosen subset; per-file deviations documented when third-party APIs force them | `Platform/*/Source/` |
 | **Consistency-only** | New code follows conventions; CppUTest macro outputs used as-is; test fakes drop the `SolidSyslog` prefix; no rename sweep of existing test code | Excluded | `Tests/` |
 | **Out of scope** | Not enforced | Not enforced | `Bdd/`, `ci/`, `docs/`, `.github/`, `.devcontainer/` |
 
@@ -161,9 +161,8 @@ A public macro or enum constant that names a class writes the class in
 registry token stays whole, spelled exactly as its CMake option spells it.
 
 ```c
-SOLIDSYSLOG_CIRCULAR_BUFFER_ERROR_POOL_EXHAUSTED            /* Core class, every word split */
-SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE            /* Posix token whole, MessageQueueBuffer split */
-SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_ERROR_MQ_OPEN_FAILED /* the same, on a detail code */
+SOLIDSYSLOG_CIRCULAR_BUFFER_ERROR_POOL_EXHAUSTED /* Core class, every word split */
+SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASE_FAILED  /* Zephyr token whole, NorFlash split */
 ```
 
 Splitting the token would misspell the upstream it names - `OPEN_SSL` and
@@ -347,7 +346,7 @@ choose its own name.
 ## Function parameters and block-scope locals
 
 **Form:** lowerCamelCase, no prefix, descriptive but compact. Domain
-abbreviations (TLS, UDP, TCP, CRC, RFC, MQ, FAT) are permitted as words.
+abbreviations (TLS, UDP, TCP, CRC, RFC, FAT) are permitted as words.
 
 ```c
 int Buffer_AppendRecord(struct SolidSyslogBuffer* base,
@@ -377,13 +376,12 @@ Constraints:
   things and should be used unmodified. Domain terms include:
   - RFC field names from specs the library implements (RFC 5424
       `MSG` / `MSGID` / `PRIVAL` / `BOM` / `SD` / `PROCID`).
-  - Protocol and technology shorthands (`mq`, `crc`, `tls`, `tcp`,
-      `udp`, `ip`, `dns`).
+  - Protocol and technology shorthands (`crc`, `tls`, `tcp`, `udp`,
+      `ip`, `dns`).
   - POSIX / Win32 idioms that mirror third-party signatures (`fd`,
       `errno`, `pid`, `sock`) - see also the Pragmatic-level exemption
       in the Scope table for parameter locals in adapter wrappers
-      (`buf` / `len` in `send` / `recv` wrappers, `attr` for
-      `struct mq_attr`, etc.).
+      (`buf` / `len` in `send` / `recv` wrappers, etc.).
 - **No pointer Hungarian.** Never prefix pointer variables with `p`/`P`
   or suffix with `Ptr`. Pointer-ness is visible from the declaration.
 - **Booleans.** A boolean that names a *condition* takes an `isX`, `hasX`
@@ -739,9 +737,7 @@ pack's `SolidSyslog<Pack><Class>Errors.h` keeps only its `ErrorSource`, which is
 what still names the backend that spoke.
 
 A pack token survives in a detail code only where the class has no role siblings
-to share a vocabulary with. `SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_ERROR_*` is
-the only such case: its Buffer-role siblings are Core classes with faults of
-their own rather than platform variants of one thing.
+to share a vocabulary with.
 
 ### Enum constants
 

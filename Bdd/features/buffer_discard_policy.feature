@@ -10,7 +10,7 @@ Feature: Buffer discard policy
   Each scenario logs one record into the outage first, so Service is holding it
   before the burst arrives and the burst meets a buffer nothing is read from.
   The message body is padded so a hundred records outgrow the buffer on every
-  hosted target; the Linux queue holds ten records whatever their size.
+  hosted target.
 
   Background:
     Given the syslog oracle is running

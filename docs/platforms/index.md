@@ -11,25 +11,25 @@ vtable.
 
 ## Capability matrix
 
-| Platform | Wraps | Network | TLS | At-rest crypto | Files | Raw flash | Buffer | OS primitives | Time & host |
-|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [Posix](posix/index.md) | POSIX / BSD sockets | ● | | | ● | | ● | ● | ● |
-| [Windows](windows/index.md) | Win32 / Winsock | ● | | | ● | | | ● | ● |
-| [FreeRTOS](freertos/index.md) | FreeRTOS kernel | | | | | | | ● | |
-| [CMSIS-RTOS2](cmsisrtos/index.md) | CMSIS-RTOS2 API | | | | | | | ● | |
-| [VxWorks 6.4](vxworks64/index.md) | VxWorks 6.4 kernel API | ● | | | ● | | | ● | ● |
-| [Zephyr](zephyr/index.md) | Zephyr kernel, sockets API, filesystem layer, flash map and PSA Crypto | ● | ● | ● | ● | ● | | ● | ● |
-| [FreeRTOS-Plus-TCP](plustcp/index.md) | FreeRTOS-Plus-TCP | ● | | | | | | | |
-| [lwIP (Raw API)](lwipraw/index.md) | lwIP Raw API | ● | | | | | | | |
-| [lwIP (Sockets API)](lwipsocket/index.md) | lwIP Sockets API | ● | | | | | | | |
-| [OpenSSL](openssl/index.md) | OpenSSL ≥ 3.0 | | ● | ● | | | | | |
-| [Mbed TLS](mbedtls/index.md) | Mbed TLS | | ● | ● | | | | | |
-| [wolfSSL](wolfssl/index.md) | wolfSSL | | ● | ● | | | | | |
-| [FatFs](fatfs/index.md) | ChaN FatFs | | | | ● | | | | |
-| [LittleFS](littlefs/index.md) | LittleFS | | | | ● | | | | |
-| [FreeRTOS-Plus-FAT](plusfat/index.md) | FreeRTOS-Plus-FAT | | | | ● | | | | |
-| [C11 atomics](stdatomic/index.md) | `<stdatomic.h>` | | | | | | | ● | |
-| [SPI NOR flash](spinorflash/index.md) | An SPI NOR flash part, by its SFDP table | | | | | ● | | | |
+| Platform | Wraps | Network | TLS | At-rest crypto | Files | Raw flash | OS primitives | Time & host |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [Posix](posix/index.md) | POSIX / BSD sockets | ● | | | ● | | ● | ● |
+| [Windows](windows/index.md) | Win32 / Winsock | ● | | | ● | | ● | ● |
+| [FreeRTOS](freertos/index.md) | FreeRTOS kernel | | | | | | ● | |
+| [CMSIS-RTOS2](cmsisrtos/index.md) | CMSIS-RTOS2 API | | | | | | ● | |
+| [VxWorks 6.4](vxworks64/index.md) | VxWorks 6.4 kernel API | ● | | | ● | | ● | ● |
+| [Zephyr](zephyr/index.md) | Zephyr kernel, sockets API, filesystem layer, flash map and PSA Crypto | ● | ● | ● | ● | ● | ● | ● |
+| [FreeRTOS-Plus-TCP](plustcp/index.md) | FreeRTOS-Plus-TCP | ● | | | | | | |
+| [lwIP (Raw API)](lwipraw/index.md) | lwIP Raw API | ● | | | | | | |
+| [lwIP (Sockets API)](lwipsocket/index.md) | lwIP Sockets API | ● | | | | | | |
+| [OpenSSL](openssl/index.md) | OpenSSL ≥ 3.0 | | ● | ● | | | | |
+| [Mbed TLS](mbedtls/index.md) | Mbed TLS | | ● | ● | | | | |
+| [wolfSSL](wolfssl/index.md) | wolfSSL | | ● | ● | | | | |
+| [FatFs](fatfs/index.md) | ChaN FatFs | | | | ● | | | |
+| [LittleFS](littlefs/index.md) | LittleFS | | | | ● | | | |
+| [FreeRTOS-Plus-FAT](plusfat/index.md) | FreeRTOS-Plus-FAT | | | | ● | | | |
+| [C11 atomics](stdatomic/index.md) | `<stdatomic.h>` | | | | | | ● | |
+| [SPI NOR flash](spinorflash/index.md) | An SPI NOR flash part, by its SFDP table | | | | | ● | | |
 
 The at-rest-crypto column is the keyed policies (HMAC-SHA256, AES-256-GCM); the
 unkeyed CRC-16 policy is Core.
@@ -51,9 +51,8 @@ The matrix has no column for the Channel role, which carries an event to the
 logger from code isolated from it. Zephyr ships the only implementation, for
 a thread in user mode.
 
-The Buffer column is a platform-backed Buffer, which today means the POSIX
-message queue. Core ships the Passthrough and Circular buffers, so an unmarked
-row is not a gap.
+The matrix has no column for the Buffer role either: Core ships the Passthrough
+and Circular buffers, and no platform ships one of its own.
 
 Store and Structured Data are roles Core fills directly - they're under
 [Roles](../roles/index.md), not here.

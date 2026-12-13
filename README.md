@@ -30,7 +30,7 @@ Designed for resource-constrained environments:
 
 - C99, no dynamic memory allocation - every instance lives in a library-internal static pool, sized at compile time
 - Transport-agnostic - UDP, TCP, TLS, or bring your own
-- Buffer-agnostic - PassthroughBuffer (direct send), portable CircularBuffer (mutex-injected ring), POSIX message queue, or bring your own
+- Buffer-agnostic - PassthroughBuffer (direct send), portable CircularBuffer (mutex-injected ring), or bring your own
 - MISRA C:2012 informed
 
 ## Capabilities

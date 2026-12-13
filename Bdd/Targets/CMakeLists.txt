@@ -10,7 +10,7 @@
 # via the cross-compile branch.
 
 if(SOLIDSYSLOG_POSIX)
-    # Linux BDD target: PosixMessageQueueBuffer + two pthreads + SwitchingSender
+    # Linux BDD target: CircularBuffer + two pthreads + SwitchingSender
     # over UDP / TCP / TLS / mTLS (TLS only when SOLIDSYSLOG_OPENSSL).
     set(LINUX_SOURCES
         Linux/main.c

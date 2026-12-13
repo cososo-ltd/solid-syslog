@@ -26,6 +26,7 @@
 #include "SolidSyslog.h"
 #include "SolidSyslogStdAtomicCounter.h"
 #include "SolidSyslogTunables.h"
+#include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogFileBlockDevice.h"
 #include "SolidSyslogBlockStore.h"
@@ -37,7 +38,6 @@
 #include "SolidSyslogPosixFile.h"
 #include "SolidSyslogPosixHostname.h"
 #include "SolidSyslogPassthroughBuffer.h"
-#include "SolidSyslogPosixMessageQueueBuffer.h"
 #include "SolidSyslogPosixMutex.h"
 #include "SolidSyslogPosixProcessId.h"
 #include "SolidSyslogPosixSleep.h"
@@ -53,6 +53,11 @@
 #include "SolidSyslogTimeQuality.h"
 
 struct SolidSyslogStore;
+
+enum
+{
+    BDD_TARGET_BUFFER_MESSAGES = 10
+};
 
 static const char* const STORE_PATH_PREFIX = "/tmp/STORE";
 static const char* const THRESHOLD_MARKER_PATH = "/tmp/solidsyslog_threshold_marker.log";
@@ -82,6 +87,7 @@ static void GetTimeQuality(struct SolidSyslogTimeQuality* timeQuality)
 static volatile bool shutdown_flag;
 static struct SolidSyslog* solidSyslog;
 static struct SolidSyslogMutex* bufferMutex;
+static uint8_t bufferRing[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(BDD_TARGET_BUFFER_MESSAGES)];
 
 static void* ServiceThreadEntry(void* arg)
 {
@@ -116,8 +122,13 @@ static struct SolidSyslogBuffer* CreateBuffer(const struct BddTargetOptions* opt
     else
     {
         bufferMutex = SolidSyslogPosixMutex_Create();
-        buffer =
-            SolidSyslogPosixMessageQueueBuffer_Create(bufferMutex, 10, BddTargetStoreSettings_GetDiscardPolicy, NULL);
+        buffer = SolidSyslogCircularBuffer_Create(
+            bufferMutex,
+            bufferRing,
+            sizeof(bufferRing),
+            BddTargetStoreSettings_GetDiscardPolicy,
+            NULL
+        );
     }
 
     return buffer;
@@ -131,7 +142,7 @@ static void DestroyBuffer(struct SolidSyslogBuffer* buffer, const struct BddTarg
     }
     else
     {
-        SolidSyslogPosixMessageQueueBuffer_Destroy(buffer);
+        SolidSyslogCircularBuffer_Destroy(buffer);
         SolidSyslogPosixMutex_Destroy(bufferMutex);
     }
 }

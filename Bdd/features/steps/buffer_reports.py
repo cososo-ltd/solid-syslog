@@ -7,7 +7,7 @@ from tls_reports import reported_output
 # The buffer behind the logger on each hosted target, and the logger itself,
 # which reports under the buffer's category when it drops the record it holds
 # because the buffer filled behind it.
-_BUFFER_SOURCES = "CircularBuffer|PosixMessageQueueBuffer|SolidSyslog"
+_BUFFER_SOURCES = "CircularBuffer|SolidSyslog"
 
 
 def reported_buffer_losses(process):

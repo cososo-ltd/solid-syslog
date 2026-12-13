@@ -3,10 +3,10 @@
 #include "BddTargetServiceThread.h"
 #include "BddTargetUdpConfig.h"
 #include "SolidSyslog.h"
+#include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHost.h"
-#include "SolidSyslogPosixMessageQueueBuffer.h"
 #include "SolidSyslogPosixResolver.h"
 #include "SolidSyslogPosixAddress.h"
 #include "SolidSyslogPosixDatagram.h"
@@ -59,6 +59,7 @@ TEST_GROUP(BddTargetServiceThread)
     struct SolidSyslogDatagram* datagram = nullptr;
     struct SolidSyslogResolver* resolver = nullptr;
     struct SolidSyslogAddress*  address  = nullptr;
+    uint8_t                     bufferRing[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(10)] = {};
     volatile bool               shutdown;
 
     void setup() override
@@ -77,7 +78,7 @@ TEST_GROUP(BddTargetServiceThread)
         SolidSyslogUdpSenderConfig udpConfig = {
             resolver, datagram, address, BddTargetEndpoint, BddTargetEndpointVersion, nullptr};
         sender = SolidSyslogUdpSender_Create(&udpConfig);
-        buffer = SolidSyslogPosixMessageQueueBuffer_Create(SolidSyslogNullMutex_Get(), 10, nullptr, nullptr);
+        buffer = SolidSyslogCircularBuffer_Create(SolidSyslogNullMutex_Get(), bufferRing, sizeof(bufferRing), nullptr, nullptr);
         store  = SolidSyslogNullStore_Get();
 
         SolidSyslogConfig config =
@@ -88,7 +89,7 @@ TEST_GROUP(BddTargetServiceThread)
     void teardown() override
     {
         SolidSyslog_Destroy(solidSyslog);
-        SolidSyslogPosixMessageQueueBuffer_Destroy(buffer);
+        SolidSyslogCircularBuffer_Destroy(buffer);
         SolidSyslogUdpSender_Destroy(sender);
         SolidSyslogPosixAddress_Destroy(address);
         SolidSyslogPosixDatagram_Destroy(datagram);

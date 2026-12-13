@@ -176,7 +176,7 @@ On GitHub Actions (`windows-latest`) the same configure runs through the
 `vcpkg-configure` action, which first moves the runner's vcpkg checkout to the baseline
 and caches the built packages between runs.
 
-POSIX-specific code (senders, message queue buffer, clock, hostname, PID) is excluded
+POSIX-specific code (senders, clock, hostname, PID) is excluded
 by the existing `SOLIDSYSLOG_POSIX` CMake guards. The core library and portable tests
 build and pass with MSVC.
 
