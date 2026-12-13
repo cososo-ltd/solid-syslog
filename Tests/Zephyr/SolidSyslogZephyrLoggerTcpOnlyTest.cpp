@@ -87,3 +87,21 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, SelectingATransportTheBuildLeftOutIsReporte
     ServiceUntilIdle();
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
 }
+
+static uint8_t SelectFirst(void* context)
+{
+    (void) context;
+    return 0U;
+}
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, ALoneTransportIsWiredDirectlyAndTakesNoSwitchingSender)
+{
+    ErrorHandlerFake_Install(nullptr);
+    struct SolidSyslogSender* senders[] = {SolidSyslogNullSender_Get()};
+    const struct SolidSyslogSwitchingSenderConfig config = {senders, 1U, SelectFirst, nullptr};
+
+    struct SolidSyslogSender* switching = SolidSyslogSwitchingSender_Create(&config);
+    SolidSyslogSwitchingSender_Destroy(switching);
+
+    LONGS_EQUAL(0, ErrorHandlerFake_HandleCallCount());
+}
