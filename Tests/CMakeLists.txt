@@ -158,6 +158,7 @@ set(TEST_SOURCES
     SolidSyslogFormatterTest.cpp
     SolidSyslogTimestampFormatterTest.cpp
     SolidSyslogMessageFormatterTest.cpp
+    InvalidPrival.c
     SolidSyslogMessageFormatterRequestTest.cpp
     SolidSyslogLogRequestTest.cpp
     SolidSyslogChannelTest.cpp
