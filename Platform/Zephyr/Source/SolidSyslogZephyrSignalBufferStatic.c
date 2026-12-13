@@ -40,6 +40,14 @@ struct SolidSyslogBuffer* SolidSyslogZephyrSignalBuffer_Create(struct SolidSyslo
             SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_NULL_INNER
         );
     }
+    else if (signal == NULL)
+    {
+        ZephyrSignalBuffer_Report(
+            SOLIDSYSLOG_BAD_CONFIG_FATAL_SEVERITY,
+            SOLIDSYSLOG_CAT_BAD_CONFIG,
+            SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_NULL_SIGNAL
+        );
+    }
     else
     {
         size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrSignalBuffer_Allocator);
