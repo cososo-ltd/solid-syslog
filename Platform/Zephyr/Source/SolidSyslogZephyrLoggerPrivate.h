@@ -28,6 +28,7 @@ struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void
 /* The service thread's part: the one that defines the thread and wakes it,
  * or the one for a build that leaves the thread out. */
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner);
+void SolidSyslogZephyrLoggerThread_Wake(void);
 
 /* One turn of the service thread: a pass, then the wait the pass asks for. */
 void SolidSyslogZephyrLoggerThread_ServiceOnce(void);

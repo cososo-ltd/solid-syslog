@@ -23,6 +23,12 @@ struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidS
     return SolidSyslogZephyrSignalBuffer_Create(inner, &ZephyrLoggerThread_Logged);
 }
 
+/* For a change that lets a waiting record move, which no log announces. */
+void SolidSyslogZephyrLoggerThread_Wake(void)
+{
+    k_sem_give(&ZephyrLoggerThread_Logged);
+}
+
 /* IDLE is ended by the next log. Anything else is a record waiting on the
  * sender or a logger that has halted, which no log ends, so the thread looks
  * again after a pause, or sooner if something is logged. */

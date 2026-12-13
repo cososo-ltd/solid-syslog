@@ -98,6 +98,7 @@ void SolidSyslogZephyrLogger_SetHost(const char* host)
     ZephyrLogger_Host[length] = '\0';
     (void) atomic_set(&ZephyrLogger_HostVersion, atomic_get(&ZephyrLogger_HostVersion) + 1);
     (void) k_mutex_unlock(&ZephyrLogger_HostLock);
+    SolidSyslogZephyrLoggerThread_Wake();
 }
 
 void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host)
@@ -118,6 +119,7 @@ void SolidSyslogZephyrLogger_SelectTransport(enum SolidSyslogZephyrLoggerTranspo
     if (ZephyrLogger_IsBuilt(transport) == true)
     {
         (void) atomic_set(&ZephyrLogger_SelectedSender, (atomic_val_t) ZephyrLogger_SenderOf[transport]);
+        SolidSyslogZephyrLoggerThread_Wake();
     }
     else
     {
@@ -138,12 +140,14 @@ static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport tr
 void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
 {
     (void) atomic_set(&ZephyrLogger_CaptureState, (atomic_val_t) state);
+    SolidSyslogZephyrLoggerThread_Wake();
 }
 
 static int ZephyrLogger_Init(void)
 {
     (void) k_mutex_init(&ZephyrLogger_HostLock);
-    SolidSyslogZephyrLogger_SetCaptureState(
+    (void) atomic_set(
+        &ZephyrLogger_CaptureState,
         IS_ENABLED(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT) ? SOLIDSYSLOG_CAPTURE_UNDECIDED
                                                                                 : SOLIDSYSLOG_CAPTURE_ON
     );
