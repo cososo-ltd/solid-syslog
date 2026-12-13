@@ -164,6 +164,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
         SolidSyslogZephyrLoggerTcpOnlyTest.cpp
         SolidSyslogZephyrLoggerTcpOnlyTestHelper.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c

@@ -303,3 +303,12 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedThroughTheChannelLeavesWithTheAppName
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
     STRCMP_EQUAL("pump-controller", LastSentField(SYSLOG_FIELD_APP_NAME).c_str());
 }
+
+TEST(SolidSyslogZephyrLogger, ALogFormatsInTheSharedScratchUnderALockOfItsOwn)
+{
+    ZephyrMutexFake_Reset();
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+
+    CALLED_FAKE(ZephyrMutexFake_Lock, TWICE);
+}

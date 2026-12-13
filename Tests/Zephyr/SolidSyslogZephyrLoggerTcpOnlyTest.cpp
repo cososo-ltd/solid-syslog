@@ -144,3 +144,13 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, TheLoggerHaltsWhenTheBufferFillsBehindAHeld
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_HALTED, SolidSyslog_Service(SolidSyslogZephyrLogger_Get()));
 }
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, ALogFormatsOnTheCallersStackAndLocksTheBufferAlone)
+{
+    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    ZephyrMutexFake_Reset();
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+
+    CALLED_FAKE(ZephyrMutexFake_Lock, ONCE);
+}
