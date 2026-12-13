@@ -30,6 +30,48 @@ CONFIG_NET_SOCKETS=y
 [What your build must enable](index.md#what-your-build-must-enable) has the
 symbol for each class and what it needs.
 
+## A logger from prj.conf
+
+The pack can create the logger and everything under it before `main()` runs,
+so that an application wires nothing:
+
+```text
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.example"
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
+```
+
+```c
+#include "SolidSyslog.h"
+#include "SolidSyslogZephyrLogger.h"
+
+SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+```
+
+The logger has a buffer, a UDP sender, a TCP sender where you ask for one, the
+meta structured-data element and a thread that calls `SolidSyslog_Service`.
+Each symbol under `SOLIDSYSLOG_ZEPHYR_LOGGER` says in its help what it chooses,
+and `SolidSyslogZephyrLogger.h` has what the application can change while the
+logger runs: the collector, the transport, and whether records are captured.
+
+- A build with neither transport on is refused when it is configured.
+- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY` the application defines
+  `SolidSyslogZephyrLogger_GetTimeQuality`, and a build without it does not
+  link.
+- `SolidSyslogZephyrLogger_GetChannel` exists only with
+  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL`. The channel's handle is in
+  `SolidSyslogZephyrChannelPartition`, which the application adds to the
+  memory domain of each thread that logs from user mode, as
+  [Logging from user mode](#logging-from-user-mode) describes.
+- The logger is created at the `APPLICATION` initialisation level. A call to
+  `SolidSyslogZephyrLogger_Get` before that returns `NULL`.
+- The pool sizes default to what the logger itself draws. An application that
+  creates more of a class beside it raises that class's pool size.
+
+The rest of this page is for an application that wires its own pipeline, and
+for what the logger above does not yet build: a store and TLS.
+
 ## Drawing the pieces
 
 ```c
@@ -76,17 +118,16 @@ drawing past one reports `CRITICAL`.
 ## A service thread that waits
 
 `SolidSyslog_Service` says through its return value what the thread calling it
-should do next, so that thread need not poll. Give a semaphore after each log,
-and wait on it when Service has nothing left to do:
+should do next, so that thread need not poll. Wrap the buffer in a
+`SolidSyslogZephyrSignalBuffer`, which gives a semaphore after each record is
+written, and wait on that semaphore when Service has nothing left to do:
 
 ```c
+#include "SolidSyslogZephyrSignalBuffer.h"
+
 K_SEM_DEFINE(logged, 0, 1);
 
-void LogAndWake(struct SolidSyslog* logger, const struct SolidSyslogMessage* message)
-{
-    SolidSyslog_Log(logger, message);
-    k_sem_give(&logged);
-}
+struct SolidSyslogBuffer* buffer = SolidSyslogZephyrSignalBuffer_Create(ring, &logged);
 
 void ServiceThread(void* logger, void* unused1, void* unused2)
 {
@@ -108,6 +149,10 @@ void ServiceThread(void* logger, void* unused1, void* unused2)
     }
 }
 ```
+
+`ring` is the buffer the records wait in, and `buffer` is what the logger's
+config names. A record logged through a channel gives the semaphore as any
+other does.
 
 `READY` means there is more to do at once. `IDLE` means nothing is left, and
 the next log gives the semaphore. Anything else is a record waiting on the
