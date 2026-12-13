@@ -4,6 +4,7 @@
 
 #include "SolidSyslogZephyrSignalBuffer.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include <zephyr/kernel.h>
@@ -20,6 +21,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrSignalBufferErrorSource = {
 };
 
 static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void* data, size_t size);
+static bool ZephyrSignalBuffer_Read(struct SolidSyslogBuffer* base, void* data, size_t maxSize, size_t* bytesRead);
 
 static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromBase(struct SolidSyslogBuffer* base);
 
@@ -31,6 +33,7 @@ void SolidSyslogZephyrSignalBuffer_Initialise(
 {
     struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
     self->Base.Write = ZephyrSignalBuffer_Write;
+    self->Base.Read = ZephyrSignalBuffer_Read;
     self->Inner = inner;
     self->Signal = signal;
 }
@@ -50,4 +53,9 @@ static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void*
     struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
     SolidSyslogBuffer_Write(self->Inner, data, size);
     k_sem_give(self->Signal);
+}
+
+static bool ZephyrSignalBuffer_Read(struct SolidSyslogBuffer* base, void* data, size_t maxSize, size_t* bytesRead)
+{
+    return SolidSyslogBuffer_Read(ZephyrSignalBuffer_SelfFromBase(base)->Inner, data, maxSize, bytesRead);
 }
