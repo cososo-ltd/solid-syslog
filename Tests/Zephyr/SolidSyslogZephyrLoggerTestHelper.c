@@ -3,6 +3,7 @@
 // NOLINTBEGIN(bugprone-suspicious-include) -- whitebox helper
 #include "SolidSyslogZephyrLogger.c"
 #include "SolidSyslogZephyrLoggerTcp.c"
+#include "SolidSyslogZephyrLoggerThread.c"
 #include "SolidSyslogZephyrLoggerUdp.c"
 // NOLINTEND(bugprone-suspicious-include)
 
@@ -38,6 +39,7 @@ void ZephyrLoggerTestHelper_Teardown(void)
     SolidSyslogZephyrDatagram_Destroy(ZephyrLoggerUdp_Datagram);
     SolidSyslogZephyrAddress_Destroy(ZephyrLoggerUdp_Address);
     SolidSyslogZephyrResolver_Destroy(ZephyrLogger_Resolver);
-    SolidSyslogCircularBuffer_Destroy(ZephyrLogger_Buffer);
+    SolidSyslogZephyrSignalBuffer_Destroy(ZephyrLogger_Buffer);
+    SolidSyslogCircularBuffer_Destroy(ZephyrLogger_RingBuffer);
     SolidSyslogZephyrMutex_Destroy(ZephyrLogger_Mutex);
 }

@@ -21,6 +21,6 @@ void ZephyrLoggerTestHelper_Teardown(void)
     SolidSyslogZephyrStream_Destroy(ZephyrLoggerTcp_Stream);
     SolidSyslogZephyrAddress_Destroy(ZephyrLoggerTcp_Address);
     SolidSyslogZephyrResolver_Destroy(ZephyrLogger_Resolver);
-    SolidSyslogCircularBuffer_Destroy(ZephyrLogger_Buffer);
+    SolidSyslogCircularBuffer_Destroy(ZephyrLogger_RingBuffer);
     SolidSyslogZephyrMutex_Destroy(ZephyrLogger_Mutex);
 }

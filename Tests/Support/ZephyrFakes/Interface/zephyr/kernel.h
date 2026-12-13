@@ -59,6 +59,16 @@ extern "C"
     int k_mutex_unlock(struct k_mutex* mutex);
 
     void k_sem_give(struct k_sem* sem);
+    int k_sem_take(struct k_sem* sem, k_timeout_t timeout);
+
+/* Zephyr places the semaphore in a section of its own. The stand-in needs
+ * only the object. */
+#define K_SEM_DEFINE(name, initial_count, count_limit) struct k_sem name = {(initial_count)}
+
+/* Zephyr starts the thread itself. The stand-in keeps the entry point where
+ * a test could reach it, and runs nothing: an entry point does not return. */
+#define K_THREAD_DEFINE(name, stack_size, entry, p1, p2, p3, prio, options, delay) \
+    void (*const ZephyrThreadFake_Entry_##name)(void*, void*, void*) = (entry)
 
 #ifdef __cplusplus
 }

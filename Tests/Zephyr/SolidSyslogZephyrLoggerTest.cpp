@@ -21,6 +21,7 @@ using namespace CososoTesting;
 #include "ZephyrHostnameFake.h"
 #include "ZephyrKernelFake.h"
 #include "ZephyrMutexFake.h"
+#include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
 
 // The application's own, which the logger finds by name at link.
@@ -42,6 +43,7 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrMutexFake_Reset();
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
+        ZephyrSemFake_Reset();
         ZephyrLoggerTestHelper_Init();
     }
 
@@ -228,4 +230,11 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
     CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
     LONGS_EQUAL(net_htons(6601), ZephyrSocketFake_LastConnectAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLogger, ALogGivesTheServiceThreadsSemaphore)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+
+    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
 }
