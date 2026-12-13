@@ -272,3 +272,24 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileARecordW
     CHECK_FALSE(ZephyrSemFake_LastTakeWaitedForever());
     LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
+
+TEST(SolidSyslogZephyrLogger, NamingTheCollectorWakesTheServiceThread)
+{
+    SolidSyslogZephyrLogger_SetHost("late.test");
+
+    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, SettingTheCaptureStateWakesTheServiceThread)
+{
+    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+
+    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, SelectingATransportWakesTheServiceThread)
+{
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
+
+    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+}
