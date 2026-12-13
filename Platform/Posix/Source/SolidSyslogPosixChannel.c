@@ -95,7 +95,7 @@ static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct So
 
     if (sent < 0)
     {
-        self->Lost++;
+        self->Lost += carried + 1U;
     }
 }
 
