@@ -11,6 +11,7 @@ using namespace CososoTesting;
 #include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogBufferCategories.h"
+#include "SolidSyslogChannel.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTunables.h"
@@ -292,4 +293,13 @@ TEST(SolidSyslogZephyrLogger, SelectingATransportWakesTheServiceThread)
     SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
 
     CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, ARecordLoggedThroughTheChannelLeavesWithTheAppNameKconfigNames)
+{
+    SolidSyslogChannel_Log(SolidSyslogZephyrLogger_GetChannel(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
+    STRCMP_EQUAL("pump-controller", LastSentField(SYSLOG_FIELD_APP_NAME).c_str());
 }

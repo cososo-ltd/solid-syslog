@@ -103,6 +103,10 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
         SolidSyslogZephyrLoggerTest.cpp
         SolidSyslogZephyrLoggerTestHelper.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannel.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelStatic.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelUserMode.c
+        ${ZEPHYR_FAKES}/ZephyrUserModeFake.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBuffer.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferErrorsName.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferStatic.c
@@ -139,6 +143,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTest
 # What the application's Kconfig would say. The port is not 514, whose two
 # bytes are the same in either order.
 target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
+    CONFIG_USERSPACE=1
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.test"
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
@@ -159,6 +164,7 @@ zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
         SolidSyslogZephyrLoggerTcpOnlyTest.cpp
         SolidSyslogZephyrLoggerTcpOnlyTestHelper.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
