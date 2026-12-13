@@ -265,6 +265,17 @@ TEST(SolidSyslogPosixChannelReceiver, APathThatHoldsSomethingOtherThanASocketIsR
     STRCMP_EQUAL("", SocketFake_CallLog());
 }
 
+TEST(SolidSyslogPosixChannelReceiver, APathThatCannotBeToldFromAnAbsentOneIsRefusedAndLeftAsItIs)
+{
+    SocketFake_FailNextLstatWithErrno(EOVERFLOW);
+    ErrorHandlerFake_Install(nullptr);
+
+    struct SolidSyslogPosixChannelReceiver* refused = SolidSyslogPosixChannelReceiver_Create(&config);
+
+    CHECK_CREATE_REFUSED(SOLIDSYSLOG_CAT_BAD_CONFIG, SOLIDSYSLOG_CHANNEL_ERROR_CREATE_SOCKET_PATH_NOT_A_SOCKET);
+    STRCMP_EQUAL("", SocketFake_CallLog());
+}
+
 TEST(SolidSyslogPosixChannelReceiver, ASocketLeftAtThePathIsNoReasonToRefuseIt)
 {
     SocketFake_SetPathHolds(SOCKETFAKE_PATH_HOLDS_A_SOCKET);

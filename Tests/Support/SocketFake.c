@@ -140,6 +140,7 @@ static char lastBindPath[SOCKETFAKE_MAX_PATH];
 static int nextUnlinkErrno;
 static int unlinkCallCount;
 static bool unlinkRemovesFiles;
+static int nextLstatErrno;
 static enum SocketFakePathHolds pathHolds;
 static bool bindMakesAFile;
 static unsigned long fileDevice;
@@ -197,6 +198,7 @@ void SocketFake_Reset(void)
     nextUnlinkErrno = 0;
     unlinkCallCount = 0;
     unlinkRemovesFiles = false;
+    nextLstatErrno = 0;
     pathHolds = SOCKETFAKE_PATH_HOLDS_NOTHING;
     bindMakesAFile = true;
     fileDevice = 1UL;
@@ -1044,10 +1046,15 @@ void SocketFake_UnlinkRemovesFiles(void)
 int lstat(const char* pathname, struct stat* statbuf)
 {
     (void) pathname;
-    int result = -1;
-    if (pathHolds == SOCKETFAKE_PATH_HOLDS_NOTHING)
+    int result = ResultOf(&nextLstatErrno);
+    if (result != 0)
+    {
+        /* Asked to fail, and errno says how. */
+    }
+    else if (pathHolds == SOCKETFAKE_PATH_HOLDS_NOTHING)
     {
         errno = ENOENT;
+        result = -1;
     }
     else
     {
@@ -1055,9 +1062,13 @@ int lstat(const char* pathname, struct stat* statbuf)
         statbuf->st_mode = (pathHolds == SOCKETFAKE_PATH_HOLDS_A_SOCKET) ? S_IFSOCK : S_IFREG;
         statbuf->st_dev = (dev_t) fileDevice;
         statbuf->st_ino = (ino_t) fileInode;
-        result = 0;
     }
     return result;
+}
+
+void SocketFake_FailNextLstatWithErrno(int errnoValue)
+{
+    nextLstatErrno = errnoValue;
 }
 
 void SocketFake_SetPathHolds(enum SocketFakePathHolds holds)

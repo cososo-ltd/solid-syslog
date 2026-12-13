@@ -152,6 +152,16 @@ TEST(SocketFake, LstatFindsWhatATestSaysThePathHoldsWithTheIdentityItGives)
     LONGS_EQUAL(9, found.st_ino);
 }
 
+TEST(SocketFake, LstatFailsOnceWithTheErrnoATestGives)
+{
+    struct stat found = {};
+    SocketFake_SetPathHolds(SOCKETFAKE_PATH_HOLDS_A_FILE);
+    SocketFake_FailNextLstatWithErrno(EOVERFLOW);
+    LONGS_EQUAL(-1, lstat("/run/i.sock", &found));
+    LONGS_EQUAL(EOVERFLOW, errno);
+    LONGS_EQUAL(0, lstat("/run/i.sock", &found));
+}
+
 TEST(SocketFake, ABindToldToMakeNoFileLeavesNothingAtThePath)
 {
     struct sockaddr_un address = UnixAddress("/run/h.sock");
