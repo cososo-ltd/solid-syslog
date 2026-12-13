@@ -96,6 +96,12 @@ TEST_GROUP(SolidSyslogPosixChannelReceiver)
         receiver = SolidSyslogPosixChannelReceiver_Create(&config);
     }
 
+    void destroy()
+    {
+        SolidSyslogPosixChannelReceiver_Destroy(receiver);
+        receiver = nullptr;
+    }
+
     /* What a caller's channel sends, handed to the receiver's socket. */
     void aCallerLogs()
     {
@@ -192,6 +198,8 @@ TEST(SolidSyslogPosixChannelReceiver, ASocketFileLeftAtThePathIsRemovedBeforeThe
         CHECK_FALSE(SolidSyslogPosixChannelReceiver_Service(refused)); \
         CALLED_FAKE(SocketFake_Recv, NEVER);                           \
     }
+
+#define CHECK_SOCKET_CLOSED_AND_FILE_LEFT() STRCMP_EQUAL("socket fchmod unlink bind chmod close", SocketFake_CallLog())
 
 #define CHECK_CREATE_FAILED(detail, nativeCode)                        \
     {                                                                  \
@@ -382,6 +390,47 @@ TEST(SolidSyslogPosixChannelReceiver, DestroyClosesTheSocketAndRemovesItsFile)
     STRCMP_EQUAL("socket fchmod unlink bind chmod close unlink", SocketFake_CallLog());
     LONGS_EQUAL(fd, SocketFake_LastClosedFd());
     STRCMP_EQUAL("/run/logger.sock", SocketFake_LastUnlinkPath());
+}
+
+TEST(SolidSyslogPosixChannelReceiver, DestroyLeavesAFileAnotherReceiverHasPutAtThePath)
+{
+    create();
+    SocketFake_SetFileIdentity(1UL, 2UL);
+
+    destroy();
+
+    CHECK_SOCKET_CLOSED_AND_FILE_LEFT();
+}
+
+TEST(SolidSyslogPosixChannelReceiver, DestroyLeavesAFileOfTheSameNumberOnAnotherDevice)
+{
+    create();
+    SocketFake_SetFileIdentity(2UL, 1UL);
+
+    destroy();
+
+    CHECK_SOCKET_CLOSED_AND_FILE_LEFT();
+}
+
+TEST(SolidSyslogPosixChannelReceiver, DestroyRemovesNothingWhereItsFileHasGone)
+{
+    create();
+    SocketFake_SetPathHolds(SOCKETFAKE_PATH_HOLDS_NOTHING);
+
+    destroy();
+
+    CHECK_SOCKET_CLOSED_AND_FILE_LEFT();
+}
+
+TEST(SolidSyslogPosixChannelReceiver, AReceiverThatCouldNotTellWhichFileIsItsOwnRemovesNone)
+{
+    SocketFake_BindMakesNoFile();
+    create();
+    SocketFake_SetPathHolds(SOCKETFAKE_PATH_HOLDS_A_SOCKET);
+
+    destroy();
+
+    CHECK_SOCKET_CLOSED_AND_FILE_LEFT();
 }
 
 TEST(SolidSyslogPosixChannelReceiver, ADestroyedReceiverReceivesNothing)
