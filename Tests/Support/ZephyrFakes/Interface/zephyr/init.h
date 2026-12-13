@@ -7,11 +7,13 @@
 #ifndef ZEPHYR_FAKES_ZEPHYR_INIT_H_
 #define ZEPHYR_FAKES_ZEPHYR_INIT_H_
 
+/* The last line is a declaration, to take the semicolon the caller writes. */
 #define SYS_INIT(function, level, priority) \
     int ZephyrInitFake_Run##level(void);    \
     int ZephyrInitFake_Run##level(void)     \
     {                                       \
         return function();                  \
-    }
+    }                                       \
+    int ZephyrInitFake_Run##level(void)
 
 #endif /* ZEPHYR_FAKES_ZEPHYR_INIT_H_ */

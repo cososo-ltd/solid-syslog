@@ -1,0 +1,69 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#include "SolidSyslogZephyrLogger.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <zephyr/init.h>
+
+#include "SolidSyslogCircularBuffer.h"
+#include "SolidSyslogConfig.h"
+#include "SolidSyslogEndpoint.h"
+#include "SolidSyslogNullStore.h"
+#include "SolidSyslogUdpSender.h"
+#include "SolidSyslogZephyrAddress.h"
+#include "SolidSyslogZephyrDatagram.h"
+#include "SolidSyslogZephyrMutex.h"
+#include "SolidSyslogZephyrResolver.h"
+
+static int ZephyrLogger_Init(void);
+static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
+
+static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(4U)];
+static struct SolidSyslogMutex* ZephyrLogger_Mutex;
+static struct SolidSyslogBuffer* ZephyrLogger_Buffer;
+static struct SolidSyslogResolver* ZephyrLogger_Resolver;
+static struct SolidSyslogAddress* ZephyrLogger_Address;
+static struct SolidSyslogDatagram* ZephyrLogger_Datagram;
+static struct SolidSyslogSender* ZephyrLogger_Sender;
+static struct SolidSyslog* ZephyrLogger_Instance;
+
+struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
+{
+    return ZephyrLogger_Instance;
+}
+
+static int ZephyrLogger_Init(void)
+{
+    ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
+    ZephyrLogger_Buffer =
+        SolidSyslogCircularBuffer_Create(ZephyrLogger_Mutex, ZephyrLogger_Ring, sizeof(ZephyrLogger_Ring), NULL, NULL);
+    ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
+    ZephyrLogger_Address = SolidSyslogZephyrAddress_Create();
+    ZephyrLogger_Datagram = SolidSyslogZephyrDatagram_Create(NULL);
+    const struct SolidSyslogUdpSenderConfig senderConfig = {
+        .Resolver = ZephyrLogger_Resolver,
+        .Datagram = ZephyrLogger_Datagram,
+        .Address = ZephyrLogger_Address,
+        .Endpoint = ZephyrLogger_GetEndpoint,
+    };
+    ZephyrLogger_Sender = SolidSyslogUdpSender_Create(&senderConfig);
+    const struct SolidSyslogConfig config = {
+        .Buffer = ZephyrLogger_Buffer,
+        .Sender = ZephyrLogger_Sender,
+        .Store = SolidSyslogNullStore_Get(),
+    };
+    ZephyrLogger_Instance = SolidSyslog_Create(&config);
+    return 0;
+}
+
+static void ZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
+{
+    (void) endpoint;
+    (void) context;
+}
+
+SYS_INIT(ZephyrLogger_Init, APPLICATION, 90);
