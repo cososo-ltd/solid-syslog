@@ -20,6 +20,7 @@ struct SolidSyslogPosixChannel
     struct SolidSyslogChannel Base;
     struct sockaddr_un Receiver;
     int Fd;
+    uint32_t Lost;
 };
 
 /* False where the socket could not be opened, which it has reported. */

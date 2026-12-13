@@ -45,6 +45,7 @@ bool SolidSyslogPosixChannel_Initialise(
     (void) memset(&self->Receiver, 0, sizeof(self->Receiver));
     self->Receiver.sun_family = AF_UNIX;
     (void) memcpy(self->Receiver.sun_path, config->SocketPath, strlen(config->SocketPath));
+    self->Lost = 0U;
     self->Fd = socket(AF_UNIX, SOCK_DGRAM, 0);
 
     bool opened = (self->Fd >= 0);
@@ -76,11 +77,10 @@ void SolidSyslogPosixChannel_Cleanup(struct SolidSyslogChannel* base)
  * starts again is reached without one. */
 static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct SolidSyslogRequest* request)
 {
-    const struct SolidSyslogPosixChannel* self = PosixChannel_SelfFromBase(base);
+    struct SolidSyslogPosixChannel* self = PosixChannel_SelfFromBase(base);
     uint8_t datagram[SOLIDSYSLOG_POSIX_CHANNEL_WIRE_MAX_BYTES];
-    size_t length = SolidSyslogPosixChannelWire_Encode(request, 0U, datagram);
-
-    (void) sendto(
+    size_t length = SolidSyslogPosixChannelWire_Encode(request, self->Lost, datagram);
+    ssize_t sent = sendto(
         self->Fd,
         datagram,
         length,
@@ -88,6 +88,11 @@ static void PosixChannel_Submit(struct SolidSyslogChannel* base, const struct So
         (const struct sockaddr*) &self->Receiver,
         (socklen_t) sizeof(self->Receiver)
     );
+
+    if (sent < 0)
+    {
+        self->Lost++;
+    }
 }
 
 static inline struct SolidSyslogPosixChannel* PosixChannel_SelfFromBase(struct SolidSyslogChannel* base)
