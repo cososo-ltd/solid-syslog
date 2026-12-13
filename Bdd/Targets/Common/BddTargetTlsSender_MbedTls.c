@@ -63,6 +63,8 @@
 
 struct SolidSyslogResolver;
 
+static const uint32_t MTLS_MODE_VERSION_BIT = 0x80000000U;
+
 static struct SolidSyslogStream* underlyingStream;
 static struct SolidSyslogStream* tlsStream;
 static struct SolidSyslogAddress* address;
@@ -383,6 +385,16 @@ static uint32_t DispatchEndpointVersion(void* context)
                                               : BddTargetTlsConfig_GetEndpointVersion(context);
 }
 
+/* What the sender reads from the stream to decide whether to reconnect: it
+ * moves when the harness changes a TLS setting, and when it changes between
+ * tls and mtls. The endpoint version above cannot stand in for it - the
+ * mutual-TLS endpoint's version never moves. */
+static uint32_t StreamVersion(void* context)
+{
+    uint32_t mode = BddTargetSwitchConfig_IsMtlsMode() ? MTLS_MODE_VERSION_BIT : 0U;
+    return BddTargetTlsConfig_GetStreamVersion(context) ^ mode;
+}
+
 /* Plain-TLS and mTLS share one SNI on this oracle (CN/SAN = "syslog-ng"), so
  * BddTargetTlsConfig_GetServerName and BddTargetMtlsConfig_GetServerName return
  * the same string. Use the TLS one to make the equivalence explicit. */
@@ -451,7 +463,7 @@ struct SolidSyslogSender* BddTargetTlsSender_Create(struct SolidSyslogResolver* 
     tlsStreamConfig.Transport = underlyingStream;
     tlsStreamConfig.Sleep = BddTargetOsPrimitives_Sleep;
     tlsStreamConfig.Rng = &drbg;
-    tlsStreamConfig.Version = DispatchEndpointVersion;
+    tlsStreamConfig.Version = StreamVersion;
     tlsStreamConfig.Profile = BddTargetTlsSender_Profile;
     BddTargetMbedTlsCredentials_Wire(&caChain, &caChainB, &clientCertChain, &clientKey);
     tlsStreamConfig.Credentials = BddTargetMbedTlsCredentials_Get();
