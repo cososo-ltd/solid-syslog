@@ -1,6 +1,9 @@
-/* Includes the logger's source to reach the handles it keeps, which nothing
+/* Includes the logger's sources to reach the handles they keep, which nothing
  * on a device ever releases. */
-#include "SolidSyslogZephyrLogger.c" // NOLINT(bugprone-suspicious-include) -- whitebox helper
+// NOLINTBEGIN(bugprone-suspicious-include) -- whitebox helper
+#include "SolidSyslogZephyrLogger.c"
+#include "SolidSyslogZephyrLoggerUdp.c"
+// NOLINTEND(bugprone-suspicious-include)
 
 #include "SolidSyslogOriginSd.h"
 #include "SolidSyslogTimeQualitySd.h"
@@ -26,9 +29,9 @@ void ZephyrLoggerTestHelper_Teardown(void)
         SolidSyslogOriginSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN]);
     }
     SolidSyslogZephyrAtomicCounter_Destroy(ZephyrLogger_Counter);
-    SolidSyslogUdpSender_Destroy(ZephyrLogger_Sender);
-    SolidSyslogZephyrDatagram_Destroy(ZephyrLogger_Datagram);
-    SolidSyslogZephyrAddress_Destroy(ZephyrLogger_Address);
+    SolidSyslogUdpSender_Destroy(ZephyrLoggerUdp_Sender);
+    SolidSyslogZephyrDatagram_Destroy(ZephyrLoggerUdp_Datagram);
+    SolidSyslogZephyrAddress_Destroy(ZephyrLoggerUdp_Address);
     SolidSyslogZephyrResolver_Destroy(ZephyrLogger_Resolver);
     SolidSyslogCircularBuffer_Destroy(ZephyrLogger_Buffer);
     SolidSyslogZephyrMutex_Destroy(ZephyrLogger_Mutex);
