@@ -247,3 +247,12 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadWaitsForALogWhenNothingIsLeftToDo)
     CALLED_FAKE(ZephyrSemFake_Take, ONCE);
     CHECK_TRUE(ZephyrSemFake_LastTakeWaitedForever());
 }
+
+TEST(SolidSyslogZephyrLogger, TheServiceThreadDoesNotWaitWhileThereIsMoreToDo)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
+
+    CALLED_FAKE(ZephyrSemFake_Take, NEVER);
+}
