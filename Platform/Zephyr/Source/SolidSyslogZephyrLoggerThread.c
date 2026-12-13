@@ -2,13 +2,16 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
+#include "SolidSyslogZephyrLoggerPrivate.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD)
+
 #include <stddef.h>
 
 #include <zephyr/kernel.h>
 
 #include "SolidSyslog.h"
 #include "SolidSyslogZephyrLogger.h"
-#include "SolidSyslogZephyrLoggerPrivate.h"
 #include "SolidSyslogZephyrSignalBuffer.h"
 
 enum
@@ -74,3 +77,5 @@ K_THREAD_DEFINE(
     0,
     0
 );
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD */

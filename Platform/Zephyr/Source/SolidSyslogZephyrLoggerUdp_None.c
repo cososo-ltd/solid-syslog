@@ -2,9 +2,11 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
-#include <stddef.h>
-
 #include "SolidSyslogZephyrLoggerPrivate.h"
+
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP)
+
+#include <stddef.h>
 
 /* For a build whose Kconfig leaves UDP out. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogResolver* resolver)
@@ -12,3 +14,5 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogRe
     (void) resolver;
     return NULL;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP */

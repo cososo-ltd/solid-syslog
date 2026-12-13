@@ -2,13 +2,16 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
+#include "SolidSyslogZephyrLoggerPrivate.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
+
 #include <stddef.h>
 #include <stdint.h>
 
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogStreamSender.h"
 #include "SolidSyslogZephyrAddress.h"
-#include "SolidSyslogZephyrLoggerPrivate.h"
 #include "SolidSyslogZephyrStream.h"
 
 static void ZephyrLoggerTcp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
@@ -38,3 +41,5 @@ static void ZephyrLoggerTcp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, vo
     SolidSyslogZephyrLogger_WriteHost(endpoint->Host);
     endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP */

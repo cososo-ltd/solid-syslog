@@ -2,10 +2,13 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
+#include "SolidSyslogZephyrLoggerPrivate.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
+
 #include <stddef.h>
 
 #include "SolidSyslogOriginSd.h"
-#include "SolidSyslogZephyrLoggerPrivate.h"
 
 static inline const char* ZephyrLoggerOrigin_TextOrOmitted(const char* text);
 
@@ -24,3 +27,5 @@ static inline const char* ZephyrLoggerOrigin_TextOrOmitted(const char* text)
 {
     return (text[0] != '\0') ? text : NULL;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN */

@@ -2,8 +2,11 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
-#include "SolidSyslogSharedScratch.h"
 #include "SolidSyslogZephyrLoggerPrivate.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
+
+#include "SolidSyslogSharedScratch.h"
 #include "SolidSyslogZephyrMutex.h"
 
 static struct SolidSyslogMutex* ZephyrLoggerScratch_Mutex;
@@ -17,3 +20,5 @@ struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void)
     ZephyrLoggerScratch_Instance = SolidSyslogSharedScratch_Create(ZephyrLoggerScratch_Mutex);
     return ZephyrLoggerScratch_Instance;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED */

@@ -4,6 +4,8 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD)
+
 /* For a build whose application calls SolidSyslog_Service itself: nothing
  * waits to be woken, so the buffer is used as it is. */
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner)
@@ -14,3 +16,5 @@ struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidS
 void SolidSyslogZephyrLoggerThread_Wake(void)
 {
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD */

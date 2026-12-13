@@ -2,11 +2,14 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
  */
 
+#include "SolidSyslogZephyrLoggerPrivate.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL)
+
 #include <zephyr/app_memory/app_memdomain.h>
 
 #include "SolidSyslogZephyrChannel.h"
 #include "SolidSyslogZephyrLogger.h"
-#include "SolidSyslogZephyrLoggerPrivate.h"
 
 /* In the channels' partition, so a thread in user mode can read the handle. */
 K_APP_BMEM(SolidSyslogZephyrChannelPartition)
@@ -25,3 +28,5 @@ struct SolidSyslogChannel* SolidSyslogZephyrLogger_GetChannel(void)
 {
     return ZephyrLoggerChannel_Instance;
 }
+
+#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL */

@@ -264,4 +264,4 @@ void SolidSyslogZephyrLogger_WriteAppName(struct SolidSyslogHeaderField* field, 
     );
 }
 
-SYS_INIT(ZephyrLogger_Init, APPLICATION, 90);
+SYS_INIT(ZephyrLogger_Init, APPLICATION, CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY);
