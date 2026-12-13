@@ -346,6 +346,32 @@ TEST(SolidSyslogZephyrSignalBufferPool, CreateWithNoInnerBufferTakesNoSlot)
     }
 }
 
+TEST(SolidSyslogZephyrSignalBufferPool, CreateWithNoSemaphoreReportsBadConfig)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    overflow = SolidSyslogZephyrSignalBuffer_Create(&inner, nullptr);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrSignalBufferErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_NULL_SIGNAL
+    );
+}
+
+TEST(SolidSyslogZephyrSignalBufferPool, CreateWithNoSemaphoreTakesNoSlot)
+{
+    overflow = SolidSyslogZephyrSignalBuffer_Create(&inner, nullptr);
+    FillPool();
+
+    CHECK_IS_FALLBACK(overflow, pooled);
+    for (auto* handle : pooled)
+    {
+        CHECK_TRUE(handle != SolidSyslogNullBuffer_Get());
+    }
+}
+
 TEST(SolidSyslogZephyrSignalBufferPool, TheErrorSourceNamesEveryDetail)
 {
     STRCMP_EQUAL(
