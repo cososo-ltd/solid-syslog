@@ -176,6 +176,7 @@ static int ZephyrLogger_Init(void)
         .GetHostname = SolidSyslogZephyr_GetHostname,
         .GetAppName = SolidSyslogZephyrLogger_WriteAppName,
         .Store = SolidSyslogNullStore_Get(),
+        .Scratch = SolidSyslogZephyrLoggerScratch_Create(),
         .Sd = ZephyrLogger_Sd,
         .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
         .GetDiscardPolicy = ZephyrLogger_GetDiscardPolicy,

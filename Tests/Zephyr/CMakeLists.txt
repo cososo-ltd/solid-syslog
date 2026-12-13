@@ -155,6 +155,8 @@ target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID="32473"
     # Newest, which the default does not give.
     CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+    # One for the buffer and one for the shared scratch.
+    SOLIDSYSLOG_MUTEX_POOL_SIZE=2U
 )
 
 # The same logger as a different Kconfig would build it: TCP alone, neither

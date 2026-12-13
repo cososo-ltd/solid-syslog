@@ -43,4 +43,7 @@ void SolidSyslogZephyrLoggerThread_ServiceOnce(void);
  * one for a build without. */
 void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger);
 
+/* Where a record is formatted: one source file per Kconfig choice. */
+struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void);
+
 #endif /* SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H */
