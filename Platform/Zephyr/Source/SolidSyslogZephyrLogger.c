@@ -18,6 +18,7 @@
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogUdpSender.h"
 #include "SolidSyslogZephyrAddress.h"
+#include "SolidSyslogZephyrClock.h"
 #include "SolidSyslogZephyrDatagram.h"
 #include "SolidSyslogZephyrHostname.h"
 #include "SolidSyslogZephyrMutex.h"
@@ -59,6 +60,7 @@ static int ZephyrLogger_Init(void)
     const struct SolidSyslogConfig config = {
         .Buffer = ZephyrLogger_Buffer,
         .Sender = ZephyrLogger_Sender,
+        .Clock = SolidSyslogZephyr_GetTimestamp,
         .GetHostname = SolidSyslogZephyr_GetHostname,
         .GetAppName = ZephyrLogger_GetAppName,
         .Store = SolidSyslogNullStore_Get(),
