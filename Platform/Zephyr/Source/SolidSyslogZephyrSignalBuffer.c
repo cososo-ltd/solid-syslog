@@ -22,6 +22,7 @@ const struct SolidSyslogErrorSource SolidSyslogZephyrSignalBufferErrorSource = {
 
 static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void* data, size_t size);
 static bool ZephyrSignalBuffer_Read(struct SolidSyslogBuffer* base, void* data, size_t maxSize, size_t* bytesRead);
+static bool ZephyrSignalBuffer_IsFull(struct SolidSyslogBuffer* base);
 
 static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromBase(struct SolidSyslogBuffer* base);
 
@@ -34,6 +35,7 @@ void SolidSyslogZephyrSignalBuffer_Initialise(
     struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
     self->Base.Write = ZephyrSignalBuffer_Write;
     self->Base.Read = ZephyrSignalBuffer_Read;
+    self->Base.IsFull = ZephyrSignalBuffer_IsFull;
     self->Inner = inner;
     self->Signal = signal;
 }
@@ -58,4 +60,9 @@ static void ZephyrSignalBuffer_Write(struct SolidSyslogBuffer* base, const void*
 static bool ZephyrSignalBuffer_Read(struct SolidSyslogBuffer* base, void* data, size_t maxSize, size_t* bytesRead)
 {
     return SolidSyslogBuffer_Read(ZephyrSignalBuffer_SelfFromBase(base)->Inner, data, maxSize, bytesRead);
+}
+
+static bool ZephyrSignalBuffer_IsFull(struct SolidSyslogBuffer* base)
+{
+    return SolidSyslogBuffer_IsFull(ZephyrSignalBuffer_SelfFromBase(base)->Inner);
 }
