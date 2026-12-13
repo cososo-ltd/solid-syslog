@@ -11,6 +11,7 @@ using namespace CososoTesting;
 #include "SolidSyslogBufferDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
+#include "SolidSyslogNullBuffer.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrSignalBuffer.h"
@@ -317,6 +318,32 @@ TEST(SolidSyslogZephyrSignalBufferPool, DestroyingAHandleTwiceReportsTheSecond)
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_UNKNOWN_DESTROY
     );
+}
+
+TEST(SolidSyslogZephyrSignalBufferPool, CreateWithNoInnerBufferReportsBadConfig)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    overflow = SolidSyslogZephyrSignalBuffer_Create(nullptr, &signal);
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_CRITICAL,
+        &SolidSyslogZephyrSignalBufferErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_ERROR_NULL_INNER
+    );
+}
+
+TEST(SolidSyslogZephyrSignalBufferPool, CreateWithNoInnerBufferTakesNoSlot)
+{
+    overflow = SolidSyslogZephyrSignalBuffer_Create(nullptr, &signal);
+    FillPool();
+
+    CHECK_IS_FALLBACK(overflow, pooled);
+    for (auto* handle : pooled)
+    {
+        CHECK_TRUE(handle != SolidSyslogNullBuffer_Get());
+    }
 }
 
 TEST(SolidSyslogZephyrSignalBufferPool, TheErrorSourceNamesEveryDetail)
