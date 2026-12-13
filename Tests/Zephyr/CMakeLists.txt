@@ -57,19 +57,7 @@ endif()
 zephyr_add_test(SolidSyslogZephyrHostnameTest
     SOURCES
         SolidSyslogZephyrHostnameTest.cpp
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
-        ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
-        ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
-        ${ZEPHYR_FAKES}/ZephyrClockFake.c
-        ${ZEPHYR_FAKES}/ZephyrKernelFake.c
         ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
 )
 

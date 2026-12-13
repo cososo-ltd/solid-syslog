@@ -68,7 +68,7 @@ extern "C"
 /* Zephyr starts the thread itself. The stand-in keeps the entry point where
  * a test could reach it, and runs nothing: an entry point does not return. */
 #define K_THREAD_DEFINE(name, stack_size, entry, p1, p2, p3, prio, options, delay) \
-    void (*const ZephyrThreadFake_Entry_##name)(void*, void*, void*) = (entry)
+    void (* const ZephyrThreadFake_Entry_##name)(void*, void*, void*) = (entry)
 
 #ifdef __cplusplus
 }

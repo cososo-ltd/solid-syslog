@@ -59,7 +59,8 @@ static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static bool ZephyrLogger_IsDestinationKnown(void* context);
 
-static uint8_t ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
+static uint8_t
+    ZephyrLogger_Ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
 static struct SolidSyslogBuffer* ZephyrLogger_RingBuffer;
 static struct SolidSyslogBuffer* ZephyrLogger_Buffer;
@@ -76,7 +77,10 @@ static struct SolidSyslog* ZephyrLogger_Instance;
 static struct k_mutex ZephyrLogger_HostLock;
 static char ZephyrLogger_Host[SOLIDSYSLOG_MAX_HOST_SIZE] = CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST;
 static atomic_t ZephyrLogger_HostVersion = ATOMIC_INIT(0);
-const struct SolidSyslogErrorSource SolidSyslogZephyrLoggerErrorSource = {"ZephyrLogger", SolidSyslogZephyrLoggerErrors_Name};
+const struct SolidSyslogErrorSource SolidSyslogZephyrLoggerErrorSource = {
+    "ZephyrLogger",
+    SolidSyslogZephyrLoggerErrors_Name
+};
 
 static atomic_t ZephyrLogger_CaptureState = ATOMIC_INIT(SOLIDSYSLOG_CAPTURE_ON);
 
@@ -148,7 +152,7 @@ static int ZephyrLogger_Init(void)
     (void) atomic_set(
         &ZephyrLogger_CaptureState,
         IS_ENABLED(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT) ? SOLIDSYSLOG_CAPTURE_UNDECIDED
-                                                                                : SOLIDSYSLOG_CAPTURE_ON
+                                                                               : SOLIDSYSLOG_CAPTURE_ON
     );
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
     ZephyrLogger_RingBuffer = SolidSyslogCircularBuffer_Create(
@@ -237,6 +241,7 @@ static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context
         SOLIDSYSLOG_DISCARD_POLICY_NEWEST,
         SOLIDSYSLOG_DISCARD_POLICY_HALT,
     };
+
     (void) context;
     return policies[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY];
 }
