@@ -76,6 +76,10 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerOrigin_None.c
     SolidSyslogZephyrLoggerScratch_Shared.c
     SolidSyslogZephyrLoggerScratch_Stack.c
+    SolidSyslogZephyrLoggerStore.c
+    SolidSyslogZephyrLoggerStoreDevice_Files.c
+    SolidSyslogZephyrLoggerStoreDevice_Flash.c
+    SolidSyslogZephyrLoggerStore_None.c
     SolidSyslogZephyrLoggerTcp.c
     SolidSyslogZephyrLoggerTcp_None.c
     SolidSyslogZephyrLoggerThread.c

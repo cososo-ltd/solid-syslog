@@ -229,6 +229,66 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT
 	range 1 65535
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
 
+DT_CHOSEN_SOLIDSYSLOG_STORE_PARTITION := solidsyslog,store-partition
+
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_CHOICE
+	prompt "Store"
+	default SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+	help
+	  Where records wait while the collector cannot be reached, and
+	  across a restart. SolidSyslogBlockStore.h describes the store. It
+	  is created with the logger, so what it is kept in has to be ready
+	  before SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+	bool "None"
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
+	bool "Files"
+	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
+	help
+	  One file for each block, on whichever filesystem is mounted where
+	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX points. A filesystem
+	  the devicetree's fstab mounts is ready in time. An application that
+	  mounts its own does so in an init hook ahead of the logger's.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
+	bool "A flash partition"
+	depends on SOLIDSYSLOG_ZEPHYR_NOR_FLASH
+	depends on $(dt_chosen_enabled,$(DT_CHOSEN_SOLIDSYSLOG_STORE_PARTITION))
+	help
+	  Directly on the partition the devicetree's chosen node
+	  solidsyslog,store-partition names, with no filesystem. The store
+	  takes the whole partition. SolidSyslogZephyrNorFlash.h says what
+	  the partition and its device have to be.
+
+endchoice
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	bool
+	default y if !SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX
+	string "Path the store's files begin with"
+	default "/lfs/syslog"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
+	help
+	  An absolute path that starts with a mount point. Each block's file
+	  is this followed by the block's number and ".log". A block is
+	  SOLIDSYSLOG_FILE_DEFAULT_BLOCK_SIZE bytes.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS
+	int "Blocks the store keeps"
+	default 65535 if SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
+	default 16
+	range 2 65535
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	help
+	  The most blocks the store holds before the discard policy applies.
+	  It is limited to what the device has, so on a flash partition the
+	  default takes all of it. SolidSyslogBlockStoreConfig's MaxBlocks
+	  has the detail.
+
 config SOLIDSYSLOG_ZEPHYR_LOGGER_HOST
 	string "Collector's name or address"
 	default ""
