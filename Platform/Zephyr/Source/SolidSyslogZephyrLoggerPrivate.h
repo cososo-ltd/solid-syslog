@@ -10,6 +10,7 @@
 #include "SolidSyslogDiscardPolicy.h"
 
 struct SolidSyslog;
+struct SolidSyslogBlockDevice;
 struct SolidSyslogBuffer;
 struct SolidSyslogEndpointHost;
 struct SolidSyslogHeaderField;
@@ -57,11 +58,15 @@ void SolidSyslogZephyrLoggerThread_ServiceOnce(void);
 void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger);
 void SolidSyslogZephyrLoggerChannel_Destroy(void);
 
-/* The store's part, one source file per Kconfig choice: a store directly on
- * a flash partition, or the one that answers the Null store for a build
- * without. */
+/* The store's part: the one that creates a block store, or the one that
+ * answers the Null store for a build without. */
 struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void);
 void SolidSyslogZephyrLoggerStore_Destroy(void);
+
+/* What the block store keeps its blocks in, one source file per Kconfig
+ * choice: files, or a flash partition. */
+struct SolidSyslogBlockDevice* SolidSyslogZephyrLoggerStoreDevice_Create(void);
+void SolidSyslogZephyrLoggerStoreDevice_Destroy(void);
 
 /* Where a record is formatted: one source file per Kconfig choice. */
 struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void);
