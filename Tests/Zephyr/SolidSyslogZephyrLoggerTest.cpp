@@ -6,6 +6,7 @@ using namespace CososoTesting;
 #include <cstring>
 #include <string>
 
+#include <zephyr/kernel.h>
 #include <zephyr/net/socket.h>
 
 #include "ErrorHandlerFake.h"
@@ -40,7 +41,8 @@ void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality* timeQ
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
-// The service thread's entry point, as the kernel stand-in keeps it.
+// The service thread, as the kernel stand-in keeps it.
+extern "C" const k_tid_t SolidSyslogZephyrLoggerThread;
 extern "C" void (* const ZephyrThreadFake_Entry_SolidSyslogZephyrLoggerThread)(void*, void*, void*);
 
 static unsigned givesBeforeTheJoin;

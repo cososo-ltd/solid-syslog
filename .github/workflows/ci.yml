@@ -1243,7 +1243,7 @@ jobs:
           '-DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION=""'
           '-DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID=""'
           '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name'
-          '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=const k_tid_t name'
+          '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=extern const k_tid_t name'
           '-DSYS_INIT(function,level,priority)='
           -DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
           '-DK_APP_BMEM(partition)='
@@ -1387,7 +1387,7 @@ jobs:
             '-DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION=""' \
             '-DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID=""' \
             '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name' \
-            '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=const k_tid_t name' \
+            '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=extern const k_tid_t name' \
             '-DSYS_INIT(function,level,priority)=' \
             -DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0 \
             '-DK_APP_BMEM(partition)=' \
@@ -1491,7 +1491,7 @@ jobs:
             '-DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION=""' \
             '-DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID=""' \
             '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name' \
-            '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=const k_tid_t name' \
+            '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=extern const k_tid_t name' \
             '-DSYS_INIT(function,level,priority)=' \
             -DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0 \
             '-DK_APP_BMEM(partition)=' \
