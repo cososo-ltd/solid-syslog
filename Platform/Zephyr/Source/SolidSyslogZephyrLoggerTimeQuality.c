@@ -4,10 +4,10 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY)
-
 #include "SolidSyslogTimeQualitySd.h"
 #include "SolidSyslogZephyrLogger.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY)
 
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void)
 {

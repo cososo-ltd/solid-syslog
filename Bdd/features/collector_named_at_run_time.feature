@@ -1,4 +1,4 @@
-@kconfig_logger
+@kconfig_logger @collector_unknown
 Feature: The collector is named while the device runs
   A logger that does not know its collector holds its records, and sends
   them once the application names one.

@@ -285,6 +285,11 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT
 	  SolidSyslogZephyrLogger_SetCaptureState. Without this the logger
 	  captures from boot.
 
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE
+	int
+	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT
+	default 0
+
 config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
 	bool "origin structured data"
 	help

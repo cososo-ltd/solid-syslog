@@ -1245,7 +1245,7 @@ jobs:
           '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name'
           '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)='
           '-DSYS_INIT(function,level,priority)='
-          '-DIS_ENABLED(symbol)=false'
+          -DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
           '-DK_APP_BMEM(partition)='
           '-DK_APP_DMEM(partition)='
           '-DK_APPMEM_PARTITION_DEFINE(name)=struct k_mem_partition name'
@@ -1389,7 +1389,7 @@ jobs:
             '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name' \
             '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=' \
             '-DSYS_INIT(function,level,priority)=' \
-            '-DIS_ENABLED(symbol)=false' \
+            -DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0 \
             '-DK_APP_BMEM(partition)=' \
             '-DK_APP_DMEM(partition)=' \
             '-DK_APPMEM_PARTITION_DEFINE(name)=struct k_mem_partition name' \
@@ -1493,7 +1493,7 @@ jobs:
             '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name' \
             '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=' \
             '-DSYS_INIT(function,level,priority)=' \
-            '-DIS_ENABLED(symbol)=false' \
+            -DCONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0 \
             '-DK_APP_BMEM(partition)=' \
             '-DK_APP_DMEM(partition)=' \
             '-DK_APPMEM_PARTITION_DEFINE(name)=struct k_mem_partition name' \
@@ -1718,7 +1718,7 @@ jobs:
           ORACLE_FORMAT: otel-jsonl
         run: >
           behave --junit --junit-directory Bdd/junit
-          --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss'
+          --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown'
           Bdd/features/
 
       - name: BDD Test Report (Windows)

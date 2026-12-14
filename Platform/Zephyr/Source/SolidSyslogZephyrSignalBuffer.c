@@ -28,12 +28,11 @@ static bool ZephyrSignalBuffer_IsFull(struct SolidSyslogBuffer* base);
 static inline struct SolidSyslogZephyrSignalBuffer* ZephyrSignalBuffer_SelfFromBase(struct SolidSyslogBuffer* base);
 
 void SolidSyslogZephyrSignalBuffer_Initialise(
-    struct SolidSyslogBuffer* base,
+    struct SolidSyslogZephyrSignalBuffer* self,
     struct SolidSyslogBuffer* inner,
     struct k_sem* signal
 )
 {
-    struct SolidSyslogZephyrSignalBuffer* self = ZephyrSignalBuffer_SelfFromBase(base);
     self->Base.Write = ZephyrSignalBuffer_Write;
     self->Base.Read = ZephyrSignalBuffer_Read;
     self->Base.IsFull = ZephyrSignalBuffer_IsFull;

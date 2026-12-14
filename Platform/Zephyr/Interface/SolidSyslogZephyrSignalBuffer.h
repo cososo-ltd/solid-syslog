@@ -9,12 +9,13 @@
 #ifndef SOLIDSYSLOGZEPHYRSIGNALBUFFER_H
 #define SOLIDSYSLOGZEPHYRSIGNALBUFFER_H
 
+#include <zephyr/kernel.h>
+
 #include "SolidSyslogExternC.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogBuffer;
-    struct k_sem;
 
     /** Create a buffer over @p inner that gives @p signal once each Write has
      *  reached @p inner. Read and IsFull are the inner buffer's own. Both

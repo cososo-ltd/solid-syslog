@@ -4,9 +4,9 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
-
 #include "SolidSyslogStackScratch.h"
+
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
 
 /* Each call formats on its caller's stack: no contention, and every logging
  * thread's stack has to hold a record. */

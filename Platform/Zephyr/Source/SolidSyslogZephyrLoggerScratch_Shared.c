@@ -4,10 +4,10 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
-
 #include "SolidSyslogSharedScratch.h"
 #include "SolidSyslogZephyrMutex.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
 
 static struct SolidSyslogMutex* ZephyrLoggerScratch_Mutex;
 static struct SolidSyslogScratch* ZephyrLoggerScratch_Instance;

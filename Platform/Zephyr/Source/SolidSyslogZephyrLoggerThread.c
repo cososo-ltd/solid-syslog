@@ -4,8 +4,6 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD)
-
 #include <stddef.h>
 
 #include <zephyr/kernel.h>
@@ -13,6 +11,8 @@
 #include "SolidSyslog.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrSignalBuffer.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD)
 
 enum
 {

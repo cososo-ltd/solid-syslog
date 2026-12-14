@@ -4,11 +4,11 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
-
 #include <stddef.h>
 
 #include "SolidSyslogOriginSd.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
 
 static inline const char* ZephyrLoggerOrigin_TextOrOmitted(const char* text);
 

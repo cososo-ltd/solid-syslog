@@ -4,8 +4,6 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
-
 #include <stddef.h>
 #include <stdint.h>
 
@@ -13,6 +11,8 @@
 #include "SolidSyslogStreamSender.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrStream.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
 
 static void ZephyrLoggerTcp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 

@@ -4,9 +4,9 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
-
 #include <stddef.h>
+
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
 
 /* For a build whose Kconfig leaves the origin element out. */
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void)

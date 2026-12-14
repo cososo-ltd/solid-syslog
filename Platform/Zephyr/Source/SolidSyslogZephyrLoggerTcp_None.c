@@ -4,9 +4,9 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
-
 #include <stddef.h>
+
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
 
 /* For a build whose Kconfig leaves TCP out. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver)

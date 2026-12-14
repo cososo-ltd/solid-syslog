@@ -4,9 +4,9 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY)
-
 #include <stddef.h>
+
+#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY)
 
 /* For a build whose Kconfig leaves the timeQuality element out. */
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void)

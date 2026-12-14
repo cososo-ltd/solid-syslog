@@ -4,8 +4,6 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP)
-
 #include <stddef.h>
 #include <stdint.h>
 
@@ -13,6 +11,8 @@
 #include "SolidSyslogUdpSender.h"
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrDatagram.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP)
 
 static void ZephyrLoggerUdp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 

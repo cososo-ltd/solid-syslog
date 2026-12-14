@@ -53,7 +53,7 @@ struct SolidSyslogBuffer* SolidSyslogZephyrSignalBuffer_Create(struct SolidSyslo
         size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&ZephyrSignalBuffer_Allocator);
         if (SolidSyslogPoolAllocator_IndexIsValid(&ZephyrSignalBuffer_Allocator, index) == true)
         {
-            SolidSyslogZephyrSignalBuffer_Initialise(&ZephyrSignalBuffer_Pool[index].Base, inner, signal);
+            SolidSyslogZephyrSignalBuffer_Initialise(&ZephyrSignalBuffer_Pool[index], inner, signal);
             handle = &ZephyrSignalBuffer_Pool[index].Base;
         }
         else

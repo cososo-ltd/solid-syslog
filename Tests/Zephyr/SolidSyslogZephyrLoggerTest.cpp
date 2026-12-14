@@ -72,7 +72,7 @@ TEST_GROUP(SolidSyslogZephyrLogger)
     }
 
     // A message long enough to fill the largest record the build allows.
-    void LogAFullSizeRecord(const char* messageId)
+    static void LogAFullSizeRecord(const char* messageId)
     {
         char longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1U];
         memset(longText, 'x', SOLIDSYSLOG_MAX_MESSAGE_SIZE);

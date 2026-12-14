@@ -49,7 +49,7 @@ enum
     ZEPHYR_LOGGER_NO_SENDER = UINT8_MAX
 };
 
-typedef struct SolidSyslogSender* (*ZephyrLoggerSenderCreateFunction)(struct SolidSyslogResolver* resolver);
+typedef struct SolidSyslogSender* (*SolidSyslogZephyrLoggerSenderCreateFunction)(struct SolidSyslogResolver* resolver);
 
 static inline void ZephyrLogger_KeepHost(const char* host);
 static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
@@ -183,11 +183,10 @@ static int ZephyrLogger_Init(void)
         ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
     (void) k_mutex_init(&ZephyrLogger_HostLock);
     ZephyrLogger_KeepHost(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST);
-    (void) atomic_set(
-        &ZephyrLogger_CaptureState,
-        IS_ENABLED(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT) ? SOLIDSYSLOG_CAPTURE_UNDECIDED
-                                                                               : SOLIDSYSLOG_CAPTURE_ON
-    );
+
+    static const enum SolidSyslogCaptureState atBoot[] = {SOLIDSYSLOG_CAPTURE_ON, SOLIDSYSLOG_CAPTURE_UNDECIDED};
+
+    (void) atomic_set(&ZephyrLogger_CaptureState, (atomic_val_t) atBoot[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE]);
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
     ZephyrLogger_RingBuffer =
         SolidSyslogCircularBuffer_Create(ZephyrLogger_Mutex, ring, sizeof(ring), ZephyrLogger_GetDiscardPolicy, NULL);
@@ -223,7 +222,7 @@ static int ZephyrLogger_Init(void)
 
 static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
 {
-    static const ZephyrLoggerSenderCreateFunction create[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX] = {
+    static const SolidSyslogZephyrLoggerSenderCreateFunction create[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX] = {
         [SOLIDSYSLOG_ZEPHYR_LOGGER_UDP] = SolidSyslogZephyrLoggerUdp_Create,
         [SOLIDSYSLOG_ZEPHYR_LOGGER_TCP] = SolidSyslogZephyrLoggerTcp_Create,
     };

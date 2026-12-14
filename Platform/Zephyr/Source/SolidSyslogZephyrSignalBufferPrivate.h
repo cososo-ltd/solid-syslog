@@ -7,12 +7,12 @@
 
 #include <stdint.h>
 
+#include <zephyr/kernel.h>
+
 #include "SolidSyslogBufferDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrSignalBufferErrors.h"
-
-struct k_sem;
 
 struct SolidSyslogZephyrSignalBuffer
 {
@@ -22,7 +22,7 @@ struct SolidSyslogZephyrSignalBuffer
 };
 
 void SolidSyslogZephyrSignalBuffer_Initialise(
-    struct SolidSyslogBuffer* base,
+    struct SolidSyslogZephyrSignalBuffer* self,
     struct SolidSyslogBuffer* inner,
     struct k_sem* signal
 );

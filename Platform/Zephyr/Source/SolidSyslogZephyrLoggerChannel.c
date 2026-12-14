@@ -4,12 +4,12 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL)
-
 #include <zephyr/app_memory/app_memdomain.h>
 
 #include "SolidSyslogZephyrChannel.h"
 #include "SolidSyslogZephyrLogger.h"
+
+#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL)
 
 /* In the channels' partition, so a thread in user mode can read the handle. */
 K_APP_BMEM(SolidSyslogZephyrChannelPartition)
