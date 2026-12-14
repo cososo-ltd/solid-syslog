@@ -3,9 +3,13 @@
 
 using namespace CososoTesting;
 
+#include <cerrno>
+#include <cstring>
+
 #include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogPrival.h"
+#include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrFlashFake.h"
@@ -30,7 +34,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFlashStore)
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
         ZephyrFlashFake_Reset();
-        // Four blocks, each with room for the largest record.
+        // Eight blocks, each with room for the largest record.
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
         ZephyrFlashFake_SetPageSizeFrom(0U, 1024U);
         (void) ZephyrInitFake_RunAPPLICATION();
@@ -39,6 +43,16 @@ TEST_GROUP(SolidSyslogZephyrLoggerFlashStore)
     void teardown() override
     {
         SolidSyslogZephyrLogger_Destroy();
+    }
+
+    // A message long enough to fill the largest record the build allows.
+    static void LogAFullSizeRecord()
+    {
+        char longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE + 1U];
+        memset(longText, 'x', SOLIDSYSLOG_MAX_MESSAGE_SIZE);
+        longText[SOLIDSYSLOG_MAX_MESSAGE_SIZE] = '\0';
+        struct SolidSyslogMessage full = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, "ID", longText};
+        SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &full);
     }
 
     static void ServiceUntilIdle()
@@ -57,4 +71,33 @@ TEST(SolidSyslogZephyrLoggerFlashStore, ARecordIsWrittenToThePartition)
     ServiceUntilIdle();
 
     CHECK_TRUE(ZephyrFlashFake_WriteCallCount() > 0U);
+}
+
+TEST(SolidSyslogZephyrLoggerFlashStore, ARecordTheCollectorDidNotTakeIsSentAfterARestart)
+{
+    ZephyrSocketFake_SetSendToFailure(ENETUNREACH);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    SolidSyslogZephyrLogger_Destroy();
+    ZephyrSocketFake_Reset();
+
+    (void) ZephyrInitFake_RunAPPLICATION();
+    ServiceUntilIdle();
+
+    // Nothing has been logged since the restart, so what leaves was kept.
+    CHECK_TRUE(ZephyrSocketFake_SendToCallCount() > 0U);
+}
+
+TEST(SolidSyslogZephyrLoggerFlashStore, AFullStoreKeepsTheBlocksKconfigAllowsAndRefusesTheNewRecord)
+{
+    ZephyrSocketFake_SetSendToFailure(ENETUNREACH);
+
+    for (int record = 0; record < 16; record++)
+    {
+        LogAFullSizeRecord();
+        ServiceUntilIdle();
+    }
+
+    // A block is erased as it is taken, and under Oldest more would be.
+    LONGS_EQUAL(3, ZephyrFlashFake_EraseCallCount());
 }

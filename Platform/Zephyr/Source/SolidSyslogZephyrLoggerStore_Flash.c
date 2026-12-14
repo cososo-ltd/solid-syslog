@@ -33,6 +33,8 @@ struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void)
     ZephyrLoggerStore_Device = SolidSyslogNorFlashBlockDevice_Create(&deviceConfig);
     const struct SolidSyslogBlockStoreConfig storeConfig = {
         .BlockDevice = ZephyrLoggerStore_Device,
+        .MaxBlocks = (size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS,
+        .GetDiscardPolicy = SolidSyslogZephyrLogger_GetDiscardPolicy,
     };
     ZephyrLoggerStore_Store = SolidSyslogBlockStore_Create(&storeConfig);
     return ZephyrLoggerStore_Store;
