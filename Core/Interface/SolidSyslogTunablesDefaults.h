@@ -14,8 +14,6 @@
  * optional SOLIDSYSLOG_USER_TUNABLES_FILE override gets a chance to win
  * first. */
 
-#include "SolidSyslogTcpConnectTimeoutFunction.h" /* the connect deadline's ceiling */
-
 /*
  * Pool-size tunables are named by ROLE, not by platform or vendor.
  *
@@ -793,10 +791,6 @@
 
 #if SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS < 1
 #error "SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS must be >= 1"
-#endif
-
-#if SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX
-#error "SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS must be <= SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX"
 #endif
 
 /**
