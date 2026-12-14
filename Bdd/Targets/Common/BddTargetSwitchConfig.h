@@ -20,10 +20,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     uint8_t BddTargetSwitchConfig_Selector(void* context);
     /* tls and mtls share the same Switching slot (BDD_TARGET_SWITCH_TLS) so
      * the TLS sender / TLS stream / underlying TCP socket get reused across
-     * the two modes. The FreeRTOS BDD target reads this at TLS Connect time
-     * to pick between the syslog-ng oracle's port 6514 (TLS) and 6515 (mTLS);
-     * the client cert is wired regardless of mode, so the port is the only
-     * thing that has to flip. */
+     * the two modes. A target that shares them reads this for each
+     * connection, to pick between the collector's TLS and mTLS ports and to
+     * decide whether the client presents its credential. */
     bool BddTargetSwitchConfig_IsMtlsMode(void);
 
 SOLIDSYSLOG_EXTERN_C_END

@@ -77,8 +77,7 @@ void BddTargetMtlsConfig_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void*
     endpoint->Port = BddTargetMtlsConfig_GetPort();
 }
 
-/* Static config - host/port never change, so version stays 0 forever and the
-   sender connects exactly once. */
+/* Static config - host and port never change, so the endpoint version stays 0. */
 uint32_t BddTargetMtlsConfig_GetEndpointVersion(void* context)
 {
     (void) context;

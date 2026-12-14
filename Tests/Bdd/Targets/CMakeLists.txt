@@ -53,6 +53,7 @@ if(SOLIDSYSLOG_POSIX)
         BddTargetCommandLineTest.cpp
         BddTargetInteractiveTest.cpp
         BddTargetServiceThreadTest.cpp
+        BddTargetSharedTlsSlotTest.cpp
         BddTargetStderrErrorHandlerTest.cpp
         BddTargetSwitchConfigTest.cpp
     )
@@ -60,6 +61,7 @@ if(SOLIDSYSLOG_POSIX)
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetBlockFiles.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Linux/BddTargetCommandLine.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetServiceThread.c
+        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetSharedTlsSlot.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetStderrErrorHandler.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Linux/BddTargetTcpConfig.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Linux/BddTargetUdpConfig.c

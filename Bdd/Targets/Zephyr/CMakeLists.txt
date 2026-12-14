@@ -61,6 +61,7 @@ target_sources(app PRIVATE
     ../Common/BddTargetNorFlashStore.c
     ../Common/BddTargetOsPrimitives_Zephyr.c
     ../Common/BddTargetSecurityPolicy_Zephyr.c
+    ../Common/BddTargetSharedTlsSlot.c
     ../Common/BddTargetStoreSettings.c
     ../Common/BddTargetSwitchConfig.c
     ../Common/BddTargetTlsConfig.c

@@ -20,6 +20,7 @@
 #include "BddBakedClientCertPem.h"
 #include "BddBakedClientKeyPem.h"
 #include "BddTargetMtlsConfig.h"
+#include "BddTargetSharedTlsSlot.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsConfig.h"
 #include "SolidSyslogAddress.h"
@@ -39,8 +40,6 @@ enum
     PEER_NAME_CAPACITY = 64
 };
 
-static const uint32_t MTLS_MODE_VERSION_BIT = 0x80000000U;
-
 /* Zephyr keeps the pointer it is given, and its PEM parser wants the
  * terminator the baked arrays do not carry. */
 static char caPem[sizeof(bdd_baked_ca_pem) + 1U];
@@ -51,8 +50,7 @@ static char clientKeyPem[sizeof(bdd_baked_client_key_pem) + 1U];
 static struct SolidSyslogStream* packStream;
 static bool packStreamIsCurrent;
 static bool packStreamIsFromThePool;
-static uint32_t settingsVersionAtCreate;
-static bool mtlsModeAtCreate;
+static uint32_t versionAtDraw;
 static sec_tag_t tags[TAG_CAPACITY];
 static char peerName[PEER_NAME_CAPACITY];
 
@@ -125,8 +123,7 @@ const struct SolidSyslogErrorSource* BddTargetTlsSender_ErrorSource(void)
 static bool RedrawingStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr)
 {
     (void) base;
-    bool settingsMoved = (BddTargetTlsConfig_GetStreamVersion(NULL) != settingsVersionAtCreate) ||
-                         (BddTargetSwitchConfig_IsMtlsMode() != mtlsModeAtCreate);
+    bool settingsMoved = BddTargetSharedTlsSlot_GetStreamVersion(NULL) != versionAtDraw;
     if (!packStreamIsCurrent || settingsMoved)
     {
         DrawPackStream();
@@ -137,8 +134,7 @@ static bool RedrawingStream_Open(struct SolidSyslogStream* base, const struct So
 static void DrawPackStream(void)
 {
     ReturnPackStream();
-    settingsVersionAtCreate = BddTargetTlsConfig_GetStreamVersion(NULL);
-    mtlsModeAtCreate = BddTargetSwitchConfig_IsMtlsMode();
+    versionAtDraw = BddTargetSharedTlsSlot_GetStreamVersion(NULL);
 
     /* NULL asks for no name and no opt-out, and "" is the opt-out. */
     const char* name = BddTargetTlsConfig_GetServerName();
@@ -268,8 +264,7 @@ static void RedrawingStream_Close(struct SolidSyslogStream* base)
 static uint32_t RedrawingStream_Version(struct SolidSyslogStream* base)
 {
     (void) base;
-    uint32_t mode = BddTargetSwitchConfig_IsMtlsMode() ? MTLS_MODE_VERSION_BIT : 0U;
-    return BddTargetTlsConfig_GetStreamVersion(NULL) ^ mode;
+    return BddTargetSharedTlsSlot_GetStreamVersion(NULL);
 }
 
 /* tls and mtls share the one sender, and differ in the port they go to. */

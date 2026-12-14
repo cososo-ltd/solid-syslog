@@ -24,6 +24,7 @@
 
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetOsPrimitives.h"
+#include "BddTargetSharedTlsSlot.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsConfig.h"
 #include "BddTargetTlsInnerStream.h"
@@ -80,7 +81,7 @@ struct SolidSyslogSender* BddTargetTlsSender_Create(struct SolidSyslogResolver* 
     tlsStreamConfig.Transport = underlyingStream;
     tlsStreamConfig.Sleep = BddTargetOsPrimitives_Sleep;
     tlsStreamConfig.Heap = wolfSslHeap;
-    tlsStreamConfig.Version = DispatchEndpointVersion;
+    tlsStreamConfig.Version = BddTargetSharedTlsSlot_GetStreamVersion;
     tlsStreamConfig.Profile = BddTargetTlsSender_Profile;
     tlsStreamConfig.Credentials = BddTargetWolfSslCredentials_Get();
     tlsStream = SolidSyslogWolfSslStream_Create(&tlsStreamConfig);
