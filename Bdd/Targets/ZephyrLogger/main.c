@@ -62,6 +62,7 @@ int main(void)
         UnusedStackBytes(k_current_get()),
         UnusedStackBytes(SolidSyslogZephyrLoggerThread)
     );
+    SolidSyslogZephyrLogger_Destroy();
     BddTargetBoard_Exit(0);
     return 0;
 }

@@ -7,6 +7,7 @@
 #include <stddef.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
 
 #include "SolidSyslog.h"
 #include "SolidSyslogZephyrLogger.h"
@@ -23,14 +24,39 @@ enum
  * not missed, and a burst of logs asks for one pass. */
 static K_SEM_DEFINE(ZephyrLoggerThread_Logged, 0, 1);
 
+static atomic_t ZephyrLoggerThread_StopAsked = ATOMIC_INIT(0);
+
+static void ZephyrLoggerThread_Run(void* unused1, void* unused2, void* unused3);
+
+K_THREAD_DEFINE(
+    SolidSyslogZephyrLoggerThread,
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE,
+    ZephyrLoggerThread_Run,
+    NULL,
+    NULL,
+    NULL,
+    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY,
+    0,
+    0
+);
+
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner)
 {
+    (void) atomic_set(&ZephyrLoggerThread_StopAsked, 0);
     return SolidSyslogZephyrSignalBuffer_Create(inner, &ZephyrLoggerThread_Logged);
 }
 
 void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer)
 {
     SolidSyslogZephyrSignalBuffer_Destroy(buffer);
+}
+
+/* The thread ends at its next pass, so it holds nothing when it goes. */
+void SolidSyslogZephyrLoggerThread_Stop(void)
+{
+    (void) atomic_set(&ZephyrLoggerThread_StopAsked, 1);
+    k_sem_give(&ZephyrLoggerThread_Logged);
+    (void) k_thread_join(SolidSyslogZephyrLoggerThread, K_FOREVER);
 }
 
 /* For a change that lets a waiting record move, which no log announces. */
@@ -59,28 +85,15 @@ void SolidSyslogZephyrLoggerThread_ServiceOnce(void)
     }
 }
 
-/* Target only: an entry point does not return, so no host test runs it. */
 static void ZephyrLoggerThread_Run(void* unused1, void* unused2, void* unused3)
 {
     (void) unused1;
     (void) unused2;
     (void) unused3;
-    for (;;)
+    while (atomic_get(&ZephyrLoggerThread_StopAsked) == 0)
     {
         SolidSyslogZephyrLoggerThread_ServiceOnce();
     }
 }
-
-K_THREAD_DEFINE(
-    SolidSyslogZephyrLoggerThread,
-    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE,
-    ZephyrLoggerThread_Run,
-    NULL,
-    NULL,
-    NULL,
-    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY,
-    0,
-    0
-);
 
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD */

@@ -31,8 +31,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     struct SolidSyslog* SolidSyslogZephyrLogger_Get(void);
 
     /** Destroy the logger and release everything it drew, for an application
-     *  that shuts logging down. No thread may be logging, and with the
-     *  service thread built the application stops that thread first. */
+     *  that shuts logging down. No thread may be logging. With the service
+     *  thread built, this ends that thread first and waits for it, which can
+     *  take as long as the pass it is in; the thread is not started again.
+     *  Not to be called from the service thread or from an ISR. */
     void SolidSyslogZephyrLogger_Destroy(void);
 
     /** The channel onto the logger, for SolidSyslogChannel_Log from a thread

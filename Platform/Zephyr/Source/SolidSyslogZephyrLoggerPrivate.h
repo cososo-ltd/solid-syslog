@@ -7,6 +7,8 @@
 
 #include <stdint.h>
 
+#include <zephyr/kernel.h>
+
 struct SolidSyslog;
 struct SolidSyslogBuffer;
 struct SolidSyslogEndpointHost;
@@ -39,10 +41,12 @@ void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData
  * or the one for a build that leaves the thread out. */
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner);
 void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer);
+void SolidSyslogZephyrLoggerThread_Stop(void);
 void SolidSyslogZephyrLoggerThread_Wake(void);
 
 /* One turn of the service thread: a pass, then the wait the pass asks for. */
 void SolidSyslogZephyrLoggerThread_ServiceOnce(void);
+extern const k_tid_t SolidSyslogZephyrLoggerThread;
 
 /* The channel's part: the one that creates a channel onto the logger, or the
  * one for a build without. */

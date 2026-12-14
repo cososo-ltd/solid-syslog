@@ -18,6 +18,10 @@ void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer
     (void) buffer;
 }
 
+void SolidSyslogZephyrLoggerThread_Stop(void)
+{
+}
+
 void SolidSyslogZephyrLoggerThread_Wake(void)
 {
 }

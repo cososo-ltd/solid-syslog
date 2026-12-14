@@ -90,6 +90,7 @@ struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
 
 void SolidSyslogZephyrLogger_Destroy(void)
 {
+    SolidSyslogZephyrLoggerThread_Stop();
     SolidSyslogZephyrLoggerChannel_Destroy();
     SolidSyslog_Destroy(ZephyrLogger_Instance);
     ZephyrLogger_Instance = NULL;
