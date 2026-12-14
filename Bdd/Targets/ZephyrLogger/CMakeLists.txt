@@ -1,0 +1,51 @@
+# The Zephyr BDD target whose logger the Zephyr pack creates from Kconfig.
+#
+# A Zephyr application, as ../Zephyr is: the repository's root CMakeLists.txt
+# does not reach this directory. docs/builds.md has the commands.
+cmake_minimum_required(VERSION 3.28.0)
+
+# SolidSyslog reaches this application as a Zephyr module, named by path.
+list(APPEND EXTRA_ZEPHYR_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../..)
+
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(SolidSyslogBddTargetZephyrLogger LANGUAGES C)
+
+# The console the BDD targets share, and the Zephyr target's board seam. There
+# is no pipeline: prj.conf is the wiring.
+target_sources(app PRIVATE
+    main.c
+    ../Zephyr/BddTargetBoard.c
+    ../Zephyr/BddTargetBoardClock_System.c
+    ../Zephyr/BddTargetBoardRun_Semihosting.c
+    ../Zephyr/Stdio.c
+    ../Common/BddTargetCustomSd.c
+    ../Common/BddTargetErrorText.c
+    ../Common/BddTargetInteractive.c
+    ../Common/BddTargetMessageSettings.c
+    ../Common/BddTargetOsPrimitives_Zephyr.c
+)
+
+target_include_directories(app PRIVATE ../Common ../Zephyr)
+
+# The harness reads the message size the target was built with from this
+# mirror, as it does for every target.
+set(SOLIDSYSLOG_BDD_MAX_MESSAGE_SIZE ${CONFIG_SOLIDSYSLOG_MAX_MESSAGE_SIZE})
+configure_file(
+    ${CMAKE_CURRENT_LIST_DIR}/../../features/steps/solidsyslog_tunables.py.in
+    ${CMAKE_CURRENT_LIST_DIR}/../../features/steps/solidsyslog_tunables.py
+    @ONLY
+)
+
+# -Wpedantic is left out, because Zephyr's headers use GNU extensions.
+target_compile_options(app PRIVATE -Wall -Wextra -Werror)
+
+# What this build compiled against, in the record every lane uploads beside its
+# results.
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/VersionRecord.cmake)
+find_package(Git QUIET)
+file(STRINGS ${ZEPHYR_BASE}/VERSION zephyr_version_lines REGEX "^(VERSION_MAJOR|VERSION_MINOR|PATCHLEVEL) = [0-9]+$")
+list(TRANSFORM zephyr_version_lines REPLACE "^.* = " "")
+list(JOIN zephyr_version_lines "." zephyr_version)
+solidsyslog_tree_revision(zephyr_tag zephyr_commit ${ZEPHYR_BASE})
+solidsyslog_json_upstream(zephyr_upstream "ZEPHYR_BASE" "${ZEPHYR_BASE}" "${zephyr_version}" "${zephyr_tag}" "${zephyr_commit}")
+solidsyslog_write_version_record_of("Zephyr" "\"Zephyr\": [${zephyr_upstream}]" "ZEPHYR")

@@ -20,6 +20,14 @@ config SOLIDSYSLOG_ZEPHYR_MUTEX
 	help
 	  Build SolidSyslogZephyrMutex, which fills the Mutex role.
 
+config SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
+	bool "Buffer that wakes the service thread"
+	default y
+	depends on MULTITHREADING
+	help
+	  A Buffer that wraps another and gives a semaphore after each write,
+	  so that the thread calling SolidSyslog_Service can wait for a record.
+
 config SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
 	bool "Atomic counter over atomic_t"
 	default y
@@ -155,6 +163,231 @@ config SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY
 
 endmenu
 
+# A logger the pack creates and wires before main() runs, from the symbols
+# below. An application that wires its own pipeline leaves this off.
+
+menuconfig SOLIDSYSLOG_ZEPHYR_LOGGER
+	bool "Logger created and wired from Kconfig"
+	depends on SOLIDSYSLOG_ZEPHYR_MUTEX && SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
+	depends on SOLIDSYSLOG_ZEPHYR_RESOLVER && SOLIDSYSLOG_ZEPHYR_HOSTNAME
+	depends on SOLIDSYSLOG_ZEPHYR_CLOCK && SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME
+	depends on SOLIDSYSLOG_ZEPHYR_DATAGRAM || SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Create a logger at application initialisation, with its buffer,
+	  senders, structured data and service thread, as the symbols here
+	  describe. SolidSyslogZephyrLogger_Get returns it, and
+	  SolidSyslogZephyrLogger.h holds what can be changed while it runs.
+
+if SOLIDSYSLOG_ZEPHYR_LOGGER
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+	bool "Send over UDP"
+	default y
+	depends on SOLIDSYSLOG_ZEPHYR_DATAGRAM
+	help
+	  Build a UDP sender into the logger. The build fails where neither
+	  this nor SOLIDSYSLOG_ZEPHYR_LOGGER_TCP is on.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+	bool "Send over TCP"
+	depends on SOLIDSYSLOG_ZEPHYR_STREAM
+	help
+	  Build a TCP sender into the logger. With UDP as well, the
+	  application moves between the two with
+	  SolidSyslogZephyrLogger_SelectTransport.
+
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT_CHOICE
+	prompt "Transport at boot"
+	help
+	  The transport the logger sends over until the application selects
+	  another.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_UDP
+	bool "UDP"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TCP
+	bool "TCP"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+
+endchoice
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT
+	int
+	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_UDP
+	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TCP
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT
+	int "Collector's UDP port"
+	default 514
+	range 1 65535
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT
+	int "Collector's TCP port"
+	default 601
+	range 1 65535
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_HOST
+	string "Collector's name or address"
+	default ""
+	help
+	  A name or a numeric address. Left empty, the logger holds its
+	  records until the application names the collector with
+	  SolidSyslogZephyrLogger_SetHost.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME
+	string "APP-NAME"
+	default ""
+	help
+	  The APP-NAME of every record. Left empty, a record carries the nil
+	  value.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES
+	int "Records the buffer holds"
+	default 8
+	range 1 65535
+	help
+	  The number of records of SOLIDSYSLOG_MAX_MESSAGE_SIZE that wait in
+	  RAM between a call to log and the service thread. The buffer's
+	  storage is that many records, whatever their length.
+
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY_CHOICE
+	prompt "When a record does not fit"
+	default SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_OLDEST
+	help
+	  What the buffer does with a record it has no room for.
+	  SolidSyslogDiscardPolicy.h describes each.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_OLDEST
+	bool "Discard the oldest record"
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_NEWEST
+	bool "Discard the new record"
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_HALT
+	bool "Halt"
+
+endchoice
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY
+	int
+	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_OLDEST
+	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_NEWEST
+	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_HALT
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT
+	bool "Hold records until the application decides whether to capture"
+	help
+	  Start with the capture state undecided, so that records wait in the
+	  buffer until the application calls
+	  SolidSyslogZephyrLogger_SetCaptureState. Without this the logger
+	  captures from boot.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE
+	int
+	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT
+	default 0
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
+	bool "origin structured data"
+	help
+	  Add the origin element to every record, from the strings below. An
+	  empty string leaves its parameter out.
+
+if SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SOFTWARE
+	string "software"
+	default ""
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION
+	string "swVersion"
+	default ""
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID
+	string "enterpriseId"
+	default ""
+
+endif # SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY
+	bool "timeQuality structured data"
+	help
+	  Add the timeQuality element to every record. The application
+	  defines SolidSyslogZephyrLogger_GetTimeQuality, and a build without
+	  that function does not link.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
+	bool "Service thread"
+	default y
+	depends on SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
+	help
+	  Define a thread that calls SolidSyslog_Service, sleeping until a
+	  record is logged or the application changes what the logger may
+	  send. Without it the application calls SolidSyslog_Service itself.
+
+if SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE
+	int "Service thread's stack, in bytes"
+	default 4096
+	help
+	  The service thread formats nothing, and it resolves, connects and
+	  sends, so what it needs follows the network stack more than the
+	  record size.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY
+	int "Service thread's priority"
+	default 14
+	help
+	  A Zephyr thread priority. A thread that logs is never held up by
+	  the service thread, whatever this is.
+
+endif # SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY
+	int "Initialisation priority"
+	default 90
+	range 0 99
+	help
+	  The logger is created at the APPLICATION level, at this priority.
+	  Anything that logs during initialisation runs after it.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL
+	bool "Channel for threads in user mode"
+	default y if USERSPACE
+	depends on SOLIDSYSLOG_ZEPHYR_CHANNEL
+	help
+	  Create a channel onto the logger, which
+	  SolidSyslogZephyrLogger_GetChannel returns. A build without this
+	  does not link a call to that function.
+
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_CHOICE
+	prompt "Where a record is formatted"
+	default SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_STACK
+	help
+	  A trade between stack and contention.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_STACK
+	bool "On the stack of the thread that logs"
+	help
+	  No thread waits on another to format. Every thread that logs needs
+	  room on its stack for a record of SOLIDSYSLOG_MAX_MESSAGE_SIZE, and
+	  with USERSPACE that is its privileged stack.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED
+	bool "In one buffer the logger keeps, under a mutex"
+	help
+	  One buffer of SOLIDSYSLOG_MAX_MESSAGE_SIZE serves every thread, and
+	  a thread that logs waits while another formats. It takes a second
+	  mutex, which the default of SOLIDSYSLOG_MUTEX_POOL_SIZE follows.
+
+endchoice
+
+endif # SOLIDSYSLOG_ZEPHYR_LOGGER
+
 # One symbol for each of the library's tunables that a Zephyr build reads.
 # SolidSyslogTunablesDefaults.h describes each and holds its limits, which
 # fail the compile for a value outside them. scripts/check_zephyr_kconfig.py
@@ -242,6 +475,13 @@ config SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE
 	help
 	  Sets SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
 
+config SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE
+	int "Signal buffers"
+	default 1
+	depends on SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
+	help
+	  Sets SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE, which SolidSyslogTunablesDefaults.h describes.
+
 config SOLIDSYSLOG_UDP_SENDER_POOL_SIZE
 	int "UDP senders"
 	default 1
@@ -298,6 +538,7 @@ config SOLIDSYSLOG_ORIGIN_SD_POOL_SIZE
 
 config SOLIDSYSLOG_MUTEX_POOL_SIZE
 	int "mutexes"
+	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED
 	default 1
 	depends on SOLIDSYSLOG_ZEPHYR_MUTEX
 	help

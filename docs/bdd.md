@@ -56,6 +56,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API), with its store on raw flash | `behave-cmsis-lwip-norflash` - the target built by the `cmsis-cross-lwip-norflash` preset, running the `@store` scenarios and no others | `syslog-ng-cmsis-lwip-norflash`, same shape |
 | Zephyr | `behave-zephyr` (the Zephyr image carries QEMU + Behave), running the scenarios the target's roles can meet | `syslog-ng-zephyr`, same shape |
 | Zephyr, with its store on raw flash | `behave-zephyr-norflash` - the same image, told in `BDD_TARGET_STORE_PATH` to keep its store on the flash, running the `@store` scenarios and no others | `syslog-ng-zephyr` |
+| Zephyr, with the logger its Kconfig wires | `behave-zephyr-logger` - the application in `Bdd/Targets/ZephyrLogger`, running the `@kconfig_logger` scenarios and no others | `syslog-ng-zephyr` |
 | Windows | `behave` on the runner | `otelcol-contrib` (no compose; runner-direct) |
 | VxWorks 6.4 | `behave` natively on the development machine, driving QEMU on a build machine through the VxWorks 6.4 runner (`Bdd/Targets/VxWorks64/Run-VxWorks64Bdd.ps1`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | FreeRTOS (lwIP Raw API) on the NUCLEO-F767ZI | `behave` natively on the development machine, driving the board over its serial port and resetting it through its debug probe (`Bdd/Targets/Boards/NucleoF767zi/Run-NucleoF767ziBdd.ps1 -Target lwip`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
@@ -190,6 +191,8 @@ etc.) without rewriting feature tags.
 | `@isolated_caller` | Needs a caller the target's kernel isolates from the logger, which logs through a Channel. Run on Linux, whose caller is a second process, and selected for the Zephyr target, under QEMU and on the NUCLEO-F767ZI, whose caller is a thread in user mode; excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 | `@caller_memory_fault` | Needs a caller that can hand the channel memory it cannot read, and a kernel that ends the caller for it. Carried alongside `@isolated_caller`, and excluded on Linux, whose caller sends its request by value. |
 | `@channel_loss` | Needs a channel that can lose a request before it reaches the logger, and a caller that can outrun the logger. Run on Linux, excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
+| `@collector_unknown` | Needs a target that can be told to forget its collector, and holds its records until it is named again. Excluded on Linux and Windows, whose targets always have one. |
+| `@kconfig_logger` | Runs on the Zephyr application whose logger the pack creates from Kconfig, and is the only tag that application's runner selects. A scenario carries it where the application can be told everything the scenario needs while it runs: its transports, its collector and its message. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 
@@ -319,11 +322,11 @@ docker compose -f .devcontainer/docker-compose.yml exec gcc \
 
 # Run Behave
 docker compose -f .devcontainer/docker-compose.yml run --rm behave-linux \
-    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault'
+    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault and not @collector_unknown'
 
 # The same over the passthrough wiring
 docker compose -f .devcontainer/docker-compose.yml run --rm -e BDD_BUFFER=passthrough behave-linux \
-    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered and not @caller_memory_fault'
+    behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered and not @caller_memory_fault and not @collector_unknown'
 ```
 
 For the QEMU targets (cross-build the ELF, then run Behave via QEMU

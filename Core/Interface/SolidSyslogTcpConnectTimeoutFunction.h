@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "SolidSyslogExternC.h"
+#include "SolidSyslogTunables.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
@@ -22,6 +23,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
  *  also keeps the conversion to a stack's own units within 32-bit signed
  *  arithmetic on every target. */
 #define SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX 300000U
+
+#if SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX
+#error "SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS must be <= SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX"
+#endif
 
     /** Returns the bounded-connect deadline in milliseconds, at most
      *  SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX. Called at the start of every

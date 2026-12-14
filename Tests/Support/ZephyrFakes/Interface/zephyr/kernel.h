@@ -37,6 +37,11 @@ extern "C"
         uint32_t lock_count;
     };
 
+    struct k_sem
+    {
+        uint32_t count;
+    };
+
     /* What a memory domain is given. The adapters only name one. */
     struct k_mem_partition
     {
@@ -50,6 +55,29 @@ extern "C"
     int k_mutex_init(struct k_mutex* mutex);
     int k_mutex_lock(struct k_mutex* mutex, k_timeout_t timeout);
     int k_mutex_unlock(struct k_mutex* mutex);
+
+    struct k_thread
+    {
+        uint32_t id;
+    };
+
+    typedef struct k_thread* k_tid_t;
+
+    int k_thread_join(struct k_thread* thread, k_timeout_t timeout);
+
+    void k_sem_give(struct k_sem* sem);
+    int k_sem_take(struct k_sem* sem, k_timeout_t timeout);
+
+/* Zephyr places the semaphore in a section of its own. The stand-in needs
+ * only the object. */
+#define K_SEM_DEFINE(name, initial_count, count_limit) struct k_sem name = {(initial_count)}
+
+/* Zephyr starts the thread itself. The stand-in keeps the entry point where
+ * a test can reach it, and runs nothing. */
+#define K_THREAD_DEFINE(name, stack_size, entry, p1, p2, p3, prio, options, delay) \
+    static struct k_thread ZephyrThreadFake_Thread_##name;                         \
+    const k_tid_t name = &ZephyrThreadFake_Thread_##name;                          \
+    void (* const ZephyrThreadFake_Entry_##name)(void*, void*, void*) = (entry)
 
 #ifdef __cplusplus
 }

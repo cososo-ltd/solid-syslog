@@ -34,6 +34,7 @@ own, which is on wherever what the class needs is on:
 | Symbol | Builds | Needs |
 |---|---|---|
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_MUTEX` | the mutex | `MULTITHREADING` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER` | the buffer that gives a semaphore after each write | `MULTITHREADING` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER` | the atomic counter | nothing more |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_CHANNEL` | the channel | nothing more |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | `SYS_CLOCK_EXISTS` |
@@ -48,6 +49,10 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_NOR_FLASH` | the NOR flash | `FLASH`, `FLASH_MAP` and `FLASH_PAGE_LAYOUT` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY` | the HMAC-SHA256 policy | `PSA_CRYPTO`, `PSA_WANT_ALG_HMAC`, `PSA_WANT_ALG_SHA_256` and `PSA_WANT_KEY_TYPE_HMAC` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY` | the AES-256-GCM policy | `PSA_CRYPTO`, `PSA_WANT_ALG_GCM` and `PSA_WANT_KEY_TYPE_AES` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER` | a logger created and wired from Kconfig | the mutex, the atomic counter, the resolver, the three callbacks, and the datagram or the stream |
+
+`CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER` is off unless you turn it on. [A logger from prj.conf](setup.md#a-logger-from-prjconf) has what
+it builds.
 
 The stream has no symbol for TLS. A TLS stream in a build without
 `NET_SOCKETS_SOCKOPT_TLS` is created, and fails each Open with a report,

@@ -1,0 +1,57 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Cozens Software Solutions Limited
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-PolyForm-Internal-Use-1.0.0 OR LicenseRef-COSOSO-Commercial
+ */
+
+#ifndef SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H
+#define SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H
+
+#include <stdint.h>
+
+struct SolidSyslog;
+struct SolidSyslogBuffer;
+struct SolidSyslogEndpointHost;
+struct SolidSyslogHeaderField;
+struct SolidSyslogResolver;
+struct SolidSyslogSender;
+struct SolidSyslogStructuredData;
+
+/* The collector's host as it stands, and a number that moves when it does:
+ * what each transport's endpoint is made from. */
+void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host);
+uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context);
+
+/* The APP-NAME Kconfig names, as a header-field callback. It reads only
+ * constants, so it runs in user mode as well as in supervisor mode. */
+void SolidSyslogZephyrLogger_WriteAppName(struct SolidSyslogHeaderField* field, void* context);
+
+/* Each is one of two source files, which the build chooses between: the one
+ * that creates the piece, or the one that answers NULL for a build without. */
+struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogResolver* resolver);
+struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver);
+struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
+struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
+void SolidSyslogZephyrLoggerUdp_Destroy(void);
+void SolidSyslogZephyrLoggerTcp_Destroy(void);
+void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin);
+void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData* timeQuality);
+
+/* The service thread's part: the one that defines the thread and wakes it,
+ * or the one for a build that leaves the thread out. */
+struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner);
+void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer);
+void SolidSyslogZephyrLoggerThread_Stop(void);
+void SolidSyslogZephyrLoggerThread_Wake(void);
+
+/* One turn of the service thread: a pass, then the wait the pass asks for. */
+void SolidSyslogZephyrLoggerThread_ServiceOnce(void);
+
+/* The channel's part: the one that creates a channel onto the logger, or the
+ * one for a build without. */
+void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger);
+void SolidSyslogZephyrLoggerChannel_Destroy(void);
+
+/* Where a record is formatted: one source file per Kconfig choice. */
+struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void);
+void SolidSyslogZephyrLoggerScratch_Destroy(void);
+
+#endif /* SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H */

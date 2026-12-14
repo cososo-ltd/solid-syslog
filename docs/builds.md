@@ -333,6 +333,16 @@ it under QEMU. `bdd-zephyr-norflash-syslogng` runs the store's again, with the
 store directly on a flash. `Bdd/Targets/Zephyr/README.md` has the command that
 runs the pair.
 
+A second application, `Bdd/Targets/ZephyrLogger`, wires nothing: its `prj.conf`
+turns on the logger the Zephyr pack creates. It is built the same way, into a
+directory of its own:
+
+```bash
+west build -b mps2/an385 -d build/zephyr-logger-mps2-an385 Bdd/Targets/ZephyrLogger
+```
+
+`build-zephyr` builds it and `bdd-zephyr-logger-syslogng` runs it.
+
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`
 
 Both build against `Tests/Fixtures/TunableOverrides.h`, proving

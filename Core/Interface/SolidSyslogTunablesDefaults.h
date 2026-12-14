@@ -14,8 +14,6 @@
  * optional SOLIDSYSLOG_USER_TUNABLES_FILE override gets a chance to win
  * first. */
 
-#include "SolidSyslogTcpConnectTimeoutFunction.h" /* the connect deadline's ceiling */
-
 /*
  * Pool-size tunables are named by ROLE, not by platform or vendor.
  *
@@ -301,6 +299,25 @@
 
 #if SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE < 1
 #error "SOLIDSYSLOG_PASSTHROUGH_BUFFER_POOL_SIZE must be >= 1"
+#endif
+
+/**
+ * Number of signal buffers a platform pack's static pool can
+ * simultaneously hold. A signal buffer wraps another Buffer and wakes
+ * the thread that calls SolidSyslog_Service after each Write. Each
+ * instance is tiny (vtable + two pointers).
+ *
+ * One serves one logger. Bump via SOLIDSYSLOG_USER_TUNABLES_FILE for
+ * each further logger whose service thread waits to be woken.
+ *
+ * Floor: 1. Sub-floor values rejected at compile time.
+ */
+#ifndef SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE
+#define SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE 1U
+#endif
+
+#if SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE < 1
+#error "SOLIDSYSLOG_SIGNAL_BUFFER_POOL_SIZE must be >= 1"
 #endif
 
 /**
@@ -774,10 +791,6 @@
 
 #if SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS < 1
 #error "SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS must be >= 1"
-#endif
-
-#if SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS > SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX
-#error "SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS must be <= SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS_MAX"
 #endif
 
 /**

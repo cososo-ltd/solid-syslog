@@ -72,6 +72,154 @@ zephyr_add_test(SolidSyslogZephyrMutexTest
         ErrorHandlerFake
 )
 
+zephyr_add_test(SolidSyslogZephyrSignalBufferTest
+    SOURCES
+        SolidSyslogZephyrSignalBufferTest.cpp
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBuffer.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferErrorsName.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferStatic.c
+        ${ZEPHYR_FAKES}/ZephyrSemFake.c
+    LIBRARIES
+        ConfigLockFake
+        ErrorHandlerFake
+)
+
+# The logger takes its timestamps from the pack's clock, which Microsoft's C
+# library cannot build, so its suites are not built there either.
+if(NOT MSVC)
+    # The logger the pack wires from Kconfig, over the pack's own classes and
+    # the fakes beneath them.
+    zephyr_add_test(SolidSyslogZephyrLoggerTest
+        SOURCES
+            SolidSyslogZephyrLoggerTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Shared.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannel.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelUserMode.c
+            ${ZEPHYR_FAKES}/ZephyrUserModeFake.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBuffer.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferStatic.c
+            ${ZEPHYR_FAKES}/ZephyrSemFake.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagramStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+            ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    # What the application's Kconfig would say. The port is not 514, whose two
+    # bytes are the same in either order.
+    target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
+        CONFIG_USERSPACE=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE=2048
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY=7
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.test"
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SOFTWARE="pump"
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID="32473"
+        # Newest, which the default does not give.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+        # One for the buffer and one for the shared scratch.
+        SOLIDSYSLOG_MUTEX_POOL_SIZE=2U
+    )
+
+    # The same logger as a different Kconfig would build it: TCP alone, neither
+    # optional element, no collector named, capture undecided at boot, and Halt.
+    zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
+        SOURCES
+            SolidSyslogZephyrLoggerTcpOnlyTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+            ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    target_compile_definitions(SolidSyslogZephyrLoggerTcpOnlyTest PRIVATE
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        # Halt.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=2
+        # Undecided.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=1
+    )
+endif()
+
 # Both modes of the one class: the system call as a direct call, and as a trap
 # into its verification function, which only a build with user mode compiles.
 zephyr_add_test(SolidSyslogZephyrChannelTest

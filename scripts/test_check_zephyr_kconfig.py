@@ -132,6 +132,10 @@ class ZephyrKconfigTest(unittest.TestCase):
             self.output.getvalue(),
         )
 
+    def test_a_number_the_zephyr_pack_owns_is_not_held_to_the_header(self):
+        self.given_file(KCONFIG, a_symbol("SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT", 514))
+        self.assertEqual(0, self.run_main())
+
     def test_a_symbol_that_is_not_a_number_is_not_held_to_the_header(self):
         self.given_file(
             KCONFIG,
