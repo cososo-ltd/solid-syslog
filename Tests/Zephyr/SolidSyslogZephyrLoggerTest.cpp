@@ -228,6 +228,18 @@ TEST(SolidSyslogZephyrLogger, ARecordWaitsWhileNoHostIsKnownAndLeavesOnceOneIs)
     STRCMP_EQUAL("late.test", ZephyrSocketFake_LastHost());
 }
 
+TEST(SolidSyslogZephyrLogger, ThePassThatLooksForTheCollectorTakesTheHostsLock)
+{
+    SolidSyslogZephyrLogger_SetHost("");
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ZephyrMutexFake_Reset();
+
+    (void) SolidSyslog_Service(SolidSyslogZephyrLogger_Get());
+
+    CALLED_FAKE(ZephyrMutexFake_Lock, TWICE);
+    CALLED_FAKE(ZephyrMutexFake_Unlock, TWICE);
+}
+
 TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
 {
     SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
