@@ -7,12 +7,15 @@
 
 #include <stdint.h>
 
+#include "SolidSyslogDiscardPolicy.h"
+
 struct SolidSyslog;
 struct SolidSyslogBuffer;
 struct SolidSyslogEndpointHost;
 struct SolidSyslogHeaderField;
 struct SolidSyslogResolver;
 struct SolidSyslogSender;
+struct SolidSyslogStore;
 struct SolidSyslogStructuredData;
 
 /* The collector's host as it stands, and a number that moves when it does:
@@ -23,6 +26,10 @@ uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context);
 /* The APP-NAME Kconfig names, as a header-field callback. It reads only
  * constants, so it runs in user mode as well as in supervisor mode. */
 void SolidSyslogZephyrLogger_WriteAppName(struct SolidSyslogHeaderField* field, void* context);
+
+/* What Kconfig chose for a record that does not fit, for the buffer, the
+ * logger and the store alike. */
+enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* context);
 
 /* Each is one of two source files, which the build chooses between: the one
  * that creates the piece, or the one that answers NULL for a build without. */
@@ -49,6 +56,12 @@ void SolidSyslogZephyrLoggerThread_ServiceOnce(void);
  * one for a build without. */
 void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger);
 void SolidSyslogZephyrLoggerChannel_Destroy(void);
+
+/* The store's part, one source file per Kconfig choice: a store directly on
+ * a flash partition, or the one that answers the Null store for a build
+ * without. */
+struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void);
+void SolidSyslogZephyrLoggerStore_Destroy(void);
 
 /* Where a record is formatted: one source file per Kconfig choice. */
 struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void);
