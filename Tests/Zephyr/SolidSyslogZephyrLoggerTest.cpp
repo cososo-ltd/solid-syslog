@@ -6,6 +6,7 @@ using namespace CososoTesting;
 #include <cstring>
 #include <string>
 
+#include <zephyr/kernel.h>
 #include <zephyr/net/socket.h>
 
 #include "ErrorHandlerFake.h"
@@ -39,6 +40,19 @@ void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality* timeQ
 
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
+
+// The service thread, as the kernel stand-in keeps it.
+extern "C" const k_tid_t SolidSyslogZephyrLoggerThread;
+extern "C" void (* const ZephyrThreadFake_Entry_SolidSyslogZephyrLoggerThread)(void*, void*, void*);
+
+static unsigned givesBeforeTheJoin;
+
+// What the thread does once the join's caller has woken it.
+static void RunTheServiceThreadToItsEnd()
+{
+    givesBeforeTheJoin = ZephyrSemFake_GiveCallCount();
+    ZephyrThreadFake_Entry_SolidSyslogZephyrLoggerThread(nullptr, nullptr, nullptr);
+}
 
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrLogger)
@@ -338,6 +352,30 @@ TEST(SolidSyslogZephyrLogger, DestroyReleasesEverythingTheLoggerDrew)
     }
 
     CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogZephyrLogger, DestroyWaitsForTheServiceThreadToEnd)
+{
+    SolidSyslogZephyrLogger_Destroy();
+
+    CALLED_FAKE(ZephyrKernelFake_Join, ONCE);
+    POINTERS_EQUAL(SolidSyslogZephyrLoggerThread, ZephyrKernelFake_LastJoined());
+    CHECK_TRUE(ZephyrKernelFake_LastJoinWaitedForever());
+
+    (void) ZephyrInitFake_RunAPPLICATION();
+}
+
+TEST(SolidSyslogZephyrLogger, DestroyWakesTheServiceThreadWhichEndsBeforeTheLoggerGoes)
+{
+    ZephyrSemFake_Reset();
+    ZephyrKernelFake_SetJoinHook(RunTheServiceThreadToItsEnd);
+
+    SolidSyslogZephyrLogger_Destroy();
+
+    LONGS_EQUAL(1, givesBeforeTheJoin);
+    CALLED_FAKE(ZephyrSemFake_Take, NEVER);
+
+    (void) ZephyrInitFake_RunAPPLICATION();
 }
 
 TEST(SolidSyslogZephyrLogger, ThereIsNoLoggerAfterDestroy)
