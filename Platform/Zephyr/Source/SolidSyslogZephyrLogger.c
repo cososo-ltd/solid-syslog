@@ -276,11 +276,13 @@ static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context
     return policies[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY];
 }
 
-/* The first byte alone is read, which SetHost writes whole. */
 static bool ZephyrLogger_IsDestinationKnown(void* context)
 {
     (void) context;
-    return ZephyrLogger_Host[0] != '\0';
+    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
+    bool isKnown = ZephyrLogger_Host[0] != '\0';
+    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
+    return isKnown;
 }
 
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context)
