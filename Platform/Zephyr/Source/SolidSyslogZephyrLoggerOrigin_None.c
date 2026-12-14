@@ -14,4 +14,9 @@ struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void)
     return NULL;
 }
 
+void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin)
+{
+    (void) origin;
+}
+
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN */

@@ -30,6 +30,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  level of Zephyr's start-up, so it is there from main onwards. */
     struct SolidSyslog* SolidSyslogZephyrLogger_Get(void);
 
+    /** Destroy the logger and release everything it drew, for an application
+     *  that shuts logging down. No thread may be logging, and with the
+     *  service thread built the application stops that thread first. */
+    void SolidSyslogZephyrLogger_Destroy(void);
+
     /** The channel onto the logger, for SolidSyslogChannel_Log from a thread
      *  in user mode, which cannot reach the logger itself. It carries the
      *  APP-NAME Kconfig names. The handle is in

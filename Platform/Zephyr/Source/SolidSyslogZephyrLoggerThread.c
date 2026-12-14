@@ -28,6 +28,11 @@ struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidS
     return SolidSyslogZephyrSignalBuffer_Create(inner, &ZephyrLoggerThread_Logged);
 }
 
+void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer)
+{
+    SolidSyslogZephyrSignalBuffer_Destroy(buffer);
+}
+
 /* For a change that lets a waiting record move, which no log announces. */
 void SolidSyslogZephyrLoggerThread_Wake(void)
 {

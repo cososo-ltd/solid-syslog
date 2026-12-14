@@ -21,4 +21,10 @@ struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void)
     return ZephyrLoggerScratch_Instance;
 }
 
+void SolidSyslogZephyrLoggerScratch_Destroy(void)
+{
+    SolidSyslogSharedScratch_Destroy(ZephyrLoggerScratch_Instance);
+    SolidSyslogZephyrMutex_Destroy(ZephyrLoggerScratch_Mutex);
+}
+
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED */

@@ -90,6 +90,28 @@ struct SolidSyslog* SolidSyslogZephyrLogger_Get(void)
     return ZephyrLogger_Instance;
 }
 
+void SolidSyslogZephyrLogger_Destroy(void)
+{
+    SolidSyslogZephyrLoggerChannel_Destroy();
+    SolidSyslog_Destroy(ZephyrLogger_Instance);
+    ZephyrLogger_Instance = NULL;
+    SolidSyslogZephyrLoggerScratch_Destroy();
+    SolidSyslogMetaSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META]);
+    SolidSyslogZephyrLoggerTimeQuality_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_TIME_QUALITY]);
+    SolidSyslogZephyrLoggerOrigin_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN]);
+    SolidSyslogZephyrAtomicCounter_Destroy(ZephyrLogger_Counter);
+    if (ZephyrLogger_SenderCount > 1U)
+    {
+        SolidSyslogSwitchingSender_Destroy(ZephyrLogger_Sender);
+    }
+    SolidSyslogZephyrLoggerTcp_Destroy();
+    SolidSyslogZephyrLoggerUdp_Destroy();
+    SolidSyslogZephyrResolver_Destroy(ZephyrLogger_Resolver);
+    SolidSyslogZephyrLoggerThread_UnwrapBuffer(ZephyrLogger_Buffer);
+    SolidSyslogCircularBuffer_Destroy(ZephyrLogger_RingBuffer);
+    SolidSyslogZephyrMutex_Destroy(ZephyrLogger_Mutex);
+}
+
 void SolidSyslogZephyrLogger_SetHost(const char* host)
 {
     ZephyrLogger_KeepHost(host);

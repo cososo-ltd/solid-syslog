@@ -15,4 +15,8 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogRe
     return NULL;
 }
 
+void SolidSyslogZephyrLoggerUdp_Destroy(void)
+{
+}
+
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP */

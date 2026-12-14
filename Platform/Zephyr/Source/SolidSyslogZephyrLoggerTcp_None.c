@@ -15,4 +15,8 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogRe
     return NULL;
 }
 
+void SolidSyslogZephyrLoggerTcp_Destroy(void)
+{
+}
+
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP */

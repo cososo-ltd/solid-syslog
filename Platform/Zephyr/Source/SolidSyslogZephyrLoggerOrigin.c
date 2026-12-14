@@ -22,6 +22,11 @@ struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void)
     return SolidSyslogOriginSd_Create(&config);
 }
 
+void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin)
+{
+    SolidSyslogOriginSd_Destroy(origin);
+}
+
 /* An empty Kconfig string leaves the parameter out. */
 static inline const char* ZephyrLoggerOrigin_TextOrOmitted(const char* text)
 {

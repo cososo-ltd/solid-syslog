@@ -30,10 +30,15 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogRe
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
+void SolidSyslogZephyrLoggerUdp_Destroy(void);
+void SolidSyslogZephyrLoggerTcp_Destroy(void);
+void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin);
+void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData* timeQuality);
 
 /* The service thread's part: the one that defines the thread and wakes it,
  * or the one for a build that leaves the thread out. */
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner);
+void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer);
 void SolidSyslogZephyrLoggerThread_Wake(void);
 
 /* One turn of the service thread: a pass, then the wait the pass asks for. */
@@ -42,8 +47,10 @@ void SolidSyslogZephyrLoggerThread_ServiceOnce(void);
 /* The channel's part: the one that creates a channel onto the logger, or the
  * one for a build without. */
 void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger);
+void SolidSyslogZephyrLoggerChannel_Destroy(void);
 
 /* Where a record is formatted: one source file per Kconfig choice. */
 struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void);
+void SolidSyslogZephyrLoggerScratch_Destroy(void);
 
 #endif /* SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H */

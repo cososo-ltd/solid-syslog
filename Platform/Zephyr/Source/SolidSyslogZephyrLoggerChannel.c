@@ -24,6 +24,12 @@ void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger)
     ZephyrLoggerChannel_Instance = SolidSyslogZephyrChannel_Create(&config);
 }
 
+void SolidSyslogZephyrLoggerChannel_Destroy(void)
+{
+    SolidSyslogZephyrChannel_Destroy(ZephyrLoggerChannel_Instance);
+    ZephyrLoggerChannel_Instance = NULL;
+}
+
 struct SolidSyslogChannel* SolidSyslogZephyrLogger_GetChannel(void)
 {
     return ZephyrLoggerChannel_Instance;

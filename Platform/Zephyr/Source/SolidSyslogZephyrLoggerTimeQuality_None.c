@@ -14,4 +14,9 @@ struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void
     return NULL;
 }
 
+void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData* timeQuality)
+{
+    (void) timeQuality;
+}
+
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY */

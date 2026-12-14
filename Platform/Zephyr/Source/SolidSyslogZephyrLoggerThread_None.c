@@ -13,6 +13,11 @@ struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidS
     return inner;
 }
 
+void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer)
+{
+    (void) buffer;
+}
+
 void SolidSyslogZephyrLoggerThread_Wake(void)
 {
 }

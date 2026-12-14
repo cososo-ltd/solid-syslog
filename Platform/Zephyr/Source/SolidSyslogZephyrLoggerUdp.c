@@ -35,6 +35,13 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogRe
     return ZephyrLoggerUdp_Sender;
 }
 
+void SolidSyslogZephyrLoggerUdp_Destroy(void)
+{
+    SolidSyslogUdpSender_Destroy(ZephyrLoggerUdp_Sender);
+    SolidSyslogZephyrDatagram_Destroy(ZephyrLoggerUdp_Datagram);
+    SolidSyslogZephyrAddress_Destroy(ZephyrLoggerUdp_Address);
+}
+
 static void ZephyrLoggerUdp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
