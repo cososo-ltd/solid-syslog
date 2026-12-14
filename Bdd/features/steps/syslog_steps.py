@@ -952,6 +952,21 @@ def step_client_sends_message(context):
     time.sleep(0.2)
 
 
+def set_collector(context, host):
+    reply = send_command(context.interactive_process, f"set host {host}")
+    assert "set: invalid" not in reply, f"BDD target refused `set host {host}`: {reply}"
+
+
+@when("the client forgets the collector")
+def step_client_forgets_collector(context):
+    set_collector(context, "")
+
+
+@when('the client names the collector "{host}"')
+def step_client_names_collector(context, host):
+    set_collector(context, host)
+
+
 def run_isolated_caller(context, request):
     """Run the target's isolated caller for one request, and keep its reply.
 

@@ -6,6 +6,7 @@ Feature: TCP message delivery
   Win32-thread-driven example (S13.18). The same scenario pins both
   wirings against their respective oracle (syslog-ng / OTel collector).
 
+  @kconfig_logger
   Scenario: Message delivered over TCP
     Given the syslog oracle is running
     When the BDD target sends a syslog message with transport tcp
