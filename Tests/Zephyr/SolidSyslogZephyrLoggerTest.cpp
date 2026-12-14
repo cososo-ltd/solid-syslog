@@ -16,7 +16,6 @@ using namespace CososoTesting;
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
-#include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrHostnameFake.h"
@@ -38,6 +37,9 @@ void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality* timeQ
     timeQuality->SyncAccuracyMicroseconds = 250U;
 }
 
+// Zephyr runs it before main.
+extern "C" int ZephyrInitFake_RunAPPLICATION(void);
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrLogger)
 {
@@ -50,12 +52,12 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
         ZephyrSemFake_Reset();
-        ZephyrLoggerTestHelper_Init();
+        (void) ZephyrInitFake_RunAPPLICATION();
     }
 
     void teardown() override
     {
-        ZephyrLoggerTestHelper_Teardown();
+        SolidSyslogZephyrLogger_Destroy();
     }
 
     std::string SentField(int index)
@@ -311,4 +313,27 @@ TEST(SolidSyslogZephyrLogger, ALogFormatsInTheSharedScratchUnderALockOfItsOwn)
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
 
     CALLED_FAKE(ZephyrMutexFake_Lock, TWICE);
+}
+
+TEST(SolidSyslogZephyrLogger, DestroyReleasesEverythingTheLoggerDrew)
+{
+    ErrorHandlerFake_Install(nullptr);
+
+    for (int i = 0; i < 3; i++)
+    {
+        SolidSyslogZephyrLogger_Destroy();
+        (void) ZephyrInitFake_RunAPPLICATION();
+    }
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogZephyrLogger, ThereIsNoLoggerAfterDestroy)
+{
+    SolidSyslogZephyrLogger_Destroy();
+
+    POINTERS_EQUAL(nullptr, SolidSyslogZephyrLogger_Get());
+    POINTERS_EQUAL(nullptr, SolidSyslogZephyrLogger_GetChannel());
+
+    (void) ZephyrInitFake_RunAPPLICATION();
 }

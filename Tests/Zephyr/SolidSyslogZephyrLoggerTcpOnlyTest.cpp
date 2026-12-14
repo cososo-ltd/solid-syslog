@@ -18,7 +18,6 @@ using namespace CososoTesting;
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerErrors.h"
-#include "SolidSyslogZephyrLoggerTestHelper.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrKernelFake.h"
@@ -27,6 +26,9 @@ using namespace CososoTesting;
 
 // The build this suite is of: TCP alone, no optional structured data, no
 // collector named, capture undecided at boot, and a full buffer halts.
+// Zephyr runs it before main.
+extern "C" int ZephyrInitFake_RunAPPLICATION(void);
+
 // clang-format off
 TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
 {
@@ -38,12 +40,12 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
         ZephyrMutexFake_Reset();
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
-        ZephyrLoggerTestHelper_Init();
+        (void) ZephyrInitFake_RunAPPLICATION();
     }
 
     void teardown() override
     {
-        ZephyrLoggerTestHelper_Teardown();
+        SolidSyslogZephyrLogger_Destroy();
     }
 
     static void NameTheCollectorAndCapture()

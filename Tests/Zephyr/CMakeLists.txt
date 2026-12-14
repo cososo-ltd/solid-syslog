@@ -85,11 +85,16 @@ zephyr_add_test(SolidSyslogZephyrSignalBufferTest
 )
 
 # The logger the pack wires from Kconfig, over the pack's own classes and
-# the fakes beneath them. The helper compiles the logger's source into itself.
+# the fakes beneath them.
 zephyr_add_test(SolidSyslogZephyrLoggerTest
     SOURCES
         SolidSyslogZephyrLoggerTest.cpp
-        SolidSyslogZephyrLoggerTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Shared.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannel.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrChannelStatic.c
@@ -162,7 +167,8 @@ target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
 zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
     SOURCES
         SolidSyslogZephyrLoggerTcpOnlyTest.cpp
-        SolidSyslogZephyrLoggerTcpOnlyTestHelper.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+        ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
