@@ -41,7 +41,7 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerTls_Create(struct SolidSyslogRe
         .SecurityTags = ZephyrLoggerTls_Tags,
         .SecurityTagCount = (size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT,
         .PeerHostname = ZephyrLoggerTls_PeerName[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST],
-        .VerifyPeerName = true,
+        .VerifyPeerName = (CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK != 0),
     };
     const struct SolidSyslogZephyrStreamConfig streamConfig = {.Tls = &tls};
     ZephyrLoggerTls_Address = SolidSyslogZephyrAddress_Create();
