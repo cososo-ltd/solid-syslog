@@ -1,0 +1,44 @@
+/* The partition the logger keeps its store on, for QEMU's mps2-an385. */
+
+#include <mem.h>
+
+/ {
+	chosen {
+		solidsyslog,store-partition = &bdd_store_blocks;
+		zephyr,secure-storage-its-partition = &bdd_its;
+	};
+
+	/* A NOR flash the machine does not have: a file on the host, reached
+	 * through semihosting. QEMU resolves the name against its working
+	 * directory, and the harness removes the file around each scenario. */
+	bdd_flash_controller: bdd-flash-controller {
+		compatible = "zephyr,semihost-flash";
+		filename = "solidsyslog-flash.img";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		bdd_flash: flash@0 {
+			compatible = "soc-nv-flash";
+			reg = <0x00000000 DT_SIZE_M(1)>;
+			erase-block-size = <4096>;
+			write-block-size = <1>;
+
+			partitions {
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				/* Where PSA keeps the store's key. */
+				bdd_its: partition@0 {
+					label = "its";
+					reg = <0x00000000 DT_SIZE_K(64)>;
+				};
+
+				bdd_store_blocks: partition@10000 {
+					label = "store-blocks";
+					reg = <0x00010000 DT_SIZE_K(960)>;
+				};
+			};
+		};
+	};
+};

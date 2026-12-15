@@ -5,9 +5,13 @@
 /** @file
  *  The logger the pack wires for a Zephyr application from Kconfig. The
  *  application creates nothing: it turns the logger on in Kconfig, and logs
- *  through the handle this header gives it. */
+ *  through the handle this header gives it. The functions that change the
+ *  logger are for after it has been created; creation starts it as Kconfig
+ *  says. */
 #ifndef SOLIDSYSLOGZEPHYRLOGGER_H
 #define SOLIDSYSLOGZEPHYRLOGGER_H
+
+#include <stdbool.h>
 
 #include "SolidSyslogCaptureState.h"
 #include "SolidSyslogExternC.h"
@@ -46,10 +50,12 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  not link. */
     struct SolidSyslogChannel* SolidSyslogZephyrLogger_GetChannel(void);
 
-    /** Name the collector, for a device that learns it while it runs. The
-     *  host is copied, up to SOLIDSYSLOG_MAX_HOST_SIZE - 1 bytes, and the
-     *  sender resolves it before the next record it sends. It starts as the
-     *  host Kconfig names. */
+    /** Name the collector: a name or a numeric address. The logger starts
+     *  with none, and holds its records until it is given one, so call this
+     *  once the device can send - the network is up and whatever the
+     *  transport needs is in place. The host is copied, up to
+     *  SOLIDSYSLOG_MAX_HOST_SIZE - 1 bytes, and the sender resolves it before
+     *  the next record it sends. An empty host holds the records again. */
     void SolidSyslogZephyrLogger_SetHost(const char* host);
 
     /** Choose the transport the next record leaves by, among those Kconfig
@@ -62,6 +68,13 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  answer may change while the device runs. SolidSyslogConfig's
      *  GetCaptureState says what each state does to a record. */
     void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state);
+
+    /** Say whether the store may be used. The logger starts as Kconfig
+     *  says, ready or not, and asks at each service pass. While the store is
+     *  not ready a record waits in the buffer, and what the store is kept in
+     *  is not read or written. SolidSyslogConfig's IsStoreReady has the
+     *  detail. Defined only in a build whose Kconfig gives the logger a store. */
+    void SolidSyslogZephyrLogger_SetStoreReady(bool isReady);
 
     /** Yours to define, in a build whose Kconfig turns the timeQuality
      *  element on; a build that does not define it does not link. The logger

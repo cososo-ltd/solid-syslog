@@ -229,13 +229,118 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT
 	range 1 65535
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_HOST
-	string "Collector's name or address"
-	default ""
+DT_CHOSEN_SOLIDSYSLOG_STORE_PARTITION := solidsyslog,store-partition
+
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_CHOICE
+	prompt "Store"
+	default SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
 	help
-	  A name or a numeric address. Left empty, the logger holds its
-	  records until the application names the collector with
-	  SolidSyslogZephyrLogger_SetHost.
+	  Where records wait while the collector cannot be reached, and
+	  across a restart. SolidSyslogBlockStore.h describes the store. It
+	  first reads and writes what it is kept in at the logger's first
+	  service pass, or later with
+	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+	bool "None"
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
+	bool "Files"
+	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
+	help
+	  One file for each block, on whichever filesystem is mounted where
+	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX points.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
+	bool "A flash partition"
+	depends on SOLIDSYSLOG_ZEPHYR_NOR_FLASH
+	depends on $(dt_chosen_enabled,$(DT_CHOSEN_SOLIDSYSLOG_STORE_PARTITION))
+	help
+	  Directly on the partition the devicetree's chosen node
+	  solidsyslog,store-partition names, with no filesystem. The store
+	  takes the whole partition. SolidSyslogZephyrNorFlash.h says what
+	  the partition and its device have to be.
+
+endchoice
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	bool
+	default y if !SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX
+	string "Path the store's files begin with"
+	default "/lfs/syslog"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
+	help
+	  An absolute path that starts with a mount point. Each block's file
+	  is this followed by the block's number and ".log". A block is
+	  SOLIDSYSLOG_FILE_DEFAULT_BLOCK_SIZE bytes.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS
+	int "Blocks the store keeps"
+	default 65535 if SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
+	default 16
+	range 2 65535
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	help
+	  The most blocks the store holds before the discard policy applies.
+	  It is limited to what the device has, so on a flash partition the
+	  default takes all of it. SolidSyslogBlockStoreConfig's MaxBlocks
+	  has the detail.
+
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_CHOICE
+	prompt "Protection of stored records"
+	default SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_NONE
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	help
+	  What seals each record the store keeps. A keyed policy works under
+	  the PSA key SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID names, and a
+	  record that cannot be sealed is lost, so a keyed policy starts the
+	  store not ready: the application calls
+	  SolidSyslogZephyrLogger_SetStoreReady once the key is there.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_NONE
+	bool "None"
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256
+	bool "HMAC-SHA256, which detects a changed record"
+	depends on SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY
+	select SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM
+	bool "AES-256-GCM, which also keeps a record from being read"
+	depends on SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY
+	select SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+
+endchoice
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID
+	hex "PSA key id of the store's key"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256 || SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM
+	help
+	  The id PSA Crypto knows the key by. It has no default, and a build
+	  with a keyed policy and no id is refused when it is configured. The
+	  key itself is never in Kconfig: the device holds it, as a
+	  persistent key or one the application imports, and may replace it
+	  under the same id. SolidSyslogZephyrHmacSha256Policy.h and
+	  SolidSyslogZephyrAesGcmPolicy.h say what the key has to permit.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+	bool "Leave the store alone until the application says it is ready"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	help
+	  Start with the store not ready, so that records wait in the buffer
+	  and what the store is kept in is not read or written until the
+	  application calls SolidSyslogZephyrLogger_SetStoreReady. For a
+	  volume mounted
+	  after the logger's first service pass. Without this the store is
+	  used from that pass. A keyed policy turns it on.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY
+	int
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+	default 1
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME
 	string "APP-NAME"

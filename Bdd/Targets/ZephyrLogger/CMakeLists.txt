@@ -14,6 +14,10 @@ project(SolidSyslogBddTargetZephyrLogger LANGUAGES C)
 # is no pipeline: prj.conf is the wiring.
 target_sources(app PRIVATE
     main.c
+    BddTargetLoggerKey.c
+    BddTargetLoggerKey_None.c
+    BddTargetLoggerKeyAttributes_AesGcm.c
+    BddTargetLoggerKeyAttributes_HmacSha256.c
     ../Zephyr/BddTargetBoard.c
     ../Zephyr/BddTargetBoardClock_System.c
     ../Zephyr/BddTargetBoardRun_Semihosting.c
@@ -26,6 +30,18 @@ target_sources(app PRIVATE
 )
 
 target_include_directories(app PRIVATE ../Common ../Zephyr)
+
+# The volume of a store in files is a whole file, chosen by what Kconfig
+# builds in.
+if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES)
+    target_sources(app PRIVATE
+        BddTargetLoggerVolume_Disk.c
+        ../Zephyr/BddTargetDisk.c
+        ../Zephyr/BddTargetFileStore_Disk.c
+    )
+else()
+    target_sources(app PRIVATE BddTargetLoggerVolume_None.c)
+endif()
 
 # The harness reads the message size the target was built with from this
 # mirror, as it does for every target.

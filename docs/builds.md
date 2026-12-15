@@ -341,7 +341,17 @@ directory of its own:
 west build -b mps2/an385 -d build/zephyr-logger-mps2-an385 Bdd/Targets/ZephyrLogger
 ```
 
-`build-zephyr` builds it and `bdd-zephyr-logger-syslogng` runs it.
+The same application builds twice more with a store its Kconfig wires, each
+from an extra configuration file and devicetree overlay beside its `prj.conf`:
+
+```bash
+west build -b mps2/an385 -d build/zephyr-logger-files-mps2-an385 Bdd/Targets/ZephyrLogger \
+    -- -DEXTRA_CONF_FILE=store-files.conf -DEXTRA_DTC_OVERLAY_FILE=store-files.overlay
+west build -b mps2/an385 -d build/zephyr-logger-flash-mps2-an385 Bdd/Targets/ZephyrLogger \
+    -- -DEXTRA_CONF_FILE=store-flash.conf -DEXTRA_DTC_OVERLAY_FILE=store-flash.overlay
+```
+
+`build-zephyr` builds all three and `bdd-zephyr-logger-syslogng` runs them.
 
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`
 

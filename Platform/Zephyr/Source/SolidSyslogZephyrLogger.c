@@ -22,7 +22,6 @@
 #include "SolidSyslogEndpointHost.h"
 #include "SolidSyslogHeaderField.h"
 #include "SolidSyslogMetaSd.h"
-#include "SolidSyslogNullStore.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogSwitchingSender.h"
 #include "SolidSyslogTunables.h"
@@ -57,7 +56,6 @@ static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErro
 static int ZephyrLogger_Init(void);
 static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void);
 static uint8_t ZephyrLogger_SelectSender(void* context);
-static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context);
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static bool ZephyrLogger_IsDestinationKnown(void* context);
 
@@ -94,6 +92,7 @@ void SolidSyslogZephyrLogger_Destroy(void)
     SolidSyslogZephyrLoggerChannel_Destroy();
     SolidSyslog_Destroy(ZephyrLogger_Instance);
     ZephyrLogger_Instance = NULL;
+    SolidSyslogZephyrLoggerStore_Destroy();
     SolidSyslogZephyrLoggerScratch_Destroy();
     SolidSyslogMetaSd_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META]);
     SolidSyslogZephyrLoggerTimeQuality_Destroy(ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_TIME_QUALITY]);
@@ -183,14 +182,19 @@ static int ZephyrLogger_Init(void)
     static uint8_t
         ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
     (void) k_mutex_init(&ZephyrLogger_HostLock);
-    ZephyrLogger_KeepHost(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST);
+    ZephyrLogger_KeepHost("");
 
     static const enum SolidSyslogCaptureState atBoot[] = {SOLIDSYSLOG_CAPTURE_ON, SOLIDSYSLOG_CAPTURE_UNDECIDED};
 
     (void) atomic_set(&ZephyrLogger_CaptureState, (atomic_val_t) atBoot[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE]);
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
-    ZephyrLogger_RingBuffer =
-        SolidSyslogCircularBuffer_Create(ZephyrLogger_Mutex, ring, sizeof(ring), ZephyrLogger_GetDiscardPolicy, NULL);
+    ZephyrLogger_RingBuffer = SolidSyslogCircularBuffer_Create(
+        ZephyrLogger_Mutex,
+        ring,
+        sizeof(ring),
+        SolidSyslogZephyrLogger_GetDiscardPolicy,
+        NULL
+    );
     ZephyrLogger_Buffer = SolidSyslogZephyrLoggerThread_WrapBuffer(ZephyrLogger_RingBuffer);
     ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
     ZephyrLogger_Sender = ZephyrLogger_CreateSender();
@@ -208,13 +212,14 @@ static int ZephyrLogger_Init(void)
         .Clock = SolidSyslogZephyr_GetTimestamp,
         .GetHostname = SolidSyslogZephyr_GetHostname,
         .GetAppName = SolidSyslogZephyrLogger_WriteAppName,
-        .Store = SolidSyslogNullStore_Get(),
+        .Store = SolidSyslogZephyrLoggerStore_Create(),
         .Scratch = SolidSyslogZephyrLoggerScratch_Create(),
         .Sd = ZephyrLogger_Sd,
         .SdCount = (size_t) ZEPHYR_LOGGER_SD_COUNT,
-        .GetDiscardPolicy = ZephyrLogger_GetDiscardPolicy,
+        .GetDiscardPolicy = SolidSyslogZephyrLogger_GetDiscardPolicy,
         .IsDestinationKnown = ZephyrLogger_IsDestinationKnown,
         .GetCaptureState = ZephyrLogger_GetCaptureState,
+        .IsStoreReady = SolidSyslogZephyrLoggerStore_IsReady,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     SolidSyslogZephyrLoggerChannel_Create(ZephyrLogger_Instance);
@@ -265,7 +270,7 @@ static uint8_t ZephyrLogger_SelectSender(void* context)
 }
 
 /* Kconfig numbers its choice in this order. */
-static enum SolidSyslogDiscardPolicy ZephyrLogger_GetDiscardPolicy(void* context)
+enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* context)
 {
     static const enum SolidSyslogDiscardPolicy policies[] = {
         SOLIDSYSLOG_DISCARD_POLICY_OLDEST,

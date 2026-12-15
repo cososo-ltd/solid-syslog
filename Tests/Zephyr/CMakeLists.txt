@@ -95,6 +95,7 @@ if(NOT MSVC)
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Shared.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
@@ -151,7 +152,6 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE=2048
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY=7
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.test"
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
@@ -176,6 +176,7 @@ if(NOT MSVC)
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
@@ -208,7 +209,6 @@ if(NOT MSVC)
     target_compile_definitions(SolidSyslogZephyrLoggerTcpOnlyTest PRIVATE
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=1
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST=""
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=1
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
@@ -217,6 +217,212 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=2
         # Undecided.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=1
+    )
+    # The same logger with a store directly on the flash partition the
+    # devicetree chooses: UDP alone, and nothing optional.
+    zephyr_add_test(SolidSyslogZephyrLoggerFlashStoreTest
+        SOURCES
+            SolidSyslogZephyrLoggerFlashStoreTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreDevice_Flash.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStorePolicy_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagramStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlash.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Assumed.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Reported.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrFlashFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    target_compile_definitions(SolidSyslogZephyrLoggerFlashStoreTest PRIVATE
+        SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=1
+        # The one partition the flash fake holds.
+        ZEPHYR_FAKES_PARTITION_ID_OF_solidsyslog_store_partition=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
+        # Newest, which a store given no policy does not apply.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=1
+    )
+
+    # The flash store again, sealed with AES-256-GCM, which waits for the
+    # application.
+    zephyr_add_test(SolidSyslogZephyrLoggerSealedFlashStoreTest
+        SOURCES
+            SolidSyslogZephyrLoggerSealedFlashStoreTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreDevice_Flash.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStorePolicy_AesGcm.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAesGcmPolicy.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAesGcmPolicyStatic.c
+            ${ZEPHYR_FAKES}/ZephyrPsaFake.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagramStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlash.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Assumed.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashReadback_Reported.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrNorFlashStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrFlashFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    target_compile_definitions(SolidSyslogZephyrLoggerSealedFlashStoreTest PRIVATE
+        SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID=0x30000002
+        # The one partition the flash fake holds.
+        ZEPHYR_FAKES_PARTITION_ID_OF_solidsyslog_store_partition=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
+        # Newest, which a store given no policy does not apply.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=0
+    )
+
+    # The same logger with a store in files sealed with HMAC-SHA-256, which
+    # waits for the application: UDP alone, and the service thread.
+    zephyr_add_test(SolidSyslogZephyrLoggerFileStoreTest
+        SOURCES
+            SolidSyslogZephyrLoggerFileStoreTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreDevice_Files.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStorePolicy_HmacSha256.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHmacSha256Policy.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHmacSha256PolicyStatic.c
+            ${ZEPHYR_FAKES}/ZephyrPsaFake.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBuffer.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSignalBufferStatic.c
+            ${ZEPHYR_FAKES}/ZephyrSemFake.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagram.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrDatagramStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrFsFile.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrFsFileStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrFsFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    target_compile_definitions(SolidSyslogZephyrLoggerFileStoreTest PRIVATE
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID=0x30000001
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE=2048
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY=7
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX="/lfs/syslog"
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
+        # Newest, which a store given no policy does not apply.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=0
     )
 endif()
 

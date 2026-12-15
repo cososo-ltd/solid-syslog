@@ -107,10 +107,13 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  answer is true sends. The store's own events are raised as they
          *  would be for a collector that is down, and so is the buffer's
          *  discard policy when the store keeps nothing. The question is about
-         *  the device, not the collector: whether it yet knows where the
-         *  collector is, for a destination read from configuration that
-         *  arrives after the first events are logged. A collector that is
-         *  known but unreachable is what the sender's delivery events report.
+         *  the device, not the collector: whether it is yet able to send. It
+         *  covers everything of the device's own that sending waits on - where
+         *  the collector is, for a destination read from configuration that
+         *  arrives after the first events are logged, a network that is not
+         *  yet up, and credentials not yet provisioned. A collector the device
+         *  is ready for but cannot reach is what the sender's delivery events
+         *  report.
          *  SolidSyslogPassthroughBuffer sends on the task that logs and never
          *  reaches this gate. NULL means known. */
         SolidSyslogDestinationKnownFunction IsDestinationKnown;

@@ -13,7 +13,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     {
         /** The one partition the flash map holds. */
         ZEPHYR_FLASH_FAKE_PARTITION_ID = 3,
-        ZEPHYR_FLASH_FAKE_DEVICE_BYTES = 4096,
+        ZEPHYR_FLASH_FAKE_DEVICE_BYTES = 32768,
         ZEPHYR_FLASH_FAKE_PAGE_BYTES = 256,
         /** Where the partition starts on the device, and how long it is,
          *  until a test says otherwise. */

@@ -14,6 +14,13 @@
 
 #include <zephyr/device.h>
 
+/* The devicetree's part: a chosen node is its property's name, and a test
+ * build says which partition that is with a definition of
+ * ZEPHYR_FAKES_PARTITION_ID_OF_<property>. */
+#define DT_CHOSEN(property) property
+#define DT_PARTITION_ID(node) ZEPHYR_FAKES_PARTITION_ID_OF(node)
+#define ZEPHYR_FAKES_PARTITION_ID_OF(node) ZEPHYR_FAKES_PARTITION_ID_OF_##node
+
 #ifdef __cplusplus
 extern "C"
 {

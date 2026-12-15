@@ -67,6 +67,8 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrKernelFake_Reset();
         ZephyrSemFake_Reset();
         (void) ZephyrInitFake_RunAPPLICATION();
+        SolidSyslogZephyrLogger_SetHost("collector.test");
+        ZephyrSemFake_Reset();
     }
 
     void teardown() override
@@ -119,6 +121,17 @@ TEST_GROUP(SolidSyslogZephyrLogger)
 
 // clang-format on
 
+TEST(SolidSyslogZephyrLogger, NothingLeavesUntilTheApplicationNamesTheCollector)
+{
+    SolidSyslogZephyrLogger_Destroy();
+    (void) ZephyrInitFake_RunAPPLICATION();
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+}
+
 TEST(SolidSyslogZephyrLogger, AMessageLoggedAfterInitLeavesAsOneDatagram)
 {
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
@@ -127,7 +140,7 @@ TEST(SolidSyslogZephyrLogger, AMessageLoggedAfterInitLeavesAsOneDatagram)
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
 }
 
-TEST(SolidSyslogZephyrLogger, TheDatagramGoesToTheHostAndUdpPortKconfigNames)
+TEST(SolidSyslogZephyrLogger, TheDatagramGoesToTheHostTheApplicationNamesAndTheUdpPortKconfigNames)
 {
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();

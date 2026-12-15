@@ -12,6 +12,8 @@
 #include "BddTargetErrorText.h"
 #include "BddTargetInteractive.h"
 #include "BddTargetIsolatedCaller.h"
+#include "BddTargetLoggerKey.h"
+#include "BddTargetLoggerVolume.h"
 #include "BddTargetMessageSettings.h"
 
 #include "SolidSyslog.h"
@@ -37,6 +39,9 @@ enum
 /* The service thread, which the pack defines. */
 extern const k_tid_t SolidSyslogZephyrLoggerThread;
 
+/* The harness's collector, as QEMU's network names it. */
+static const char DEFAULT_HOST[] = "syslog-ng";
+
 static void ReportError(void* context, const struct SolidSyslogErrorEvent* event);
 static void OnSwitch(const char* name);
 static bool OnSet(const char* name, const char* value);
@@ -47,7 +52,10 @@ int main(void)
 {
     BddTargetBoard_Init();
     SolidSyslog_SetErrorHandler(ReportError, NULL);
-    BddTargetMessageSettings_Reset(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST);
+    BddTargetMessageSettings_Reset(DEFAULT_HOST);
+    SolidSyslogZephyrLogger_SetHost(DEFAULT_HOST);
+    BddTargetLoggerVolume_Mount();
+    BddTargetLoggerKey_Provision();
     BddTargetInteractive_Run(
         SolidSyslogZephyrLogger_Get(),
         BddTargetMessageSettings_Message(),
@@ -151,9 +159,17 @@ static bool OnSet(const char* name, const char* value)
         unsigned long seconds = 0U;
         ok = BddTargetMessageSettings_TryParseNumber(value, &seconds) && BddTargetBoardClock_Set((uint32_t) seconds);
     }
+    else if ((strcmp(name, "store") == 0) || (strcmp(name, "security-policy") == 0))
+    {
+        /* Kconfig chose both when the image was built. */
+    }
+    else if (strcmp(name, "errors-fatal") == 0)
+    {
+        /* No error ends this target. */
+    }
     else
     {
-        ok = BddTargetMessageSettings_SetByName(name, value);
+        ok = BddTargetLoggerKey_SetByName(name, value) || BddTargetMessageSettings_SetByName(name, value);
     }
     return ok;
 }
