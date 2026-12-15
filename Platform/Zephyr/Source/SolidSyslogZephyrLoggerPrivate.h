@@ -38,10 +38,12 @@ enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* con
  * that creates the piece, or the one that answers NULL for a build without. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver);
+struct SolidSyslogSender* SolidSyslogZephyrLoggerTls_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
 void SolidSyslogZephyrLoggerUdp_Destroy(void);
 void SolidSyslogZephyrLoggerTcp_Destroy(void);
+void SolidSyslogZephyrLoggerTls_Destroy(void);
 void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin);
 void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData* timeQuality);
 

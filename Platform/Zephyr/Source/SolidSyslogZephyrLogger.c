@@ -102,6 +102,7 @@ void SolidSyslogZephyrLogger_Destroy(void)
     {
         SolidSyslogSwitchingSender_Destroy(ZephyrLogger_Sender);
     }
+    SolidSyslogZephyrLoggerTls_Destroy();
     SolidSyslogZephyrLoggerTcp_Destroy();
     SolidSyslogZephyrLoggerUdp_Destroy();
     SolidSyslogZephyrResolver_Destroy(ZephyrLogger_Resolver);
@@ -231,6 +232,7 @@ static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
     static const SolidSyslogZephyrLoggerSenderCreateFunction create[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX] = {
         [SOLIDSYSLOG_ZEPHYR_LOGGER_UDP] = SolidSyslogZephyrLoggerUdp_Create,
         [SOLIDSYSLOG_ZEPHYR_LOGGER_TCP] = SolidSyslogZephyrLoggerTcp_Create,
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_TLS] = SolidSyslogZephyrLoggerTls_Create,
     };
     /* Packed, and kept: a switching sender reads it for as long as it lives. */
     static struct SolidSyslogSender* senders[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX];
