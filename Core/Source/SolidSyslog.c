@@ -147,6 +147,12 @@ static void SolidSyslog_InstallDestinationKnown(
     SolidSyslogDestinationKnownFunction configured,
     void* context
 );
+static bool SolidSyslog_StoreAlwaysReady(void* context);
+static void SolidSyslog_InstallStoreReady(
+    struct SolidSyslog* self,
+    SolidSyslogStoreReadyFunction configured,
+    void* context
+);
 static enum SolidSyslogCaptureState SolidSyslog_CaptureAlwaysOn(void* context);
 static void SolidSyslog_InstallCaptureState(
     struct SolidSyslog* self,
@@ -181,6 +187,7 @@ void SolidSyslog_Initialise(
     SolidSyslog_InstallEventReporting(self, config->IsEventReportingOn, config->EventReportingContext);
     SolidSyslog_InstallDestinationKnown(self, config->IsDestinationKnown, config->DestinationKnownContext);
     SolidSyslog_InstallCaptureState(self, config->GetCaptureState, config->CaptureStateContext);
+    SolidSyslog_InstallStoreReady(self, config->IsStoreReady, config->StoreReadyContext);
 }
 
 void SolidSyslog_Cleanup(struct SolidSyslog* self)
@@ -221,6 +228,8 @@ static void SolidSyslog_ResetToDefaults(struct SolidSyslog* self)
     self->EventReportingContext = NULL;
     self->IsDestinationKnown = SolidSyslog_DestinationAlwaysKnown;
     self->DestinationKnownContext = NULL;
+    self->IsStoreReady = SolidSyslog_StoreAlwaysReady;
+    self->StoreReadyContext = NULL;
     self->GetCaptureState = SolidSyslog_CaptureAlwaysOn;
     self->CaptureStateContext = NULL;
     self->CaptureState = SOLIDSYSLOG_CAPTURE_ON;
@@ -431,6 +440,25 @@ static void SolidSyslog_InstallCaptureState(
     }
 }
 
+static bool SolidSyslog_StoreAlwaysReady(void* context)
+{
+    (void) context;
+    return true;
+}
+
+static void SolidSyslog_InstallStoreReady(
+    struct SolidSyslog* self,
+    SolidSyslogStoreReadyFunction configured,
+    void* context
+)
+{
+    if (configured != NULL)
+    {
+        self->IsStoreReady = configured;
+        self->StoreReadyContext = context;
+    }
+}
+
 static void SolidSyslog_InstallStructuredData(
     struct SolidSyslog* self,
     struct SolidSyslogStructuredData** configured,
@@ -508,7 +536,8 @@ static enum SolidSyslogServiceStatus SolidSyslog_ProcessMessages(struct SolidSys
 {
     self->ReportTurnedDown = false;
     SolidSyslog_AskCaptureState(self);
-    bool drained = SolidSyslog_IsCaptureDecided(self) && SolidSyslog_DrainBufferIntoStore(self);
+    bool storeReady = self->IsStoreReady(self->StoreReadyContext);
+    bool drained = SolidSyslog_IsCaptureDecided(self) && storeReady && SolidSyslog_DrainBufferIntoStore(self);
     bool storeBlocked = !self->Halted && SolidSyslog_SendOneFromStore(self);
     enum SolidSyslogServiceStatus status = SOLIDSYSLOG_SERVICE_IDLE;
 

@@ -65,6 +65,8 @@ struct SolidSyslog
     void* EventReportingContext;
     SolidSyslogDestinationKnownFunction IsDestinationKnown;
     void* DestinationKnownContext;
+    SolidSyslogStoreReadyFunction IsStoreReady;
+    void* StoreReadyContext;
     SolidSyslogCaptureStateFunction GetCaptureState;
     void* CaptureStateContext;
     /* The device's answer this pass, read once at its start. */

@@ -43,6 +43,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** Answers whether the device knows where its collector is. */
     typedef bool (*SolidSyslogDestinationKnownFunction)(void* context);
 
+    /** Answers whether the store may be used yet. */
+    typedef bool (*SolidSyslogStoreReadyFunction)(void* context);
+
     /** Wiring for SolidSyslog_Create. NULL is safe for any field: Buffer,
      *  Sender, and Store fall back to their Null object and report an error
      *  (a no-op unless an error handler is installed; inject the Null* object
@@ -137,6 +140,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  sends on the task that logs and cannot hold. NULL means on. */
         SolidSyslogCaptureStateFunction GetCaptureState;
         void* CaptureStateContext; /**< Passed back to GetCaptureState unchanged. */
+        SolidSyslogStoreReadyFunction IsStoreReady;
+        void* StoreReadyContext; /**< Passed back to IsStoreReady unchanged. */
     };
 
     /** Create a logger from @p config. Never returns NULL: on a NULL config or
