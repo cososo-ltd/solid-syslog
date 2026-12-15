@@ -9,6 +9,7 @@ Feature: TLS equivalence matrix
   The library that spoke is never asserted. It is the one thing that is
   supposed to differ.
 
+  @kconfig_logger_tls
   Scenario: A peer signed by the trusted anchor and named as expected is authorised
     Given the syslog oracle is running
     And the collector presents "anchor-signed"
@@ -54,7 +55,7 @@ Feature: TLS equivalence matrix
     Then the syslog oracle receives 1 message over tls
     And the target reports no TLS fault
 
-  @mtls
+  @mtls @kconfig_logger_tls
   Scenario: A device that authenticates itself as well delivers over mutual TLS
     Given the syslog oracle is running
     When the BDD target sends a syslog message with transport mtls

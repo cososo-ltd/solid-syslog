@@ -13,6 +13,7 @@
 #include "BddTargetInteractive.h"
 #include "BddTargetIsolatedCaller.h"
 #include "BddTargetLoggerKey.h"
+#include "BddTargetLoggerTls.h"
 #include "BddTargetLoggerVolume.h"
 #include "BddTargetMessageSettings.h"
 
@@ -53,6 +54,7 @@ int main(void)
     BddTargetBoard_Init();
     SolidSyslog_SetErrorHandler(ReportError, NULL);
     BddTargetMessageSettings_Reset(DEFAULT_HOST);
+    BddTargetLoggerTls_Register();
     SolidSyslogZephyrLogger_SetHost(DEFAULT_HOST);
     BddTargetLoggerVolume_Mount();
     BddTargetLoggerKey_Provision();
@@ -132,6 +134,11 @@ static void OnSwitch(const char* name)
     {
         SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
     }
+    else if ((strcmp(name, "tls") == 0) || (strcmp(name, "mtls") == 0))
+    {
+        /* Kconfig made the one TLS sender mutual or not. */
+        SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    }
     else
     {
         (void) printf("switch: no transport named %s\n", name);
@@ -169,7 +176,8 @@ static bool OnSet(const char* name, const char* value)
     }
     else
     {
-        ok = BddTargetLoggerKey_SetByName(name, value) || BddTargetMessageSettings_SetByName(name, value);
+        ok = BddTargetLoggerKey_SetByName(name, value) || BddTargetLoggerTls_SetByName(name, value) ||
+             BddTargetMessageSettings_SetByName(name, value);
     }
     return ok;
 }

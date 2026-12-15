@@ -43,6 +43,32 @@ else()
     target_sources(app PRIVATE BddTargetLoggerVolume_None.c)
 endif()
 
+# The test credentials of a TLS image. The target has no filesystem to read
+# them from, so each is baked into the image as a byte array.
+set(baked_pems_dir ${CMAKE_CURRENT_BINARY_DIR}/baked_pems)
+function(bake_pem_into_header input_pem output_header symbol)
+    file(READ ${input_pem} pem_hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," pem_bytes "${pem_hex}")
+    file(WRITE ${baked_pems_dir}/${output_header}
+        "static const unsigned char ${symbol}[] = {${pem_bytes}};\n")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${input_pem})
+endfunction()
+set(tls_dir ${CMAKE_CURRENT_LIST_DIR}/../../syslog-ng/tls)
+if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS)
+    bake_pem_into_header(${tls_dir}/ca.pem BddBakedCaPem.h bdd_baked_ca_pem)
+    target_sources(app PRIVATE BddTargetLoggerTls.c)
+    target_include_directories(app PRIVATE ${baked_pems_dir})
+else()
+    target_sources(app PRIVATE BddTargetLoggerTls_None.c)
+endif()
+if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT EQUAL 2)
+    bake_pem_into_header(${tls_dir}/client.pem BddBakedClientCertPem.h bdd_baked_client_cert_pem)
+    bake_pem_into_header(${tls_dir}/client.key BddBakedClientKeyPem.h bdd_baked_client_key_pem)
+    target_sources(app PRIVATE BddTargetLoggerTlsClient.c)
+else()
+    target_sources(app PRIVATE BddTargetLoggerTlsClient_None.c)
+endif()
+
 # The harness reads the message size the target was built with from this
 # mirror, as it does for every target.
 set(SOLIDSYSLOG_BDD_MAX_MESSAGE_SIZE ${CONFIG_SOLIDSYSLOG_MAX_MESSAGE_SIZE})

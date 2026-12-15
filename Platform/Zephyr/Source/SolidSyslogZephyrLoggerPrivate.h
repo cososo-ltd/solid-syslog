@@ -24,6 +24,8 @@ struct SolidSyslogStructuredData;
 /* The collector's host as it stands, and a number that moves when it does:
  * what each transport's endpoint is made from. */
 void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host);
+/* The same, and the host as a string as well: name holds SOLIDSYSLOG_MAX_HOST_SIZE bytes. */
+void SolidSyslogZephyrLogger_WriteHostAndName(struct SolidSyslogEndpointHost* host, char* name);
 uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context);
 
 /* The APP-NAME Kconfig names, as a header-field callback. It reads only
@@ -38,10 +40,12 @@ enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* con
  * that creates the piece, or the one that answers NULL for a build without. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver);
+struct SolidSyslogSender* SolidSyslogZephyrLoggerTls_Create(struct SolidSyslogResolver* resolver);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void);
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerTimeQuality_Create(void);
 void SolidSyslogZephyrLoggerUdp_Destroy(void);
 void SolidSyslogZephyrLoggerTcp_Destroy(void);
+void SolidSyslogZephyrLoggerTls_Destroy(void);
 void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin);
 void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData* timeQuality);
 

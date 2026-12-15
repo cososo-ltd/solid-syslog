@@ -97,6 +97,7 @@ if(NOT MSVC)
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Shared.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -154,6 +155,15 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY=7
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT=6514
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT=6601
+        # Mutual TLS, to a peer Kconfig names.
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT=6515
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG=41
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG=42
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT=2
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME="syslog.example"
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK=1
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=0
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
@@ -173,6 +183,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerTcpOnlyTest.cpp
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
@@ -218,6 +229,119 @@ if(NOT MSVC)
         # Undecided.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=1
     )
+    # The same logger sending over TLS alone: the trust anchors' tag and no
+    # client's, and the peer named by the collector's host.
+    zephyr_add_test(SolidSyslogZephyrLoggerTlsOnlyTest
+        SOURCES
+            SolidSyslogZephyrLoggerTlsOnlyTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+            ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    target_compile_definitions(SolidSyslogZephyrLoggerTlsOnlyTest PRIVATE
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT=6515
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG=41
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG=\(-1\)
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=2
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+    )
+    # The same, in a build that opts out of the peer name check.
+    zephyr_add_test(SolidSyslogZephyrLoggerTlsUncheckedTest
+        SOURCES
+            SolidSyslogZephyrLoggerTlsUncheckedTest.cpp
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounter.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrAtomicCounterStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrClock.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrHostname.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutex.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrMutexStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolver.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStream.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrStreamStatic.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrSysUpTime.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrTlsPeerInspectionNone.c
+            ${ZEPHYR_FAKES}/ZephyrAtomicFake.c
+            ${ZEPHYR_FAKES}/ZephyrClockFake.c
+            ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
+            ${ZEPHYR_FAKES}/ZephyrKernelFake.c
+            ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrSocketFake.c
+            ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
+        LIBRARIES
+            ConfigLockFake
+            ErrorHandlerFake
+    )
+    target_compile_definitions(SolidSyslogZephyrLoggerTlsUncheckedTest PRIVATE
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT=6515
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG=41
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG=\(-1\)
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT=2
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+    )
     # The same logger with a store directly on the flash partition the
     # devicetree chooses: UDP alone, and nothing optional.
     zephyr_add_test(SolidSyslogZephyrLoggerFlashStoreTest
@@ -234,6 +358,7 @@ if(NOT MSVC)
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
@@ -302,6 +427,7 @@ if(NOT MSVC)
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerThread_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
@@ -376,6 +502,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrSemFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerOrigin_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTimeQuality_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c

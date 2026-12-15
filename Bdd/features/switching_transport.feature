@@ -15,7 +15,7 @@ Feature: Switch transport at runtime
     Then the syslog oracle receives 1 message over tcp
     And the syslog oracle receives 1 message over udp
 
-  @tls
+  @tls @kconfig_logger_tls
   Scenario: Switch from TCP to TLS mid-run delivers via both reliable transports
     Given the syslog oracle is running
     And the BDD target is running with default transport tcp

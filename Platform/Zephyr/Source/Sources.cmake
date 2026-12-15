@@ -89,6 +89,8 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerThread_None.c
     SolidSyslogZephyrLoggerTimeQuality.c
     SolidSyslogZephyrLoggerTimeQuality_None.c
+    SolidSyslogZephyrLoggerTls.c
+    SolidSyslogZephyrLoggerTls_None.c
     SolidSyslogZephyrLoggerUdp.c
     SolidSyslogZephyrLoggerUdp_None.c
 )

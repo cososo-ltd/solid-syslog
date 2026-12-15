@@ -63,7 +63,7 @@ and `SolidSyslogZephyrLogger.h` has what the application can change while the
 logger runs: the collector, the transport, whether records are captured, and
 whether the store may be used.
 
-- A build with neither transport on is refused when it is configured.
+- A build with no transport on is refused when it is configured.
 - With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY` the application defines
   `SolidSyslogZephyrLogger_GetTimeQuality`, and a build without it does not
   link.
@@ -128,8 +128,42 @@ SolidSyslogZephyrLogger_SetStoreReady(true);
 - [A stored record is sealed under a key PSA holds](index.md#a-stored-record-is-sealed-under-a-key-psa-holds)
   has what each key must permit.
 
-The rest of this page is for an application that wires its own pipeline, and
-for what the logger above does not yet build: TLS.
+### The logger over TLS
+
+The same logger sends over TLS when Kconfig names the security tag its trust
+anchors are registered under:
+
+```text
+CONFIG_NET_SOCKETS_SOCKOPT_TLS=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TLS=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG=1
+```
+
+```c
+tls_credential_add(1, TLS_CREDENTIAL_CA_CERTIFICATE, anchors, sizeof(anchors));
+SolidSyslogZephyrLogger_SetHost("collector.example");
+```
+
+- The credentials are read at each connection, so they may be registered
+  after the logger is created. Name the collector once they are in place.
+- `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG` names the tag of the
+  device's own certificate and private key, and makes the connection mutual
+  TLS.
+- The name the collector's certificate must be for is the host given to
+  `SolidSyslogZephyrLogger_SetHost`, unless
+  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME` gives another. Set it where
+  the host is an address.
+- The name is checked unless
+  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME` is turned off; its
+  help says what that accepts.
+- A TLS build that names no trust tag is refused when it is configured.
+- Pinned fingerprints, and telling the logger that a credential under a tag
+  has been replaced, are for an application that wires its own stream, as
+  [Sending over TLS](#sending-over-tls) describes. That section also has what
+  Zephyr's own configuration must say.
+
+The rest of this page is for an application that wires its own pipeline.
 
 ## Drawing the pieces
 

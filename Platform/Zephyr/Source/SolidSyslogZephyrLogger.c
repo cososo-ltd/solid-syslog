@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <zephyr/init.h>
 #include <zephyr/kernel.h>
@@ -102,6 +103,7 @@ void SolidSyslogZephyrLogger_Destroy(void)
     {
         SolidSyslogSwitchingSender_Destroy(ZephyrLogger_Sender);
     }
+    SolidSyslogZephyrLoggerTls_Destroy();
     SolidSyslogZephyrLoggerTcp_Destroy();
     SolidSyslogZephyrLoggerUdp_Destroy();
     SolidSyslogZephyrResolver_Destroy(ZephyrLogger_Resolver);
@@ -134,6 +136,14 @@ void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host)
 {
     (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
     SolidSyslogEndpointHost_String(host, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
+    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
+}
+
+void SolidSyslogZephyrLogger_WriteHostAndName(struct SolidSyslogEndpointHost* host, char* name)
+{
+    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
+    SolidSyslogEndpointHost_String(host, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
+    (void) memcpy(name, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
     (void) k_mutex_unlock(&ZephyrLogger_HostLock);
 }
 
@@ -231,6 +241,7 @@ static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
     static const SolidSyslogZephyrLoggerSenderCreateFunction create[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX] = {
         [SOLIDSYSLOG_ZEPHYR_LOGGER_UDP] = SolidSyslogZephyrLoggerUdp_Create,
         [SOLIDSYSLOG_ZEPHYR_LOGGER_TCP] = SolidSyslogZephyrLoggerTcp_Create,
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_TLS] = SolidSyslogZephyrLoggerTls_Create,
     };
     /* Packed, and kept: a switching sender reads it for as long as it lives. */
     static struct SolidSyslogSender* senders[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX];
