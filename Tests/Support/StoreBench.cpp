@@ -103,6 +103,8 @@ void StoreBench::CreateStore()
     config.DiscardPolicyContext = this;
     BeginCall();
     store = SolidSyslogBlockStore_Create(&config);
+    /* The store opens its device at its first use, which a start includes. */
+    (void) SolidSyslogStore_HasUnsent(store);
     EndCall();
 }
 

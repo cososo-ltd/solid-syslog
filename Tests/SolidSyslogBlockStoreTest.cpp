@@ -116,6 +116,12 @@ TEST_BASE(BlockDeviceTestBase)
         device = SolidSyslogFileBlockDevice_Create(file, TEST_PATH_PREFIX, TEST_MAX_BLOCK_SIZE);
     }
 
+    /* The store opens its device, and resumes from what is on it, at its first use. */
+    static void UseForTheFirstTime(struct SolidSyslogStore* created)
+    {
+        (void) SolidSyslogStore_HasUnsent(created);
+    }
+
     void teardownBlockDeviceFakes() const
     {
         if (device != nullptr)
@@ -178,8 +184,15 @@ TEST(SolidSyslogBlockStore, CreateReturnsNonNull)
     CHECK_TRUE(store != nullptr);
 }
 
-TEST(SolidSyslogBlockStore, CreatesFirstBlockOnInit)
+TEST(SolidSyslogBlockStore, CreateLeavesTheDeviceAlone)
 {
+    CHECK_FALSE(SolidSyslogFile_Exists(file, "/tmp/test_store00.log"));
+}
+
+TEST(SolidSyslogBlockStore, TheFirstUseOpensTheDevice)
+{
+    (void) SolidSyslogStore_HasUnsent(store);
+
     CHECK_TRUE(SolidSyslogFile_Exists(file, "/tmp/test_store00.log"));
 }
 
@@ -446,6 +459,7 @@ TEST(SolidSyslogBlockStoreResume, AWriteBlockWhoseSizeFailsFreezesTheStore)
     FileFake_FailNextOpen(file);
 
     Resume();
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_SIZE_FAILED);
 }
@@ -519,6 +533,7 @@ TEST(SolidSyslogBlockStoreResume, AWriteBlockWhoseFileSizeFailsFreezesTheStore)
     FileFake_FailNextSize(file);
 
     Resume();
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_SIZE_FAILED);
 }
@@ -677,6 +692,7 @@ TEST(SolidSyslogBlockStoreConfig, FilenameExactlyAtMaxPath)
     prefix[121] = '\0';
 
     CreateWithPathPrefix(prefix);
+    UseForTheFirstTime(store);
 
     char expected[129];
     memset(expected, 'A', 121);
@@ -864,14 +880,6 @@ TEST_GROUP_BASE(SolidSyslogBlockStoreErrors, BlockDeviceTestBase)
 
 // clang-format on
 
-TEST(SolidSyslogBlockStoreErrors, OpenFailureStillReturnsNonNull)
-{
-    struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
-    FileFake_FailNextOpen(file);
-    store = SolidSyslogBlockStore_Create(&config);
-    CHECK_TRUE(store != nullptr);
-}
-
 TEST(SolidSyslogBlockStoreErrors, AStoreThatFailedToOpenKeepsNothing)
 {
     struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
@@ -943,6 +951,7 @@ TEST(SolidSyslogBlockStoreErrors, AReadFailureWhileResumingFreezesTheStore)
     FileFake_FailNextRead(file);
 
     store = SolidSyslogBlockStore_Create(&config);
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_READ_FAILED);
 }
@@ -956,6 +965,7 @@ TEST(SolidSyslogBlockStoreErrors, ASentFlagThatWillNotReadWhileResumingFreezesTh
     FileFake_FailReadAfter(file, 1); /* the header reads; the sent flag does not */
 
     store = SolidSyslogBlockStore_Create(&config);
+    UseForTheFirstTime(store);
 
     CHECK_TRUE(SolidSyslogStore_IsTransient(store));
 }
@@ -977,6 +987,7 @@ TEST(SolidSyslogBlockStoreErrors, AWriteBlockThatWillNotReadToItsEndWhileResumin
     FileFake_FailReadAfter(file, 4);
 
     store = SolidSyslogBlockStore_Create(&config);
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_READ_FAILED);
 }
@@ -1012,6 +1023,75 @@ TEST(SolidSyslogBlockStoreErrors, ARecordWhoseSentFlagWouldNotWriteIsNotReadAgai
     CHECK_FALSE(SolidSyslogStore_ReadNextUnsent(store, buf, sizeof(buf), &bytesRead));
 }
 
+TEST(SolidSyslogBlockStoreErrors, CreateDoesNotAskADeviceThatWillNotOpen)
+{
+    struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
+    ErrorHandlerFake_Install(nullptr);
+    FileFake_FailNextOpen(file);
+
+    store = SolidSyslogBlockStore_Create(&config);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogBlockStoreErrors, TheQueriesAndAMarkLeaveTheDeviceUnopened)
+{
+    struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
+    ErrorHandlerFake_Install(nullptr);
+    FileFake_FailNextOpen(file);
+    store = SolidSyslogBlockStore_Create(&config);
+
+    (void) SolidSyslogStore_GetUsedBytes(store);
+    (void) SolidSyslogStore_GetTotalBytes(store);
+    (void) SolidSyslogStore_IsTransient(store);
+    SolidSyslogStore_MarkSent(store);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, NEVER);
+}
+
+TEST(SolidSyslogBlockStoreErrors, AFirstUseThatIsAReadResumesFromTheDevice)
+{
+    struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
+    store = SolidSyslogBlockStore_Create(&config);
+    SolidSyslogStore_Write(store, TEST_DATA, TEST_DATA_LEN);
+    SolidSyslogBlockStore_Destroy(store);
+    store = SolidSyslogBlockStore_Create(&config);
+    char buf[TEST_BUF_SIZE];
+    size_t bytesRead = 0U;
+
+    CHECK_TRUE(SolidSyslogStore_ReadNextUnsent(store, buf, sizeof(buf), &bytesRead));
+
+    LONGS_EQUAL(TEST_DATA_LEN, bytesRead);
+}
+
+TEST(SolidSyslogBlockStoreErrors, AFirstUseThatIsAWriteAppendsAfterWhatIsOnTheDevice)
+{
+    struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
+    store = SolidSyslogBlockStore_Create(&config);
+    SolidSyslogStore_Write(store, TEST_DATA, TEST_DATA_LEN);
+    size_t usedByOneRecord = SolidSyslogStore_GetUsedBytes(store);
+    SolidSyslogBlockStore_Destroy(store);
+    store = SolidSyslogBlockStore_Create(&config);
+
+    LONGS_EQUAL(SOLIDSYSLOG_STORE_WRITE_KEPT, SolidSyslogStore_Write(store, TEST_DATA, TEST_DATA_LEN));
+
+    LONGS_EQUAL(2U * usedByOneRecord, SolidSyslogStore_GetUsedBytes(store));
+}
+
+TEST(SolidSyslogBlockStoreErrors, UsedBytesAreZeroUntilTheStoreHasOpened)
+{
+    struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
+    store = SolidSyslogBlockStore_Create(&config);
+    SolidSyslogStore_Write(store, TEST_DATA, TEST_DATA_LEN);
+    SolidSyslogBlockStore_Destroy(store);
+
+    store = SolidSyslogBlockStore_Create(&config);
+
+    LONGS_EQUAL(0, SolidSyslogStore_GetUsedBytes(store));
+    UseForTheFirstTime(store);
+    CHECK_TRUE(SolidSyslogStore_GetUsedBytes(store) > 0U);
+}
+
 TEST(SolidSyslogBlockStoreErrors, OpenFailureFreezesTheStore)
 {
     struct SolidSyslogBlockStoreConfig config = MakeConfig(device);
@@ -1019,6 +1099,7 @@ TEST(SolidSyslogBlockStoreErrors, OpenFailureFreezesTheStore)
     FileFake_FailNextOpen(file);
 
     store = SolidSyslogBlockStore_Create(&config);
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_OPEN_FAILED);
 }
@@ -1159,6 +1240,7 @@ TEST_GROUP_BASE(SolidSyslogBlockStoreRotation, BlockDeviceTestBase)
         SolidSyslogBlockStore_Destroy(store);
         RestartDevice();
         CreateWithMaxBlockSize(ONE_MAX_MSG_RECORD, policy, 2);
+        UseForTheFirstTime(store);
     }
 };
 
@@ -1932,6 +2014,7 @@ TEST(SolidSyslogBlockStoreRotation, AnEarlierReadBlockWhoseSizeFailsOnResumeFree
     FileFake_FailOpenAfter(file, 1); /* the write block opens; the read block behind it does not */
 
     CreateWithMaxBlockSize(ONE_MAX_MSG_RECORD);
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_SIZE_FAILED);
 }
@@ -2544,6 +2627,7 @@ TEST(SolidSyslogBlockStoreIntegrity, TheResumeScanStepsOverSentRecordsWithoutOpe
     SpyOpenRecordCallCount = 0;
 
     RecreateStore();
+    UseForTheFirstTime(store);
 
     CALLED_FUNCTION(SpyOpenRecord, NEVER);
 }
@@ -2651,6 +2735,7 @@ TEST(SolidSyslogBlockStoreCorruption, ATruncatedRecordDoesNotFreezeTheStore)
     WriteRawBytes("/tmp/test_store00.log", truncatedBody, sizeof(truncatedBody));
 
     CreateStore();
+    UseForTheFirstTime(store);
 
     CHECK_FALSE(SolidSyslogStore_IsTransient(store));
 }
@@ -2661,6 +2746,7 @@ TEST(SolidSyslogBlockStoreCorruption, ACorruptRecordIsReportedAsDiscarded)
     ErrorHandlerFake_Install(nullptr);
 
     CreateStore();
+    UseForTheFirstTime(store);
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_ERROR,
@@ -3135,6 +3221,7 @@ TEST(SolidSyslogBlockStoreCorruptionRecovery, AFailedDisposeWhileResumingPastACo
     FileFake_FailNextDelete(file);
 
     CreateWithMaxBlockSize(ONE_MAX_MSG_RECORD, SOLIDSYSLOG_DISCARD_POLICY_NEWEST);
+    UseForTheFirstTime(store);
 
     CHECK_STORE_FROZEN(SOLIDSYSLOG_BLOCK_STORE_ERROR_DISPOSE_FAILED);
 }
@@ -3564,7 +3651,7 @@ TEST(SolidSyslogBlockStoreCapacityThreshold, FiresWhenThresholdDropsBelowCurrent
 /* Given persisted store contents already at-or-above threshold,
  * When the integrator calls SolidSyslogBlockStore_Create,
  * Then onThresholdCrossed fires once during Create. */
-TEST(SolidSyslogBlockStoreCapacityThreshold, FiresOnCreateWhenResumedUsageAboveThreshold)
+TEST(SolidSyslogBlockStoreCapacityThreshold, FiresAtFirstUseWhenResumedUsageAboveThreshold)
 {
     {
         struct SolidSyslogBlockStoreConfig preConfig = MakeConfig(device);
@@ -3573,8 +3660,9 @@ TEST(SolidSyslogBlockStoreCapacityThreshold, FiresOnCreateWhenResumedUsageAboveT
         SolidSyslogBlockStore_Destroy(preStore);
     }
 
-    /* setup() reset CountThresholdCrossingsCallCount to 0 - any fire here is from this Create. */
+    /* setup() reset CountThresholdCrossingsCallCount to 0 - any fire here is from this store's first use. */
     CreateWithThreshold(TEST_DATA_LEN);
+    UseForTheFirstTime(store);
 
     CALLED_FUNCTION(CountThresholdCrossings, ONCE);
 }

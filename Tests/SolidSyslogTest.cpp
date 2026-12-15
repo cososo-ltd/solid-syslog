@@ -125,7 +125,12 @@ TEST_GROUP(SolidSyslog)
         metaSdCounter = nullptr;
         metaSd        = nullptr;
         timeQualitySd = nullptr;
-        config = {buffer, nullptr, nullptr, StringFake_GetHostname, nullptr, StringFake_GetAppName, nullptr, StringFake_GetProcessId, nullptr, store, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+        config = {};
+        config.Buffer       = buffer;
+        config.GetHostname  = StringFake_GetHostname;
+        config.GetAppName   = StringFake_GetAppName;
+        config.GetProcessId = StringFake_GetProcessId;
+        config.Store        = store;
         solidSyslog = SolidSyslog_Create(&config);
         message = {SOLIDSYSLOG_FACILITY_LOCAL0, SOLIDSYSLOG_SEVERITY_INFORMATIONAL, nullptr, nullptr};
     }
@@ -152,6 +157,22 @@ TEST_GROUP(SolidSyslog)
     void Log()
     {
         SolidSyslog_Log(solidSyslog, &message);
+    }
+
+    void RecreateWith(SolidSyslogBuffer *serviceBuffer, SolidSyslogStore *serviceStore)
+    {
+        SolidSyslogConfig serviceConfig = {};
+        serviceConfig.Buffer = serviceBuffer;
+        serviceConfig.Sender = fakeSender;
+        serviceConfig.Store  = serviceStore;
+        SolidSyslog_Destroy(solidSyslog);
+        solidSyslog = SolidSyslog_Create(&serviceConfig);
+    }
+
+    void RecreateFromFixtureConfig()
+    {
+        SolidSyslog_Destroy(solidSyslog);
+        solidSyslog = SolidSyslog_Create(&config);
     }
 
     [[nodiscard]] const char *lastMessage() const
@@ -188,8 +209,7 @@ TEST(SolidSyslog, VersionIs1)
 TEST(SolidSyslog, NullGetHostnameProducesNilvalue)
 {
     config.GetHostname = nullptr;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     CHECK_HOSTNAME("-");
 }
@@ -197,8 +217,7 @@ TEST(SolidSyslog, NullGetHostnameProducesNilvalue)
 TEST(SolidSyslog, NullGetAppNameProducesNilvalue)
 {
     config.GetAppName = nullptr;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     CHECK_APP_NAME("-");
 }
@@ -206,8 +225,7 @@ TEST(SolidSyslog, NullGetAppNameProducesNilvalue)
 TEST(SolidSyslog, NullGetProcessIdProducesNilvalue)
 {
     config.GetProcessId = nullptr;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     CHECK_PROCID("-");
 }
@@ -222,8 +240,7 @@ TEST(SolidSyslog, NullSdArrayWithNonZeroCountDegradesToNilvalueWithoutCrashing)
 {
     config.Sd = nullptr;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("-", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -233,8 +250,7 @@ TEST(SolidSyslog, InjectedSdObjectFormatIsCalledDuringLog)
     SolidSyslogStructuredData* sdList[] = {&sdSpy};
     config.Sd = sdList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("[spy]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -244,8 +260,7 @@ TEST(SolidSyslog, NullElementInConfigSdArrayIsSkipped)
     SolidSyslogStructuredData* sdList[] = {&sdSpy, nullptr};
     config.Sd = sdList;
     config.SdCount = 2;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("[spy]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -262,8 +277,7 @@ TEST(SolidSyslog, LogWithSdEmitsPerInstanceBeforePerMessage)
     SolidSyslogStructuredData* baseList[] = {&sdSpy};
     config.Sd = baseList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
 
     SolidSyslogStructuredData* perMessage[] = {&sdSpy2};
     SolidSyslog_LogWithSd(solidSyslog, &message, perMessage, 1);
@@ -288,8 +302,7 @@ TEST(SolidSyslog, LogWithSdEmptyPerMessageKeepsPerInstanceSd)
     SolidSyslogStructuredData* baseList[] = {&sdSpy};
     config.Sd = baseList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
 
     SolidSyslog_LogWithSd(solidSyslog, &message, nullptr, 0);
     STRCMP_EQUAL("[spy]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
@@ -313,8 +326,7 @@ TEST(SolidSyslog, MetaSdProducesSequenceIdInStructuredData)
     SolidSyslogStructuredData* sdList[] = {metaSd};
     config.Sd = sdList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("[meta sequenceId=\"1\"]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -328,8 +340,7 @@ TEST(SolidSyslog, MetaSdSequenceIdIncrementsAcrossLogCalls)
     SolidSyslogStructuredData* sdList[] = {metaSd};
     config.Sd = sdList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     Log();
     STRCMP_EQUAL("[meta sequenceId=\"2\"]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
@@ -344,8 +355,7 @@ TEST(SolidSyslog, MsgFieldPreservedWithMetaSd)
     SolidSyslogStructuredData* sdList[] = {metaSd};
     config.Sd = sdList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     message.Msg = "hello world";
     Log();
     STRCMP_EQUAL("hello world", SyslogMsg(lastMessage()).c_str());
@@ -356,8 +366,7 @@ TEST(SolidSyslog, MultipleSdItemsAreConcatenated)
     SolidSyslogStructuredData* sdList[] = {&sdSpy, &sdSpy2};
     config.Sd = sdList;
     config.SdCount = 2;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("[spy][spy2]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -367,8 +376,7 @@ TEST(SolidSyslog, SingleSdReturningZeroBytesProducesNilvalue)
     SolidSyslogStructuredData* sdList[] = {&sdFail};
     config.Sd = sdList;
     config.SdCount = 1;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("-", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -378,8 +386,7 @@ TEST(SolidSyslog, FailingSdIsSkippedWhenOtherSdSucceeds)
     SolidSyslogStructuredData* sdList[] = {&sdFail, &sdSpy};
     config.Sd = sdList;
     config.SdCount = 2;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("[spy]", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -389,8 +396,7 @@ TEST(SolidSyslog, AllSdFailingProducesNilvalue)
     SolidSyslogStructuredData* sdList[] = {&sdFail, &sdFail};
     config.Sd = sdList;
     config.SdCount = 2;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL("-", SyslogField(lastMessage(), SYSLOG_FIELD_SDATA).c_str());
 }
@@ -405,8 +411,7 @@ TEST(SolidSyslog, MetaSdAndTimeQualitySdCoexistInSdArray)
     SolidSyslogStructuredData* sdList[] = {metaSd, timeQualitySd};
     config.Sd = sdList;
     config.SdCount = 2;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     STRCMP_EQUAL(
         "[meta sequenceId=\"1\"][timeQuality tzKnown=\"1\" isSynced=\"1\"]",
@@ -508,12 +513,7 @@ TEST(SolidSyslog, HugeMessageDoesNotCorruptMemory)
 TEST(SolidSyslog, ServiceSendsMessageReadFromBuffer)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    store,      nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, store);
 
     SolidSyslogBuffer_Write(fakeBuffer, "test", 4);
     SenderFake_Reset(fakeSender);
@@ -522,8 +522,7 @@ TEST(SolidSyslog, ServiceSendsMessageReadFromBuffer)
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, ONCE);
     STRCMP_EQUAL("test", SenderFake_LastBufferAsString(fakeSender));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     BufferFake_Destroy();
 }
 
@@ -531,12 +530,7 @@ TEST(SolidSyslog, ServiceSendsBufferedMessageWithNullStore)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* nullStore = SolidSyslogNullStore_Get();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, nullStore);
 
     SolidSyslogBuffer_Write(fakeBuffer, "test", 4);
     SenderFake_Reset(fakeSender);
@@ -545,8 +539,7 @@ TEST(SolidSyslog, ServiceSendsBufferedMessageWithNullStore)
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, ONCE);
     STRCMP_EQUAL("test", SenderFake_LastBufferAsString(fakeSender));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     BufferFake_Destroy();
 }
 
@@ -554,12 +547,7 @@ TEST(SolidSyslog, ServiceSendsFromStoreWhenHasUnsent)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "stored", 6);
     SenderFake_Reset(fakeSender);
@@ -568,8 +556,7 @@ TEST(SolidSyslog, ServiceSendsFromStoreWhenHasUnsent)
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, ONCE);
     STRCMP_EQUAL("stored", SenderFake_LastBufferAsString(fakeSender));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -578,20 +565,14 @@ TEST(SolidSyslog, ServiceMarksSentAfterSuccessfulSend)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "stored", 6);
     SolidSyslog_Service(solidSyslog);
 
     CHECK_FALSE(SolidSyslogStore_HasUnsent(fakeStore));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -600,12 +581,7 @@ TEST(SolidSyslog, ServiceDoesNotMarkSentOnSendFailure)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "stored", 6);
     SenderFake_FailNextSend(fakeSender);
@@ -613,8 +589,7 @@ TEST(SolidSyslog, ServiceDoesNotMarkSentOnSendFailure)
 
     CHECK_TRUE(SolidSyslogStore_HasUnsent(fakeStore));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -623,12 +598,7 @@ TEST(SolidSyslog, ServiceWritesBufferMessageToStore)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogBuffer_Write(fakeBuffer, "buffered", 8);
     SenderFake_FailNextSend(fakeSender);
@@ -640,8 +610,7 @@ TEST(SolidSyslog, ServiceWritesBufferMessageToStore)
     LONGS_EQUAL(8, readSize);
     MEMCMP_EQUAL("buffered", readData, 8);
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -650,12 +619,7 @@ TEST(SolidSyslog, ServiceSendsStoreMessageNotBufferMessage)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "old", 3);
     SolidSyslogBuffer_Write(fakeBuffer, "new", 3);
@@ -664,8 +628,7 @@ TEST(SolidSyslog, ServiceSendsStoreMessageNotBufferMessage)
 
     STRCMP_EQUAL("old", SenderFake_LastBufferAsString(fakeSender));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -678,12 +641,7 @@ TEST(SolidSyslog, ServiceDoesNotBypassToSenderWhenNonTransientStoreRejectsWrite)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogBuffer_Write(fakeBuffer, "direct", 6);
     StoreFake_FailNextWrite();
@@ -692,8 +650,7 @@ TEST(SolidSyslog, ServiceDoesNotBypassToSenderWhenNonTransientStoreRejectsWrite)
 
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, NEVER);
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -702,12 +659,7 @@ TEST(SolidSyslog, ServiceDoesNotSendWhenStoreReadFails)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "stored", 6);
     StoreFake_FailNextRead();
@@ -716,8 +668,7 @@ TEST(SolidSyslog, ServiceDoesNotSendWhenStoreReadFails)
 
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, NEVER);
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -726,17 +677,11 @@ TEST(SolidSyslog, ServiceReturnsIdleWhenBufferAndStoreAreEmpty)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_IDLE, SolidSyslog_Service(solidSyslog));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -745,19 +690,13 @@ TEST(SolidSyslog, ServiceReturnsReadyWhenBufferDrainsAMessage)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogBuffer_Write(fakeBuffer, "buffered", 8);
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_READY, SolidSyslog_Service(solidSyslog));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -766,20 +705,14 @@ TEST(SolidSyslog, ServiceReturnsReadyWhenBufferDrainsEvenIfSenderFails)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogBuffer_Write(fakeBuffer, "buffered", 8);
     SenderFake_FailNextSend(fakeSender);
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_READY, SolidSyslog_Service(solidSyslog));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -788,20 +721,14 @@ TEST(SolidSyslog, ServiceReturnsBlockedWhenBufferIdleAndSendFails)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "stored", 6);
     SenderFake_FailNextSend(fakeSender);
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_BLOCKED, SolidSyslog_Service(solidSyslog));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -810,20 +737,14 @@ TEST(SolidSyslog, ServiceReturnsBlockedWhenBufferIdleAndTheStoreHoldsARecordItCa
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "stored", 6);
     StoreFake_FailNextRead();
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_BLOCKED, SolidSyslog_Service(solidSyslog));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -832,20 +753,14 @@ TEST(SolidSyslog, ServiceReturnsReadyWhenStoreStillHasUnsentAfterSuccessfulSend)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "first", 5);
     SolidSyslogStore_Write(fakeStore, "second", 6);
 
     LONGS_EQUAL(SOLIDSYSLOG_SERVICE_READY, SolidSyslog_Service(solidSyslog));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
@@ -854,12 +769,7 @@ TEST(SolidSyslog, ServiceDoesNotMarkSentWhenSendingFromBuffer)
 {
     SolidSyslogBuffer* fakeBuffer = BufferFake_Create();
     SolidSyslogStore* fakeStore = StoreFake_Create();
-    SolidSyslogConfig serviceConfig = {fakeBuffer, fakeSender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    fakeStore,  nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                       nullptr,    nullptr,    nullptr, nullptr, nullptr, nullptr, nullptr};
-
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&serviceConfig);
+    RecreateWith(fakeBuffer, fakeStore);
 
     SolidSyslogStore_Write(fakeStore, "in-store", 8);
     SolidSyslogStore_MarkSent(fakeStore);
@@ -870,19 +780,14 @@ TEST(SolidSyslog, ServiceDoesNotMarkSentWhenSendingFromBuffer)
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, ONCE);
     STRCMP_EQUAL("from-buffer", SenderFake_LastBufferAsString(fakeSender));
 
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     StoreFake_Destroy();
     BufferFake_Destroy();
 }
 
 TEST(SolidSyslog, LogAfterDestroyAndRecreateWithNullFunctionsProducesNilvalues)
 {
-    SolidSyslog_Destroy(solidSyslog);
-    SolidSyslogConfig nilConfig = {buffer,  nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                                   nullptr, store,   nullptr, 0,       nullptr, nullptr, nullptr, nullptr,
-                                   nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
-    solidSyslog = SolidSyslog_Create(&nilConfig);
+    RecreateWith(buffer, store);
     Log();
     CHECK_TIMESTAMP_IS_NILVALUE();
     CHECK_HOSTNAME("-");
@@ -931,8 +836,7 @@ TEST_GROUP_BASE(SolidSyslogTimestamp, TEST_GROUP_CppUTestGroupSolidSyslog)
 TEST(SolidSyslogTimestamp, NullClockProducesNilvalue)
 {
     config.Clock = nullptr;
-    SolidSyslog_Destroy(solidSyslog);
-    solidSyslog = SolidSyslog_Create(&config);
+    RecreateFromFixtureConfig();
     Log();
     CHECK_TIMESTAMP_IS_NILVALUE();
 }
@@ -1219,7 +1123,11 @@ TEST_GROUP(SolidSyslogLifecycle)
 
     [[nodiscard]] SolidSyslogConfig validConfig() const
     {
-        return {buffer, sender, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, store, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+        SolidSyslogConfig valid = {};
+        valid.Buffer = buffer;
+        valid.Sender = sender;
+        valid.Store  = store;
+        return valid;
     }
 };
 

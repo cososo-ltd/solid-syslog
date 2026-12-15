@@ -281,7 +281,7 @@ configuration; one file serves one block device. The prefix names a mounted
 volume, here dosFs or HRFS on the primary IDE disk, and the names the block
 device adds to it fit dosFs's 8.3 limit, which HRFS does not impose.
 [Mounting and formatting are yours](index.md#mounting-and-formatting-are-yours)
-says what the volume needs before the store is created.
+says what the volume needs before the store is first used.
 
 ## When a pool runs out
 

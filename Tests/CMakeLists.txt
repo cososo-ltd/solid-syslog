@@ -116,6 +116,7 @@ set(TEST_SOURCES
     ScenarioBenchTest.cpp
     SolidSyslogServiceHeldRecordTest.cpp
     SolidSyslogServiceDestinationKnownTest.cpp
+    SolidSyslogServiceStoreReadyTest.cpp
     SolidSyslogCaptureStateTest.cpp
     SolidSyslogPoolTest.cpp
     SolidSyslogTunablesTest.cpp

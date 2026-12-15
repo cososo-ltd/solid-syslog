@@ -81,6 +81,8 @@ struct NorFlashStoreStack
         storeConfig.SecurityPolicy = policy;
         storeConfig.GetDiscardPolicy = discardPolicy;
         store = SolidSyslogBlockStore_Create(&storeConfig);
+        /* The store opens its device at its first use; a start includes it. */
+        (void) SolidSyslogStore_HasUnsent(store);
     }
 
     void Stop()

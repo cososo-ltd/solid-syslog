@@ -165,6 +165,8 @@ TEST_GROUP_BASE(SolidSyslogServiceHeldRecordFrozenStore, ServiceHeldRecordBase)
         config.MaxBlocks     = 2U;
         FileFake_FailNextOpen(file);
         store = SolidSyslogBlockStore_Create(&config);
+        /* The store opens its device, and freezes on it, at its first use. */
+        (void) SolidSyslogStore_HasUnsent(store);
         CreateOver(store);
         /* The first pass reports the freeze; making it here leaves each test
          * with nothing waiting but what it logs. */

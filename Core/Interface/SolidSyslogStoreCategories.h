@@ -59,7 +59,7 @@
  *  lies in its last block crosses again as each block refills. A threshold at
  *  the store's whole capacity is crossed when the full store refuses a record,
  *  and re-armed by the next record the store keeps. A store resumed at or
- *  above its threshold raises it when it is created. */
+ *  above its threshold raises it at its first use. */
 #define SOLIDSYSLOG_CAT_STORE_THRESHOLD_CROSSED ((uint16_t) (SOLIDSYSLOG_CAT_STORE_BASE + 6U))
 
 #endif /* SOLIDSYSLOGSTORECATEGORIES_H */

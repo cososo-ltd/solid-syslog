@@ -8,6 +8,7 @@
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetServiceThread.h"
 #include "BddTargetStderrErrorHandler.h"
+#include "BddTargetStoreReady.h"
 #include "BddTargetStoreSettings.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTlsConfig.h"
@@ -313,14 +314,19 @@ static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetW
     /* else: NullStore is shared and immutable - nothing to destroy. */
 }
 
-/* Three owners of `set` names on this target, tried in turn: the error
-   handler's own knob, the demo key, then everything BddTargetTlsConfig owns. */
+/* The owners of `set` names on this target, tried in turn: the error handler's
+   own knob, the demo key, the store's readiness, then everything
+   BddTargetTlsConfig owns. */
 static bool OnSet(const char* name, const char* value)
 {
     bool applied = BddTargetStderrErrorHandler_SetByName(name, value);
     if (!applied)
     {
         applied = BddTargetKey_SetByName(name, value);
+    }
+    if (!applied)
+    {
+        applied = BddTargetStoreReady_SetByName(name, value);
     }
     if (!applied)
     {
@@ -412,6 +418,7 @@ int BddTargetWindows_Run(int argc, char* argv[])
         .GetDiscardPolicy = BddTargetStoreSettings_GetDiscardPolicy,
         .OnHalt = OnHalt,
         .IsEventReportingOn = BddTargetStoreSettings_IsEventReportingOn,
+        .IsStoreReady = BddTargetStoreReady_Is,
     };
     solidSyslog = SolidSyslog_Create(&config);
 

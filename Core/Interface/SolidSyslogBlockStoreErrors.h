@@ -27,7 +27,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
            reports why it would not seal. */
         SOLIDSYSLOG_BLOCK_STORE_ERROR_SEAL_FAILED,
         /* Raised under SOLIDSYSLOG_CAT_STORE_FROZEN, each naming the device
-           operation that failed: opening the device at create, appending a
+           operation that failed: opening the device at first use, appending a
            record, starting a new block, disposing of one, marking a record
            sent, reading one back, or measuring a block. The device beneath,
            where it reports, says why. */

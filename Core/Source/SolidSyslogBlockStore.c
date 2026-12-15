@@ -29,6 +29,21 @@ static size_t BlockStore_GetUsedBytes(struct SolidSyslogStore* base);
 static bool BlockStore_IsTransient(struct SolidSyslogStore* base);
 
 static inline struct SolidSyslogBlockStore* BlockStore_SelfFromBase(struct SolidSyslogStore* base);
+static inline void BlockStore_AwaitFirstUse(struct SolidSyslogBlockStore* self);
+static enum SolidSyslogStoreWriteResult BlockStore_OpenAndWrite(
+    struct SolidSyslogStore* base,
+    const void* data,
+    size_t size
+);
+static bool BlockStore_OpenAndReadNextUnsent(
+    struct SolidSyslogStore* base,
+    void* data,
+    size_t maxSize,
+    size_t* bytesRead
+);
+static void BlockStore_MarkNothingSent(struct SolidSyslogStore* base);
+static bool BlockStore_OpenAndHasUnsent(struct SolidSyslogStore* base);
+static void BlockStore_Open(struct SolidSyslogBlockStore* self);
 static inline void BlockStore_InitialiseVtable(struct SolidSyslogBlockStore* self);
 static void BlockStore_ResumeFromExistingBlock(struct SolidSyslogBlockStore* self);
 static enum SolidSyslogRecordStoreScanResult BlockStore_ScanReadBlock(struct SolidSyslogBlockStore* self);
@@ -40,8 +55,9 @@ static void BlockStore_Freeze(struct SolidSyslogBlockStore* self, enum SolidSysl
  * Initialise / Cleanup - private lifecycle pair invoked by Static.c.
  *
  * Initialise stores the two inner pool pointers (Static.c acquired them
- * before this call), wires the vtable, and runs the existing-block
- * resume scan. Cleanup is a pure vtable swap to NullStore for
+ * before this call) and wires the vtable that waits for the store's first
+ * use, which opens the device and runs the existing-block resume scan.
+ * Cleanup is a pure vtable swap to NullStore for
  * use-after-destroy crash-safety - Static.c destroys the inner pool
  * slots outside the outer FreeIfInUse lock, which keeps the per-pool
  * ConfigLock acquisitions sequential rather than nested.
@@ -60,16 +76,7 @@ void SolidSyslogBlockStore_Initialise(
     self->RefusalReported = false;
     self->EvictionReported = false;
     self->SealFailureReported = false;
-    BlockStore_InitialiseVtable(self);
-
-    if (SolidSyslogBlockSequence_Open(self->BlockSequence))
-    {
-        BlockStore_ResumeFromExistingBlock(self);
-    }
-    else
-    {
-        BlockStore_Freeze(self, SolidSyslogBlockSequence_FailedOperation(self->BlockSequence));
-    }
+    BlockStore_AwaitFirstUse(self);
 }
 
 void SolidSyslogBlockStore_Cleanup(struct SolidSyslogStore* base)
@@ -85,6 +92,47 @@ void SolidSyslogBlockStore_Cleanup(struct SolidSyslogStore* base)
 static inline struct SolidSyslogBlockStore* BlockStore_SelfFromBase(struct SolidSyslogStore* base)
 {
     return (struct SolidSyslogBlockStore*) base;
+}
+
+/* Until its first use the store has not touched its device, so a device that
+ * is not there yet costs nothing. A mark with no read before it does nothing,
+ * and the queries answer without the device. */
+static inline void BlockStore_AwaitFirstUse(struct SolidSyslogBlockStore* self)
+{
+    self->Base.Write = BlockStore_OpenAndWrite;
+    self->Base.ReadNextUnsent = BlockStore_OpenAndReadNextUnsent;
+    self->Base.MarkSent = BlockStore_MarkNothingSent;
+    self->Base.HasUnsent = BlockStore_OpenAndHasUnsent;
+    self->Base.GetTotalBytes = BlockStore_GetTotalBytes;
+    self->Base.GetUsedBytes = BlockStore_GetUsedBytes;
+    self->Base.IsTransient = BlockStore_IsTransient;
+}
+
+static enum SolidSyslogStoreWriteResult BlockStore_OpenAndWrite(
+    struct SolidSyslogStore* base,
+    const void* data,
+    size_t size
+)
+{
+    BlockStore_Open(BlockStore_SelfFromBase(base));
+    return base->Write(base, data, size);
+}
+
+/* The call that brought the store here is made again by its caller, through
+ * the vtable this leaves: the store's own, or the NullStore's where the device
+ * would not open. */
+static void BlockStore_Open(struct SolidSyslogBlockStore* self)
+{
+    BlockStore_InitialiseVtable(self);
+
+    if (SolidSyslogBlockSequence_Open(self->BlockSequence))
+    {
+        BlockStore_ResumeFromExistingBlock(self);
+    }
+    else
+    {
+        BlockStore_Freeze(self, SolidSyslogBlockSequence_FailedOperation(self->BlockSequence));
+    }
 }
 
 static inline void BlockStore_InitialiseVtable(struct SolidSyslogBlockStore* self)
@@ -190,6 +238,28 @@ static void BlockStore_Freeze(struct SolidSyslogBlockStore* self, enum SolidSysl
 {
     BlockStore_Report(SOLIDSYSLOG_SEVERITY_ERROR, SOLIDSYSLOG_CAT_STORE_FROZEN, failedOperation);
     SolidSyslogBlockStore_Cleanup(&self->Base);
+}
+
+static bool BlockStore_OpenAndReadNextUnsent(
+    struct SolidSyslogStore* base,
+    void* data,
+    size_t maxSize,
+    size_t* bytesRead
+)
+{
+    BlockStore_Open(BlockStore_SelfFromBase(base));
+    return base->ReadNextUnsent(base, data, maxSize, bytesRead);
+}
+
+static void BlockStore_MarkNothingSent(struct SolidSyslogStore* base)
+{
+    (void) base;
+}
+
+static bool BlockStore_OpenAndHasUnsent(struct SolidSyslogStore* base)
+{
+    BlockStore_Open(BlockStore_SelfFromBase(base));
+    return base->HasUnsent(base);
 }
 
 static enum SolidSyslogStoreWriteResult BlockStore_StoreRecord(

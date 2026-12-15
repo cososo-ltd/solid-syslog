@@ -56,7 +56,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  events that are waiting (see SolidSyslogConfig.IsEventReportingOn),
      *  drains the buffer into the store, or straight to the sender when the
      *  store keeps nothing, then attempts one send from the store. A device
-     *  still undecided has its buffer, and the reports, held for a later pass. The hint is never load-bearing: each
+     *  still undecided has its buffer, and the reports, held for a later pass,
+     *  and one whose store is not ready (SolidSyslogConfig.IsStoreReady) has
+     *  the whole pass held. The hint is never load-bearing: each
      *  call works from the live buffer and store and from the record it holds,
      *  so a missed or spurious wake only delays, and a fixed-delay poll loop
      *  may ignore the return. A NULL handle is reported and returns IDLE.
@@ -85,7 +87,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *                                      as waiting on the sender, and so does a pass
      *                                      that read nothing from the buffer because the
      *                                      device has not decided whether it captures
-     *                                      (SolidSyslogConfig.GetCaptureState). Back off
+     *                                      (SolidSyslogConfig.GetCaptureState), or
+     *                                      did nothing at all because the store is not
+     *                                      ready (SolidSyslogConfig.IsStoreReady). Back off
      *                                      and call again later. A Log also wakes it.
      *  @retval SOLIDSYSLOG_SERVICE_HALTED  The logger has stopped: a queue refused a record
      *                                      while the discard policy answered HALT, and the
