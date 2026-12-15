@@ -8,6 +8,7 @@ using namespace CososoTesting;
 
 #include <zephyr/kernel.h>
 #include <zephyr/net/socket.h>
+#include <zephyr/net/tls_credentials.h>
 
 #include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
@@ -277,6 +278,43 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
     CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
     LONGS_EQUAL(net_htons(6601), ZephyrSocketFake_LastConnectAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTlsLeavesOverATlsSocket)
+{
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(NET_IPPROTO_TLS_1_2, ZephyrSocketFake_LastSocketProtocol());
+    CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+    LONGS_EQUAL(net_htons(6515), ZephyrSocketFake_LastConnectAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLogger, AClientTagInKconfigFollowsTheTrustAnchorsOnTheSocket)
+{
+    const sec_tag_t expected[] = {41, 42};
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(sizeof(expected), ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
+    MEMCMP_EQUAL(expected, ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST), sizeof(expected));
+}
+
+TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsKconfigSaysWhateverTheCollectorIsCalled)
+{
+    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL(
+        "syslog.example",
+        static_cast<const char*>(ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME))
+    );
 }
 
 TEST(SolidSyslogZephyrLogger, ALogGivesTheServiceThreadsSemaphore)
