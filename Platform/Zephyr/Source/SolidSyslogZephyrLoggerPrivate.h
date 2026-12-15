@@ -16,6 +16,7 @@ struct SolidSyslogBuffer;
 struct SolidSyslogEndpointHost;
 struct SolidSyslogHeaderField;
 struct SolidSyslogResolver;
+struct SolidSyslogSecurityPolicy;
 struct SolidSyslogSender;
 struct SolidSyslogStore;
 struct SolidSyslogStructuredData;
@@ -69,6 +70,11 @@ bool SolidSyslogZephyrLoggerStore_IsReady(void* context);
  * choice: files, or a flash partition. */
 struct SolidSyslogBlockDevice* SolidSyslogZephyrLoggerStoreDevice_Create(void);
 void SolidSyslogZephyrLoggerStoreDevice_Destroy(void);
+
+/* What seals a stored record, one source file per Kconfig choice: nothing,
+ * which is NULL, or a policy under the key Kconfig names. */
+struct SolidSyslogSecurityPolicy* SolidSyslogZephyrLoggerStorePolicy_Create(void);
+void SolidSyslogZephyrLoggerStorePolicy_Destroy(void);
 
 /* Where a record is formatted: one source file per Kconfig choice. */
 struct SolidSyslogScratch* SolidSyslogZephyrLoggerScratch_Create(void);

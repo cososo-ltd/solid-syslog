@@ -23,6 +23,7 @@ struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void)
         .BlockDevice = SolidSyslogZephyrLoggerStoreDevice_Create(),
         .MaxBlocks = (size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS,
         .GetDiscardPolicy = SolidSyslogZephyrLogger_GetDiscardPolicy,
+        .SecurityPolicy = SolidSyslogZephyrLoggerStorePolicy_Create(),
     };
     (void) atomic_set(&ZephyrLoggerStore_Ready, (atomic_val_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY);
     ZephyrLoggerStore_Store = SolidSyslogBlockStore_Create(&config);
@@ -32,6 +33,7 @@ struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void)
 void SolidSyslogZephyrLoggerStore_Destroy(void)
 {
     SolidSyslogBlockStore_Destroy(ZephyrLoggerStore_Store);
+    SolidSyslogZephyrLoggerStorePolicy_Destroy();
     SolidSyslogZephyrLoggerStoreDevice_Destroy();
 }
 

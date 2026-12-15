@@ -287,15 +287,52 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS
 	  default takes all of it. SolidSyslogBlockStoreConfig's MaxBlocks
 	  has the detail.
 
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_CHOICE
+	prompt "Protection of stored records"
+	default SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_NONE
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	help
+	  What seals each record the store keeps. A keyed policy works under
+	  the PSA key SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID names, and a
+	  record that cannot be sealed is lost, so a keyed policy starts the
+	  store not ready: the application calls
+	  SolidSyslogZephyrLogger_SetStoreReady once the key is there.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_NONE
+	bool "None"
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256
+	bool "HMAC-SHA256, which detects a changed record"
+	depends on SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY
+	select SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM
+	bool "AES-256-GCM, which also keeps a record from being read"
+	depends on SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY
+	select SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+
+endchoice
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID
+	hex "PSA key id of the store's key"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256 || SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM
+	help
+	  The id PSA Crypto knows the key by. It has no default, and a build
+	  with a keyed policy and no id is refused when it is configured. The
+	  key itself is never in Kconfig: the device holds it, as a
+	  persistent key or one the application imports, and may replace it
+	  under the same id. SolidSyslogZephyrHmacSha256Policy.h and
+	  SolidSyslogZephyrAesGcmPolicy.h say what the key has to permit.
+
 config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
 	bool "Leave the store alone until the application says it is ready"
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
 	help
 	  Start with the store not ready, so that records wait in the buffer
 	  and what the store is kept in is not touched until the application
-	  calls SolidSyslogZephyrLogger_SetStoreReady. For a volume mounted,
-	  or a key provisioned, after the logger's first service pass.
-	  Without this the store is used from that pass.
+	  calls SolidSyslogZephyrLogger_SetStoreReady. For a volume mounted
+	  after the logger's first service pass. Without this the store is
+	  used from that pass. A keyed policy turns it on.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY
 	int

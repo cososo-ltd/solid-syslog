@@ -15,12 +15,14 @@ using namespace CososoTesting;
 #include "ZephyrFsFake.h"
 #include "ZephyrKernelFake.h"
 #include "ZephyrMutexFake.h"
+#include "ZephyrPsaFake.h"
 #include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
 
 // The build this suite is of: UDP alone, with a store in files under the
-// path prefix Kconfig names, which waits for the application at boot, and
-// the service thread.
+// path prefix Kconfig names, sealed with HMAC-SHA-256 under the key Kconfig
+// names, which therefore waits for the application at boot, and the service
+// thread.
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
@@ -37,6 +39,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
         ZephyrKernelFake_Reset();
         ZephyrFsFake_Reset();
         ZephyrSemFake_Reset();
+        ZephyrPsaFake_Reset();
         // No file is there until the store makes it.
         ZephyrFsFake_SetStatResult(-ENOENT);
         (void) ZephyrInitFake_RunAPPLICATION();
@@ -92,4 +95,15 @@ TEST(SolidSyslogZephyrLoggerFileStore, MakingTheStoreReadyWakesTheServiceThread)
     SolidSyslogZephyrLogger_SetStoreReady(true);
 
     CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+}
+
+TEST(SolidSyslogZephyrLoggerFileStore, ARecordIsSealedUnderTheKeyKconfigNames)
+{
+    SolidSyslogZephyrLogger_SetStoreReady(true);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CHECK_TRUE(ZephyrPsaFake_MacComputeCallCount() > 0U);
+    LONGS_EQUAL(0x30000001, ZephyrPsaFake_LastMacComputeKey());
 }
