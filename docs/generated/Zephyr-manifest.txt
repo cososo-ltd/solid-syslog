@@ -38,6 +38,13 @@ Platform/Zephyr/Source/SolidSyslogZephyrLoggerOrigin.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerOrigin_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerScratch_Shared.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerScratch_Stack.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStore.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStoreDevice_Files.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStoreDevice_Flash.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStorePolicy_AesGcm.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStorePolicy_HmacSha256.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStorePolicy_None.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStore_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerTcp.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerTcp_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerThread.c
