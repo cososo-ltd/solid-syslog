@@ -24,6 +24,8 @@ struct SolidSyslogStructuredData;
 /* The collector's host as it stands, and a number that moves when it does:
  * what each transport's endpoint is made from. */
 void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host);
+/* The same, and the host as a string as well: name holds SOLIDSYSLOG_MAX_HOST_SIZE bytes. */
+void SolidSyslogZephyrLogger_WriteHostAndName(struct SolidSyslogEndpointHost* host, char* name);
 uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context);
 
 /* The APP-NAME Kconfig names, as a header-field callback. It reads only

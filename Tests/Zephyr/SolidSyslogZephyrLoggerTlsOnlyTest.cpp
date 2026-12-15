@@ -4,6 +4,7 @@
 using namespace CososoTesting;
 
 #include <zephyr/net/socket.h>
+#include <zephyr/net/tls_credentials.h>
 
 #include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
@@ -56,4 +57,44 @@ TEST(SolidSyslogZephyrLoggerTlsOnly, ARecordLeavesOverATlsSocket)
 
     LONGS_EQUAL(NET_IPPROTO_TLS_1_2, ZephyrSocketFake_LastSocketProtocol());
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
+
+TEST(SolidSyslogZephyrLoggerTlsOnly, TheSocketIsGivenTheTrustAnchorsTagKconfigNamesAndNoOther)
+{
+    const sec_tag_t expected[] = {41};
+
+    LogAndService();
+
+    LONGS_EQUAL(sizeof(expected), ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST));
+    MEMCMP_EQUAL(expected, ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_SEC_TAG_LIST), sizeof(expected));
+}
+
+TEST(SolidSyslogZephyrLoggerTlsOnly, TheRecordGoesToTheTlsPortKconfigNames)
+{
+    LogAndService();
+
+    LONGS_EQUAL(net_htons(6515), ZephyrSocketFake_LastConnectAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLoggerTlsOnly, ThePeerMustBeNamedAsTheCollectorIsWhenKconfigNamesNoPeer)
+{
+    LogAndService();
+
+    STRCMP_EQUAL(
+        "collector.test",
+        static_cast<const char*>(ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME))
+    );
+}
+
+TEST(SolidSyslogZephyrLoggerTlsOnly, ACollectorNamedAgainIsThePeerNameOfTheNextConnection)
+{
+    LogAndService();
+
+    SolidSyslogZephyrLogger_SetHost("other.test");
+    LogAndService();
+
+    STRCMP_EQUAL(
+        "other.test",
+        static_cast<const char*>(ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME))
+    );
 }
