@@ -468,21 +468,27 @@ evicted unsent raises one warning when it starts. A medium that fails is differe
 kind. The store reports it once and never uses the device again, and delivery continues
 without storage, so route that event somewhere it will be acted on.
 
-The store opens its device when it is created, so create it once the volume is mounted,
-and the logger after it, since the logger's config carries the store. A store created
-before the mount stops using the device at once, and because records still reach the
-collector, the only signs are what the handler says and the two
-[records the logger writes about it](self-reporting.md) on its first service pass. The
-file layer reports the open that failed, with the filesystem's own code, and the store
-then reports that it has frozen:
+The store opens its device at its first use, which is the first service pass, and not
+when it is created. A device whose volume is mounted by then needs nothing more. One
+that mounts later, or whose store waits on the key of its security policy, wires
+`IsStoreReady` on [`SolidSyslogConfig`](api/structSolidSyslogConfig.md) to answer false
+until the store can be used. The logger is then created at boot, what is logged waits in
+the ring, and the service task touches neither the ring nor the store until the answer
+is true.
+
+A store first used before its volume is there stops using the device at once, and
+because records still reach the collector, the only signs are what the handler says and
+the two [records the logger writes about it](self-reporting.md). The file layer reports
+the open that failed, with the filesystem's own code, and the store then reports that
+it has frozen:
 
 ```text
 [syslog] ERROR FatFsFile FILE_IO_FAILED OPEN_FAILED (4) native 12
 [syslog] ERROR BlockStore STORE_FROZEN OPEN_FAILED (4)
 ```
 
-The example met it here: it created the logger before starting the scheduler and mounts
-its volume from a task, so creating the logger moved to that task, after the mount.
+The example needs no gate: it mounts its volume from a task, and creates its store and
+logger on that task after the mount.
 
 The collector, by contrast, need not be known when the logger is created. A device that
 reads the collector's address from configuration that arrives after its first events
