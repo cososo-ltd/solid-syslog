@@ -19,17 +19,7 @@
 
 static void ZephyrLoggerTls_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 
-/* The client's tag is last, so that a build with none passes the first alone. */
-static const sec_tag_t ZephyrLoggerTls_Tags[] = {
-    (sec_tag_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG,
-    (sec_tag_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG,
-};
 static char ZephyrLoggerTls_Host[SOLIDSYSLOG_MAX_HOST_SIZE];
-/* Kconfig's name for the peer and the collector's host, and Kconfig says which. */
-static const char* const ZephyrLoggerTls_PeerName[] = {
-    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME,
-    ZephyrLoggerTls_Host,
-};
 
 static struct SolidSyslogAddress* ZephyrLoggerTls_Address;
 static struct SolidSyslogStream* ZephyrLoggerTls_Stream;
@@ -37,10 +27,21 @@ static struct SolidSyslogSender* ZephyrLoggerTls_Sender;
 
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTls_Create(struct SolidSyslogResolver* resolver)
 {
+    /* Kept: the stream borrows them. The client's tag is last, so that a
+     * build with none passes the first alone. */
+    static const sec_tag_t tags[] = {
+        (sec_tag_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG,
+        (sec_tag_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG,
+    };
+    /* Kconfig's name for the peer and the collector's host, and Kconfig says which. */
+    static const char* const peerName[] = {
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME,
+        ZephyrLoggerTls_Host,
+    };
     const struct SolidSyslogZephyrStreamTls tls = {
-        .SecurityTags = ZephyrLoggerTls_Tags,
+        .SecurityTags = tags,
         .SecurityTagCount = (size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT,
-        .PeerHostname = ZephyrLoggerTls_PeerName[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST],
+        .PeerHostname = peerName[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST],
         .VerifyPeerName = (CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK != 0),
     };
     const struct SolidSyslogZephyrStreamConfig streamConfig = {.Tls = &tls};

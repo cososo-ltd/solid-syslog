@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <zephyr/init.h>
 #include <zephyr/kernel.h>
@@ -51,7 +52,6 @@ enum
 typedef struct SolidSyslogSender* (*SolidSyslogZephyrLoggerSenderCreateFunction)(struct SolidSyslogResolver* resolver);
 
 static inline void ZephyrLogger_KeepHost(const char* host);
-static inline void ZephyrLogger_CopyHost(char* destination, const char* source);
 static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
 static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErrors code);
 static int ZephyrLogger_Init(void);
@@ -121,20 +121,15 @@ void SolidSyslogZephyrLogger_SetHost(const char* host)
 static inline void ZephyrLogger_KeepHost(const char* host)
 {
     (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
-    ZephyrLogger_CopyHost(ZephyrLogger_Host, host);
-    (void) atomic_set(&ZephyrLogger_HostVersion, atomic_get(&ZephyrLogger_HostVersion) + 1);
-    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
-}
-
-static inline void ZephyrLogger_CopyHost(char* destination, const char* source)
-{
     size_t length = 0U;
-    while ((length < ((size_t) SOLIDSYSLOG_MAX_HOST_SIZE - 1U)) && (source[length] != '\0'))
+    while ((length < (sizeof(ZephyrLogger_Host) - 1U)) && (host[length] != '\0'))
     {
-        destination[length] = source[length];
+        ZephyrLogger_Host[length] = host[length];
         length++;
     }
-    destination[length] = '\0';
+    ZephyrLogger_Host[length] = '\0';
+    (void) atomic_set(&ZephyrLogger_HostVersion, atomic_get(&ZephyrLogger_HostVersion) + 1);
+    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
 }
 
 void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host)
@@ -148,7 +143,7 @@ void SolidSyslogZephyrLogger_WriteHostAndName(struct SolidSyslogEndpointHost* ho
 {
     (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
     SolidSyslogEndpointHost_String(host, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
-    ZephyrLogger_CopyHost(name, ZephyrLogger_Host);
+    (void) memcpy(name, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
     (void) k_mutex_unlock(&ZephyrLogger_HostLock);
 }
 
