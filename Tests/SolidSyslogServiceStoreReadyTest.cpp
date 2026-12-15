@@ -8,8 +8,10 @@
 #include "SenderFake.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogBuffer.h"
+#include "SolidSyslogCaptureState.h"
 #include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
+#include "SolidSyslogDiscardPolicy.h"
 #include "SolidSyslogNullMutex.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogServiceStatus.h"
@@ -28,8 +30,24 @@ static bool IsReady(void* context)
     return *static_cast<bool*>(context);
 }
 
-/* A circular buffer feeding a sender over a store that keeps records, with the
- * gate wired to a flag that starts ready. */
+static enum SolidSyslogCaptureState GetCapture(void* context)
+{
+    return *static_cast<enum SolidSyslogCaptureState*>(context);
+}
+
+static enum SolidSyslogDiscardPolicy GetPolicy(void* context)
+{
+    return *static_cast<enum SolidSyslogDiscardPolicy*>(context);
+}
+
+static void CountHalt(void* context)
+{
+    (*static_cast<int*>(context))++;
+}
+
+/* A circular buffer of four records feeding a sender over a store that keeps
+ * records, with the gate wired to a flag that starts ready. The device
+ * captures, and discards the oldest, until a test says otherwise. */
 // clang-format off
 TEST_GROUP(SolidSyslogServiceStoreReady)
 {
@@ -38,6 +56,9 @@ TEST_GROUP(SolidSyslogServiceStoreReady)
     struct SolidSyslogBuffer* circularBuffer = nullptr;
     struct SolidSyslogStore*  fakeStore      = nullptr;
     bool ready = true;
+    enum SolidSyslogCaptureState capture = SOLIDSYSLOG_CAPTURE_ON;
+    enum SolidSyslogDiscardPolicy policy = SOLIDSYSLOG_DISCARD_POLICY_OLDEST;
+    int halts = 0;
 
     void setup() override
     {
@@ -46,13 +67,19 @@ TEST_GROUP(SolidSyslogServiceStoreReady)
         fakeSender     = SenderFake_Create();
         fakeStore      = StoreFake_Create();
         circularBuffer = SolidSyslogCircularBuffer_Create(
-            SolidSyslogNullMutex_Get(), bufferRing, sizeof(bufferRing), nullptr, nullptr);
+            SolidSyslogNullMutex_Get(), bufferRing, sizeof(bufferRing), GetPolicy, &policy);
         SolidSyslogConfig config = {};
         config.Buffer            = circularBuffer;
         config.Sender            = fakeSender;
         config.Store             = fakeStore;
         config.IsStoreReady      = IsReady;
         config.StoreReadyContext = &ready;
+        config.GetCaptureState      = GetCapture;
+        config.CaptureStateContext  = &capture;
+        config.GetDiscardPolicy     = GetPolicy;
+        config.DiscardPolicyContext = &policy;
+        config.OnHalt               = CountHalt;
+        config.HaltContext          = &halts;
         solidSyslog = SolidSyslog_Create(&config);
     }
 
@@ -145,4 +172,46 @@ TEST(SolidSyslogServiceStoreReady, NotReadyARecordTheLoggerHoldsWaits)
     SolidSyslog_Service(solidSyslog);
 
     CALLED_FAKE_ON(SenderFake_Send, fakeSender, ONCE);
+}
+
+/* The discard of what was logged undecided is the pass's, and a pass held for
+ * the store makes none. */
+TEST(SolidSyslogServiceStoreReady, NotReadyADeviceFoundOffKeepsWhatItLoggedUndecided)
+{
+    capture = SOLIDSYSLOG_CAPTURE_UNDECIDED;
+    Log();
+    capture = SOLIDSYSLOG_CAPTURE_OFF;
+    ready   = false;
+    SolidSyslog_Service(solidSyslog);
+    capture = SOLIDSYSLOG_CAPTURE_ON;
+    ready   = true;
+
+    SolidSyslog_Service(solidSyslog);
+
+    CALLED_FAKE_ON(StoreFake_Write, fakeStore, ONCE);
+}
+
+TEST(SolidSyslogServiceStoreReady, NotReadyAFullBufferUnderHaltDoesNotHaltTheLogger)
+{
+    policy = SOLIDSYSLOG_DISCARD_POLICY_HALT;
+    ready  = false;
+    for (int logged = 0; logged < 6; logged++)
+    {
+        Log();
+    }
+
+    LONGS_EQUAL(SOLIDSYSLOG_SERVICE_BLOCKED, SolidSyslog_Service(solidSyslog));
+
+    LONGS_EQUAL(0, halts);
+}
+
+TEST(SolidSyslogServiceStoreReady, NotReadyALoggerAlreadyHaltedStaysHalted)
+{
+    policy = SOLIDSYSLOG_DISCARD_POLICY_HALT;
+    StoreFake_FailNextWrite();
+    Log();
+    SolidSyslog_Service(solidSyslog);
+    ready = false;
+
+    LONGS_EQUAL(SOLIDSYSLOG_SERVICE_HALTED, SolidSyslog_Service(solidSyslog));
 }
