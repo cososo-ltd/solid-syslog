@@ -154,6 +154,9 @@ SolidSyslogZephyrLogger_SetHost("collector.example");
   `SolidSyslogZephyrLogger_SetHost`, unless
   `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME` gives another. Set it where
   the host is an address.
+- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME` turned off the
+  certificate is checked against no name, so one for any host that chains to
+  the trust anchors is accepted.
 - A TLS build that names no trust tag is refused when it is configured.
 - Pinned fingerprints, and telling the logger that a credential under a tag
   has been replaced, are for an application that wires its own stream, as
