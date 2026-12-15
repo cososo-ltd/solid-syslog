@@ -29,6 +29,7 @@ struct StoreFake
     bool loseNextWrite;
     bool failNextRead;
     bool transient;
+    int callCount;
 };
 
 static struct StoreFake instance;
@@ -69,6 +70,11 @@ void StoreFake_FailNextRead(void)
     instance.failNextRead = true;
 }
 
+int StoreFake_CallCount(struct SolidSyslogStore* store)
+{
+    return ((struct StoreFake*) store)->callCount;
+}
+
 int StoreFake_WriteCallCount(struct SolidSyslogStore* store)
 {
     return ((struct StoreFake*) store)->writeCount;
@@ -76,6 +82,7 @@ int StoreFake_WriteCallCount(struct SolidSyslogStore* store)
 
 static enum SolidSyslogStoreWriteResult Write(struct SolidSyslogStore* self, const void* data, size_t size)
 {
+    ((struct StoreFake*) self)->callCount++;
     struct StoreFake* fake = (struct StoreFake*) self;
 
     if (fake->transient)
@@ -113,6 +120,7 @@ static enum SolidSyslogStoreWriteResult Write(struct SolidSyslogStore* self, con
 
 static bool ReadNextUnsent(struct SolidSyslogStore* self, void* data, size_t maxSize, size_t* bytesRead)
 {
+    ((struct StoreFake*) self)->callCount++;
     struct StoreFake* fake = (struct StoreFake*) self;
 
     if (fake->failNextRead)
@@ -135,6 +143,7 @@ static bool ReadNextUnsent(struct SolidSyslogStore* self, void* data, size_t max
 
 static void MarkSent(struct SolidSyslogStore* self)
 {
+    ((struct StoreFake*) self)->callCount++;
     struct StoreFake* fake = (struct StoreFake*) self;
 
     if (fake->count == 0)
@@ -152,6 +161,7 @@ static void MarkSent(struct SolidSyslogStore* self)
 
 static bool HasUnsent(struct SolidSyslogStore* self)
 {
+    ((struct StoreFake*) self)->callCount++;
     struct StoreFake* fake = (struct StoreFake*) self;
     return fake->count > 0;
 }
@@ -161,5 +171,6 @@ static bool HasUnsent(struct SolidSyslogStore* self)
  * sender on rejection - unless a test has made it transient. */
 static bool IsTransient(struct SolidSyslogStore* self)
 {
+    ((struct StoreFake*) self)->callCount++;
     return ((struct StoreFake*) self)->transient;
 }

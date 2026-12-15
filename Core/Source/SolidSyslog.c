@@ -160,6 +160,7 @@ static void SolidSyslog_InstallCaptureState(
     void* context
 );
 static enum SolidSyslogServiceStatus SolidSyslog_ProcessMessages(struct SolidSyslog* self);
+static enum SolidSyslogServiceStatus SolidSyslog_MoveRecords(struct SolidSyslog* self);
 static void SolidSyslog_ResetToDefaults(struct SolidSyslog* self);
 
 void SolidSyslog_Initialise(
@@ -530,14 +531,35 @@ static inline bool SolidSyslog_PolicyHalts(struct SolidSyslog* self)
     return self->GetDiscardPolicy(self->DiscardPolicyContext) == SOLIDSYSLOG_DISCARD_POLICY_HALT;
 }
 
-/* A pass that halts says so at once, and sends nothing after the refusal
- * that halted it. */
+/* A store that is not ready holds the whole pass: nothing is read from the
+ * buffer, reported, sent or asked of the store, and the loop is told to come
+ * back, since nothing wakes it when the answer changes. */
 static enum SolidSyslogServiceStatus SolidSyslog_ProcessMessages(struct SolidSyslog* self)
 {
+    enum SolidSyslogServiceStatus status = SOLIDSYSLOG_SERVICE_BLOCKED;
     self->ReportTurnedDown = false;
     SolidSyslog_AskCaptureState(self);
-    bool storeReady = self->IsStoreReady(self->StoreReadyContext);
-    bool drained = SolidSyslog_IsCaptureDecided(self) && storeReady && SolidSyslog_DrainBufferIntoStore(self);
+
+    if (self->IsStoreReady(self->StoreReadyContext))
+    {
+        status = SolidSyslog_MoveRecords(self);
+    }
+
+    return status;
+}
+
+/* Once a pass, before anything moves. */
+static inline void SolidSyslog_AskCaptureState(struct SolidSyslog* self)
+{
+    self->CaptureState = self->GetCaptureState(self->CaptureStateContext);
+    SolidSyslog_NoteIfCaptureOn(self, self->CaptureState);
+}
+
+/* A pass that halts says so at once, and sends nothing after the refusal
+ * that halted it. */
+static enum SolidSyslogServiceStatus SolidSyslog_MoveRecords(struct SolidSyslog* self)
+{
+    bool drained = SolidSyslog_IsCaptureDecided(self) && SolidSyslog_DrainBufferIntoStore(self);
     bool storeBlocked = !self->Halted && SolidSyslog_SendOneFromStore(self);
     enum SolidSyslogServiceStatus status = SOLIDSYSLOG_SERVICE_IDLE;
 
@@ -559,13 +581,6 @@ static enum SolidSyslogServiceStatus SolidSyslog_ProcessMessages(struct SolidSys
     }
 
     return status;
-}
-
-/* Once a pass, before anything moves. */
-static inline void SolidSyslog_AskCaptureState(struct SolidSyslog* self)
-{
-    self->CaptureState = self->GetCaptureState(self->CaptureStateContext);
-    SolidSyslog_NoteIfCaptureOn(self, self->CaptureState);
 }
 
 /* An On is noted for good: from then on every record in the buffer was
