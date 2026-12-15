@@ -34,13 +34,14 @@ void BddTargetLoggerKey_Provision(void)
     {
         Import();
     }
-    SolidSyslogZephyrLogger_SetStoreReady(true);
+    SolidSyslogZephyrLogger_SetStoreReady(IsHeld());
 }
 
 static bool IsHeld(void)
 {
     psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
-    bool isHeld = psa_get_key_attributes((psa_key_id_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID, &attributes) == PSA_SUCCESS;
+    bool isHeld = psa_get_key_attributes((psa_key_id_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID, &attributes) ==
+                  PSA_SUCCESS;
     psa_reset_key_attributes(&attributes);
     return isHeld;
 }

@@ -34,7 +34,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerSealedFlashStore)
         ZephyrFlashFake_Reset();
         ZephyrPsaFake_Reset();
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
-        ZephyrFlashFake_SetPageSizeFrom(0U, 1024U);
+        ZephyrFlashFake_SetPageSizeFrom(0U, 4096U);
         (void) ZephyrInitFake_RunAPPLICATION();
         SolidSyslogZephyrLogger_SetHost("collector.test");
     }

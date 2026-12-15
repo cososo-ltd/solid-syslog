@@ -36,7 +36,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFlashStore)
         ZephyrFlashFake_Reset();
         // Eight blocks, each with room for the largest record.
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
-        ZephyrFlashFake_SetPageSizeFrom(0U, 1024U);
+        ZephyrFlashFake_SetPageSizeFrom(0U, 4096U);
         (void) ZephyrInitFake_RunAPPLICATION();
         SolidSyslogZephyrLogger_SetHost("collector.test");
     }
@@ -94,7 +94,8 @@ TEST(SolidSyslogZephyrLoggerFlashStore, AFullStoreKeepsTheBlocksKconfigAllowsAnd
 {
     ZephyrSocketFake_SetSendToFailure(ENETUNREACH);
 
-    for (int record = 0; record < 16; record++)
+    // More than three blocks hold, whatever message size the build allows.
+    for (int record = 0; record < 32; record++)
     {
         LogAFullSizeRecord();
         ServiceUntilIdle();

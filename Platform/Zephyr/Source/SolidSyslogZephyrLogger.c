@@ -188,8 +188,13 @@ static int ZephyrLogger_Init(void)
 
     (void) atomic_set(&ZephyrLogger_CaptureState, (atomic_val_t) atBoot[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE]);
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
-    ZephyrLogger_RingBuffer =
-        SolidSyslogCircularBuffer_Create(ZephyrLogger_Mutex, ring, sizeof(ring), SolidSyslogZephyrLogger_GetDiscardPolicy, NULL);
+    ZephyrLogger_RingBuffer = SolidSyslogCircularBuffer_Create(
+        ZephyrLogger_Mutex,
+        ring,
+        sizeof(ring),
+        SolidSyslogZephyrLogger_GetDiscardPolicy,
+        NULL
+    );
     ZephyrLogger_Buffer = SolidSyslogZephyrLoggerThread_WrapBuffer(ZephyrLogger_RingBuffer);
     ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
     ZephyrLogger_Sender = ZephyrLogger_CreateSender();

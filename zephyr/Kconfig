@@ -237,8 +237,9 @@ choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_CHOICE
 	help
 	  Where records wait while the collector cannot be reached, and
 	  across a restart. SolidSyslogBlockStore.h describes the store. It
-	  opens what it is kept in at the logger's first service pass, or
-	  later with SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT.
+	  first reads and writes what it is kept in at the logger's first
+	  service pass, or later with
+	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
 	bool "None"
@@ -329,8 +330,9 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
 	help
 	  Start with the store not ready, so that records wait in the buffer
-	  and what the store is kept in is not touched until the application
-	  calls SolidSyslogZephyrLogger_SetStoreReady. For a volume mounted
+	  and what the store is kept in is not read or written until the
+	  application calls SolidSyslogZephyrLogger_SetStoreReady. For a
+	  volume mounted
 	  after the logger's first service pass. Without this the store is
 	  used from that pass. A keyed policy turns it on.
 

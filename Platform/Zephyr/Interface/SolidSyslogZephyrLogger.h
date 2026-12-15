@@ -5,7 +5,9 @@
 /** @file
  *  The logger the pack wires for a Zephyr application from Kconfig. The
  *  application creates nothing: it turns the logger on in Kconfig, and logs
- *  through the handle this header gives it. */
+ *  through the handle this header gives it. The functions that change the
+ *  logger are for after it has been created; creation starts it as Kconfig
+ *  says. */
 #ifndef SOLIDSYSLOGZEPHYRLOGGER_H
 #define SOLIDSYSLOGZEPHYRLOGGER_H
 
@@ -70,8 +72,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** Say whether the store may be used. The logger starts as Kconfig
      *  says, ready or not, and asks at each service pass. While the store is
      *  not ready a record waits in the buffer, and what the store is kept in
-     *  is not touched. SolidSyslogConfig's IsStoreReady has the detail.
-     *  Defined only in a build whose Kconfig gives the logger a store. */
+     *  is not read or written. SolidSyslogConfig's IsStoreReady has the
+     *  detail. Defined only in a build whose Kconfig gives the logger a store. */
     void SolidSyslogZephyrLogger_SetStoreReady(bool isReady);
 
     /** Yours to define, in a build whose Kconfig turns the timeQuality

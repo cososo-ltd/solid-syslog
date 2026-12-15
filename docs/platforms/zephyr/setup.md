@@ -99,11 +99,12 @@ CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=y
 };
 ```
 
-The store opens what it is kept in at the logger's first service pass, not
-when the logger is created. A volume the application mounts later than that
-needs `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT`: records then wait
-in the buffer, and the store is not touched, until the application calls
-`SolidSyslogZephyrLogger_SetStoreReady`.
+A flash partition is opened when the logger is created, so its device has to
+be ready by then. Nothing is read from or written to the partition or the
+volume until the logger's first service pass. A volume the application mounts
+later than that needs `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT`:
+records then wait in the buffer, and the store reads and writes nothing, until
+the application calls `SolidSyslogZephyrLogger_SetStoreReady`.
 
 A policy seals each stored record under a PSA key the device holds:
 
