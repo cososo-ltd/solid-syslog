@@ -341,14 +341,15 @@ directory of its own:
 west build -b mps2/an385 -d build/zephyr-logger-mps2-an385 Bdd/Targets/ZephyrLogger
 ```
 
-The same application builds twice more with a store its Kconfig wires, each
-from an extra configuration file and devicetree overlay beside its `prj.conf`:
+The same application builds twice more with a store its Kconfig wires and TLS
+as a third transport, each from extra configuration files and a devicetree
+overlay beside its `prj.conf`. The second of the two is mutual TLS:
 
 ```bash
 west build -b mps2/an385 -d build/zephyr-logger-files-mps2-an385 Bdd/Targets/ZephyrLogger \
-    -- -DEXTRA_CONF_FILE=store-files.conf -DEXTRA_DTC_OVERLAY_FILE=store-files.overlay
+    -- "-DEXTRA_CONF_FILE=store-files.conf;tls.conf" -DEXTRA_DTC_OVERLAY_FILE=store-files.overlay
 west build -b mps2/an385 -d build/zephyr-logger-flash-mps2-an385 Bdd/Targets/ZephyrLogger \
-    -- -DEXTRA_CONF_FILE=store-flash.conf -DEXTRA_DTC_OVERLAY_FILE=store-flash.overlay
+    -- "-DEXTRA_CONF_FILE=store-flash.conf;tls.conf;mtls.conf" -DEXTRA_DTC_OVERLAY_FILE=store-flash.overlay
 ```
 
 `build-zephyr` builds all three and `bdd-zephyr-logger-syslogng` runs them.
