@@ -214,6 +214,7 @@ static int ZephyrLogger_Init(void)
         .GetDiscardPolicy = SolidSyslogZephyrLogger_GetDiscardPolicy,
         .IsDestinationKnown = ZephyrLogger_IsDestinationKnown,
         .GetCaptureState = ZephyrLogger_GetCaptureState,
+        .IsStoreReady = SolidSyslogZephyrLoggerStore_IsReady,
     };
     ZephyrLogger_Instance = SolidSyslog_Create(&config);
     SolidSyslogZephyrLoggerChannel_Create(ZephyrLogger_Instance);

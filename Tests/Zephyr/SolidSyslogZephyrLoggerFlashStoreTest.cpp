@@ -101,3 +101,28 @@ TEST(SolidSyslogZephyrLoggerFlashStore, AFullStoreKeepsTheBlocksKconfigAllowsAnd
     // A block is erased as it is taken, and under Oldest more would be.
     LONGS_EQUAL(3, ZephyrFlashFake_EraseCallCount());
 }
+
+TEST(SolidSyslogZephyrLoggerFlashStore, NothingReachesThePartitionWhileTheApplicationHoldsTheStoreNotReady)
+{
+    SolidSyslogZephyrLogger_SetStoreReady(false);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(0, ZephyrFlashFake_ReadCallCount());
+    LONGS_EQUAL(0, ZephyrFlashFake_WriteCallCount());
+    LONGS_EQUAL(0, ZephyrSocketFake_SendToCallCount());
+}
+
+TEST(SolidSyslogZephyrLoggerFlashStore, ARecordLoggedWhileTheStoreWasNotReadyIsWrittenOnceItIs)
+{
+    SolidSyslogZephyrLogger_SetStoreReady(false);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    SolidSyslogZephyrLogger_SetStoreReady(true);
+    ServiceUntilIdle();
+
+    CHECK_TRUE(ZephyrFlashFake_WriteCallCount() > 0U);
+    LONGS_EQUAL(1, ZephyrSocketFake_SendToCallCount());
+}

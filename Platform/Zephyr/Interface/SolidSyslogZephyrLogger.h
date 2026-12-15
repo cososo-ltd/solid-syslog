@@ -9,6 +9,8 @@
 #ifndef SOLIDSYSLOGZEPHYRLOGGER_H
 #define SOLIDSYSLOGZEPHYRLOGGER_H
 
+#include <stdbool.h>
+
 #include "SolidSyslogCaptureState.h"
 #include "SolidSyslogExternC.h"
 
@@ -62,6 +64,13 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  answer may change while the device runs. SolidSyslogConfig's
      *  GetCaptureState says what each state does to a record. */
     void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state);
+
+    /** Say whether the store may be used. The logger starts as Kconfig
+     *  says, ready or not, and asks at each service pass. While the store is
+     *  not ready a record waits in the buffer, and what the store is kept in
+     *  is not touched. SolidSyslogConfig's IsStoreReady has the detail.
+     *  Defined only in a build whose Kconfig gives the logger a store. */
+    void SolidSyslogZephyrLogger_SetStoreReady(bool isReady);
 
     /** Yours to define, in a build whose Kconfig turns the timeQuality
      *  element on; a build that does not define it does not link. The logger

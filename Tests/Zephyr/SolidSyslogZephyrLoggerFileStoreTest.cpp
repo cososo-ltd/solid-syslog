@@ -15,10 +15,12 @@ using namespace CososoTesting;
 #include "ZephyrFsFake.h"
 #include "ZephyrKernelFake.h"
 #include "ZephyrMutexFake.h"
+#include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
 
 // The build this suite is of: UDP alone, with a store in files under the
-// path prefix Kconfig names.
+// path prefix Kconfig names, which waits for the application at boot, and
+// the service thread.
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
@@ -34,6 +36,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
         ZephyrFsFake_Reset();
+        ZephyrSemFake_Reset();
         // No file is there until the store makes it.
         ZephyrFsFake_SetStatResult(-ENOENT);
         (void) ZephyrInitFake_RunAPPLICATION();
@@ -64,11 +67,27 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
 
 // clang-format on
 
+TEST(SolidSyslogZephyrLoggerFileStore, TheStoreWaitsForTheApplicationWhenKconfigSaysSo)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(0, ZephyrFsFake_OpenCallCount());
+}
+
 TEST(SolidSyslogZephyrLoggerFileStore, ARecordIsWrittenToAFileUnderThePrefixKconfigNames)
 {
+    SolidSyslogZephyrLogger_SetStoreReady(true);
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
     CHECK_TRUE(ZephyrFsFake_WriteCallCount() > 0U);
     STRCMP_EQUAL("/lfs/syslog00.log", ZephyrFsFake_LastOpenPath());
+}
+
+TEST(SolidSyslogZephyrLoggerFileStore, MakingTheStoreReadyWakesTheServiceThread)
+{
+    SolidSyslogZephyrLogger_SetStoreReady(true);
+
+    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
 }

@@ -237,8 +237,8 @@ choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_CHOICE
 	help
 	  Where records wait while the collector cannot be reached, and
 	  across a restart. SolidSyslogBlockStore.h describes the store. It
-	  is created with the logger, so what it is kept in has to be ready
-	  before SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY.
+	  opens what it is kept in at the logger's first service pass, or
+	  later with SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
 	bool "None"
@@ -248,9 +248,7 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
 	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
 	help
 	  One file for each block, on whichever filesystem is mounted where
-	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX points. A filesystem
-	  the devicetree's fstab mounts is ready in time. An application that
-	  mounts its own does so in an init hook ahead of the logger's.
+	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX points.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
 	bool "A flash partition"
@@ -288,6 +286,21 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS
 	  It is limited to what the device has, so on a flash partition the
 	  default takes all of it. SolidSyslogBlockStoreConfig's MaxBlocks
 	  has the detail.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+	bool "Leave the store alone until the application says it is ready"
+	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	help
+	  Start with the store not ready, so that records wait in the buffer
+	  and what the store is kept in is not touched until the application
+	  calls SolidSyslogZephyrLogger_SetStoreReady. For a volume mounted,
+	  or a key provisioned, after the logger's first service pass.
+	  Without this the store is used from that pass.
+
+config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY
+	int
+	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
+	default 1
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_HOST
 	string "Collector's name or address"

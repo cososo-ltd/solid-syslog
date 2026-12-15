@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H
 #define SOLIDSYSLOGZEPHYRLOGGERPRIVATE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogDiscardPolicy.h"
@@ -62,6 +63,7 @@ void SolidSyslogZephyrLoggerChannel_Destroy(void);
  * answers the Null store for a build without. */
 struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void);
 void SolidSyslogZephyrLoggerStore_Destroy(void);
+bool SolidSyslogZephyrLoggerStore_IsReady(void* context);
 
 /* What the block store keeps its blocks in, one source file per Kconfig
  * choice: files, or a flash partition. */
