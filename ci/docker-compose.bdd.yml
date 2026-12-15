@@ -524,6 +524,27 @@ services:
       - BDD_TARGET_HOSTNAME=zephyr-bdd-target
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and @kconfig_logger_store and not @hmac' Bdd/features/
 
+
+  # The same application with its store in files, sealed with HMAC-SHA256
+  # under a persistent PSA key.
+  behave-zephyr-logger-files:
+    image: ghcr.io/cososo-ltd/zephyr@sha256:c47fbd62c5da6f3ba78ecf0e1bb70d81885481356bda2f7d896473059190b7c5 # sha-73c0fa8
+    user: "0"
+    volumes:
+      - ..:/workspaces/SolidSyslog
+      - bdd-output-zephyr:/workspaces/SolidSyslog/Bdd/output
+      - syslog-ng-ctl-zephyr:/var/lib/syslog-ng
+    working_dir: /workspaces/SolidSyslog
+    network_mode: service:syslog-ng-zephyr
+    depends_on:
+      syslog-ng-zephyr:
+        condition: service_healthy
+    environment:
+      - BDD_TARGET=mps2-an385
+      - EXAMPLE_BINARY=build/zephyr-logger-files-mps2-an385/zephyr/zephyr.elf
+      - BDD_TARGET_SET_TIME=1
+      - BDD_TARGET_HOSTNAME=zephyr-bdd-target
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and @kconfig_logger_store and not @aesgcm' Bdd/features/
 volumes:
   bdd-output-linux:
   bdd-output-freertos:

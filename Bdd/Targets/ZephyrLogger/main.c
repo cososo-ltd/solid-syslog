@@ -13,6 +13,7 @@
 #include "BddTargetInteractive.h"
 #include "BddTargetIsolatedCaller.h"
 #include "BddTargetLoggerKey.h"
+#include "BddTargetLoggerVolume.h"
 #include "BddTargetMessageSettings.h"
 
 #include "SolidSyslog.h"
@@ -53,6 +54,7 @@ int main(void)
     SolidSyslog_SetErrorHandler(ReportError, NULL);
     BddTargetMessageSettings_Reset(DEFAULT_HOST);
     SolidSyslogZephyrLogger_SetHost(DEFAULT_HOST);
+    BddTargetLoggerVolume_Mount();
     BddTargetLoggerKey_Provision();
     BddTargetInteractive_Run(
         SolidSyslogZephyrLogger_Get(),
