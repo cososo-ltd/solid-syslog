@@ -55,8 +55,9 @@ static void BlockStore_Freeze(struct SolidSyslogBlockStore* self, enum SolidSysl
  * Initialise / Cleanup - private lifecycle pair invoked by Static.c.
  *
  * Initialise stores the two inner pool pointers (Static.c acquired them
- * before this call), wires the vtable, and runs the existing-block
- * resume scan. Cleanup is a pure vtable swap to NullStore for
+ * before this call) and wires the vtable that waits for the store's first
+ * use, which opens the device and runs the existing-block resume scan.
+ * Cleanup is a pure vtable swap to NullStore for
  * use-after-destroy crash-safety - Static.c destroys the inner pool
  * slots outside the outer FreeIfInUse lock, which keeps the per-pool
  * ConfigLock acquisitions sequential rather than nested.

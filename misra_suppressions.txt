@@ -32,7 +32,7 @@ misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
 misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
 misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
 misra-c2012-11.3:Core/Source/SolidSyslogFormatter.h:38
-misra-c2012-11.3:Core/Source/SolidSyslogBlockStore.c:87
+misra-c2012-11.3:Core/Source/SolidSyslogBlockStore.c:94
 misra-c2012-11.3:Core/Source/SolidSyslogCircularBuffer.c:190
 misra-c2012-11.3:Core/Source/SolidSyslogEventSd.c:61
 misra-c2012-11.3:Core/Source/SolidSyslogFileBlockDevice.c:115
@@ -144,8 +144,8 @@ misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:896
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:756
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1075
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
-misra-c2012-11.5:Core/Source/SolidSyslog.c:966
-misra-c2012-11.5:Core/Source/SolidSyslog.c:1012
+misra-c2012-11.5:Core/Source/SolidSyslog.c:1010
+misra-c2012-11.5:Core/Source/SolidSyslog.c:1056
 misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspectionCallback.c:103
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
@@ -158,18 +158,18 @@ misra-c2012-18.7:Core/Source/SolidSyslogFormatter.c:16
 
 # D.006 — Rule 11.8: const-strip false-positives + platform-API (Winsock, lwIP, VxWorks)
 # See docs/misra-deviations.md#d006
-misra-c2012-11.8:Core/Source/SolidSyslog.c:170
-misra-c2012-11.8:Core/Source/SolidSyslog.c:171
-misra-c2012-11.8:Core/Source/SolidSyslog.c:172
-misra-c2012-11.8:Core/Source/SolidSyslog.c:173
-misra-c2012-11.8:Core/Source/SolidSyslog.c:174
-misra-c2012-11.8:Core/Source/SolidSyslog.c:175
-misra-c2012-11.8:Core/Source/SolidSyslog.c:176
 misra-c2012-11.8:Core/Source/SolidSyslog.c:177
 misra-c2012-11.8:Core/Source/SolidSyslog.c:178
 misra-c2012-11.8:Core/Source/SolidSyslog.c:179
 misra-c2012-11.8:Core/Source/SolidSyslog.c:180
 misra-c2012-11.8:Core/Source/SolidSyslog.c:181
+misra-c2012-11.8:Core/Source/SolidSyslog.c:182
+misra-c2012-11.8:Core/Source/SolidSyslog.c:183
+misra-c2012-11.8:Core/Source/SolidSyslog.c:184
+misra-c2012-11.8:Core/Source/SolidSyslog.c:185
+misra-c2012-11.8:Core/Source/SolidSyslog.c:186
+misra-c2012-11.8:Core/Source/SolidSyslog.c:187
+misra-c2012-11.8:Core/Source/SolidSyslog.c:188
 misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:104
 misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:111
 misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:120

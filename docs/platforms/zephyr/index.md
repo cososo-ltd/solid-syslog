@@ -339,7 +339,7 @@ mount it and keep ownership of it. CI exercises the filesystem
 
 What the file needs of the mount:
 
-- It is mounted before the store is created and stays mounted while the
+- It is mounted before the store is first used and stays mounted while the
   store exists.
 - It is writable. Zephyr refuses to open a file for writing on a mount made
   with `FS_MOUNT_FLAG_READ_ONLY`.

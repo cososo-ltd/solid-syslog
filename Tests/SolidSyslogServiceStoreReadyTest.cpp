@@ -181,10 +181,10 @@ TEST(SolidSyslogServiceStoreReady, NotReadyADeviceFoundOffKeepsWhatItLoggedUndec
     capture = SOLIDSYSLOG_CAPTURE_UNDECIDED;
     Log();
     capture = SOLIDSYSLOG_CAPTURE_OFF;
-    ready   = false;
+    ready = false;
     SolidSyslog_Service(solidSyslog);
     capture = SOLIDSYSLOG_CAPTURE_ON;
-    ready   = true;
+    ready = true;
 
     SolidSyslog_Service(solidSyslog);
 
@@ -194,7 +194,7 @@ TEST(SolidSyslogServiceStoreReady, NotReadyADeviceFoundOffKeepsWhatItLoggedUndec
 TEST(SolidSyslogServiceStoreReady, NotReadyAFullBufferUnderHaltDoesNotHaltTheLogger)
 {
     policy = SOLIDSYSLOG_DISCARD_POLICY_HALT;
-    ready  = false;
+    ready = false;
     for (int logged = 0; logged < 6; logged++)
     {
         Log();

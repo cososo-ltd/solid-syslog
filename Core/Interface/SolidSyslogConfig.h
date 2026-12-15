@@ -140,6 +140,23 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  sends on the task that logs and cannot hold. NULL means on. */
         SolidSyslogCaptureStateFunction GetCaptureState;
         void* CaptureStateContext; /**< Passed back to GetCaptureState unchanged. */
+        /** Asked, with StoreReadyContext, on the task that calls
+         *  SolidSyslog_Service, at each pass, after GetCaptureState. False is a
+         *  device whose store cannot be used yet: its media is not mounted, or
+         *  the key of its security policy is not in place. Log formats and
+         *  enqueues as usual, and the pass reads nothing from the buffer, makes
+         *  no report, sends nothing, calls nothing on the store, and returns
+         *  SOLIDSYSLOG_SERVICE_BLOCKED. Nothing is sent because a record sent
+         *  directly would go ahead of older ones the store holds. A record the
+         *  logger already holds waits. A pass held this way does not halt the
+         *  logger, and does not discard what a device since found off logged
+         *  while undecided; the first pass let through does what it would have.
+         *  The records held are in RAM alone, under the buffer's discard policy.
+         *  The answer may turn false again, and the pass is held again.
+         *  SolidSyslogBlockStore opens its device at its first use, not at
+         *  Create, so a logger wired this way can be created, and logged to,
+         *  before its volume is mounted. SolidSyslogPassthroughBuffer sends on
+         *  the task that logs and never reaches this gate. NULL means ready. */
         SolidSyslogStoreReadyFunction IsStoreReady;
         void* StoreReadyContext; /**< Passed back to IsStoreReady unchanged. */
     };

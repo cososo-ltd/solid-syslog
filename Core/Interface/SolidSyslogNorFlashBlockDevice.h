@@ -68,7 +68,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         size_t FirstBlock;
         /** How many of the flash's blocks the device may use, from FirstBlock. It
          *  is what SolidSyslogBlockDevice_GetBlockCount then reports. A BlockStore
-         *  asks about every one of them once as it is created, which is a read of
+         *  asks about every one of them once at its first use, which is a read of
          *  the flash for each. */
         size_t BlockCount;
         /** The size of a block in bytes, as SolidSyslogBlockDevice_GetBlockSize then
