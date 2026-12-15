@@ -4,6 +4,7 @@ Feature: Store and forward during sender outage
   file-based store. Once the oracle recovers, the service loop
   drains the store and delivers the buffered messages.
 
+  @kconfig_logger_store
   Scenario: Messages delivered after sender outage
     Given the syslog oracle is running
     And the block store is enabled
@@ -39,7 +40,7 @@ Feature: Store and forward during sender outage
   # A record the policy cannot open for want of its key is not taken for
   # tampering: it waits in the store, with the records behind it, until the key
   # returns. @hmac and @aesgcm run wherever those policies are wired.
-  @hmac
+  @hmac @kconfig_logger_store
   Scenario: Stored messages wait for an HMAC key that is briefly unavailable
     Given the syslog oracle is running
     And the block store is enabled
@@ -59,7 +60,7 @@ Feature: Store and forward during sender outage
     And the syslog oracle received a report that the key is unavailable
     And the syslog oracle received a report that a record could not be sealed
 
-  @aesgcm
+  @aesgcm @kconfig_logger_store
   Scenario: Stored messages wait for an AES-256-GCM key that is briefly unavailable
     Given the syslog oracle is running
     And the block store is enabled

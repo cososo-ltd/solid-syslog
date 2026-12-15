@@ -14,6 +14,10 @@ project(SolidSyslogBddTargetZephyrLogger LANGUAGES C)
 # is no pipeline: prj.conf is the wiring.
 target_sources(app PRIVATE
     main.c
+    BddTargetLoggerKey.c
+    BddTargetLoggerKey_None.c
+    BddTargetLoggerKeyAttributes_AesGcm.c
+    BddTargetLoggerKeyAttributes_HmacSha256.c
     ../Zephyr/BddTargetBoard.c
     ../Zephyr/BddTargetBoardClock_System.c
     ../Zephyr/BddTargetBoardRun_Semihosting.c

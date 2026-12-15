@@ -27,7 +27,7 @@ Feature: Power cycle replay from block store
   # replay-read after a power cycle. @hmac runs on every store-capable runner
   # that wires an HMAC policy — FreeRTOS-plustcp and FreeRTOS-lwip (mbedTLS,
   # S17.02 / S29.01) plus Linux and Windows (OpenSSL, S17.01).
-  @hmac
+  @hmac @kconfig_logger_store
   Scenario: Stored messages replayed after power cycle with HMAC-SHA256 at rest
     Given the syslog oracle is running
     And the block store is enabled
@@ -53,7 +53,7 @@ Feature: Power cycle replay from block store
   # cycle. @aesgcm runs on every store-capable runner that wires an AES-GCM
   # policy — Linux (OpenSSL, S17.03) plus FreeRTOS-plustcp and FreeRTOS-lwip
   # (mbedTLS, S17.04 / S29.01). Windows excludes it (no AES-GCM policy wired there).
-  @aesgcm
+  @aesgcm @kconfig_logger_store
   Scenario: Stored messages replayed after power cycle with AES-256-GCM at rest
     Given the syslog oracle is running
     And the block store is enabled
