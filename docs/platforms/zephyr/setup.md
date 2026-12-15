@@ -60,7 +60,8 @@ The logger has a buffer, a UDP sender, a TCP sender where you ask for one, the
 meta structured-data element and a thread that calls `SolidSyslog_Service`.
 Each symbol under `SOLIDSYSLOG_ZEPHYR_LOGGER` says in its help what it chooses,
 and `SolidSyslogZephyrLogger.h` has what the application can change while the
-logger runs: the collector, the transport, and whether records are captured.
+logger runs: the collector, the transport, whether records are captured, and
+whether the store may be used.
 
 - A build with neither transport on is refused when it is configured.
 - With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY` the application defines
@@ -76,8 +77,58 @@ logger runs: the collector, the transport, and whether records are captured.
 - The pool sizes default to what the logger itself draws. An application that
   creates more of a class beside it raises that class's pool size.
 
+### The logger's store
+
+The same logger keeps a store when Kconfig gives it one, in files or directly
+on a flash partition:
+
+```text
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX="/lfs/syslog"
+```
+
+```text
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=y
+```
+
+```dts
+/ {
+    chosen {
+        solidsyslog,store-partition = &store_partition;
+    };
+};
+```
+
+The store opens what it is kept in at the logger's first service pass, not
+when the logger is created. A volume the application mounts later than that
+needs `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT`: records then wait
+in the buffer, and the store is not touched, until the application calls
+`SolidSyslogZephyrLogger_SetStoreReady`.
+
+A policy seals each stored record under a PSA key the device holds:
+
+```text
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID=0x30000000
+```
+
+```c
+/* Once the key is under that id. */
+SolidSyslogZephyrLogger_SetStoreReady(true);
+```
+
+- Kconfig holds the key's id and never the key. A chosen id names a
+  persistent key, which PSA keeps in Zephyr's secure storage or in TF-M; how
+  well that storage protects the key is your platform's to establish.
+- A keyed policy always starts the store not ready, because a record that
+  cannot be sealed is lost. The call above is therefore not optional: make it
+  once the key has been provisioned or found.
+- A build with a keyed policy and no key id is refused when it is configured.
+- [A stored record is sealed under a key PSA holds](index.md#a-stored-record-is-sealed-under-a-key-psa-holds)
+  has what each key must permit.
+
 The rest of this page is for an application that wires its own pipeline, and
-for what the logger above does not yet build: a store and TLS.
+for what the logger above does not yet build: TLS.
 
 ## Drawing the pieces
 
