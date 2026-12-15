@@ -114,7 +114,7 @@ TEST(StoreBench, ARecordReadButNotMarkedBeforeARestartIsDeliveredTwiceAndCounted
 TEST(StoreBench, TheLargestOperationCountOfOneStoreCallIsKept)
 {
     StoreBench bench(options);
-    LONGS_EQUAL(101, bench.MaxOperationsInOneCall()); /* Create scans 100 blocks and acquires one */
+    LONGS_EQUAL(101, bench.MaxOperationsInOneCall()); /* the start scans 100 blocks and acquires one */
     bench.Write(7);
     bench.Drain(10);
     LONGS_EQUAL(101, bench.MaxOperationsInOneCall());
