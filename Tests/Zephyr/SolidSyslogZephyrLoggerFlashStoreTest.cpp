@@ -38,6 +38,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFlashStore)
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
         ZephyrFlashFake_SetPageSizeFrom(0U, 1024U);
         (void) ZephyrInitFake_RunAPPLICATION();
+        SolidSyslogZephyrLogger_SetHost("collector.test");
     }
 
     void teardown() override
@@ -82,6 +83,7 @@ TEST(SolidSyslogZephyrLoggerFlashStore, ARecordTheCollectorDidNotTakeIsSentAfter
     ZephyrSocketFake_Reset();
 
     (void) ZephyrInitFake_RunAPPLICATION();
+    SolidSyslogZephyrLogger_SetHost("collector.test");
     ServiceUntilIdle();
 
     // Nothing has been logged since the restart, so what leaves was kept.

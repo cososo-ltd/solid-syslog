@@ -40,6 +40,8 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
         // No file is there until the store makes it.
         ZephyrFsFake_SetStatResult(-ENOENT);
         (void) ZephyrInitFake_RunAPPLICATION();
+        SolidSyslogZephyrLogger_SetHost("collector.test");
+        ZephyrSemFake_Reset();
     }
 
     void teardown() override

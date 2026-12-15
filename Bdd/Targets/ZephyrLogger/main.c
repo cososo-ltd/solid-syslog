@@ -37,6 +37,9 @@ enum
 /* The service thread, which the pack defines. */
 extern const k_tid_t SolidSyslogZephyrLoggerThread;
 
+/* The harness's collector, as QEMU's network names it. */
+static const char DEFAULT_HOST[] = "syslog-ng";
+
 static void ReportError(void* context, const struct SolidSyslogErrorEvent* event);
 static void OnSwitch(const char* name);
 static bool OnSet(const char* name, const char* value);
@@ -47,7 +50,8 @@ int main(void)
 {
     BddTargetBoard_Init();
     SolidSyslog_SetErrorHandler(ReportError, NULL);
-    BddTargetMessageSettings_Reset(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST);
+    BddTargetMessageSettings_Reset(DEFAULT_HOST);
+    SolidSyslogZephyrLogger_SetHost(DEFAULT_HOST);
     BddTargetInteractive_Run(
         SolidSyslogZephyrLogger_Get(),
         BddTargetMessageSettings_Message(),

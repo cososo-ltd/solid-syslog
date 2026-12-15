@@ -48,10 +48,12 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  not link. */
     struct SolidSyslogChannel* SolidSyslogZephyrLogger_GetChannel(void);
 
-    /** Name the collector, for a device that learns it while it runs. The
-     *  host is copied, up to SOLIDSYSLOG_MAX_HOST_SIZE - 1 bytes, and the
-     *  sender resolves it before the next record it sends. It starts as the
-     *  host Kconfig names. */
+    /** Name the collector: a name or a numeric address. The logger starts
+     *  with none, and holds its records until it is given one, so call this
+     *  once the device can send - the network is up and whatever the
+     *  transport needs is in place. The host is copied, up to
+     *  SOLIDSYSLOG_MAX_HOST_SIZE - 1 bytes, and the sender resolves it before
+     *  the next record it sends. An empty host holds the records again. */
     void SolidSyslogZephyrLogger_SetHost(const char* host);
 
     /** Choose the transport the next record leaves by, among those Kconfig

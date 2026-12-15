@@ -182,7 +182,7 @@ static int ZephyrLogger_Init(void)
     static uint8_t
         ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
     (void) k_mutex_init(&ZephyrLogger_HostLock);
-    ZephyrLogger_KeepHost(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST);
+    ZephyrLogger_KeepHost("");
 
     static const enum SolidSyslogCaptureState atBoot[] = {SOLIDSYSLOG_CAPTURE_ON, SOLIDSYSLOG_CAPTURE_UNDECIDED};
 

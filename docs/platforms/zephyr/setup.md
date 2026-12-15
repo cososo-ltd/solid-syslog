@@ -33,12 +33,11 @@ symbol for each class and what it needs.
 ## A logger from prj.conf
 
 The pack can create the logger and everything under it before `main()` runs,
-so that an application wires nothing:
+so that an application wires nothing and only names the collector:
 
 ```text
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER=y
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_HOST="collector.example"
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
 ```
 
@@ -47,7 +46,15 @@ CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
 #include "SolidSyslogZephyrLogger.h"
 
 SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+
+/* Once the device can send. */
+SolidSyslogZephyrLogger_SetHost(collector);
 ```
+
+The collector is not in Kconfig, because the person who sets it is the one
+who installs the device, not the one who builds its firmware. The logger takes
+records from the first call and holds them until the application names the
+collector.
 
 The logger has a buffer, a UDP sender, a TCP sender where you ask for one, the
 meta structured-data element and a thread that calls `SolidSyslog_Service`.

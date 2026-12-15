@@ -302,14 +302,6 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY
 	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT
 	default 1
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_HOST
-	string "Collector's name or address"
-	default ""
-	help
-	  A name or a numeric address. Left empty, the logger holds its
-	  records until the application names the collector with
-	  SolidSyslogZephyrLogger_SetHost.
-
 config SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME
 	string "APP-NAME"
 	default ""
