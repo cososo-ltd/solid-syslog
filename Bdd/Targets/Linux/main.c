@@ -18,6 +18,7 @@
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetServiceThread.h"
 #include "BddTargetStderrErrorHandler.h"
+#include "BddTargetStoreReady.h"
 #include "BddTargetStoreSettings.h"
 #include "BddTargetSwitchConfig.h"
 #include "BddTargetTcpConfig.h"
@@ -275,9 +276,9 @@ static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetO
     /* else: NullStore is shared and immutable - nothing to destroy. */
 }
 
-/* `set isolated` runs the isolated caller. Otherwise three owners of `set`
+/* `set isolated` runs the isolated caller. Otherwise the owners of `set`
    names on this target, tried in turn: the error handler's own knob, the demo
-   key, then everything BddTargetTlsConfig owns. */
+   key, the store's readiness, then everything BddTargetTlsConfig owns. */
 static bool OnSet(const char* name, const char* value)
 {
     if (strcmp(name, "isolated") == 0)
@@ -288,6 +289,10 @@ static bool OnSet(const char* name, const char* value)
     if (!applied)
     {
         applied = BddTargetKey_SetByName(name, value);
+    }
+    if (!applied)
+    {
+        applied = BddTargetStoreReady_SetByName(name, value);
     }
     if (!applied)
     {
@@ -373,6 +378,7 @@ int main(int argc, char* argv[])
         .OnHalt = OnHalt,
         .IsEventReportingOn = BddTargetStoreSettings_IsEventReportingOn,
         .Scratch = scratch,
+        .IsStoreReady = BddTargetStoreReady_Is,
     };
     solidSyslog = SolidSyslog_Create(&config);
 

@@ -28,6 +28,7 @@ if(SOLIDSYSLOG_POSIX)
         Common/BddTargetMessageSettings.c
         Common/BddTargetServiceThread.c
         Common/BddTargetStderrErrorHandler.c
+        Common/BddTargetStoreReady.c
         Common/BddTargetStoreSettings.c
         Common/BddTargetSwitchConfig.c
     )
@@ -99,6 +100,7 @@ elseif(SOLIDSYSLOG_WINSOCK AND HAVE_WINDOWS_PLATFORM)
         Common/BddTargetMessageSettings.c
         Common/BddTargetServiceThread.c
         Common/BddTargetStderrErrorHandler.c
+        Common/BddTargetStoreReady.c
         Common/BddTargetStoreSettings.c
         Common/BddTargetSwitchConfig.c
     )

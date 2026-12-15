@@ -12,6 +12,7 @@ set(BDD_TARGET_TEST_SOURCES
     BddTargetLineAssemblerTest.cpp
     BddTargetMessageSettingsTest.cpp
     BddTargetSdCardTest.cpp
+    BddTargetStoreReadyTest.cpp
     Boards/NucleoF767zi/Bringup/BddTargetSpiNorFlashTest.cpp
     BddTargetStoreSettingsTest.cpp
     BddTargetTickedClockTest.cpp
@@ -32,6 +33,7 @@ set(BDD_TARGET_PRODUCTION_SOURCES
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetKey.c
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetLanguage.c
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetLineAssembler.c
+    ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetStoreReady.c
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetMessageSettings.c
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetSdCard.c
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Boards/NucleoF767zi/Bringup/BddTargetSpiNorFlash.c

@@ -752,10 +752,10 @@ def step_block_store_enabled(context):
 @given("the block store is enabled on a path that cannot be opened")
 def step_block_store_enabled_on_unopenable_path(context):
     # A directory where the first block file goes. The store takes it for an
-    # existing block, and cannot open it to measure it, so it freezes as it is
-    # created. The freeze is an ERROR, which ends a hosted target by default, so
-    # the scenario says it expects one - on the command line, because a `set`
-    # at the prompt arrives after the store is created.
+    # existing block, and cannot open it to measure it, so it freezes at its
+    # first use. The freeze is an ERROR, which ends a hosted target by default,
+    # so the scenario says it expects one - on the command line, because a
+    # `set` at the prompt may arrive after the Service task's first pass.
     context.store_type = "file"
     clean_store_files()
     os.makedirs(STORE_PATH_PREFIX + "00.log")
@@ -911,10 +911,15 @@ def existing_block_indexes(context):
 
 @given("the set of existing block files is recorded")
 def step_record_block_files(context):
+    # The store acquires block 00 at its first use, which is the Service
+    # task's first pass, so the block is waited for. An empty set at the
+    # deadline means nothing is where this step looks, and the later check
+    # would pass on two empty replies.
+    deadline = time.monotonic() + CONDITION_TIMEOUT_SECONDS
     context.recorded_block_files = existing_block_indexes(context)
-    # The store acquires block 00 at cold start, so an empty set here means
-    # nothing is where this step looks, and the later check would pass on two
-    # empty replies.
+    while not context.recorded_block_files and time.monotonic() < deadline:
+        time.sleep(0.1)
+        context.recorded_block_files = existing_block_indexes(context)
     assert context.recorded_block_files, (
         "No block file is present at all; the store is not where the step looks"
     )
@@ -1605,6 +1610,37 @@ def step_target_reports_buffer_lost_records(context):
     severities = {severity for severity, _source, _detail in losses}
     assert severities == {severity_value("WARNING")}, (
         f"Expected every lost-records report at WARNING, got {losses}"
+    )
+
+
+@when("the store is made not ready")
+def step_store_not_ready(context):
+    apply_tls_setting(context.interactive_process, "store-ready", "no")
+
+
+@when("the store is made ready")
+def step_store_ready(context):
+    apply_tls_setting(context.interactive_process, "store-ready", "yes")
+
+
+def store_size():
+    """The bytes in every block file of a store on this file system."""
+    return sum(
+        os.path.getsize(path) for path in glob.glob(STORE_PATH_PREFIX + "*.log")
+    )
+
+
+@when("the size of the store is recorded")
+def step_record_store_size(context):
+    context.recorded_store_size = store_size()
+
+
+@then("the store has not grown")
+def step_store_has_not_grown(context):
+    size = store_size()
+    assert size == context.recorded_store_size, (
+        f"Expected the store to stay at {context.recorded_store_size} bytes, "
+        f"but it holds {size}"
     )
 
 
