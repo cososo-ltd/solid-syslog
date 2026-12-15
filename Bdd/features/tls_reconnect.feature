@@ -8,6 +8,7 @@ Feature: TLS reconnection after server outage
   during the outage wait in the buffer and arrive, in order, once the server
   is back.
 
+  @kconfig_logger_tls
   Scenario: Messages delivered over TLS after server recovery
     Given the syslog oracle is running
     And the BDD target is running with transport tls
