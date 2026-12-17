@@ -18,6 +18,7 @@ from solidsyslog_tunables import SOLIDSYSLOG_MAX_MESSAGE_SIZE  # noqa: E402
 from wait_budgets import CONDITION_TIMEOUT_SECONDS  # noqa: E402
 from target_driver import (  # noqa: E402
     MPS2_AN385,
+    NATIVE_SIM,
     NUCLEO_F767ZI,
     STACK_MARK_TARGETS,
     prepare_nucleo_f767zi_board,
@@ -67,6 +68,10 @@ MPS2_AN385_DISK_IMAGE_PATH = "solidsyslog-disk.img"
 # with it, so each scenario starts with an erased part: the part reads an
 # image it had to create as all ones.
 MPS2_AN385_FLASH_IMAGE_PATH = "solidsyslog-flash.img"
+# What native_sim's simulated flash holds: the name Zephyr's flash simulator
+# gives the file when it is told none, against its working directory, which is
+# Behave's. It is removed with the emulated board's images.
+NATIVE_SIM_FLASH_IMAGE_PATH = "flash.bin"
 RECEIVED_UDP_LOG = "Bdd/output/received_udp.log"
 RECEIVED_TCP_LOG = "Bdd/output/received_tcp.log"
 RECEIVED_TLS_LOG = "Bdd/output/received_tls.log"
@@ -89,9 +94,10 @@ def clean_store_files():
             os.remove(path)
 
 
-def remove_mps2_an385_images():
-    """Remove what the emulated board's disk and its simulated flash part hold."""
-    for path in (MPS2_AN385_DISK_IMAGE_PATH, MPS2_AN385_FLASH_IMAGE_PATH):
+def remove_simulated_media():
+    """Remove what the emulated board's disk and its simulated flash part
+    hold, and what native_sim's simulated flash holds."""
+    for path in (MPS2_AN385_DISK_IMAGE_PATH, MPS2_AN385_FLASH_IMAGE_PATH, NATIVE_SIM_FLASH_IMAGE_PATH):
         try:
             os.remove(path)
         except FileNotFoundError:
@@ -180,6 +186,7 @@ def before_all(context):
             "build/freertos-cross/Bdd/Targets/FreeRtos/"
             "SolidSyslogBddTarget.elf"
         ),
+        NATIVE_SIM: "build/zephyr-logger-native-sim/zephyr/zephyr.exe",
         # Already flashed. The run checks that the board holds the image under test.
         NUCLEO_F767ZI: None,
         # Built and run on the build machine, through the VxWorks 6.4 runner.
@@ -248,7 +255,7 @@ def before_scenario(context, scenario):
     # board keeps an image it finds, so what a crashed session stored would
     # carry into this scenario. after_scenario removes them on the happy
     # path; this is the belt to that brace.
-    remove_mps2_an385_images()
+    remove_simulated_media()
     if context.target == "vxworks64" and "store" in scenario.effective_tags:
         reset_vxworks64_store()
     if context.target == NUCLEO_F767ZI and "store" in scenario.effective_tags and not scenario.should_skip:
@@ -374,4 +381,4 @@ def after_scenario(context, scenario):
         pass
     # Without its images the emulated board starts the next scenario with a
     # blank disk and an erased flash part.
-    remove_mps2_an385_images()
+    remove_simulated_media()

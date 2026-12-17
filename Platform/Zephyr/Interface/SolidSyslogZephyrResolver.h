@@ -8,12 +8,13 @@
  *
  *  What the resolver does through its vtable is the substance:
  *
- *  - Resolve asks for an IPv4 address and refuses anything else. An answer in
- *    another family, and a stack that will not serve IPv4, are reported.
+ *  - Resolve asks for an IPv4 address, for the socket type the transport
+ *    sends through, and refuses anything else. An answer in another family,
+ *    and a stack that will not serve IPv4, are reported.
  *    Every other failed lookup answers false with no report, and leaves the
  *    address it was handed as it was.
  *  - A numeric host is resolved with no DNS server. A name needs
- *    CONFIG_DNS_RESOLVER.
+ *    CONFIG_DNS_RESOLVER where Zephyr's own resolver does the lookup.
  *  - The port is applied to the resolved address, so the caller's port rather
  *    than a service name decides it.
  *  - Zephyr takes the answer from the kernel heap, and Resolve gives it back

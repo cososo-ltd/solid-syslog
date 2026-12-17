@@ -91,6 +91,20 @@ TEST(SolidSyslogZephyrResolver, ResolveAsksForIpv4ByNameWithNoServiceName)
     LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastHintsFamily());
 }
 
+TEST(SolidSyslogZephyrResolver, ResolveForUdpAsksForADatagramSocket)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT, SOLIDSYSLOG_TRANSPORT_UDP));
+
+    LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastHintsSocketType());
+}
+
+TEST(SolidSyslogZephyrResolver, ResolveForTcpAsksForAStreamSocket)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT, SOLIDSYSLOG_TRANSPORT_TCP));
+
+    LONGS_EQUAL(NET_SOCK_STREAM, ZephyrSocketFake_LastHintsSocketType());
+}
+
 TEST(SolidSyslogZephyrResolver, ResolveFreesTheAnswerItWasGiven)
 {
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));

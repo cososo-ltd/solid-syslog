@@ -1,0 +1,32 @@
+/* What the logger's store and its key are kept on, for native_sim: partitions
+ * of the board's simulated flash, past the ones the board itself describes.
+ * The simulator keeps the flash in a file on the host, which the harness
+ * removes around each scenario. A build holds the store's blocks on its
+ * partition directly, or a filesystem for the store's files, as its
+ * configuration says. */
+
+#include <mem.h>
+
+/ {
+	chosen {
+		solidsyslog,store-partition = &bdd_store;
+		zephyr,secure-storage-its-partition = &bdd_its;
+	};
+};
+
+&flash0 {
+	partitions {
+		/* Where PSA keeps the store's key. */
+		bdd_its: partition@100000 {
+			compatible = "zephyr,mapped-partition";
+			label = "its";
+			reg = <0x00100000 DT_SIZE_K(64)>;
+		};
+
+		bdd_store: partition@110000 {
+			compatible = "zephyr,mapped-partition";
+			label = "store";
+			reg = <0x00110000 DT_SIZE_K(960)>;
+		};
+	};
+};

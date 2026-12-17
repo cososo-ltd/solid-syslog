@@ -259,7 +259,8 @@ The resolver takes the destination host as you give it and applies your port
 to the answer. A numeric host resolves on the device, with nothing more built
 in. A name goes to Zephyr's DNS resolver, which needs `CONFIG_DNS_RESOLVER`
 and a server your device can reach: one named in `CONFIG_DNS_SERVER1`, or one
-your DHCP lease supplies.
+your DHCP lease supplies. On `native_sim` the host resolves it, as
+[Running on native_sim](#running-on-native_sim) describes.
 
 ## The time and the hostname
 
@@ -487,6 +488,32 @@ logger:
 ```c
 SolidSyslogChannel_Log(channel, &message);
 ```
+
+## Running on native_sim
+
+[native_sim](index.md#native_sim) needs nothing of the pack's own. What it
+needs is Zephyr's, for the board. For the network, its offloaded sockets in
+place of its TAP interface:
+
+```text
+CONFIG_NET_DRIVERS=y
+CONFIG_ETH_NATIVE_TAP=n
+CONFIG_NET_SOCKETS_OFFLOAD=y
+CONFIG_NET_NATIVE_OFFLOADED_SOCKETS=y
+```
+
+For a store directly on a flash partition, the board's simulated flash must
+allow what [a NOR flash](index.md#a-nor-flash-is-a-partition-of-the-flash-map)
+is required to. Without this the first record marked sent fails to program,
+and the store reports it and freezes:
+
+```text
+CONFIG_FLASH_SIMULATOR_DOUBLE_WRITES=y
+```
+
+The simulator keeps the flash in a file, `flash.bin` in the directory the
+program runs from unless its `-flash` option names another, so a store and a
+persistent PSA key last from one run to the next as they do on a board.
 
 ## What will catch you out
 

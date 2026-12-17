@@ -59,6 +59,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const char* ZephyrSocketFake_LastHost(void);
     const char* ZephyrSocketFake_LastService(void);
     int ZephyrSocketFake_LastHintsFamily(void);
+    int ZephyrSocketFake_LastHintsSocketType(void);
 
     /* Zephyr takes the answer from the kernel heap, so the count is what
      * shows the adapter gave it back. */

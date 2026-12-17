@@ -59,6 +59,11 @@ if(CONFIG_SOLIDSYSLOG)
     zephyr_library_sources(${SOLIDSYSLOG_CORE_SOURCES} ${solidsyslog_pack_sources})
     zephyr_library_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source)
 
+    # The clock breaks a time down with gmtime_r, which a C library that keeps
+    # to the language standard declares only when asked for POSIX.
+    set_source_files_properties(${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source/SolidSyslogZephyrClock.c
+        PROPERTIES COMPILE_DEFINITIONS _POSIX_C_SOURCE=200809L)
+
     # The channel's system call is declared in a header of the pack's own.
     zephyr_syscall_include_directories(${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source)
 
