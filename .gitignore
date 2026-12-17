@@ -64,6 +64,11 @@ solidsyslog-disk.img
 # Bdd/Targets/Boards/Mps2An385/BddTargetBoardSpiNorFlashBus.c.
 solidsyslog-flash.img
 
+# What native_sim's simulated flash holds, for the Zephyr application built for
+# that board: Zephyr's flash simulator creates it in the directory the program
+# runs from, and the harness removes it as it does the two above.
+/flash.bin
+
 # OTel Collector binary downloaded by Bdd/otel/Install-OtelCollector.ps1
 Bdd/otel/bin/
 

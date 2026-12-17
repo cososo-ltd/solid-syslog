@@ -39,6 +39,7 @@ a linker script or a driver source.
 | `BddTargetIsolatedCaller_UserMode.c` | The isolated caller: a thread in user mode, its memory domain, and the pack's channel it logs through |
 | `BddTargetIsolatedCaller_NoUserMode.c` | The same command in a build without user mode, where the channel calls the logger directly and nothing is isolated |
 | `BddTargetBoardRun_Semihosting.c` | The end of a run under an emulator, through semihosting |
+| `BddTargetBoardRun_NativeSim.c` | The end of a run on `native_sim`, through the simulator's own exit. Only the Kconfig-wired application is built for that board |
 | `BddTargetBoardRun_Console.c` | A run on a board with only its console: a banner at the start, and an exit line and a halt at the end |
 | `BddTargetBoardClock_System.c` | The board seam's clock: Zephyr's realtime clock, set by `set time` and read through the pack's clock callback |
 | `BddTargetBoardClock_Rtc.c` | The same on a board with a real-time clock, which keeps the time through a reset |
@@ -50,6 +51,7 @@ a linker script or a driver source.
 | `BddTargetNorFlashPart.c` | The flash a store with no filesystem is on: the pack's NOR flash over the partition the board's overlay labels `bdd_store_blocks`, all of which is the store's |
 | `BddTargetDisk.c` | The disk on a machine with none: a file on the host, behind Zephyr's disk-access API |
 | `Stdio.c` | The C library's standard streams, joined to the console a line at a time |
+| `Stdio_NativeSim.c` | On `native_sim`, where the C library is the host's: standard input read from the console, so that waiting for a line does not stop the simulator |
 
 The pipeline's OS seam for Zephyr is `Bdd/Targets/Common/BddTargetOsPrimitives_Zephyr.c`,
 beside the other kernels' implementations.

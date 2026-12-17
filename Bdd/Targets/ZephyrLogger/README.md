@@ -14,12 +14,14 @@ It is built without user mode, so the logger's channel is not part of it.
 | `CMakeLists.txt` | Names this repository as a Zephyr module and adds `main.c`, the console the BDD targets share and the Zephyr target's board seam |
 | `prj.conf` | The wiring: the logger's transports, ports, APP-NAME and structured data, beside the parts of Zephyr it needs |
 | `boards/mps2_an385.conf` | The settings for QEMU's `mps2-an385` machine |
+| `boards/native_sim_native_64.conf`, `boards/native_sim_native_64.overlay` | The settings for Zephyr's `native_sim` board: its offloaded sockets, its console on the program's standard input and output, and the partitions of its simulated flash that hold the store and its key |
+| `store-flash-native-sim.conf` | With `store-flash.conf` on `native_sim`: lets the simulated flash program a byte twice, as the store needs |
 | `main.c` | The harness's console. A `set` that changes the logger while it runs goes to `SolidSyslogZephyrLogger.h`: `host`, `transport` and `capture`. `transport tls` and `transport mtls` both select the one TLS sender, which Kconfig made mutual or not. It also defines the timeQuality function the pack asks the application for |
 | `store-files.conf`, `store-files.overlay` | A second build: the store in files on LittleFS over the target's disk, sealed with HMAC-SHA256 |
 | `store-flash.conf`, `store-flash.overlay` | A third build: the store directly on a flash partition, sealed with AES-256-GCM |
 | `tls.conf`, `mtls.conf` | TLS as a third transport, added to the second build, and mutual TLS, added to the third with `tls.conf` |
 | `BddTargetLoggerTls*.c` | What a TLS logger needs of the application: the test credentials, registered under the security tags Kconfig names before the collector is named |
-| `BddTargetLoggerVolume_*.c` | What a store in files needs of the application: the volume, mounted before the store is said to be ready |
+| `BddTargetLoggerVolume_*.c` | What a store in files needs of the application: the volume, mounted before the store is said to be ready. Under QEMU it is a disk the host holds, and on `native_sim` a partition of the simulated flash |
 | `BddTargetLoggerKey*.c` | What a sealed store needs of the application: a persistent PSA key under the id Kconfig names, kept in Zephyr's secure storage on a partition of the flash, and the call that says the store is ready. `set key` destroys the key and imports it again |
 
 The `build-zephyr` CI lane builds all three and `bdd-zephyr-logger-syslogng`
@@ -34,4 +36,23 @@ command. To run the pair after building:
 docker compose -f ci/docker-compose.bdd.yml \
     up --abort-on-container-exit --exit-code-from behave-zephyr-logger \
     behave-zephyr-logger syslog-ng-zephyr
+```
+
+## On native_sim
+
+The same three builds are made for `native_sim/native/64`, where the
+application is a program of the machine it is built on. The harness starts it
+as a process and drives it as it drives an image under QEMU. It runs in the
+Behave container, which shares the collector's network, so its sockets are the
+container's own. Its simulated flash is the file `flash.bin` in the directory
+Behave runs from, which the harness removes around each scenario.
+
+`bdd-zephyr-native-sim-syslogng` runs them through the same scenarios, with
+the services `behave-zephyr-native-sim`, `behave-zephyr-native-sim-files` and
+`behave-zephyr-native-sim-flash`:
+
+```bash
+docker compose -f ci/docker-compose.bdd.yml \
+    up --abort-on-container-exit --exit-code-from behave-zephyr-native-sim \
+    behave-zephyr-native-sim syslog-ng-zephyr
 ```

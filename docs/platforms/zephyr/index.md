@@ -427,6 +427,31 @@ a stack.
 The HMAC-SHA256 policy has PSA compute the tag on a seal and verify it on an
 open, so the comparison is PSA's.
 
+## native_sim
+
+The pack builds for `native_sim/native/64`, Zephyr's board that makes the
+application a program of the machine it is built on, against that machine's C
+library. CI builds the Kconfig-wired logger for it and runs it against a
+collector: over UDP, TCP, TLS and mutual TLS, with a sealed store in files and
+an encrypted one directly on a flash partition. The 32-bit `native_sim` is not
+built or tested.
+
+What differs there is Zephyr's, and follows from the board:
+
+- **The network is the host's.** CI runs over `native_sim`'s offloaded
+  sockets, which pass each socket call to the host. Its TAP interface is not
+  tested.
+- **The host resolves a name.** A lookup goes to the host's resolver, so a
+  name needs no `CONFIG_DNS_RESOLVER`.
+- **An offloaded socket reports no MTU.** `MaxPayload` answers the limit you
+  state, or `SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where you state none.
+- **There is no user mode.** `native_sim` does not offer `CONFIG_USERSPACE`,
+  so every thread is in supervisor mode and a channel logs with a plain call.
+- **The flash is Zephyr's simulator**, which needs telling that a programmed
+  byte can be programmed again.
+
+[Running on native_sim](setup.md#running-on-native_sim) has the configuration.
+
 ## Beside Zephyr's own log backend
 
 Zephyr ships a log backend, `CONFIG_LOG_BACKEND_NET`, which sends what an

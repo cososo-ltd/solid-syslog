@@ -354,6 +354,22 @@ west build -b mps2/an385 -d build/zephyr-logger-flash-mps2-an385 Bdd/Targets/Zep
 
 `build-zephyr` builds all three and `bdd-zephyr-logger-syslogng` runs them.
 
+The three build again for Zephyr's `native_sim` board, as programs of the
+machine they are built on. The board's own files under `boards/` replace the
+overlays, and the build with its store on a flash partition takes one more
+configuration file, for the board's simulated flash:
+
+```bash
+west build -b native_sim/native/64 -d build/zephyr-logger-native-sim Bdd/Targets/ZephyrLogger
+west build -b native_sim/native/64 -d build/zephyr-logger-files-native-sim Bdd/Targets/ZephyrLogger \
+    -- "-DEXTRA_CONF_FILE=store-files.conf;tls.conf"
+west build -b native_sim/native/64 -d build/zephyr-logger-flash-native-sim Bdd/Targets/ZephyrLogger \
+    -- "-DEXTRA_CONF_FILE=store-flash.conf;store-flash-native-sim.conf;tls.conf;mtls.conf"
+```
+
+`build-zephyr` builds these too, and `bdd-zephyr-native-sim-syslogng` runs
+them.
+
 ## Tunable overrides - `tunable-override-debug` / `msvc-tunable-override`
 
 Both build against `Tests/Fixtures/TunableOverrides.h`, proving
