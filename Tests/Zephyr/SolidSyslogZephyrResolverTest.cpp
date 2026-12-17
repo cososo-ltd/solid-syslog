@@ -98,6 +98,13 @@ TEST(SolidSyslogZephyrResolver, ResolveForUdpAsksForADatagramSocket)
     LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastHintsSocketType());
 }
 
+TEST(SolidSyslogZephyrResolver, ResolveForTcpAsksForAStreamSocket)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT, SOLIDSYSLOG_TRANSPORT_TCP));
+
+    LONGS_EQUAL(NET_SOCK_STREAM, ZephyrSocketFake_LastHintsSocketType());
+}
+
 TEST(SolidSyslogZephyrResolver, ResolveFreesTheAnswerItWasGiven)
 {
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));

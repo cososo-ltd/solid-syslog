@@ -41,6 +41,7 @@ static bool ZephyrResolver_Resolve(
     struct SolidSyslogAddress* result
 );
 
+static inline int ZephyrResolver_MapTransport(enum SolidSyslogTransport transport);
 static inline bool ZephyrResolver_IsFamilyRefusal(int lookup);
 static inline bool ZephyrResolver_IsIpv4(const struct zsock_addrinfo* info);
 
@@ -65,11 +66,10 @@ static bool ZephyrResolver_Resolve(
 )
 {
     (void) base;
-    (void) transport;
     /* IPv4 only, which is what the address the transports send to can carry. */
     struct zsock_addrinfo hints = {0};
     hints.ai_family = NET_AF_INET;
-    hints.ai_socktype = NET_SOCK_DGRAM;
+    hints.ai_socktype = ZephyrResolver_MapTransport(transport);
     struct zsock_addrinfo* info = NULL;
     bool resolved = false;
     int lookup = zsock_getaddrinfo(host, NULL, &hints, &info);
@@ -99,6 +99,16 @@ static bool ZephyrResolver_Resolve(
         );
     }
     return resolved;
+}
+
+static inline int ZephyrResolver_MapTransport(enum SolidSyslogTransport transport)
+{
+    int socktype = NET_SOCK_DGRAM;
+    if (transport == SOLIDSYSLOG_TRANSPORT_TCP)
+    {
+        socktype = NET_SOCK_STREAM;
+    }
+    return socktype;
 }
 
 /* Zephyr's socket layer and its DNS resolver each have a code for a family
