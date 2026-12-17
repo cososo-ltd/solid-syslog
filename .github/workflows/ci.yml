@@ -3567,7 +3567,7 @@ jobs:
 
   summary:
     if: always() && github.event_name == 'pull_request'
-    needs: [unit-linux-gcc, unit-linux-gcc-tunables, unit-linux-clang, unit-linux-gcc-release, build-c99, build-c89-headers, unit-linux-gcc-sanitize, unit-linux-clang-coverage, analyze-tidy, analyze-tidy-embedded, analyze-cppcheck, analyze-format, analyze-markdown, analyze-spdx, analyze-iwyu, tools-vxworks64-runner, tools-nucleo-f767zi-runner,bdd-linux-openssl-syslogng, bdd-linux-openssl-syslogng-passthrough, build-linux-wolfssl, bdd-linux-wolfssl-syslogng, unit-windows-msvc, bdd-windows-openssl-otel, integration-linux-openssl, integration-linux-mbedtls, integration-linux-wolfssl, integration-linux-littlefs, integration-windows-openssl, build-freertos-plustcp-mbedtls-plusfat, bdd-freertos-plustcp-mbedtls-plusfat-syslogng, build-freertos-lwipraw-mbedtls-fatfs, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-littlefs, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng, build-cmsisrtos-lwipsocket-wolfssl-littlefs, bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-norflash, bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng, build-nucleo-bringup, build-nucleo-freertos-lwipraw, build-nucleo-cmsisrtos-lwipsocket, build-nucleo-cmsisrtos-lwipsocket-norflash, build-nucleo-freertos-plustcp, build-zephyr, bdd-zephyr-syslogng, bdd-zephyr-norflash-syslogng, bdd-zephyr-logger-syslogng, build-nucleo-zephyr, analyze-manifest, smoke-linux, smoke-freertos-lwipraw]
+    needs: [unit-linux-gcc, unit-linux-gcc-tunables, unit-linux-clang, unit-linux-gcc-release, build-c99, build-c89-headers, unit-linux-gcc-sanitize, unit-linux-clang-coverage, analyze-tidy, analyze-tidy-embedded, analyze-cppcheck, analyze-format, analyze-markdown, analyze-spdx, analyze-iwyu, tools-vxworks64-runner, tools-nucleo-f767zi-runner,bdd-linux-openssl-syslogng, bdd-linux-openssl-syslogng-passthrough, build-linux-wolfssl, bdd-linux-wolfssl-syslogng, unit-windows-msvc, bdd-windows-openssl-otel, integration-linux-openssl, integration-linux-mbedtls, integration-linux-wolfssl, integration-linux-littlefs, integration-windows-openssl, build-freertos-plustcp-mbedtls-plusfat, bdd-freertos-plustcp-mbedtls-plusfat-syslogng, build-freertos-lwipraw-mbedtls-fatfs, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-littlefs, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng, build-cmsisrtos-lwipsocket-wolfssl-littlefs, bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-norflash, bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng, build-nucleo-bringup, build-nucleo-freertos-lwipraw, build-nucleo-cmsisrtos-lwipsocket, build-nucleo-cmsisrtos-lwipsocket-norflash, build-nucleo-freertos-plustcp, build-zephyr, bdd-zephyr-syslogng, bdd-zephyr-norflash-syslogng, bdd-zephyr-logger-syslogng, bdd-zephyr-native-sim-syslogng, build-nucleo-zephyr, analyze-manifest, smoke-linux, smoke-freertos-lwipraw]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3726,6 +3726,11 @@ jobs:
                     "id": "junit",
                     "name": "bdd-zephyr-logger-syslogng",
                     "pattern": "**/junit-bdd-zephyr-logger-syslogng/**/TESTS-*.xml"
+                  },
+                  {
+                    "id": "junit",
+                    "name": "bdd-zephyr-native-sim-syslogng",
+                    "pattern": "**/junit-bdd-zephyr-native-sim-syslogng/**/TESTS-*.xml"
                   },
                   {
                     "id": "junit",

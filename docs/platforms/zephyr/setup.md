@@ -259,7 +259,8 @@ The resolver takes the destination host as you give it and applies your port
 to the answer. A numeric host resolves on the device, with nothing more built
 in. A name goes to Zephyr's DNS resolver, which needs `CONFIG_DNS_RESOLVER`
 and a server your device can reach: one named in `CONFIG_DNS_SERVER1`, or one
-your DHCP lease supplies.
+your DHCP lease supplies. On `native_sim` the host resolves it, as
+[Running on native_sim](#running-on-native_sim) describes.
 
 ## The time and the hostname
 

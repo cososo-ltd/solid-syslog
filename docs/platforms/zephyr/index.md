@@ -162,8 +162,10 @@ give.
 
 The resolver hands the host to `zsock_getaddrinfo` and asks for an IPv4
 address. Zephyr resolves a numeric host by itself, with no DNS resolver built
-in. A name is passed to Zephyr's DNS resolver, which needs `DNS_RESOLVER` and
-a server to ask, and that is the path CI exercises.
+in. Where Zephyr's own network stack serves the socket, a name is passed to
+Zephyr's DNS resolver, which needs `DNS_RESOLVER` and a server to ask, and
+that is the path CI exercises under QEMU. On [`native_sim`](#native_sim) the
+host resolves it.
 
 The thread that calls `SolidSyslog_Service` waits for the answer. Zephyr gives
 up on a server that does not answer after `CONFIG_NET_SOCKETS_DNS_TIMEOUT`,
@@ -443,8 +445,8 @@ What differs there is Zephyr's, and follows from the board:
   tested.
 - **The host resolves a name.** A lookup goes to the host's resolver, so a
   name needs no `CONFIG_DNS_RESOLVER`.
-- **An offloaded socket reports no MTU.** `MaxPayload` answers the limit you
-  state, or `SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where you state none.
+- **An offloaded socket reports no MTU.** `MaxPayload` answers as
+  [Limits](#limits) says it does where Zephyr reports none.
 - **There is no user mode.** `native_sim` does not offer `CONFIG_USERSPACE`,
   so every thread is in supervisor mode and a channel logs with a plain call.
 - **The flash is Zephyr's simulator**, which needs telling that a programmed
