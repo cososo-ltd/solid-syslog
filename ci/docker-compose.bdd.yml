@@ -550,7 +550,7 @@ services:
   # sockets are the container's own. It takes the scenarios the emulated
   # board's build of it takes.
   behave-zephyr-native-sim:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:c47fbd62c5da6f3ba78ecf0e1bb70d81885481356bda2f7d896473059190b7c5 # sha-73c0fa8
+    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -571,7 +571,7 @@ services:
   # The same, with its store on a partition of the simulated flash, sealed
   # with AES-256-GCM under a persistent PSA key.
   behave-zephyr-native-sim-flash:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:c47fbd62c5da6f3ba78ecf0e1bb70d81885481356bda2f7d896473059190b7c5 # sha-73c0fa8
+    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -592,7 +592,7 @@ services:
   # The same, with its store in files, sealed with HMAC-SHA256 under a
   # persistent PSA key.
   behave-zephyr-native-sim-files:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:c47fbd62c5da6f3ba78ecf0e1bb70d81885481356bda2f7d896473059190b7c5 # sha-73c0fa8
+    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
