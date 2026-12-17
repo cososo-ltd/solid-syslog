@@ -46,8 +46,11 @@ else()
 endif()
 
 # The volume of a store in files is a whole file, chosen by what Kconfig
-# builds in.
-if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES)
+# builds in. Under an emulator it is a disk the host holds, and on native_sim
+# a partition of the simulated flash.
+if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES AND CONFIG_ARCH_POSIX)
+    target_sources(app PRIVATE BddTargetLoggerVolume_Partition.c)
+elseif(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES)
     target_sources(app PRIVATE
         BddTargetLoggerVolume_Disk.c
         ../Zephyr/BddTargetDisk.c
