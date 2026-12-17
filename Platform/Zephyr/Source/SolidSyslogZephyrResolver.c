@@ -65,12 +65,11 @@ static bool ZephyrResolver_Resolve(
 )
 {
     (void) base;
-    /* The answer's socket type is not read, so the transport has nothing to
-     * tell the lookup. */
     (void) transport;
     /* IPv4 only, which is what the address the transports send to can carry. */
     struct zsock_addrinfo hints = {0};
     hints.ai_family = NET_AF_INET;
+    hints.ai_socktype = NET_SOCK_DGRAM;
     struct zsock_addrinfo* info = NULL;
     bool resolved = false;
     int lookup = zsock_getaddrinfo(host, NULL, &hints, &info);

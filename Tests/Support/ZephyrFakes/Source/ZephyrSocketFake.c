@@ -49,6 +49,7 @@ static char socketFakeHostCopy[256];
 static const char* socketFakeHost;
 static const char* socketFakeService;
 static int socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
+static int socketFakeHintsSocketType = SOCKET_FAKE_NO_HINTS;
 static unsigned socketFakeFreeAddrInfoCount;
 static const struct zsock_addrinfo* socketFakeFreed;
 
@@ -149,6 +150,7 @@ void ZephyrSocketFake_Reset(void)
     socketFakeHost = NULL;
     socketFakeService = NULL;
     socketFakeHintsFamily = SOCKET_FAKE_NO_HINTS;
+    socketFakeHintsSocketType = SOCKET_FAKE_NO_HINTS;
     socketFakeFreeAddrInfoCount = 0;
     socketFakeFreed = NULL;
     socketFakeSendAllResult = 0;
@@ -238,6 +240,11 @@ int ZephyrSocketFake_LastHintsFamily(void)
     return socketFakeHintsFamily;
 }
 
+int ZephyrSocketFake_LastHintsSocketType(void)
+{
+    return socketFakeHintsSocketType;
+}
+
 unsigned ZephyrSocketFake_FreeAddrInfoCallCount(void)
 {
     return socketFakeFreeAddrInfoCount;
@@ -270,6 +277,7 @@ int zsock_getaddrinfo(
     }
     socketFakeService = service;
     socketFakeHintsFamily = (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
+    socketFakeHintsSocketType = (hints != NULL) ? hints->ai_socktype : SOCKET_FAKE_NO_HINTS;
     *res = NULL;
     if (socketFakeLookupReturn == 0)
     {
