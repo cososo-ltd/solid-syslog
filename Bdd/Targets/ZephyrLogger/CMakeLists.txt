@@ -20,8 +20,6 @@ target_sources(app PRIVATE
     BddTargetLoggerKeyAttributes_HmacSha256.c
     ../Zephyr/BddTargetBoard.c
     ../Zephyr/BddTargetBoardClock_System.c
-    ../Zephyr/BddTargetBoardRun_Semihosting.c
-    ../Zephyr/Stdio.c
     ../Common/BddTargetCustomSd.c
     ../Common/BddTargetErrorText.c
     ../Common/BddTargetInteractive.c
@@ -30,6 +28,22 @@ target_sources(app PRIVATE
 )
 
 target_include_directories(app PRIVATE ../Common ../Zephyr)
+
+# How a run ends and where stdio goes are the board's. native_sim is a program
+# of the host, with the host's C library; any other board is under an emulator.
+if(CONFIG_ARCH_POSIX)
+    target_sources(app PRIVATE
+        ../Zephyr/BddTargetBoardRun_NativeSim.c
+        ../Zephyr/Stdio_NativeSim.c
+    )
+    # fopencookie is glibc's own.
+    set_source_files_properties(../Zephyr/Stdio_NativeSim.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
+else()
+    target_sources(app PRIVATE
+        ../Zephyr/BddTargetBoardRun_Semihosting.c
+        ../Zephyr/Stdio.c
+    )
+endif()
 
 # The volume of a store in files is a whole file, chosen by what Kconfig
 # builds in.

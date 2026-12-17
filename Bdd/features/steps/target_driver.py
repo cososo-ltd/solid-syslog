@@ -5,9 +5,10 @@ The feature files are the same on every target, and so is the
 send_command in syslog_steps.py work on whatever spawn_example_process
 returns. What differs is how a target is started and how it takes its
 settings. Linux and Windows run a native binary with the settings in argv.
-`mps2-an385` runs a cross-built image under qemu-system-arm, `nucleo-f767zi`
-opens the board's serial port and `vxworks64` goes through its runner; those
-take each setting as a `set NAME VALUE` line after the prompt.
+`mps2-an385` runs a cross-built image under qemu-system-arm, `native-sim` runs
+a Zephyr application built as a program of this machine, `nucleo-f767zi` opens
+the board's serial port and `vxworks64` goes through its runner; those take
+each setting as a `set NAME VALUE` line after the prompt.
 
 environment.before_all reads BDD_TARGET into context.target. Steps call
 spawn_example_process, wait for the prompt, then apply_extra_args.
@@ -24,16 +25,18 @@ import time
 from stack_marks import stack_marks_in
 
 # An RTOS image is named by the board it runs on, whatever its RTOS: every
-# image for a board is driven the same way. QEMU emulates the MPS2-AN385, and
+# image for a board is driven the same way. QEMU emulates the MPS2-AN385,
+# Zephyr's native_sim board is a program of the machine Behave runs on, and
 # the NUCLEO-F767ZI is driven over its serial port.
 MPS2_AN385 = "mps2-an385"
+NATIVE_SIM = "native-sim"
 NUCLEO_F767ZI = "nucleo-f767zi"
-BOARD_TARGETS = (MPS2_AN385, NUCLEO_F767ZI)
+BOARD_TARGETS = (MPS2_AN385, NATIVE_SIM, NUCLEO_F767ZI)
 
 # Targets that run where Behave runs, from a binary built here. A remote target
 # is built and run on another machine, through the VxWorks 6.4 runner, and the
 # NUCLEO-F767ZI's image is already flashed.
-_LOCAL_TARGETS = ("linux", "windows", MPS2_AN385)
+_LOCAL_TARGETS = ("linux", "windows", MPS2_AN385, NATIVE_SIM)
 
 # Targets configured by `set NAME VALUE` lines after the prompt, rather than by
 # argv.
@@ -297,6 +300,8 @@ def spawn_example_process(context, extra_args=None, binary=None):
 
     if target == MPS2_AN385:
         cmd = list(_QEMU_BASE_ARGS) + ["-kernel", os.path.abspath(binary)]
+    elif target == NATIVE_SIM:
+        cmd = [os.path.abspath(binary)]
     else:
         cmd = [os.path.abspath(binary)]
         if extra_args:
