@@ -2885,7 +2885,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+      image: ghcr.io/cososo-ltd/zephyr@sha256:1bc22211a5a2c7d4a06ee795579cf8a9ef17dcf7cb1280769d361bcaa5719e49 # sha-aabf653
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -3035,7 +3035,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+      image: ghcr.io/cososo-ltd/zephyr@sha256:1bc22211a5a2c7d4a06ee795579cf8a9ef17dcf7cb1280769d361bcaa5719e49 # sha-aabf653
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
