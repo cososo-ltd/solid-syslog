@@ -84,7 +84,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -237,7 +237,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -336,7 +336,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -528,7 +528,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -560,7 +560,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -686,7 +686,7 @@ jobs:
   analyze-tidy:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -787,7 +787,7 @@ jobs:
   analyze-format:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -1176,7 +1176,7 @@ jobs:
   analyze-cppcheck:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -1921,7 +1921,7 @@ jobs:
       contents: read
       checks: write
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -3425,7 +3425,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest@sha256:9089e6b156037dc3a8e52d2a7d199e5308a7f8bb2f7e2840897eff756a1065cf # sha-49a4b39
+      image: ghcr.io/cososo-ltd/cpputest@sha256:bce8bbeaa076c45064e68715221b69d4c4799f0017e8e905d8ded9c61df62942 # sha-d12b0b3
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
