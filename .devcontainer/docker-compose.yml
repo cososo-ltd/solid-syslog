@@ -233,7 +233,7 @@ services:
       retries: 10
 
   zephyr-target:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     volumes:
       - ..:/workspaces/SolidSyslog:cached
       - syslog-ng-ctl-zephyr:/var/lib/syslog-ng

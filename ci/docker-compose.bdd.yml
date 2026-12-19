@@ -435,7 +435,7 @@ services:
 
   behave-zephyr:
     # The Zephyr image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -462,7 +462,7 @@ services:
   # it is given says, so the runner names the path and takes, of the other
   # runner's scenarios, only those that use the store.
   behave-zephyr-norflash:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -485,7 +485,7 @@ services:
   # the same syslog-ng. Its prj.conf is its wiring, so it takes only the
   # scenarios tagged for it.
   behave-zephyr-logger:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -506,7 +506,7 @@ services:
   # The same application with its store on a flash partition, sealed with
   # AES-256-GCM under a persistent PSA key.
   behave-zephyr-logger-flash:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -528,7 +528,7 @@ services:
   # The same application with its store in files, sealed with HMAC-SHA256
   # under a persistent PSA key.
   behave-zephyr-logger-files:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -550,7 +550,7 @@ services:
   # sockets are the container's own. It takes the scenarios the emulated
   # board's build of it takes.
   behave-zephyr-native-sim:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -571,7 +571,7 @@ services:
   # The same, with its store on a partition of the simulated flash, sealed
   # with AES-256-GCM under a persistent PSA key.
   behave-zephyr-native-sim-flash:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -592,7 +592,7 @@ services:
   # The same, with its store in files, sealed with HMAC-SHA256 under a
   # persistent PSA key.
   behave-zephyr-native-sim-files:
-    image: ghcr.io/cososo-ltd/zephyr@sha256:5bb8bdb8c80aa4623028cc16fd9018e2aa71a918ac65d61e4e947934ed0e75f7 # sha-cccd9fc
+    image: ghcr.io/cososo-ltd/zephyr@sha256:b69b754d1d11c9ae6f1ab5f7e086628d17132e9306348356a23abe24e8db1652 # sha-48aa132
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
