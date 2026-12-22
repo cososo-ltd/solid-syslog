@@ -19,8 +19,8 @@ adapter needs, how credentials reach it, and how it meets that contract.
 
 OpenSSL 3.0 or later. The CMake configure fails below that rather than the build,
 so an older libssl is caught before anything compiles. The pack is tested against
-3.5.9, the version the CI images carry, and against 3.6.5 on the MSVC lane.
-<!-- tested-against: 3.5.9 -->
+3.5.10, the version the CI images carry, and against 3.6.5 on the MSVC lane.
+<!-- tested-against: 3.5.10 -->
 <!-- tested-against: 3.6.5 -->
 
 A `SolidSyslogSleepFunction` is required and has no default.
