@@ -42,8 +42,9 @@ zephyr it excludes only the scenarios that choose a cipher (@cipher). The
 two logger images run the scenarios their builds run under QEMU: those tagged
 @kconfig_logger, and for zephyr-logger-flash those tagged
 @kconfig_logger_store for its AES-GCM policy and @kconfig_logger_tls for
-mutual TLS. zephyr-logger-flash wipes its store and its key before each
-scenario that uses a store. Each image keeps its store on a medium that survives a reset (a MicroSD card under
+mutual TLS. zephyr-logger leaves out @collector_unknown, which names the
+collector by a name the board has no DNS to look up. zephyr-logger-flash
+wipes its store and its key before each scenario that uses a store. Each image keeps its store on a medium that survives a reset (a MicroSD card under
 lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash, and either
 under zephyr), so the run wipes it before each scenario that uses a store
 (@store). The zephyr image keeps its store on the card unless -StorePath
@@ -132,7 +133,7 @@ $images = @{
         Application = 'Bdd/Targets/Zephyr'; WestArguments = '' }
     'zephyr-logger' = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-logger-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR_LOGGER'; Hostname = 'zephyr-bdd-target'; With = '@kconfig_logger'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = ''
+        Banner = 'ZEPHYR_LOGGER'; Hostname = 'zephyr-bdd-target'; With = '@kconfig_logger'; Without = '@cipher or @collector_unknown'; Collector = 'config.yaml'; FileStoreInterval = ''
         Application = 'Bdd/Targets/ZephyrLogger'; WestArguments = '' }
     'zephyr-logger-flash' = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-logger-flash-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
@@ -145,7 +146,7 @@ $preset = $images[$Target].Preset
 $buildTarget = $images[$Target].BuildTarget
 $buildDirectory = $images[$Target].BuildDirectory
 $image = "$buildDirectory/$($images[$Target].Elf)"
-$tags += " and ($($images[$Target].With)) and not $($images[$Target].Without)"
+$tags += " and ($($images[$Target].With)) and not ($($images[$Target].Without))"
 # The tree's path inside the build container, which the CMake cache records.
 $mount = '/workspaces/solid-syslog'
 # Environment the run sets for the steps, restored when it ends. Left set,

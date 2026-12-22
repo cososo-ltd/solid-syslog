@@ -538,9 +538,10 @@ builds it in, writes it to the board, starts the collector and runs Behave.
 The scenarios are those tagged `@udp` or `@tcp`, less what the board
 [does not have yet](#what-the-board-does-not-have-yet). For the Zephyr image
 they are those tagged `@tls`, `@mtls` or `@isolated_caller` too, less `@cipher`.
-The logger images run what their builds run under QEMU, which their page names. The run sets the
-board's clock, so it runs the `@rtc` scenarios and not the `@no_rtc` ones. The
-script holds the tag filter.
+The logger images run what their builds run under QEMU, which their page names,
+less `@collector_unknown`: it names the collector by a name, and the board has
+no DNS server to look it up. The run sets the board's clock, so it runs the
+`@rtc` scenarios and not the `@no_rtc` ones. The script holds the tag filter.
 
 Behave drives the target as it does under QEMU, with two differences. The
 console is the ST-LINK's virtual COM port, and a scenario starts the target by
@@ -793,8 +794,8 @@ first of them that fails.
 6. The script run again with `-SkipBuild -SustainedRun 10000` passes, and
    again with `-SkipBuild -SustainedRun 2000 -FileStore`. The record gives the
    two lines of each: the messages sent, received and at fault over UDP and
-   over TCP. The logger images, which have no file store, take the first run
-   only.
+   over TCP. Not for the logger images: the run expects the message the
+   Common target sends, and their scenarios are their evidence.
 7. By hand, where the pull request changes the [clock](#clock): the USB cable
    is taken out and put back, and a `send 1` at the console arrives at the
    collector with `-` for its TIMESTAMP and `tzKnown="0"`. After

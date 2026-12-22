@@ -70,6 +70,7 @@ image, `ZEPHYR_LOGGER` or `ZEPHYR_LOGGER_FLASH`, and the commit, and keeps the
 time in its real-time clock.
 [`Run-NucleoF767ziBdd.ps1`](../Boards/NucleoF767zi/README.md#running-the-bdd-scenarios)
 builds each, writes it to the board and runs the scenarios its build runs under
-QEMU, as `-Target zephyr-logger` and `-Target zephyr-logger-flash`.
+QEMU, as `-Target zephyr-logger` and `-Target zephyr-logger-flash`, less the one
+that names the collector by a name: the board has no DNS server.
 [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build) has the build
 commands. `build-nucleo-zephyr` builds both with no addresses.
