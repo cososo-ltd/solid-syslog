@@ -3,7 +3,6 @@
  * and the integration suite proves the cryptography against the real library.
  * Compiled against the real wolfSSL headers so the types match. */
 #include "WolfSslFake.h"
-#include "WolfSslFakeParseCert.h"
 
 #ifndef WOLFSSL_USER_SETTINGS
 #include <wolfssl/options.h>
@@ -647,8 +646,9 @@ void wc_InitDecodedCert(struct DecodedCert* cert, const byte* source, word32 inS
     decodedCertsOutstanding++;
 }
 
-int WolfSslFake_RecordParseCert(int type, int verify, void* cm)
+int wc_ParseCert(struct DecodedCert* cert, int type, int verify, WOLFSSL_CERT_MANAGER* cm)
 {
+    (void) cert;
     parseCertCallCount++;
     lastParseCertType = type;
     lastParseCertVerify = verify;
