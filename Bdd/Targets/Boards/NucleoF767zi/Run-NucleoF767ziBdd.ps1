@@ -7,8 +7,11 @@ the board.
 .DESCRIPTION
 -Target is mandatory and selects the image: lwip (FreeRTOS + lwIP Raw), cmsis
 (CMSIS-RTOS2 + lwIP Sockets), cmsis-norflash (the same, with its store
-directly on the flash), plustcp (FreeRTOS-Plus-TCP) or zephyr (Zephyr).
-Everything below applies to all of them unless it names one.
+directly on the flash), plustcp (FreeRTOS-Plus-TCP), zephyr (Zephyr),
+zephyr-logger (the logger the Zephyr pack creates from Kconfig) or
+zephyr-logger-flash (the same, with its store and its key directly on the
+flash, and mutual TLS). Everything below applies to all of them unless it
+names one.
 
 Behave runs natively on this machine. Each scenario starts the target by
 resetting the board through the ST-LINK's debug probe, and drives it over the
@@ -34,8 +37,13 @@ inbound UDP and TCP on the collector port allowed from the board's network.
 Nothing else may hold that port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
-The tag filter excludes TLS (@tls) for every image but zephyr, on which it
-excludes only the scenarios that choose a cipher (@cipher). Each image keeps its store on a medium that survives a reset (a MicroSD card under
+The tag filter excludes TLS (@tls) for every image but the Zephyr ones. On
+zephyr it excludes only the scenarios that choose a cipher (@cipher). The
+two logger images run the scenarios their builds run under QEMU: those tagged
+@kconfig_logger, and for zephyr-logger-flash those tagged
+@kconfig_logger_store for its AES-GCM policy and @kconfig_logger_tls for
+mutual TLS. zephyr-logger-flash wipes its store and its key before each
+scenario that uses a store. Each image keeps its store on a medium that survives a reset (a MicroSD card under
 lwip and plustcp, a W25Q128 flash under cmsis and cmsis-norflash, and either
 under zephyr), so the run wipes it before each scenario that uses a store
 (@store). The zephyr image keeps its store on the card unless -StorePath
@@ -69,7 +77,7 @@ own.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('lwip', 'cmsis', 'cmsis-norflash', 'plustcp', 'zephyr')]
+    [ValidateSet('lwip', 'cmsis', 'cmsis-norflash', 'plustcp', 'zephyr', 'zephyr-logger', 'zephyr-logger-flash')]
     [string] $Target,
     [string] $BoardAddress = $env:NUCLEO_F767ZI_BOARD_ADDRESS,
     [string] $CollectorAddress = $env:NUCLEO_F767ZI_COLLECTOR_ADDRESS,
@@ -103,7 +111,8 @@ $healthUri = 'http://127.0.0.1:13133/'
 # tried and what was not kept up with.
 #
 # An image the repository's own CMake builds has a preset and a build target.
-# The Zephyr image is a Zephyr application, built by west for a board.
+# A Zephyr image is a Zephyr application, built by west for a board, with the
+# arguments its build adds.
 $images = @{
     lwip  = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip'; BuildTarget = 'SolidSyslogBddTargetLwip'
         BuildDirectory = 'build/nucleo-f767zi-lwip'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
@@ -119,10 +128,19 @@ $images = @{
         Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls or @isolated_caller'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05' }
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls or @isolated_caller'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05'
+        Application = 'Bdd/Targets/Zephyr'; WestArguments = '' }
+    'zephyr-logger' = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
+        BuildDirectory = 'build/zephyr-logger-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
+        Banner = 'ZEPHYR_LOGGER'; Hostname = 'zephyr-bdd-target'; With = '@kconfig_logger'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = ''
+        Application = 'Bdd/Targets/ZephyrLogger'; WestArguments = '' }
+    'zephyr-logger-flash' = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
+        BuildDirectory = 'build/zephyr-logger-flash-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
+        Banner = 'ZEPHYR_LOGGER_FLASH'; Hostname = 'zephyr-bdd-target'; With = '(@kconfig_logger_store and not @hmac) or (@kconfig_logger_tls and @mtls)'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = ''
+        Application = 'Bdd/Targets/ZephyrLogger'
+        WestArguments = "'-DEXTRA_CONF_FILE=store-flash.conf;store-flash-nucleo-f767zi.conf;tls.conf;mtls.conf;tls-nucleo-f767zi.conf' -DEXTRA_DTC_OVERLAY_FILE=store-flash-nucleo-f767zi.overlay" }
 }
 $zephyrBoard = 'nucleo_f767zi'
-$zephyrApplication = 'Bdd/Targets/Zephyr'
 $preset = $images[$Target].Preset
 $buildTarget = $images[$Target].BuildTarget
 $buildDirectory = $images[$Target].BuildDirectory
@@ -197,7 +215,7 @@ function Build-Image
         }
     else
         {
-        "west build -p always -b $zephyrBoard -d $buildDirectory $zephyrApplication -- $addresses"
+        "west build -p always -b $zephyrBoard -d $buildDirectory $($images[$Target].Application) -- $addresses $($images[$Target].WestArguments)"
         }
     # Runs as root with every directory trusted, as the CI lane does: the tree
     # belongs to this machine's user, and the build asks git for the commit. A
@@ -325,7 +343,7 @@ try
     $env:VXWORKS64_COLLECTOR_PORT = "$collectorPort"
     $env:OTELCOL_LISTEN_HOST = '0.0.0.0'
     $env:OTELCOL_CONFIG = "Bdd\otel\$($images[$Target].Collector)"
-    $env:OTELCOL_TCP_PORTS = if ($images[$Target].With -match '@tls') { "$collectorPort,6514,6515" } else { "$collectorPort" }
+    $env:OTELCOL_TCP_PORTS = if ($images[$Target].Collector -eq 'config.yaml') { "$collectorPort,6514,6515" } else { "$collectorPort" }
 
     New-Item -ItemType Directory -Force -Path 'Bdd\output' | Out-Null
     # A timestamped record of everything that crosses the serial port, and of

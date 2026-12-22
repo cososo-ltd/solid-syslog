@@ -3055,6 +3055,26 @@ jobs:
           grep --text --quiet "BDD target on NUCLEO-F767ZI, image ZEPHYR, commit $(git rev-parse --short=10 HEAD)" \
             build/zephyr-nucleo-f767zi/zephyr/zephyr.elf
 
+      # The two images of the logger the Zephyr pack creates from Kconfig, which
+      # the board's checklist runs. Built here so a change cannot break them
+      # between runs.
+      - name: Build the Kconfig-wired logger for the NUCLEO-F767ZI
+        run: west build -b nucleo_f767zi -d build/zephyr-logger-nucleo-f767zi Bdd/Targets/ZephyrLogger
+
+      - name: Build the Kconfig-wired logger with its store on the NUCLEO-F767ZI's flash
+        run: >
+          west build -b nucleo_f767zi -d build/zephyr-logger-flash-nucleo-f767zi Bdd/Targets/ZephyrLogger
+          -- '-DEXTRA_CONF_FILE=store-flash.conf;store-flash-nucleo-f767zi.conf;tls.conf;mtls.conf;tls-nucleo-f767zi.conf'
+          -DEXTRA_DTC_OVERLAY_FILE=store-flash-nucleo-f767zi.overlay
+
+      - name: Assert the logger images' banners name the commit built
+        run: |
+          commit=$(git rev-parse --short=10 HEAD)
+          grep --text --quiet "BDD target on NUCLEO-F767ZI, image ZEPHYR_LOGGER, commit ${commit}" \
+            build/zephyr-logger-nucleo-f767zi/zephyr/zephyr.elf
+          grep --text --quiet "BDD target on NUCLEO-F767ZI, image ZEPHYR_LOGGER_FLASH, commit ${commit}" \
+            build/zephyr-logger-flash-nucleo-f767zi/zephyr/zephyr.elf
+
       - name: Upload the NUCLEO-F767ZI Zephyr BDD target ELF
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

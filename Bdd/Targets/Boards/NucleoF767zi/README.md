@@ -61,6 +61,8 @@ image pins them, and the build reads them from `STM32F7_HAL_DRIVER_PATH` and
 | [CMSIS-RTOS2 + lwIP Sockets](../../CmsisLwip/README.md), store on raw flash | `nucleo-f767zi-cmsis-lwip-norflash` | `SolidSyslogBddTargetCmsis` | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `solid-syslog-nucleo-f767zi-cmsis-lwip-norflash` |
 | [FreeRTOS-Plus-TCP](../../FreeRtos/README.md) | `nucleo-f767zi-plustcp` | `SolidSyslogBddTarget` | `build-nucleo-freertos-plustcp` | `solid-syslog-nucleo-f767zi-plustcp` |
 | [Zephyr](#the-zephyr-image) | - | - | `build-nucleo-zephyr` | `solid-syslog-nucleo-f767zi-zephyr` |
+| [Zephyr, Kconfig-wired logger](#the-zephyr-image) | - | - | `build-nucleo-zephyr` | - |
+| [Zephyr, Kconfig-wired logger](#the-zephyr-image), store on raw flash | - | - | `build-nucleo-zephyr` | - |
 
 The first five build in the `cpputest-freertos-cross` image.
 [`docs/builds.md`](../../../../docs/builds.md) gives each preset's commands and
@@ -81,7 +83,7 @@ cmake --preset nucleo-f767zi-lwip \
 
 What the rest of this page says of the BDD target applies to those four images
 unless it names one. [The Zephyr image](#the-zephyr-image) says what holds for
-the fifth.
+the Zephyr ones.
 
 ## The Zephyr image
 
@@ -99,6 +101,10 @@ On this page the [tools](#tools-on-the-development-machine),
 [pin plan](#pin-plan) and [target checklist](#target-checklist) apply to it.
 The sections on the network, caches, clock, disk and flash describe the other
 images, as does [what the board does not have yet](#what-the-board-does-not-have-yet).
+
+The [Kconfig-wired logger](../../ZephyrLogger/README.md#on-the-nucleo-f767zi)
+is a second Zephyr application, with two images for this board, and all of the
+above holds for them too.
 
 ## Network
 
@@ -519,7 +525,7 @@ builds it in, writes it to the board, starts the collector and runs Behave.
 
 | Parameter | Meaning |
 |---|---|
-| `-Target` | Required. `lwip` for the FreeRTOS + lwIP Raw image, `cmsis` for CMSIS-RTOS2 + lwIP Sockets, `cmsis-norflash` for the same with its store on raw flash, `plustcp` for FreeRTOS-Plus-TCP, `zephyr` for Zephyr |
+| `-Target` | Required. `lwip` for the FreeRTOS + lwIP Raw image, `cmsis` for CMSIS-RTOS2 + lwIP Sockets, `cmsis-norflash` for the same with its store on raw flash, `plustcp` for FreeRTOS-Plus-TCP, `zephyr` for Zephyr, `zephyr-logger` and `zephyr-logger-flash` for the Kconfig-wired logger with no store and with its store on raw flash |
 | `-Netmask`, `-Gateway` | The other two [network](#network) settings. Each of the four can be left in an environment variable, which the script's help names |
 | `-SerialPort` | The console's port, where it is not to be found by ST's USB vendor id |
 | `-SkipBuild` | Writes the image already built |
@@ -531,7 +537,8 @@ builds it in, writes it to the board, starts the collector and runs Behave.
 
 The scenarios are those tagged `@udp` or `@tcp`, less what the board
 [does not have yet](#what-the-board-does-not-have-yet). For the Zephyr image
-they are those tagged `@tls`, `@mtls` or `@isolated_caller` too, less `@cipher`. The run sets the
+they are those tagged `@tls`, `@mtls` or `@isolated_caller` too, less `@cipher`.
+The logger images run what their builds run under QEMU, which their page names. The run sets the
 board's clock, so it runs the `@rtc` scenarios and not the `@no_rtc` ones. The
 script holds the tag filter.
 
@@ -760,6 +767,8 @@ change to all of them.
 | CMSIS-RTOS2 + lwIP Sockets, store on raw flash | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `-Target cmsis-norflash` | The block store directly on the W25Q128 flash |
 | FreeRTOS-Plus-TCP | `build-nucleo-freertos-plustcp` | `-Target plustcp` | FreeRTOS-Plus-FAT on the MicroSD card |
 | Zephyr | `build-nucleo-zephyr` | `-Target zephyr` | FAT on the MicroSD card |
+| Zephyr, Kconfig-wired logger | `build-nucleo-zephyr` | `-Target zephyr-logger` | None |
+| Zephyr, Kconfig-wired logger, store on raw flash | `build-nucleo-zephyr` | `-Target zephyr-logger-flash` | The block store directly on the W25Q128 flash, its key in Zephyr's secure storage on the same part |
 
 The board is cabled to the test network, with a MicroSD card in its breakout
 and the flash breakout wired. Its ST-LINK has
@@ -779,11 +788,13 @@ first of them that fails.
    Behave ends with: the scenarios passed, failed, and skipped by the filter.
 5. By hand, at the console: `set store wipe` answers `set store=wipe`,
    `set store file` answers `set store=file`, and a `send 1` after them
-   arrives at the collector.
+   arrives at the collector. Not for the logger images, whose store Kconfig
+   chose.
 6. The script run again with `-SkipBuild -SustainedRun 10000` passes, and
    again with `-SkipBuild -SustainedRun 2000 -FileStore`. The record gives the
    two lines of each: the messages sent, received and at fault over UDP and
-   over TCP.
+   over TCP. The logger images, which have no file store, take the first run
+   only.
 7. By hand, where the pull request changes the [clock](#clock): the USB cable
    is taken out and put back, and a `send 1` at the console arrives at the
    collector with `-` for its TIMESTAMP and `tzKnown="0"`. After

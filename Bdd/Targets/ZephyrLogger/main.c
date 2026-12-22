@@ -13,6 +13,7 @@
 #include "BddTargetInteractive.h"
 #include "BddTargetIsolatedCaller.h"
 #include "BddTargetLoggerKey.h"
+#include "BddTargetLoggerMedia.h"
 #include "BddTargetLoggerTls.h"
 #include "BddTargetLoggerVolume.h"
 #include "BddTargetMessageSettings.h"
@@ -40,8 +41,9 @@ enum
 /* The service thread, which the pack defines. */
 extern const k_tid_t SolidSyslogZephyrLoggerThread;
 
-/* The harness's collector, as QEMU's network names it. */
-static const char DEFAULT_HOST[] = "syslog-ng";
+/* The harness's collector: a name where the board has a DNS server to ask,
+ * otherwise an address. */
+static const char DEFAULT_HOST[] = BDD_TARGET_COLLECTOR_HOST;
 
 static void ReportError(void* context, const struct SolidSyslogErrorEvent* event);
 static void OnSwitch(const char* name);
@@ -165,6 +167,10 @@ static bool OnSet(const char* name, const char* value)
         /* Seconds since the epoch, in UTC. */
         unsigned long seconds = 0U;
         ok = BddTargetMessageSettings_TryParseNumber(value, &seconds) && BddTargetBoardClock_Set((uint32_t) seconds);
+    }
+    else if ((strcmp(name, "store") == 0) && (strcmp(value, "wipe") == 0))
+    {
+        ok = BddTargetLoggerMedia_Wipe();
     }
     else if ((strcmp(name, "store") == 0) || (strcmp(name, "security-policy") == 0))
     {

@@ -73,10 +73,17 @@
 				reg = <0x00000000 DT_SIZE_M(8)>;
 			};
 
-			/* Left for a store with no filesystem under it. */
+			/* A store with no filesystem under it. */
 			bdd_store_blocks: partition@800000 {
 				label = "store-blocks";
 				reg = <0x00800000 DT_SIZE_M(4)>;
+			};
+
+			/* Where Zephyr's secure storage keeps the key of the
+			 * Kconfig-wired logger's store. */
+			bdd_its: partition@c00000 {
+				label = "its";
+				reg = <0x00C00000 DT_SIZE_K(64)>;
 			};
 		};
 	};
