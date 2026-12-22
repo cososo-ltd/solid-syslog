@@ -20,9 +20,9 @@ The stream is a TCP stream or a TLS one. The
 
 Zephyr 4.4 or later: that release gave the socket constants the `ZSOCK_` and
 `NET_` prefixes the pack is written to, and added `zsock_send_all`, which the
-stream calls. The pack is built and tested in CI against Zephyr 4.5.0. No
+stream calls. The pack is built and tested in CI against Zephyr 4.5.1. No
 other release is tested.
-<!-- tested-against: 4.5.0 -->
+<!-- tested-against: 4.5.1 -->
 
 The pack's headers are not held to C89, which Zephyr does not build an
 application at. The policies' headers include `<psa/crypto.h>`, and the
