@@ -37,8 +37,8 @@ target_compile_definitions(app PRIVATE BDD_TARGET_COLLECTOR_HOST="${bdd_collecto
 # of the host, with the host's C library. Under an emulator a run ends through
 # semihosting. A board with neither starts a run with a banner, naming the
 # image by the store it keeps, and ends it with a line on its console; it is
-# cabled to a network on which it finds the collector before it shows its
-# prompt.
+# cabled to a network, reports each change in its link, and finds the
+# collector before it shows its prompt.
 if(CONFIG_ARCH_POSIX)
     target_sources(app PRIVATE
         ../Zephyr/BddTargetBoardRun_NativeSim.c
@@ -55,6 +55,7 @@ else()
     target_sources(app PRIVATE
         ../Zephyr/BddTargetBoardRun_Console.c
         ../Zephyr/BddTargetCollectorWarmUp.c
+        ../Zephyr/BddTargetLink.c
         ../Zephyr/Stdio.c
     )
     if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH)
