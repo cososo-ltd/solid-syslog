@@ -7,6 +7,10 @@ cmake_minimum_required(VERSION 3.28.0)
 # SolidSyslog reaches this application as a Zephyr module, named by path.
 list(APPEND EXTRA_ZEPHYR_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../..)
 
+# The board's addresses and the collector's, and the banner of a board with
+# no emulator, as for the Zephyr BDD target.
+include(${CMAKE_CURRENT_LIST_DIR}/../Zephyr/NetworkedBoard.cmake)
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(SolidSyslogBddTargetZephyrLogger LANGUAGES C)
 
@@ -19,7 +23,6 @@ target_sources(app PRIVATE
     BddTargetLoggerKeyAttributes_AesGcm.c
     BddTargetLoggerKeyAttributes_HmacSha256.c
     ../Zephyr/BddTargetBoard.c
-    ../Zephyr/BddTargetBoardClock_System.c
     ../Common/BddTargetCustomSd.c
     ../Common/BddTargetErrorText.c
     ../Common/BddTargetInteractive.c
@@ -28,9 +31,14 @@ target_sources(app PRIVATE
 )
 
 target_include_directories(app PRIVATE ../Common ../Zephyr)
+target_compile_definitions(app PRIVATE BDD_TARGET_COLLECTOR_HOST="${bdd_collector_host}")
 
 # How a run ends and where stdio goes are the board's. native_sim is a program
-# of the host, with the host's C library; any other board is under an emulator.
+# of the host, with the host's C library. Under an emulator a run ends through
+# semihosting. A board with neither starts a run with a banner, naming the
+# image by the store it keeps, and ends it with a line on its console; it is
+# cabled to a network, reports each change in its link, and finds the
+# collector before it shows its prompt.
 if(CONFIG_ARCH_POSIX)
     target_sources(app PRIVATE
         ../Zephyr/BddTargetBoardRun_NativeSim.c
@@ -38,11 +46,30 @@ if(CONFIG_ARCH_POSIX)
     )
     # fopencookie is glibc's own.
     set_source_files_properties(../Zephyr/Stdio_NativeSim.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
-else()
+elseif(CONFIG_SEMIHOST)
     target_sources(app PRIVATE
         ../Zephyr/BddTargetBoardRun_Semihosting.c
         ../Zephyr/Stdio.c
     )
+else()
+    target_sources(app PRIVATE
+        ../Zephyr/BddTargetBoardRun_Console.c
+        ../Zephyr/BddTargetCollectorWarmUp.c
+        ../Zephyr/BddTargetLink.c
+        ../Zephyr/Stdio.c
+    )
+    if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH)
+        bdd_zephyr_board_banner(ZEPHYR_LOGGER_FLASH)
+    else()
+        bdd_zephyr_board_banner(ZEPHYR_LOGGER)
+    endif()
+endif()
+
+# A board with a real-time clock keeps the time through a reset.
+if(CONFIG_RTC)
+    target_sources(app PRIVATE ../Zephyr/BddTargetBoardClock_Rtc.c)
+else()
+    target_sources(app PRIVATE ../Zephyr/BddTargetBoardClock_System.c)
 endif()
 
 # The volume of a store in files is a whole file, chosen by what Kconfig
@@ -58,6 +85,15 @@ elseif(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES)
     )
 else()
     target_sources(app PRIVATE BddTargetLoggerVolume_None.c)
+endif()
+
+# A board's media survive the reset that starts each scenario, so the harness
+# wipes them before each that uses a store. Only a store directly on a flash
+# partition has media of the application's to wipe.
+if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH)
+    target_sources(app PRIVATE BddTargetLoggerMedia_Flash.c)
+else()
+    target_sources(app PRIVATE BddTargetLoggerMedia_None.c)
 endif()
 
 # The test credentials of a TLS image. The target has no filesystem to read

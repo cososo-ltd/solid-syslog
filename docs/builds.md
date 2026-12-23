@@ -354,6 +354,22 @@ west build -b mps2/an385 -d build/zephyr-logger-flash-mps2-an385 Bdd/Targets/Zep
 
 `build-zephyr` builds all three and `bdd-zephyr-logger-syslogng` runs them.
 
+The first and third build for the NUCLEO-F767ZI too, the third with its store
+and its key on the board's flash and with mutual TLS:
+
+```bash
+west build -b nucleo_f767zi -d build/zephyr-logger-nucleo-f767zi Bdd/Targets/ZephyrLogger -- \
+    -DSOLIDSYSLOG_BDD_BOARD_IP=<board address> \
+    -DSOLIDSYSLOG_BDD_BOARD_ORACLE=<collector address>
+west build -b nucleo_f767zi -d build/zephyr-logger-flash-nucleo-f767zi Bdd/Targets/ZephyrLogger -- \
+    -DSOLIDSYSLOG_BDD_BOARD_IP=<board address> \
+    -DSOLIDSYSLOG_BDD_BOARD_ORACLE=<collector address> \
+    '-DEXTRA_CONF_FILE=store-flash.conf;store-flash-nucleo-f767zi.conf;tls.conf;mtls.conf;tls-nucleo-f767zi.conf' \
+    -DEXTRA_DTC_OVERLAY_FILE=store-flash-nucleo-f767zi.overlay
+```
+
+`build-nucleo-zephyr` builds both, with no addresses.
+
 The three build again for Zephyr's `native_sim` board, as programs of the
 machine they are built on. The board's own files under `boards/` replace the
 overlays, and the build with its store on a flash partition takes one more

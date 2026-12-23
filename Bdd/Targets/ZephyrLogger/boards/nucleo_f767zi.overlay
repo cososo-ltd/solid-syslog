@@ -1,0 +1,3 @@
+/* ST's NUCLEO-F767ZI, described as for the Zephyr BDD target: its clock, its
+ * LED and the breakouts on SPI4. */
+#include "../../Zephyr/boards/nucleo_f767zi.overlay"

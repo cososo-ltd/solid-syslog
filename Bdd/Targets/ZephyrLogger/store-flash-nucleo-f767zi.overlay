@@ -1,0 +1,10 @@
+/* The partitions the logger keeps its store and the store's key on, for ST's
+ * NUCLEO-F767ZI: two of the W25Q128 breakout on SPI4, which the board's own
+ * overlay describes. In place of store-flash.overlay. */
+
+/ {
+	chosen {
+		solidsyslog,store-partition = &bdd_store_blocks;
+		zephyr,secure-storage-its-partition = &bdd_its;
+	};
+};

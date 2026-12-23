@@ -34,6 +34,7 @@ a linker script or a driver source.
 | `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets, and the library with the tunables set for it |
 | `boards/<board>.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
 | `boards/<board>.overlay` | What the target changes in Zephyr's devicetree for one board, found the same way |
+| `NetworkedBoard.cmake`, `boards/nucleo_f767zi-network.conf` | What this application and the [Kconfig-wired logger](../ZephyrLogger/README.md) both need on a board cabled to a real network: its addresses and the collector's, the settings for the board's network, clock and debug port, and the banner. The board's own `.conf` holds what only this application needs |
 | `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
 | `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, written by polling and received under interrupt, and Zephyr's fatal error handler |
 | `BddTargetIsolatedCaller_UserMode.c` | The isolated caller: a thread in user mode, its memory domain, and the pack's channel it logs through |
@@ -195,7 +196,9 @@ the image. That page has the board's run script and its target checklist.
   32.768 kHz crystal.
 - The store's media are the board's MicroSD card, under FAT at `/SD:`, and
   its W25Q128 flash, under LittleFS at `/lfs`. The overlay describes both to
-  Zephyr's drivers and gives LittleFS the first 8 MiB of the flash. The pack's
+  Zephyr's drivers and gives LittleFS the first 8 MiB of the flash, the store
+  with no filesystem the next 4 MiB, and the Kconfig-wired logger's key 64 KiB
+  after that. The pack's
   file class reaches either through Zephyr's filesystem interface.
 - The store is on the card unless `set store-path` names another path before
   `set store file`: `set store-path /lfs/STORE` puts it on the flash. Only the
