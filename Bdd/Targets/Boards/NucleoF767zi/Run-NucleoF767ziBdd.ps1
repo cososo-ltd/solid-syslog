@@ -65,7 +65,8 @@ message goes through the file store on the image's medium, which is wiped
 first, at a rate the medium is known to sustain. -FileStoreInterval overrides
 the image's interval, in seconds, and is how a medium's rate is found.
 The zephyr image's interval is its card's, so a run on its flash gives its
-own.
+own. The logger images have no sustained run: it expects the message the
+Common target sends.
 
 .EXAMPLE
 .\Run-NucleoF767ziBdd.ps1 -Target lwip -BoardAddress <board address> -CollectorAddress <this machine's address>
@@ -117,27 +118,27 @@ $healthUri = 'http://127.0.0.1:13133/'
 $images = @{
     lwip  = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip'; BuildTarget = 'SolidSyslogBddTargetLwip'
         BuildDirectory = 'build/nucleo-f767zi-lwip'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
-        Banner = 'FREERTOS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
+        Banner = 'FREERTOS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true }
     cmsis = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
-        Banner = 'CMSIS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.25' }
+        Banner = 'CMSIS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.25'; SustainedRun = $true }
     'cmsis-norflash' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip-norflash'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip-norflash'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
-        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
+        Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true }
     plustcp = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-plustcp'; BuildTarget = 'SolidSyslogBddTarget'
         BuildDirectory = 'build/nucleo-f767zi-plustcp'; Elf = 'Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf'
-        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05' }
+        Banner = 'FREERTOS_PLUSTCP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true }
     zephyr = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls or @isolated_caller'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05'
+        Banner = 'ZEPHYR'; Hostname = 'zephyr-bdd-target'; With = '@udp or @tcp or @tls or @mtls or @isolated_caller'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true
         Application = 'Bdd/Targets/Zephyr'; WestArguments = '' }
     'zephyr-logger' = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-logger-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR_LOGGER'; Hostname = 'zephyr-bdd-target'; With = '@kconfig_logger'; Without = '@cipher or @collector_unknown'; Collector = 'config.yaml'; FileStoreInterval = ''
+        Banner = 'ZEPHYR_LOGGER'; Hostname = 'zephyr-bdd-target'; With = '@kconfig_logger'; Without = '@cipher or @collector_unknown'; Collector = 'config.yaml'; FileStoreInterval = ''; SustainedRun = $false
         Application = 'Bdd/Targets/ZephyrLogger'; WestArguments = '' }
     'zephyr-logger-flash' = @{ Builder = 'zephyr'; Preset = ''; BuildTarget = ''
         BuildDirectory = 'build/zephyr-logger-flash-nucleo-f767zi'; Elf = 'zephyr/zephyr.elf'
-        Banner = 'ZEPHYR_LOGGER_FLASH'; Hostname = 'zephyr-bdd-target'; With = '(@kconfig_logger_store and not @hmac) or (@kconfig_logger_tls and @mtls)'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = ''
+        Banner = 'ZEPHYR_LOGGER_FLASH'; Hostname = 'zephyr-bdd-target'; With = '(@kconfig_logger_store and not @hmac) or (@kconfig_logger_tls and @mtls)'; Without = '@cipher'; Collector = 'config.yaml'; FileStoreInterval = ''; SustainedRun = $false
         Application = 'Bdd/Targets/ZephyrLogger'
         WestArguments = "'-DEXTRA_CONF_FILE=store-flash.conf;store-flash-nucleo-f767zi.conf;tls.conf;mtls.conf;tls-nucleo-f767zi.conf' -DEXTRA_DTC_OVERLAY_FILE=store-flash-nucleo-f767zi.overlay" }
 }
@@ -269,6 +270,10 @@ try
     if ($FileStore -and (-not $images[$Target].FileStoreInterval))
         {
         throw "The $Target image has no store on the board, so it has no file-store run."
+        }
+    if (($SustainedRun -gt 0) -and (-not $images[$Target].SustainedRun))
+        {
+        throw "The $Target image has no sustained run: the run expects the message the Common target sends."
         }
     if (@(& git status --porcelain --untracked-files=no).Count -gt 0)
         {
