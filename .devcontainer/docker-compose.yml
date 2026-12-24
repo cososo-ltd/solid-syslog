@@ -94,7 +94,7 @@ services:
     command: sleep infinity
 
   clang:
-    image: ghcr.io/cososo-ltd/cpputest-clang@sha256:a07b48854872e64baac2c6872c24c6d58c0d63c85855002a293536788cf2f7b5 # sha-f4d24d7
+    image: ghcr.io/cososo-ltd/cpputest-clang@sha256:021b10e3a030921e3d2515730b127badcb378bced795d2ff6438c99e47fc410b # sha-3ea3473
     volumes:
       - ..:/workspaces/SolidSyslog:cached
       - ${SSH_AUTH_SOCK:-/dev/null}:/ssh-agent
