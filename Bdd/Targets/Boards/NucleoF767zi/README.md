@@ -757,9 +757,23 @@ artifact came from.
 
 ### The BDD targets
 
-One list, run once for each image the pull request can have changed. A change
-to the board's own code, to the run script or to what the targets share is a
-change to all of them.
+One list, of which a pull request runs what its change can reach on the board.
+A run of anything else takes the board's time and is evidence of nothing.
+
+| The pull request changes | Images run |
+|---|---|
+| Code or configuration that only this board's images are built from, here or among a target's files for this board | Each image built from what changed |
+| Code an image shares with a target CI runs under QEMU, the run script, or the runner | One image built from or run by what changed, unless the row above has run one |
+| The version of an upstream an image is built from, its compiler included | Each image built from it |
+| None of these: the library, the scenarios and their steps | None |
+
+What the last row leaves out has its evidence in CI, where each of these
+targets runs its scenarios under QEMU. It meets the board in the
+[release pull request](../../../../docs/release-process.md#cutting-a-release),
+which runs every image through steps 1 to 6 whatever it changes. The record
+says which images were run, and by which row.
+
+The images:
 
 | Image | Lane | Script argument | Store |
 |---|---|---|---|
@@ -787,14 +801,19 @@ first of them that fails.
    board shows after a reset names the image and the commit under review.
 4. Every scenario the tag filter selects passes. The record gives the counts
    Behave ends with: the scenarios passed, failed, and skipped by the filter.
-5. By hand, at the console: `set store wipe` answers `set store=wipe`,
-   `set store file` answers `set store=file`, and a `send 1` after them
-   arrives at the collector. Not for the logger images, whose store Kconfig
-   chose.
-6. The script run again with `-SkipBuild -SustainedRun 10000` passes, and
-   again with `-SkipBuild -SustainedRun 2000 -FileStore`. The record gives the
-   two lines of each: the messages sent, received and at fault over UDP and
-   over TCP. Not for the logger images: the run expects the message the
+5. By hand, where step 6 calls for its file-store run: at the console,
+   `set store wipe` answers `set store=wipe`, `set store file` answers
+   `set store=file`, and a `send 1` after them arrives at the collector. Not
+   for the logger images, whose store Kconfig chose.
+6. A sustained run finds what load finds and a scenario's few messages do not.
+   Where the pull request changes the image's Ethernet driver, IP stack, RTOS
+   or compiler, or how one of them is configured: the script run again with
+   `-SkipBuild -SustainedRun 10000` passes. Where it changes the image's
+   store, its filesystem or the driver of the medium beneath them, or how one
+   of them is configured: the script run again with
+   `-SkipBuild -SustainedRun 2000 -FileStore` passes. The record gives the two
+   lines of each run made: the messages sent, received and at fault over UDP
+   and over TCP. Not for the logger images: the run expects the message the
    Common target sends, and their scenarios are their evidence.
 7. By hand, where the pull request changes the [clock](#clock): the USB cable
    is taken out and put back, and a `send 1` at the console arrives at the

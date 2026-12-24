@@ -439,6 +439,9 @@ a fixed list of steps run by hand, outside CI, against the commit under review.
 - Every story PR that touches the platform records the run: the commit, each step as pass
   or fail, and anything that did not pass. A step that was not run is recorded as not run,
   never as passed.
+- Where a checklist says which of its images and steps a change calls for, a pull request
+  runs those and no more. A run of what the change cannot reach costs hours and is
+  evidence of nothing. The release pull request runs the whole list.
 - CI still gates everything it can reach: host builds, unit tests against the platform's
   fakes, and static analysis. The checklist covers only what CI cannot reach.
 
