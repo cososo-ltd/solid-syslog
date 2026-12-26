@@ -13,7 +13,7 @@
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrSignalBuffer.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_THREAD)
 
 enum
 {
@@ -30,12 +30,12 @@ static void ZephyrLoggerThread_Run(void* unused1, void* unused2, void* unused3);
 
 K_THREAD_DEFINE(
     SolidSyslogZephyrLoggerThread,
-    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE,
+    CONFIG_SOLIDSYSLOG_LOGGER_THREAD_STACK_SIZE,
     ZephyrLoggerThread_Run,
     NULL,
     NULL,
     NULL,
-    CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY,
+    CONFIG_SOLIDSYSLOG_LOGGER_THREAD_PRIORITY,
     0,
     0
 );
@@ -91,4 +91,4 @@ static void ZephyrLoggerThread_Run(void* unused1, void* unused2, void* unused3)
     }
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_THREAD */

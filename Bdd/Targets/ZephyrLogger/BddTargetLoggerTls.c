@@ -21,7 +21,7 @@ void BddTargetLoggerTls_Register(void)
 {
     (void) memcpy(caPem, bdd_baked_ca_pem, sizeof(bdd_baked_ca_pem));
     BddTargetLoggerTls_Add(
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG,
+        CONFIG_SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG,
         (int) TLS_CREDENTIAL_CA_CERTIFICATE,
         caPem,
         sizeof(caPem)

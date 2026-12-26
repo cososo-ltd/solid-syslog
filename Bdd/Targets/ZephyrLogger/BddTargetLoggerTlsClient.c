@@ -18,13 +18,13 @@ void BddTargetLoggerTlsClient_Register(void)
     (void) memcpy(clientCertPem, bdd_baked_client_cert_pem, sizeof(bdd_baked_client_cert_pem));
     (void) memcpy(clientKeyPem, bdd_baked_client_key_pem, sizeof(bdd_baked_client_key_pem));
     BddTargetLoggerTls_Add(
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG,
+        CONFIG_SOLIDSYSLOG_LOGGER_TLS_CLIENT_TAG,
         (int) TLS_CREDENTIAL_PUBLIC_CERTIFICATE,
         clientCertPem,
         sizeof(clientCertPem)
     );
     BddTargetLoggerTls_Add(
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG,
+        CONFIG_SOLIDSYSLOG_LOGGER_TLS_CLIENT_TAG,
         (int) TLS_CREDENTIAL_PRIVATE_KEY,
         clientKeyPem,
         sizeof(clientKeyPem)

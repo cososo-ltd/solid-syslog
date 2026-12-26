@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_TCP)
 
 /* For a build whose Kconfig leaves TCP out. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogResolver* resolver)
@@ -19,4 +19,4 @@ void SolidSyslogZephyrLoggerTcp_Destroy(void)
 {
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_TCP */

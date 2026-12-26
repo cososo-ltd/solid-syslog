@@ -1,7 +1,7 @@
 # Zephyr BDD target, Kconfig-wired logger
 
 A second BDD target for Zephyr, which wires nothing. Its `prj.conf` turns on
-`CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER`, and the Zephyr pack creates the logger, its
+`CONFIG_SOLIDSYSLOG_LOGGER`, and the Zephyr pack creates the logger, its
 UDP and TCP senders, its structured data, its service thread and, in two of its
 builds, its store before `main()` runs. It is how that logger is accepted: the
 [Zephyr BDD target](../Zephyr/README.md) wires its own pipeline by hand and

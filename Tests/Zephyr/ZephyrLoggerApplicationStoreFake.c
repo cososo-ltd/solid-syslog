@@ -2,7 +2,7 @@
 
 #include <stdbool.h>
 
-#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 /* Linked only into a suite whose logger asks, as an application defines the
  * function only in a build whose Kconfig has the logger ask. */

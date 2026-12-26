@@ -49,9 +49,9 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_NOR_FLASH` | the NOR flash | `FLASH`, `FLASH_MAP` and `FLASH_PAGE_LAYOUT` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY` | the HMAC-SHA256 policy | `PSA_CRYPTO`, `PSA_WANT_ALG_HMAC`, `PSA_WANT_ALG_SHA_256` and `PSA_WANT_KEY_TYPE_HMAC` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY` | the AES-256-GCM policy | `PSA_CRYPTO`, `PSA_WANT_ALG_GCM` and `PSA_WANT_KEY_TYPE_AES` |
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER` | a logger created and wired from Kconfig | the mutex, the atomic counter, the resolver, the three callbacks, and the datagram or the stream |
+| `CONFIG_SOLIDSYSLOG_LOGGER` | a logger created and wired from Kconfig | the mutex, the atomic counter, the resolver, the three callbacks, and the datagram or the stream |
 
-`CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER` is off unless you turn it on. [A logger from prj.conf](setup.md#a-logger-from-prjconf) has what
+`CONFIG_SOLIDSYSLOG_LOGGER` is off unless you turn it on. [A logger from prj.conf](setup.md#a-logger-from-prjconf) has what
 it builds.
 
 The stream has no symbol for TLS. A TLS stream in a build without

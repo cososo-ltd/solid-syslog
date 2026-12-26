@@ -36,19 +36,22 @@ The pack can create the logger and everything under it before `main()` runs,
 so that an application wires nothing. One rule divides what the application
 says: what is settled when the firmware is built is in Kconfig, and what is
 known only once the device runs the logger asks for, by calling functions the
-application defines under the names `SolidSyslogZephyrLogger.h` gives. The
-application holds each answer, and makes no call to say that one has changed.
+application defines under the names `SolidSyslogZephyrLoggerApplication.h`
+gives. The application holds each answer, and makes no call to say that one
+has changed. Code that only logs includes `SolidSyslogZephyrLogger.h` and sees
+none of them.
 
 ```text
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TCP=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
+CONFIG_SOLIDSYSLOG_LOGGER=y
+CONFIG_SOLIDSYSLOG_LOGGER_TCP=y
+CONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TCP=y
+CONFIG_SOLIDSYSLOG_LOGGER_APP_NAME="pump-controller"
 ```
 
 ```c
 #include "SolidSyslog.h"
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
 
@@ -77,21 +80,21 @@ one left alone falls back to, and the functions' say when each is called.
 
 The logger has a buffer, a UDP sender, a TCP sender where you ask for one, the
 meta structured-data element and a thread that calls `SolidSyslog_Service`.
-Each symbol under `SOLIDSYSLOG_ZEPHYR_LOGGER` says in its help what it chooses.
+Each symbol under `SOLIDSYSLOG_LOGGER` says in its help what it chooses.
 
 - A build with no transport on is refused when it is configured.
-- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE` the application
+- With `CONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE` the application
   defines `SolidSyslogZephyrLogger_GetCaptureState`, for a device that may be
   told not to capture. Without it the logger always captures.
-- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY` the application defines
+- With `CONFIG_SOLIDSYSLOG_LOGGER_TIME_QUALITY` the application defines
   `SolidSyslogZephyrLogger_GetTimeQuality`, and a build without it does not
   link.
-- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN` each record carries the origin
+- With `CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN` each record carries the origin
   element. Its `swVersion` is the application's version, from the `VERSION`
   file beside the application's `CMakeLists.txt`, and there is no symbol to
   set for it. An application with no `VERSION` file sends no `swVersion`.
 - `SolidSyslogZephyrLogger_GetChannel` exists only with
-  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL`. The channel's handle is in
+  `CONFIG_SOLIDSYSLOG_LOGGER_CHANNEL`. The channel's handle is in
   `SolidSyslogZephyrChannelPartition`, which the application adds to the
   memory domain of each thread that logs from user mode, as
   [Logging from user mode](#logging-from-user-mode) describes.
@@ -106,12 +109,12 @@ The same logger keeps a store when Kconfig gives it one, in files or directly
 on a flash partition:
 
 ```text
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX="/lfs/syslog"
+CONFIG_SOLIDSYSLOG_LOGGER_STORE_FILES=y
+CONFIG_SOLIDSYSLOG_LOGGER_STORE_PATH_PREFIX="/lfs/syslog"
 ```
 
 ```text
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=y
+CONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH=y
 ```
 
 ```dts
@@ -125,7 +128,7 @@ CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=y
 A flash partition is opened when the logger is created, so its device has to
 be ready by then. Nothing is read from or written to the partition or the
 volume until the logger's first service pass. A volume the application mounts
-later than that needs `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY`:
+later than that needs `CONFIG_SOLIDSYSLOG_LOGGER_ASKS_STORE_READY`:
 the logger then asks `SolidSyslogZephyrLogger_IsStoreReady`, which the
 application defines, at each service pass, and while the answer is false
 records wait in the buffer and the store reads and writes nothing.
@@ -133,8 +136,8 @@ records wait in the buffer and the store reads and writes nothing.
 A policy seals each stored record under a PSA key the device holds:
 
 ```text
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID=0x30000000
+CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM=y
+CONFIG_SOLIDSYSLOG_LOGGER_STORE_KEY_ID=0x30000000
 ```
 
 ```c
@@ -162,9 +165,9 @@ anchors are registered under:
 
 ```text
 CONFIG_NET_SOCKETS_SOCKOPT_TLS=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TLS=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG=1
+CONFIG_SOLIDSYSLOG_LOGGER_TLS=y
+CONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TLS=y
+CONFIG_SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG=1
 ```
 
 ```c
@@ -174,15 +177,15 @@ tls_credential_add(1, TLS_CREDENTIAL_CA_CERTIFICATE, anchors, sizeof(anchors));
 - The credentials are read at each connection, so they may be registered
   after the logger is created. Answer with the collector's host once they
   are in place.
-- `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG` names the tag of the
+- `CONFIG_SOLIDSYSLOG_LOGGER_TLS_CLIENT_TAG` names the tag of the
   device's own certificate and private key, and makes the connection mutual
   TLS.
 - The name the collector's certificate must be for is the collector's host,
   unless the collector's `TlsPeerName` or
-  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME` gives another. Give one
+  `CONFIG_SOLIDSYSLOG_LOGGER_TLS_PEER_NAME` gives another. Give one
   where the host is an address.
 - The name is checked unless
-  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME` is turned off; its
+  `CONFIG_SOLIDSYSLOG_LOGGER_TLS_VERIFY_PEER_NAME` is turned off; its
   help says what that accepts.
 - A TLS build that names no trust tag is refused when it is configured.
 - Pinned fingerprints, and telling the logger that a credential under a tag

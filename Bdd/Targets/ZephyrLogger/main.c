@@ -24,6 +24,7 @@
 #include "SolidSyslogError.h"
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 #include "SolidSyslogZephyrStreamErrors.h"
 
 #include <zephyr/kernel.h>
@@ -145,16 +146,16 @@ static void OnSwitch(const char* name)
 {
     if (strcmp(name, "udp") == 0)
     {
-        BddTargetLoggerCollector_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+        BddTargetLoggerCollector_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_UDP);
     }
     else if (strcmp(name, "tcp") == 0)
     {
-        BddTargetLoggerCollector_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
+        BddTargetLoggerCollector_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TCP);
     }
     else if ((strcmp(name, "tls") == 0) || (strcmp(name, "mtls") == 0))
     {
         /* Kconfig made the one TLS sender mutual or not. */
-        BddTargetLoggerCollector_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+        BddTargetLoggerCollector_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS);
     }
     else
     {

@@ -10,7 +10,7 @@
 #include "SolidSyslogNorFlashBlockDevice.h"
 #include "SolidSyslogZephyrNorFlash.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH)
 
 static struct SolidSyslogNorFlash* ZephyrLoggerStoreDevice_Flash;
 static struct SolidSyslogBlockDevice* ZephyrLoggerStoreDevice_Device;
@@ -36,4 +36,4 @@ void SolidSyslogZephyrLoggerStoreDevice_Destroy(void)
     SolidSyslogZephyrNorFlash_Destroy(ZephyrLoggerStoreDevice_Flash);
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH */

@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_UDP)
 
 /* For a build whose Kconfig leaves UDP out. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogResolver* resolver)
@@ -19,4 +19,4 @@ void SolidSyslogZephyrLoggerUdp_Destroy(void)
 {
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_UDP */

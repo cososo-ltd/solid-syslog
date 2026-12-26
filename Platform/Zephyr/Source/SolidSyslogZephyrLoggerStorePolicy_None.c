@@ -6,8 +6,8 @@
 
 #include <stddef.h>
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256) && \
-    !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_HMAC_SHA256) && \
+    !defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM)
 
 /* No policy: the block store keeps its records as they are. */
 struct SolidSyslogSecurityPolicy* SolidSyslogZephyrLoggerStorePolicy_Create(void)

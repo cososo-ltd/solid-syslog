@@ -8,7 +8,7 @@
 
 #include "SolidSyslogBlockStore.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE)
 
 static struct SolidSyslogStore* ZephyrLoggerStore_Store;
 
@@ -16,7 +16,7 @@ struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void)
 {
     const struct SolidSyslogBlockStoreConfig config = {
         .BlockDevice = SolidSyslogZephyrLoggerStoreDevice_Create(),
-        .MaxBlocks = (size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS,
+        .MaxBlocks = (size_t) CONFIG_SOLIDSYSLOG_LOGGER_STORE_MAX_BLOCKS,
         .GetDiscardPolicy = SolidSyslogZephyrLogger_GetDiscardPolicy,
         .SecurityPolicy = SolidSyslogZephyrLoggerStorePolicy_Create(),
     };
@@ -31,4 +31,4 @@ void SolidSyslogZephyrLoggerStore_Destroy(void)
     SolidSyslogZephyrLoggerStoreDevice_Destroy();
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_STORE */

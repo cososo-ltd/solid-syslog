@@ -6,7 +6,7 @@
 
 #include "SolidSyslogStackScratch.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_SCRATCH_SHARED)
 
 /* Each call formats on its caller's stack: no contention, and every logging
  * thread's stack has to hold a record. */
@@ -19,4 +19,4 @@ void SolidSyslogZephyrLoggerScratch_Destroy(void)
 {
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_SCRATCH_SHARED */

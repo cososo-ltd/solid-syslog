@@ -6,7 +6,7 @@
 
 #include "SolidSyslogCaptureState.h"
 #include "SolidSyslogExternC.h"
-#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
