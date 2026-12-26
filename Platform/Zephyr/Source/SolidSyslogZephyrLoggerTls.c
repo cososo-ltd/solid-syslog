@@ -66,7 +66,7 @@ const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void)
 static void ZephyrLoggerTls_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogZephyrLogger_WriteEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT);
+    SolidSyslogZephyrLogger_GetEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT);
 }
 
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS */

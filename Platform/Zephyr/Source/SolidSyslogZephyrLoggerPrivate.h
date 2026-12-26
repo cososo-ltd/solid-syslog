@@ -25,7 +25,7 @@ struct SolidSyslogStructuredData;
 /* The collector the logger holds, as each transport's sender asks for it: the
  * host with the application's port, or the port Kconfig names for the
  * transport that asks, and a number that moves when the collector does. */
-void SolidSyslogZephyrLogger_WriteEndpoint(struct SolidSyslogEndpoint* endpoint, uint16_t kconfigPort);
+void SolidSyslogZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, uint16_t kconfigPort);
 uint32_t SolidSyslogZephyrLogger_GetEndpointVersion(void* context);
 /* The name the collector's certificate is checked against. It is where it is
  * for as long as the program runs, and what it holds follows the collector. */
@@ -33,7 +33,7 @@ const char* SolidSyslogZephyrLogger_GetTlsPeerName(void);
 
 /* The APP-NAME Kconfig names, as a header-field callback. It reads only
  * constants, so it runs in user mode as well as in supervisor mode. */
-void SolidSyslogZephyrLogger_WriteAppName(struct SolidSyslogHeaderField* field, void* context);
+void SolidSyslogZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context);
 
 /* What Kconfig chose for a record that does not fit, for the buffer, the
  * logger and the store alike. */

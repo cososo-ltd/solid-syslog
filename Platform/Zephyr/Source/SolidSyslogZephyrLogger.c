@@ -52,14 +52,14 @@ static int ZephyrLogger_Init(void);
 static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void);
 static uint8_t ZephyrLogger_SelectSender(void* context);
 static inline void ZephyrLogger_ForgetCollector(void);
-static inline void ZephyrLogger_StartFromKconfig(struct SolidSyslogZephyrLoggerCollector* collector);
+static inline void ZephyrLogger_ResetToKconfig(struct SolidSyslogZephyrLoggerCollector* collector);
 static bool ZephyrLogger_IsDestinationKnown(void* context);
-static inline void ZephyrLogger_FollowTheApplicationsCollector(void);
-static void ZephyrLogger_TakeCollector(uint32_t version);
-static inline void ZephyrLogger_UseKconfigsTransportIfNotBuilt(struct SolidSyslogZephyrLoggerCollector* collector);
-static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
+static inline void ZephyrLogger_RefreshCollector(void);
+static void ZephyrLogger_AskForCollector(uint32_t version);
+static inline void ZephyrLogger_FallBackIfTransportNotBuilt(struct SolidSyslogZephyrLoggerCollector* collector);
+static inline bool ZephyrLogger_TransportIsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
 static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErrors code);
-static inline void ZephyrLogger_NameThePeer(struct SolidSyslogZephyrLoggerCollector* collector);
+static inline void ZephyrLogger_FillEmptyTlsPeerName(struct SolidSyslogZephyrLoggerCollector* collector);
 static inline void ZephyrLogger_CopyNameIfEmpty(char* name, const char* from);
 
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
@@ -73,13 +73,12 @@ static struct SolidSyslogSender* ZephyrLogger_Sender;
 static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
 static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
 static struct SolidSyslog* ZephyrLogger_Instance;
-/* The application's collector as the logger last took it, the version it was
- * taken at, and whether it has been taken at all. Each is written and read
- * on the thread that services the logger, and its senders read no other
- * copy. */
+/* The application's collector as it last answered, the version the logger
+ * asked at, and whether it has asked at all. Each is written and read on the
+ * thread that services the logger, and its senders read no other copy. */
 static struct SolidSyslogZephyrLoggerCollector ZephyrLogger_Collector;
 static uint32_t ZephyrLogger_CollectorVersion;
-static bool ZephyrLogger_CollectorIsTaken;
+static bool ZephyrLogger_HasAskedForCollector;
 const struct SolidSyslogErrorSource SolidSyslogZephyrLoggerErrorSource = {
     "ZephyrLogger",
     SolidSyslogZephyrLoggerErrors_Name
@@ -116,7 +115,7 @@ void SolidSyslogZephyrLogger_Destroy(void)
 }
 
 /* The application's port, or the one Kconfig names for the transport that asks. */
-void SolidSyslogZephyrLogger_WriteEndpoint(struct SolidSyslogEndpoint* endpoint, uint16_t kconfigPort)
+void SolidSyslogZephyrLogger_GetEndpoint(struct SolidSyslogEndpoint* endpoint, uint16_t kconfigPort)
 {
     SolidSyslogEndpointHost_String(endpoint->Host, ZephyrLogger_Collector.Host, sizeof(ZephyrLogger_Collector.Host));
     endpoint->Port = kconfigPort;
@@ -166,7 +165,7 @@ static int ZephyrLogger_Init(void)
         .Sender = ZephyrLogger_Sender,
         .Clock = SolidSyslogZephyr_GetTimestamp,
         .GetHostname = SolidSyslogZephyr_GetHostname,
-        .GetAppName = SolidSyslogZephyrLogger_WriteAppName,
+        .GetAppName = SolidSyslogZephyrLogger_GetAppName,
         .Store = SolidSyslogZephyrLoggerStore_Create(),
         .Scratch = SolidSyslogZephyrLoggerScratch_Create(),
         .Sd = ZephyrLogger_Sd,
@@ -226,12 +225,12 @@ static uint8_t ZephyrLogger_SelectSender(void* context)
  * earns, so the logger asks before the first record it sends. */
 static inline void ZephyrLogger_ForgetCollector(void)
 {
-    ZephyrLogger_StartFromKconfig(&ZephyrLogger_Collector);
-    ZephyrLogger_CollectorIsTaken = false;
+    ZephyrLogger_ResetToKconfig(&ZephyrLogger_Collector);
+    ZephyrLogger_HasAskedForCollector = false;
 }
 
 /* Kconfig's transport and nothing else, which is what the application is handed. */
-static inline void ZephyrLogger_StartFromKconfig(struct SolidSyslogZephyrLoggerCollector* collector)
+static inline void ZephyrLogger_ResetToKconfig(struct SolidSyslogZephyrLoggerCollector* collector)
 {
     (void) memset(collector, 0, sizeof(*collector));
     collector->Transport = (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT;
@@ -255,35 +254,35 @@ enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* con
 static bool ZephyrLogger_IsDestinationKnown(void* context)
 {
     (void) context;
-    ZephyrLogger_FollowTheApplicationsCollector();
+    ZephyrLogger_RefreshCollector();
     return ZephyrLogger_Collector.Host[0] != '\0';
 }
 
-static inline void ZephyrLogger_FollowTheApplicationsCollector(void)
+static inline void ZephyrLogger_RefreshCollector(void)
 {
     uint32_t version = SolidSyslogZephyrLogger_GetCollectorVersion();
-    if ((!ZephyrLogger_CollectorIsTaken) || (version != ZephyrLogger_CollectorVersion))
+    if ((!ZephyrLogger_HasAskedForCollector) || (version != ZephyrLogger_CollectorVersion))
     {
-        ZephyrLogger_TakeCollector(version);
+        ZephyrLogger_AskForCollector(version);
     }
 }
 
 /* What the application leaves is settled here, so the senders read a
  * collector that is whole. */
-static void ZephyrLogger_TakeCollector(uint32_t version)
+static void ZephyrLogger_AskForCollector(uint32_t version)
 {
     struct SolidSyslogZephyrLoggerCollector* collector = &ZephyrLogger_Collector;
-    ZephyrLogger_StartFromKconfig(collector);
+    ZephyrLogger_ResetToKconfig(collector);
     SolidSyslogZephyrLogger_GetCollector(collector);
-    ZephyrLogger_UseKconfigsTransportIfNotBuilt(collector);
-    ZephyrLogger_NameThePeer(collector);
+    ZephyrLogger_FallBackIfTransportNotBuilt(collector);
+    ZephyrLogger_FillEmptyTlsPeerName(collector);
     ZephyrLogger_CollectorVersion = version;
-    ZephyrLogger_CollectorIsTaken = true;
+    ZephyrLogger_HasAskedForCollector = true;
 }
 
-static inline void ZephyrLogger_UseKconfigsTransportIfNotBuilt(struct SolidSyslogZephyrLoggerCollector* collector)
+static inline void ZephyrLogger_FallBackIfTransportNotBuilt(struct SolidSyslogZephyrLoggerCollector* collector)
 {
-    if (!ZephyrLogger_IsBuilt(collector->Transport))
+    if (!ZephyrLogger_TransportIsBuilt(collector->Transport))
     {
         ZephyrLogger_ReportBadConfig(SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT);
         collector->Transport =
@@ -294,7 +293,7 @@ static inline void ZephyrLogger_UseKconfigsTransportIfNotBuilt(struct SolidSyslo
 }
 
 /* The application wrote it, so it may be none of the enum's. */
-static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport)
+static inline bool ZephyrLogger_TransportIsBuilt(enum SolidSyslogZephyrLoggerTransport transport)
 {
     size_t index = (size_t) transport;
     return (index < (size_t) SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX) &&
@@ -314,7 +313,7 @@ static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErro
 /* A peer the application does not name has Kconfig's name, and the host where
  * Kconfig names none. Zephyr reads the name to its terminator, so one the
  * application left out is put in. */
-static inline void ZephyrLogger_NameThePeer(struct SolidSyslogZephyrLoggerCollector* collector)
+static inline void ZephyrLogger_FillEmptyTlsPeerName(struct SolidSyslogZephyrLoggerCollector* collector)
 {
     collector->TlsPeerName[sizeof(collector->TlsPeerName) - 1U] = '\0';
     ZephyrLogger_CopyNameIfEmpty(collector->TlsPeerName, SolidSyslogZephyrLoggerTls_GetKconfigPeerName());
@@ -335,7 +334,7 @@ static inline void ZephyrLogger_CopyNameIfEmpty(char* name, const char* from)
     }
 }
 
-void SolidSyslogZephyrLogger_WriteAppName(struct SolidSyslogHeaderField* field, void* context)
+void SolidSyslogZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, void* context)
 {
     (void) context;
     SolidSyslogHeaderField_PrintUsAscii(
