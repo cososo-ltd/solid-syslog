@@ -2965,14 +2965,20 @@ jobs:
           -- "-DEXTRA_CONF_FILE=store-flash.conf;store-flash-native-sim.conf;tls.conf;mtls.conf"
 
       # The BDD target gives SolidSyslog's faults to its own function, so
-      # nothing else builds the handler an application gets by default, which
-      # writes them to Zephyr's log.
-      - name: Build the Kconfig-wired Zephyr BDD target with the faults in Zephyr's log
+      # nothing else builds or runs the handler an application gets by
+      # default, which writes them to Zephyr's log. This build's mutex pool is
+      # one short of what its logger draws, so the logger reports a fault
+      # while it is created, before main, and the console has to show it.
+      # QEMU runs until it is stopped, so the timeout is how the run ends.
+      - name: Show a fault met while the logger is created in Zephyr's log, under QEMU
         run: |
           west build -b mps2/an385 -d build/zephyr-logger-log-mps2-an385 Bdd/Targets/ZephyrLogger \
-            -- -DCONFIG_LOG=y -DCONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=y
-          grep -q '^CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=y$' build/zephyr-logger-log-mps2-an385/zephyr/.config \
-            || { echo "::error::the build did not take the handler that writes to Zephyr's log"; exit 1; }
+            -- -DCONFIG_LOG=y -DCONFIG_LOG_BACKEND_SHOW_COLOR=n -DCONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=y \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_SCRATCH_SHARED=y -DCONFIG_SOLIDSYSLOG_MUTEX_POOL_SIZE=1
+          timeout 30 west build -d build/zephyr-logger-log-mps2-an385 -t run > build/zephyr-logger-log-console.txt 2>&1 || true
+          cat build/zephyr-logger-log-console.txt
+          grep -a -q '<err> solidsyslog: ZephyrMutex: POOL_EXHAUSTED' build/zephyr-logger-log-console.txt \
+            || { echo "::error::the fault met while the logger was created is not in Zephyr's log"; exit 1; }
 
       - name: Build the Zephyr BDD target for mps2/an385
         run: west build -b mps2/an385 -d build/zephyr-mps2-an385 Bdd/Targets/Zephyr
