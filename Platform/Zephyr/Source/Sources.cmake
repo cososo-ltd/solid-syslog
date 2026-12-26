@@ -126,8 +126,8 @@ set(SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER_SOURCES
 set(SOLIDSYSLOG_ZEPHYR_STREAM_SOURCES
     SolidSyslogZephyrStream.c
     SolidSyslogZephyrStreamStatic.c
-    SolidSyslogZephyrTlsPeerInspectionCallback.c
-    SolidSyslogZephyrTlsPeerInspectionNone.c
+    SolidSyslogZephyrTlsPeerInspection_Callback.c
+    SolidSyslogZephyrTlsPeerInspection_None.c
 )
 
 # The constructor that takes fingerprints, so that a build which cannot check

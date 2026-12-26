@@ -18,6 +18,7 @@ using namespace CososoTesting;
 #include "SolidSyslogTimeQuality.h"
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrHostnameFake.h"
@@ -346,7 +347,7 @@ TEST(SolidSyslogZephyrLogger, ARecordWaitsWhileNoHostIsKnownAndLeavesOnceOneIs)
 
 TEST(SolidSyslogZephyrLogger, ARecordLeavesOverTheStreamOnceTheApplicationAnswersTcp)
 {
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TCP);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -358,7 +359,7 @@ TEST(SolidSyslogZephyrLogger, ARecordLeavesOverTheStreamOnceTheApplicationAnswer
 
 TEST(SolidSyslogZephyrLogger, ARecordLeavesOverATlsSocketOnceTheApplicationAnswersTls)
 {
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -371,7 +372,7 @@ TEST(SolidSyslogZephyrLogger, ARecordLeavesOverATlsSocketOnceTheApplicationAnswe
 TEST(SolidSyslogZephyrLogger, AClientTagInKconfigFollowsTheTrustAnchorsOnTheSocket)
 {
     const sec_tag_t expected[] = {41, 42};
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -382,7 +383,7 @@ TEST(SolidSyslogZephyrLogger, AClientTagInKconfigFollowsTheTrustAnchorsOnTheSock
 
 TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsKconfigSaysWhateverTheCollectorIsCalled)
 {
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -395,7 +396,7 @@ TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsKconfigSaysWhateverTheCollecto
 
 TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsTheApplicationAnswersWhereItDoes)
 {
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS);
     ZephyrLoggerApplicationFake_SetTlsPeerName("given.example");
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
@@ -409,7 +410,7 @@ TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsTheApplicationAnswersWhereItDo
 
 TEST(SolidSyslogZephyrLogger, APeerNameWithNoTerminatorIsCutToWhatTheFieldHolds)
 {
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS);
     ZephyrLoggerApplicationFake_FillTlsPeerName('n');
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);

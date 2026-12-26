@@ -17,6 +17,7 @@ using namespace CososoTesting;
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 #include "SolidSyslogZephyrLoggerErrors.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
@@ -95,7 +96,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, TheCollectorIsHandedOverHoldingKconfigsTran
 
     const struct SolidSyslogZephyrLoggerCollector* given = ZephyrLoggerApplicationFake_CollectorAsGiven();
 
-    LONGS_EQUAL(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP, given->Transport);
+    LONGS_EQUAL(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TCP, given->Transport);
     STRCMP_EQUAL("", given->Host);
     LONGS_EQUAL(0, given->Port);
     STRCMP_EQUAL("", given->TlsPeerName);
@@ -105,7 +106,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutIsReportedAndKconf
 {
     NameTheCollectorAndCapture();
     ErrorHandlerFake_Install(nullptr);
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_UDP);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -124,7 +125,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutFromTheStartIsRepo
 {
     SolidSyslogZephyrLogger_Destroy();
     NameTheCollectorAndCapture();
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_UDP);
     (void) ZephyrInitFake_RunAPPLICATION();
     ErrorHandlerFake_Install(nullptr);
 
@@ -143,13 +144,13 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutFromTheStartIsRepo
 TEST(SolidSyslogZephyrLoggerTcpOnly, KconfigsTransportUsedForOneTheBuildLeftOutGoesToKconfigsPort)
 {
     NameTheCollectorAndCapture();
-    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_UDP);
     ZephyrLoggerApplicationFake_SetPort(7514U);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
-    LONGS_EQUAL(net_htons(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT), ZephyrSocketFake_LastConnectAddress()->sin_port);
+    LONGS_EQUAL(net_htons(CONFIG_SOLIDSYSLOG_LOGGER_TCP_PORT), ZephyrSocketFake_LastConnectAddress()->sin_port);
 }
 
 TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportThatIsNoneOfThemIsReportedAndKconfigsIsUsed)

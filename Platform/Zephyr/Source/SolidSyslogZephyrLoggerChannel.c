@@ -9,7 +9,7 @@
 #include "SolidSyslogZephyrChannel.h"
 #include "SolidSyslogZephyrLogger.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_CHANNEL)
 
 /* In the channels' partition, so a thread in user mode can read the handle. */
 K_APP_BMEM(SolidSyslogZephyrChannelPartition)
@@ -35,4 +35,4 @@ struct SolidSyslogChannel* SolidSyslogZephyrLogger_GetChannel(void)
     return ZephyrLoggerChannel_Instance;
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_CHANNEL */

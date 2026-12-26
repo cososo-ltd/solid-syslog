@@ -4,30 +4,35 @@ if(CONFIG_SOLIDSYSLOG)
     include(${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source/Sources.cmake)
     list(TRANSFORM SOLIDSYSLOG_CORE_SOURCES PREPEND ${ZEPHYR_CURRENT_MODULE_DIR}/Core/Source/)
 
-    # The classes of the Zephyr pack that Kconfig selects.
+    # The classes of the Zephyr pack that Kconfig selects. The logger's symbol
+    # is the one an application writes, and does not carry the pack's name.
     include(${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source/Sources.cmake)
     set(solidsyslog_pack_sources "")
     foreach(class IN LISTS SOLIDSYSLOG_ZEPHYR_CLASSES)
-        if(CONFIG_SOLIDSYSLOG_ZEPHYR_${class})
+        set(solidsyslog_class_symbol CONFIG_SOLIDSYSLOG_ZEPHYR_${class})
+        if(class STREQUAL "LOGGER")
+            set(solidsyslog_class_symbol CONFIG_SOLIDSYSLOG_LOGGER)
+        endif()
+        if(${solidsyslog_class_symbol})
             foreach(source IN LISTS SOLIDSYSLOG_ZEPHYR_${class}_SOURCES)
                 list(APPEND solidsyslog_pack_sources ${ZEPHYR_CURRENT_MODULE_DIR}/Platform/Zephyr/Source/${source})
             endforeach()
         endif()
     endforeach()
 
-    if((CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256 OR CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM)
-            AND NOT DEFINED CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID)
+    if((CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_HMAC_SHA256 OR CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM)
+            AND NOT DEFINED CONFIG_SOLIDSYSLOG_LOGGER_STORE_KEY_ID)
         message(FATAL_ERROR "The logger's store has a keyed policy and no key: "
-            "set SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID")
+            "set SOLIDSYSLOG_LOGGER_STORE_KEY_ID")
     endif()
-    if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS AND NOT DEFINED CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG)
+    if(CONFIG_SOLIDSYSLOG_LOGGER_TLS AND NOT DEFINED CONFIG_SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG)
         message(FATAL_ERROR "The logger sends over TLS and has no trust anchors: "
-            "set SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG")
+            "set SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG")
     endif()
-    if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER AND NOT CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
-            AND NOT CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP AND NOT CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS)
-        message(FATAL_ERROR "SOLIDSYSLOG_ZEPHYR_LOGGER has no transport: "
-            "set SOLIDSYSLOG_ZEPHYR_LOGGER_UDP, SOLIDSYSLOG_ZEPHYR_LOGGER_TCP or SOLIDSYSLOG_ZEPHYR_LOGGER_TLS")
+    if(CONFIG_SOLIDSYSLOG_LOGGER AND NOT CONFIG_SOLIDSYSLOG_LOGGER_UDP
+            AND NOT CONFIG_SOLIDSYSLOG_LOGGER_TCP AND NOT CONFIG_SOLIDSYSLOG_LOGGER_TLS)
+        message(FATAL_ERROR "SOLIDSYSLOG_LOGGER has no transport: "
+            "set SOLIDSYSLOG_LOGGER_UDP, SOLIDSYSLOG_LOGGER_TCP or SOLIDSYSLOG_LOGGER_TLS")
     endif()
 
     # The tunables Kconfig carries, written as the header the library reads

@@ -7,8 +7,8 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256) || \
-    defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_HMAC_SHA256) || \
+    defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM)
 
 #include <psa/crypto.h>
 #include <stdint.h>
@@ -16,7 +16,7 @@
 #include <string.h>
 
 #include "BddTargetLoggerKeyAttributes.h"
-#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 enum
 {
@@ -50,8 +50,8 @@ bool SolidSyslogZephyrLogger_IsStoreReady(void)
 static bool IsHeld(void)
 {
     psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
-    bool isHeld = psa_get_key_attributes((psa_key_id_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID, &attributes) ==
-                  PSA_SUCCESS;
+    bool isHeld =
+        psa_get_key_attributes((psa_key_id_t) CONFIG_SOLIDSYSLOG_LOGGER_STORE_KEY_ID, &attributes) == PSA_SUCCESS;
     psa_reset_key_attributes(&attributes);
     return isHeld;
 }
@@ -62,7 +62,7 @@ static void Import(void)
     (void) memset(bytes, DEMO_KEY_BYTE, sizeof(bytes));
     psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
     psa_set_key_lifetime(&attributes, PSA_KEY_LIFETIME_PERSISTENT);
-    psa_set_key_id(&attributes, (psa_key_id_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID);
+    psa_set_key_id(&attributes, (psa_key_id_t) CONFIG_SOLIDSYSLOG_LOGGER_STORE_KEY_ID);
     psa_set_key_bits(&attributes, DEMO_KEY_BITS);
     BddTargetLoggerKey_SetPolicyAttributes(&attributes);
 
@@ -88,7 +88,7 @@ bool BddTargetLoggerKey_SetByName(const char* name, const char* value)
         k_sched_lock();
         if (strcmp(value, "withheld") == 0)
         {
-            (void) psa_destroy_key((psa_key_id_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID);
+            (void) psa_destroy_key((psa_key_id_t) CONFIG_SOLIDSYSLOG_LOGGER_STORE_KEY_ID);
             applied = true;
         }
         else if (strcmp(value, "available") == 0)

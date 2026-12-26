@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 static struct SolidSyslogZephyrLoggerCollector applicationFakeDecided;
 static bool applicationFakeDecidesTransport;

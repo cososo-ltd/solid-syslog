@@ -12,7 +12,7 @@
 #include "SolidSyslogZephyrAddress.h"
 #include "SolidSyslogZephyrDatagram.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_UDP)
 
 static void ZephyrLoggerUdp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context);
 
@@ -45,7 +45,7 @@ void SolidSyslogZephyrLoggerUdp_Destroy(void)
 static void ZephyrLoggerUdp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogZephyrLogger_GetEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT);
+    SolidSyslogZephyrLogger_GetEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_LOGGER_UDP_PORT);
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_UDP */

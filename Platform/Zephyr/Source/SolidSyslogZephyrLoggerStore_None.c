@@ -6,7 +6,7 @@
 
 #include "SolidSyslogNullStore.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE)
 
 struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void)
 {
@@ -17,4 +17,4 @@ void SolidSyslogZephyrLoggerStore_Destroy(void)
 {
 }
 
-#endif /* !CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE */
+#endif /* !CONFIG_SOLIDSYSLOG_LOGGER_STORE */

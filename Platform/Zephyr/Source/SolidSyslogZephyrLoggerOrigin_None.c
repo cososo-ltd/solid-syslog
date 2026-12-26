@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN)
 
 /* For a build whose Kconfig leaves the origin element out. */
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void)
@@ -19,4 +19,4 @@ void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* ori
     (void) origin;
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN */

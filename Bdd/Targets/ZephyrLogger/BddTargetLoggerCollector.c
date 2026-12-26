@@ -45,7 +45,7 @@ void SolidSyslogZephyrLogger_GetCollector(struct SolidSyslogZephyrLoggerCollecto
     {
         collector->Transport = transport;
     }
-    collector->Port = (collector->Transport == SOLIDSYSLOG_ZEPHYR_LOGGER_TLS) ? tlsPort : port;
+    collector->Port = (collector->Transport == SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS) ? tlsPort : port;
     (void) k_mutex_unlock(&collectorLock);
 }
 

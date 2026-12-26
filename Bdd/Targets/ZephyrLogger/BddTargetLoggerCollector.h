@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 /* The collector this application answers the logger with, as the harness
  * last set it. The logger asks through SolidSyslogZephyrLogger_GetCollector

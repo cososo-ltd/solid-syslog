@@ -6,7 +6,7 @@
 
 #include "SolidSyslogCaptureState.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE)
 
 /* For a build whose Kconfig does not have the logger ask. */
 enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* context)
@@ -15,4 +15,4 @@ enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* conte
     return SOLIDSYSLOG_CAPTURE_ON;
 }
 
-#endif /* !CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE */
+#endif /* !CONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE */

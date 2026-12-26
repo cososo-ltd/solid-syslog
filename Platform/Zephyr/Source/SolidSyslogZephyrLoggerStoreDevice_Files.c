@@ -7,7 +7,7 @@
 #include "SolidSyslogFileBlockDevice.h"
 #include "SolidSyslogZephyrFsFile.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_FILES)
 
 static struct SolidSyslogFile* ZephyrLoggerStoreDevice_File;
 static struct SolidSyslogBlockDevice* ZephyrLoggerStoreDevice_Device;
@@ -17,7 +17,7 @@ struct SolidSyslogBlockDevice* SolidSyslogZephyrLoggerStoreDevice_Create(void)
     ZephyrLoggerStoreDevice_File = SolidSyslogZephyrFsFile_Create();
     ZephyrLoggerStoreDevice_Device = SolidSyslogFileBlockDevice_Create(
         ZephyrLoggerStoreDevice_File,
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX,
+        CONFIG_SOLIDSYSLOG_LOGGER_STORE_PATH_PREFIX,
         0U
     );
     return ZephyrLoggerStoreDevice_Device;
@@ -29,4 +29,4 @@ void SolidSyslogZephyrLoggerStoreDevice_Destroy(void)
     SolidSyslogZephyrFsFile_Destroy(ZephyrLoggerStoreDevice_File);
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_STORE_FILES */

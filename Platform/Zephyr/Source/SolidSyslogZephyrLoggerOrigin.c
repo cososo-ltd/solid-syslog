@@ -8,16 +8,16 @@
 
 #include "SolidSyslogOriginSd.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN)
 
 static inline const char* ZephyrLoggerOrigin_TextOrOmitted(const char* text);
 
 struct SolidSyslogStructuredData* SolidSyslogZephyrLoggerOrigin_Create(void)
 {
     const struct SolidSyslogOriginSdConfig config = {
-        .Software = ZephyrLoggerOrigin_TextOrOmitted(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SOFTWARE),
-        .SwVersion = ZephyrLoggerOrigin_TextOrOmitted(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION),
-        .EnterpriseId = ZephyrLoggerOrigin_TextOrOmitted(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID),
+        .Software = ZephyrLoggerOrigin_TextOrOmitted(CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN_SOFTWARE),
+        .SwVersion = ZephyrLoggerOrigin_TextOrOmitted(CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN_SW_VERSION),
+        .EnterpriseId = ZephyrLoggerOrigin_TextOrOmitted(CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN_ENTERPRISE_ID),
     };
     return SolidSyslogOriginSd_Create(&config);
 }
@@ -33,4 +33,4 @@ static inline const char* ZephyrLoggerOrigin_TextOrOmitted(const char* text)
     return (text[0] != '\0') ? text : NULL;
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_ORIGIN */

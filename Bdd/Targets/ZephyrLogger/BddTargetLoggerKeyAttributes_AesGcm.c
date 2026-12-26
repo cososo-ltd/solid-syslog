@@ -2,7 +2,7 @@
  * Target build only, so not host-tested: the BDD run covers it. */
 #include <zephyr/kernel.h>
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM)
 
 #include "BddTargetLoggerKeyAttributes.h"
 
@@ -13,4 +13,4 @@ void BddTargetLoggerKey_SetPolicyAttributes(psa_key_attributes_t* attributes)
     psa_set_key_usage_flags(attributes, PSA_KEY_USAGE_ENCRYPT | PSA_KEY_USAGE_DECRYPT);
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM */

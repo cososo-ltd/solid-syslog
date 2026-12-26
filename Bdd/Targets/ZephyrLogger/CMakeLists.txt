@@ -59,7 +59,7 @@ else()
         ../Zephyr/BddTargetLink.c
         ../Zephyr/Stdio.c
     )
-    if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH)
+    if(CONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH)
         bdd_zephyr_board_banner(ZEPHYR_LOGGER_FLASH)
     else()
         bdd_zephyr_board_banner(ZEPHYR_LOGGER)
@@ -76,9 +76,9 @@ endif()
 # The volume of a store in files is a whole file, chosen by what Kconfig
 # builds in. Under an emulator it is a disk the host holds, and on native_sim
 # a partition of the simulated flash.
-if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES AND CONFIG_ARCH_POSIX)
+if(CONFIG_SOLIDSYSLOG_LOGGER_STORE_FILES AND CONFIG_ARCH_POSIX)
     target_sources(app PRIVATE BddTargetLoggerVolume_Partition.c)
-elseif(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES)
+elseif(CONFIG_SOLIDSYSLOG_LOGGER_STORE_FILES)
     target_sources(app PRIVATE
         BddTargetLoggerVolume_Disk.c
         ../Zephyr/BddTargetDisk.c
@@ -91,7 +91,7 @@ endif()
 # A board's media survive the reset that starts each scenario, so the harness
 # wipes them before each that uses a store. Only a store directly on a flash
 # partition has media of the application's to wipe.
-if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH)
+if(CONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH)
     target_sources(app PRIVATE BddTargetLoggerMedia_Flash.c)
 else()
     target_sources(app PRIVATE BddTargetLoggerMedia_None.c)
@@ -108,14 +108,14 @@ function(bake_pem_into_header input_pem output_header symbol)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${input_pem})
 endfunction()
 set(tls_dir ${CMAKE_CURRENT_LIST_DIR}/../../syslog-ng/tls)
-if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS)
+if(CONFIG_SOLIDSYSLOG_LOGGER_TLS)
     bake_pem_into_header(${tls_dir}/ca.pem BddBakedCaPem.h bdd_baked_ca_pem)
     target_sources(app PRIVATE BddTargetLoggerTls.c)
     target_include_directories(app PRIVATE ${baked_pems_dir})
 else()
     target_sources(app PRIVATE BddTargetLoggerTls_None.c)
 endif()
-if(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT EQUAL 2)
+if(CONFIG_SOLIDSYSLOG_LOGGER_TLS_TAG_COUNT EQUAL 2)
     bake_pem_into_header(${tls_dir}/client.pem BddBakedClientCertPem.h bdd_baked_client_cert_pem)
     bake_pem_into_header(${tls_dir}/client.key BddBakedClientKeyPem.h bdd_baked_client_key_pem)
     target_sources(app PRIVATE BddTargetLoggerTlsClient.c)

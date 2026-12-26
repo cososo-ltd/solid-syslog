@@ -4,7 +4,7 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_CHANNEL)
 
 /* For a build whose Kconfig leaves the channel out. SolidSyslogZephyrLogger_GetChannel
  * is not defined here, so an application that calls it does not link. */
@@ -17,4 +17,4 @@ void SolidSyslogZephyrLoggerChannel_Destroy(void)
 {
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_CHANNEL */

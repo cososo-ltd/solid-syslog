@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-#if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS)
+#if !defined(CONFIG_SOLIDSYSLOG_LOGGER_TLS)
 
 /* For a build whose Kconfig leaves TLS out. */
 struct SolidSyslogSender* SolidSyslogZephyrLoggerTls_Create(struct SolidSyslogResolver* resolver)
@@ -24,4 +24,4 @@ const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void)
     return "";
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_TLS */

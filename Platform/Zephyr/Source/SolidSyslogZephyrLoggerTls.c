@@ -4,7 +4,7 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_TLS)
 
 #include <zephyr/net/tls_credentials.h>
 
@@ -28,14 +28,14 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerTls_Create(struct SolidSyslogRe
     /* Kept: the stream borrows them. The client's tag is last, so that a
      * build with none passes the first alone. */
     static const sec_tag_t tags[] = {
-        (sec_tag_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG,
-        (sec_tag_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG,
+        (sec_tag_t) CONFIG_SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG,
+        (sec_tag_t) CONFIG_SOLIDSYSLOG_LOGGER_TLS_CLIENT_TAG,
     };
     const struct SolidSyslogZephyrStreamTls tls = {
         .SecurityTags = tags,
-        .SecurityTagCount = (size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT,
+        .SecurityTagCount = (size_t) CONFIG_SOLIDSYSLOG_LOGGER_TLS_TAG_COUNT,
         .PeerHostname = SolidSyslogZephyrLogger_GetTlsPeerName(),
-        .VerifyPeerName = (CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK != 0),
+        .VerifyPeerName = (CONFIG_SOLIDSYSLOG_LOGGER_TLS_PEER_NAME_CHECK != 0),
     };
     const struct SolidSyslogZephyrStreamConfig streamConfig = {.Tls = &tls};
     ZephyrLoggerTls_Address = SolidSyslogZephyrAddress_Create();
@@ -60,13 +60,13 @@ void SolidSyslogZephyrLoggerTls_Destroy(void)
 
 const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void)
 {
-    return CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME;
+    return CONFIG_SOLIDSYSLOG_LOGGER_TLS_PEER_NAME;
 }
 
 static void ZephyrLoggerTls_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogZephyrLogger_GetEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT);
+    SolidSyslogZephyrLogger_GetEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_LOGGER_TLS_PORT);
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_TLS */

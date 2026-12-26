@@ -166,7 +166,7 @@ endmenu
 # A logger the pack creates and wires before main() runs, from the symbols
 # below. An application that wires its own pipeline leaves this off.
 
-menuconfig SOLIDSYSLOG_ZEPHYR_LOGGER
+menuconfig SOLIDSYSLOG_LOGGER
 	bool "Logger created and wired from Kconfig"
 	depends on SOLIDSYSLOG_ZEPHYR_MUTEX && SOLIDSYSLOG_ZEPHYR_ATOMIC_COUNTER
 	depends on SOLIDSYSLOG_ZEPHYR_RESOLVER && SOLIDSYSLOG_ZEPHYR_HOSTNAME
@@ -178,20 +178,20 @@ menuconfig SOLIDSYSLOG_ZEPHYR_LOGGER
 	  describe. SolidSyslogZephyrLogger_Get returns it. What is fixed
 	  when the firmware is built is here, and what changes while the
 	  device runs the logger asks the application for, through the
-	  functions SolidSyslogZephyrLogger.h has it define.
+	  functions SolidSyslogZephyrLoggerApplication.h has it define.
 
-if SOLIDSYSLOG_ZEPHYR_LOGGER
+if SOLIDSYSLOG_LOGGER
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+config SOLIDSYSLOG_LOGGER_UDP
 	bool "Send over UDP"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_DATAGRAM
 	help
 	  Build a UDP sender into the logger. The build fails where this,
-	  SOLIDSYSLOG_ZEPHYR_LOGGER_TCP and SOLIDSYSLOG_ZEPHYR_LOGGER_TLS are
+	  SOLIDSYSLOG_LOGGER_TCP and SOLIDSYSLOG_LOGGER_TLS are
 	  all off.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+config SOLIDSYSLOG_LOGGER_TCP
 	bool "Send over TCP"
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM
 	help
@@ -199,139 +199,139 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
 	  is built, the application says which to use in its answer to
 	  SolidSyslogZephyrLogger_GetCollector.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+config SOLIDSYSLOG_LOGGER_TLS
 	bool "Send over TLS"
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM && NET_SOCKETS_SOCKOPT_TLS
 	help
 	  Build a TLS sender into the logger. It needs
-	  SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG, and a build without one
+	  SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG, and a build without one
 	  is refused when it is configured. The credentials are read at each
 	  connection, so the application may register them after the logger
 	  is created, and answers with the collector's host once they are in
 	  place.
 
-choice SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT_CHOICE
+choice SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT_CHOICE
 	prompt "Default transport"
 	help
 	  The transport the logger sends over where the application's answer
 	  to SolidSyslogZephyrLogger_GetCollector leaves it alone.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_UDP
+config SOLIDSYSLOG_LOGGER_DEFAULT_UDP
 	bool "UDP"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+	depends on SOLIDSYSLOG_LOGGER_UDP
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TCP
+config SOLIDSYSLOG_LOGGER_DEFAULT_TCP
 	bool "TCP"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+	depends on SOLIDSYSLOG_LOGGER_TCP
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TLS
+config SOLIDSYSLOG_LOGGER_DEFAULT_TLS
 	bool "TLS"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	depends on SOLIDSYSLOG_LOGGER_TLS
 
 endchoice
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT
+config SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT
 	int
-	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_UDP
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TCP
-	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TLS
+	default 0 if SOLIDSYSLOG_LOGGER_DEFAULT_UDP
+	default 1 if SOLIDSYSLOG_LOGGER_DEFAULT_TCP
+	default 2 if SOLIDSYSLOG_LOGGER_DEFAULT_TLS
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT
+config SOLIDSYSLOG_LOGGER_UDP_PORT
 	int "Collector's UDP port"
 	default 514
 	range 1 65535
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+	depends on SOLIDSYSLOG_LOGGER_UDP
 	help
 	  The port a record leaves for over UDP where the application's
 	  collector names none.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT
+config SOLIDSYSLOG_LOGGER_TCP_PORT
 	int "Collector's TCP port"
 	default 601
 	range 1 65535
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+	depends on SOLIDSYSLOG_LOGGER_TCP
 	help
 	  The port a record leaves for over TCP where the application's
 	  collector names none.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT
+config SOLIDSYSLOG_LOGGER_TLS_PORT
 	int "Collector's TLS port"
 	default 6514
 	range 1 65535
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	depends on SOLIDSYSLOG_LOGGER_TLS
 	help
 	  The port a record leaves for over TLS where the application's
 	  collector names none.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG
+config SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG
 	int "Security tag of the trust anchors"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	depends on SOLIDSYSLOG_LOGGER_TLS
 	help
 	  The tag the application registers the collector's trust anchors
 	  under, with tls_credential_add. It has no default.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG
+config SOLIDSYSLOG_LOGGER_TLS_CLIENT_TAG
 	int "Security tag of the client's certificate and key"
 	default -1
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	depends on SOLIDSYSLOG_LOGGER_TLS
 	help
 	  The tag the application registers the device's own certificate and
 	  private key under. Naming one makes the connection mutual TLS. -1,
 	  which is Zephyr's SEC_TAG_TLS_INVALID, names none.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TAG_COUNT
+config SOLIDSYSLOG_LOGGER_TLS_TAG_COUNT
 	int
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG = -1
+	depends on SOLIDSYSLOG_LOGGER_TLS
+	default 1 if SOLIDSYSLOG_LOGGER_TLS_CLIENT_TAG = -1
 	default 2
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME
+config SOLIDSYSLOG_LOGGER_TLS_PEER_NAME
 	string "Name the collector's certificate must be for"
 	default ""
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	depends on SOLIDSYSLOG_LOGGER_TLS
 	help
 	  The name where the application's collector gives none. Left empty,
 	  that is the collector's host, so a collector that moves is checked
 	  against its new name. Set it where the host is an address, or is
 	  not the name on the certificate.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME
+config SOLIDSYSLOG_LOGGER_TLS_VERIFY_PEER_NAME
 	bool "Check the name on the collector's certificate"
 	default y
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	depends on SOLIDSYSLOG_LOGGER_TLS
 	help
 	  Turned off, the certificate is checked against no name, and one
 	  for any host that chains to the trust anchors is accepted.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_CHECK
+config SOLIDSYSLOG_LOGGER_TLS_PEER_NAME_CHECK
 	int
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME
+	depends on SOLIDSYSLOG_LOGGER_TLS
+	default 1 if SOLIDSYSLOG_LOGGER_TLS_VERIFY_PEER_NAME
 	default 0
 
 DT_CHOSEN_SOLIDSYSLOG_STORE_PARTITION := solidsyslog,store-partition
 
-choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_CHOICE
+choice SOLIDSYSLOG_LOGGER_STORE_CHOICE
 	prompt "Store"
-	default SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+	default SOLIDSYSLOG_LOGGER_STORE_NONE
 	help
 	  Where records wait while the collector cannot be reached, and
 	  across a restart. SolidSyslogBlockStore.h describes the store. It
 	  first reads and writes what it is kept in at the logger's first
 	  service pass, or later with
-	  SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY.
+	  SOLIDSYSLOG_LOGGER_ASKS_STORE_READY.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+config SOLIDSYSLOG_LOGGER_STORE_NONE
 	bool "None"
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
+config SOLIDSYSLOG_LOGGER_STORE_FILES
 	bool "Files"
 	depends on SOLIDSYSLOG_ZEPHYR_FS_FILE
 	help
 	  One file for each block, on whichever filesystem is mounted where
-	  SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX points.
+	  SOLIDSYSLOG_LOGGER_STORE_PATH_PREFIX points.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
+config SOLIDSYSLOG_LOGGER_STORE_FLASH
 	bool "A flash partition"
 	depends on SOLIDSYSLOG_ZEPHYR_NOR_FLASH
 	depends on $(dt_chosen_enabled,$(DT_CHOSEN_SOLIDSYSLOG_STORE_PARTITION))
@@ -343,61 +343,61 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
 
 endchoice
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+config SOLIDSYSLOG_LOGGER_STORE
 	bool
-	default y if !SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_NONE
+	default y if !SOLIDSYSLOG_LOGGER_STORE_NONE
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_PATH_PREFIX
+config SOLIDSYSLOG_LOGGER_STORE_PATH_PREFIX
 	string "Path the store's files begin with"
 	default "/lfs/syslog"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FILES
+	depends on SOLIDSYSLOG_LOGGER_STORE_FILES
 	help
 	  An absolute path that starts with a mount point. Each block's file
 	  is this followed by the block's number and ".log". A block is
 	  SOLIDSYSLOG_FILE_DEFAULT_BLOCK_SIZE bytes.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS
+config SOLIDSYSLOG_LOGGER_STORE_MAX_BLOCKS
 	int "Blocks the store keeps"
-	default 65535 if SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH
+	default 65535 if SOLIDSYSLOG_LOGGER_STORE_FLASH
 	default 16
 	range 2 65535
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	depends on SOLIDSYSLOG_LOGGER_STORE
 	help
 	  The most blocks the store holds before the discard policy applies.
 	  It is limited to what the device has, so on a flash partition the
 	  default takes all of it. SolidSyslogBlockStoreConfig's MaxBlocks
 	  has the detail.
 
-choice SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_CHOICE
+choice SOLIDSYSLOG_LOGGER_STORE_POLICY_CHOICE
 	prompt "Protection of stored records"
-	default SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_NONE
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	default SOLIDSYSLOG_LOGGER_STORE_POLICY_NONE
+	depends on SOLIDSYSLOG_LOGGER_STORE
 	help
 	  What seals each record the store keeps. A keyed policy works under
-	  the PSA key SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID names, and a
+	  the PSA key SOLIDSYSLOG_LOGGER_STORE_KEY_ID names, and a
 	  record that cannot be sealed is lost, so a keyed policy has the
 	  logger ask the application whether the store is ready: it answers
 	  SolidSyslogZephyrLogger_IsStoreReady with true once the key is
 	  there.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_NONE
+config SOLIDSYSLOG_LOGGER_STORE_POLICY_NONE
 	bool "None"
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256
+config SOLIDSYSLOG_LOGGER_STORE_POLICY_HMAC_SHA256
 	bool "HMAC-SHA256, which detects a changed record"
 	depends on SOLIDSYSLOG_ZEPHYR_HMAC_SHA256_POLICY
-	select SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY
+	select SOLIDSYSLOG_LOGGER_ASKS_STORE_READY
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM
+config SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM
 	bool "AES-256-GCM, which also keeps a record from being read"
 	depends on SOLIDSYSLOG_ZEPHYR_AES_GCM_POLICY
-	select SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY
+	select SOLIDSYSLOG_LOGGER_ASKS_STORE_READY
 
 endchoice
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID
+config SOLIDSYSLOG_LOGGER_STORE_KEY_ID
 	hex "PSA key id of the store's key"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256 || SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM
+	depends on SOLIDSYSLOG_LOGGER_STORE_POLICY_HMAC_SHA256 || SOLIDSYSLOG_LOGGER_STORE_POLICY_AES_GCM
 	help
 	  The id PSA Crypto knows the key by. It has no default, and a build
 	  with a keyed policy and no id is refused when it is configured. The
@@ -406,9 +406,9 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID
 	  under the same id. SolidSyslogZephyrHmacSha256Policy.h and
 	  SolidSyslogZephyrAesGcmPolicy.h say what the key has to permit.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY
+config SOLIDSYSLOG_LOGGER_ASKS_STORE_READY
 	bool "Ask the application whether the store is ready"
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_STORE
+	depends on SOLIDSYSLOG_LOGGER_STORE
 	help
 	  Have the logger ask the application at each service pass, so that
 	  records wait in the buffer and what the store is kept in is not
@@ -419,14 +419,14 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY
 	  function does not link. Without this the store is used from the
 	  first service pass. A keyed policy turns it on.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME
+config SOLIDSYSLOG_LOGGER_APP_NAME
 	string "APP-NAME"
 	default ""
 	help
 	  The APP-NAME of every record. Left empty, a record carries the nil
 	  value.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES
+config SOLIDSYSLOG_LOGGER_BUFFER_MESSAGES
 	int "Records the buffer holds"
 	default 8
 	range 1 65535
@@ -435,31 +435,31 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES
 	  RAM between a call to log and the service thread. The buffer's
 	  storage is that many records, whatever their length.
 
-choice SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY_CHOICE
+choice SOLIDSYSLOG_LOGGER_DISCARD_POLICY_CHOICE
 	prompt "When a record does not fit"
-	default SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_OLDEST
+	default SOLIDSYSLOG_LOGGER_DISCARD_OLDEST
 	help
 	  What the buffer does with a record it has no room for.
 	  SolidSyslogDiscardPolicy.h describes each.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_OLDEST
+config SOLIDSYSLOG_LOGGER_DISCARD_OLDEST
 	bool "Discard the oldest record"
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_NEWEST
+config SOLIDSYSLOG_LOGGER_DISCARD_NEWEST
 	bool "Discard the new record"
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_HALT
+config SOLIDSYSLOG_LOGGER_DISCARD_HALT
 	bool "Halt"
 
 endchoice
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY
+config SOLIDSYSLOG_LOGGER_DISCARD_POLICY
 	int
-	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_OLDEST
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_NEWEST
-	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_HALT
+	default 0 if SOLIDSYSLOG_LOGGER_DISCARD_OLDEST
+	default 1 if SOLIDSYSLOG_LOGGER_DISCARD_NEWEST
+	default 2 if SOLIDSYSLOG_LOGGER_DISCARD_HALT
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE
+config SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE
 	bool "Ask the application whether the device captures"
 	help
 	  Have the logger call SolidSyslogZephyrLogger_GetCaptureState, which
@@ -468,7 +468,7 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE
 	  does not know until it has read its settings. Without this the
 	  logger always captures.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
+config SOLIDSYSLOG_LOGGER_ORIGIN
 	bool "origin structured data"
 	help
 	  Add the origin element to every record. Its software and
@@ -477,32 +477,32 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
 	  VERSION file beside the application's CMakeLists.txt, and is left
 	  out where the application has none.
 
-if SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
+if SOLIDSYSLOG_LOGGER_ORIGIN
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SOFTWARE
+config SOLIDSYSLOG_LOGGER_ORIGIN_SOFTWARE
 	string "software"
 	default ""
 
 # The application's version is the application's to state, in its VERSION
 # file. This has no prompt, so that nothing states it a second time.
-config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_SW_VERSION
+config SOLIDSYSLOG_LOGGER_ORIGIN_SW_VERSION
 	string
 	default "$(APPVERSION)"
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN_ENTERPRISE_ID
+config SOLIDSYSLOG_LOGGER_ORIGIN_ENTERPRISE_ID
 	string "enterpriseId"
 	default ""
 
-endif # SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
+endif # SOLIDSYSLOG_LOGGER_ORIGIN
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY
+config SOLIDSYSLOG_LOGGER_TIME_QUALITY
 	bool "timeQuality structured data"
 	help
 	  Add the timeQuality element to every record. The application
 	  defines SolidSyslogZephyrLogger_GetTimeQuality, and a build without
 	  that function does not link.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
+config SOLIDSYSLOG_LOGGER_THREAD
 	bool "Service thread"
 	default y
 	depends on SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
@@ -512,9 +512,9 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
 	  answer of the application's, it looks again each second. Without
 	  it the application calls SolidSyslog_Service itself.
 
-if SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
+if SOLIDSYSLOG_LOGGER_THREAD
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE
+config SOLIDSYSLOG_LOGGER_THREAD_STACK_SIZE
 	int "Service thread's stack, in bytes"
 	default 4096
 	help
@@ -522,16 +522,16 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE
 	  sends, so what it needs follows the network stack more than the
 	  record size.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY
+config SOLIDSYSLOG_LOGGER_THREAD_PRIORITY
 	int "Service thread's priority"
 	default 14
 	help
 	  A Zephyr thread priority. A thread that logs is never held up by
 	  the service thread, whatever this is.
 
-endif # SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
+endif # SOLIDSYSLOG_LOGGER_THREAD
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY
+config SOLIDSYSLOG_LOGGER_INIT_PRIORITY
 	int "Initialisation priority"
 	default 90
 	range 0 99
@@ -539,7 +539,7 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY
 	  The logger is created at the APPLICATION level, at this priority.
 	  Anything that logs during initialisation runs after it.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL
+config SOLIDSYSLOG_LOGGER_CHANNEL
 	bool "Channel for threads in user mode"
 	default y if USERSPACE
 	depends on SOLIDSYSLOG_ZEPHYR_CHANNEL
@@ -548,20 +548,20 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL
 	  SolidSyslogZephyrLogger_GetChannel returns. A build without this
 	  does not link a call to that function.
 
-choice SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_CHOICE
+choice SOLIDSYSLOG_LOGGER_SCRATCH_CHOICE
 	prompt "Where a record is formatted"
-	default SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_STACK
+	default SOLIDSYSLOG_LOGGER_SCRATCH_STACK
 	help
 	  A trade between stack and contention.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_STACK
+config SOLIDSYSLOG_LOGGER_SCRATCH_STACK
 	bool "On the stack of the thread that logs"
 	help
 	  No thread waits on another to format. Every thread that logs needs
 	  room on its stack for a record of SOLIDSYSLOG_MAX_MESSAGE_SIZE, and
 	  with USERSPACE that is its privileged stack.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED
+config SOLIDSYSLOG_LOGGER_SCRATCH_SHARED
 	bool "In one buffer the logger keeps, under a mutex"
 	help
 	  One buffer of SOLIDSYSLOG_MAX_MESSAGE_SIZE serves every thread, and
@@ -570,7 +570,7 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED
 
 endchoice
 
-endif # SOLIDSYSLOG_ZEPHYR_LOGGER
+endif # SOLIDSYSLOG_LOGGER
 
 # One symbol for each of the library's tunables that a Zephyr build reads.
 # SolidSyslogTunablesDefaults.h describes each and holds its limits, which
@@ -722,7 +722,7 @@ config SOLIDSYSLOG_ORIGIN_SD_POOL_SIZE
 
 config SOLIDSYSLOG_MUTEX_POOL_SIZE
 	int "mutexes"
-	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED
+	default 2 if SOLIDSYSLOG_LOGGER_SCRATCH_SHARED
 	default 1
 	depends on SOLIDSYSLOG_ZEPHYR_MUTEX
 	help

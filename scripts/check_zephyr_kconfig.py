@@ -14,7 +14,7 @@ and so does a symbol or a listed name the header no longer defines. The module
 takes a tunable from the header only where its value is digits with a U suffix,
 so a symbol's tunable written any other way fails too. A symbol that is not an
 int is the module's own and is not looked at, and nor is one named for the
-Zephyr pack, which sets no tunable.
+Zephyr pack or for the logger it wires, which set no tunable.
 
 Run:  python3 scripts/check_zephyr_kconfig.py
       python3 scripts/check_zephyr_kconfig.py --root /path/to/checkout
@@ -29,7 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 HEADER = "Core/Interface/SolidSyslogTunablesDefaults.h"
 KCONFIG = "zephyr/Kconfig"
-PACK_OWNED = "SOLIDSYSLOG_ZEPHYR_"
+PACK_OWNED = ("SOLIDSYSLOG_ZEPHYR_", "SOLIDSYSLOG_LOGGER_")
 
 # A symbol arrives with the Zephyr class that reads its tunable. The last four
 # are another platform's own and never get one.

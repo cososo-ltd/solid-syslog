@@ -3,6 +3,7 @@
  */
 
 #include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -138,8 +139,7 @@ const char* SolidSyslogZephyrLogger_GetTlsPeerName(void)
 
 static int ZephyrLogger_Init(void)
 {
-    static uint8_t
-        ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
+    static uint8_t ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_LOGGER_BUFFER_MESSAGES)];
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
     ZephyrLogger_RingBuffer = SolidSyslogCircularBuffer_Create(
         ZephyrLogger_Mutex,
@@ -183,9 +183,9 @@ static int ZephyrLogger_Init(void)
 static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
 {
     static const SolidSyslogZephyrLoggerSenderCreateFunction create[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX] = {
-        [SOLIDSYSLOG_ZEPHYR_LOGGER_UDP] = SolidSyslogZephyrLoggerUdp_Create,
-        [SOLIDSYSLOG_ZEPHYR_LOGGER_TCP] = SolidSyslogZephyrLoggerTcp_Create,
-        [SOLIDSYSLOG_ZEPHYR_LOGGER_TLS] = SolidSyslogZephyrLoggerTls_Create,
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_UDP] = SolidSyslogZephyrLoggerUdp_Create,
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TCP] = SolidSyslogZephyrLoggerTcp_Create,
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_TLS] = SolidSyslogZephyrLoggerTls_Create,
     };
     /* Packed, and kept: a switching sender reads it for as long as it lives. */
     static struct SolidSyslogSender* senders[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX];
@@ -233,7 +233,7 @@ static inline void ZephyrLogger_ForgetCollector(void)
 static inline void ZephyrLogger_ResetToKconfig(struct SolidSyslogZephyrLoggerCollector* collector)
 {
     (void) memset(collector, 0, sizeof(*collector));
-    collector->Transport = (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT;
+    collector->Transport = (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT;
 }
 
 /* Kconfig numbers its choice in this order. */
@@ -246,7 +246,7 @@ enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* con
     };
 
     (void) context;
-    return policies[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY];
+    return policies[CONFIG_SOLIDSYSLOG_LOGGER_DISCARD_POLICY];
 }
 
 /* Core asks before each record it offers the sender, so this is where the
@@ -285,8 +285,7 @@ static inline void ZephyrLogger_FallBackIfTransportNotBuilt(struct SolidSyslogZe
     if (!ZephyrLogger_TransportIsBuilt(collector->Transport))
     {
         ZephyrLogger_ReportBadConfig(SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT);
-        collector->Transport =
-            (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT;
+        collector->Transport = (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT;
         /* The port was for the transport the application asked for. */
         collector->Port = 0U;
     }
@@ -339,9 +338,9 @@ void SolidSyslogZephyrLogger_GetAppName(struct SolidSyslogHeaderField* field, vo
     (void) context;
     SolidSyslogHeaderField_PrintUsAscii(
         field,
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME,
-        sizeof(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME) - 1U
+        CONFIG_SOLIDSYSLOG_LOGGER_APP_NAME,
+        sizeof(CONFIG_SOLIDSYSLOG_LOGGER_APP_NAME) - 1U
     );
 }
 
-SYS_INIT(ZephyrLogger_Init, APPLICATION, CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY);
+SYS_INIT(ZephyrLogger_Init, APPLICATION, CONFIG_SOLIDSYSLOG_LOGGER_INIT_PRIORITY);

@@ -7,7 +7,7 @@
 #include "SolidSyslogSharedScratch.h"
 #include "SolidSyslogZephyrMutex.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_SCRATCH_SHARED)
 
 static struct SolidSyslogMutex* ZephyrLoggerScratch_Mutex;
 static struct SolidSyslogScratch* ZephyrLoggerScratch_Instance;
@@ -27,4 +27,4 @@ void SolidSyslogZephyrLoggerScratch_Destroy(void)
     SolidSyslogZephyrMutex_Destroy(ZephyrLoggerScratch_Mutex);
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_SCRATCH_SHARED */

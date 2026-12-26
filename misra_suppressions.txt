@@ -146,7 +146,7 @@ misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1075
 misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1010
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1056
-misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspectionCallback.c:103
+misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspection_Callback.c:103
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
 # See docs/misra-deviations.md#d003

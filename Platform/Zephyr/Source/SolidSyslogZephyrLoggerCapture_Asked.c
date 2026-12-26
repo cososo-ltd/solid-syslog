@@ -5,9 +5,9 @@
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
 #include "SolidSyslogCaptureState.h"
-#include "SolidSyslogZephyrLogger.h"
+#include "SolidSyslogZephyrLoggerApplication.h"
 
-#if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE)
+#if defined(CONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE)
 
 enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* context)
 {
@@ -15,4 +15,4 @@ enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* conte
     return SolidSyslogZephyrLogger_GetCaptureState();
 }
 
-#endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE */
+#endif /* CONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE */
