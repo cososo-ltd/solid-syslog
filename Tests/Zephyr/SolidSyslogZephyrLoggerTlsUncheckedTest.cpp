@@ -11,6 +11,7 @@ using namespace CososoTesting;
 #include "SolidSyslogZephyrLogger.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
@@ -29,8 +30,9 @@ TEST_GROUP(SolidSyslogZephyrLoggerTlsUnchecked)
         ZephyrMutexFake_Reset();
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
     }
 
     void teardown() override

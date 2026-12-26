@@ -19,4 +19,9 @@ void SolidSyslogZephyrLoggerTls_Destroy(void)
 {
 }
 
+const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void)
+{
+    return "";
+}
+
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS */

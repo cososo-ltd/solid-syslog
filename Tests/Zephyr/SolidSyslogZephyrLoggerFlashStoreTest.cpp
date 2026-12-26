@@ -14,6 +14,7 @@ using namespace CososoTesting;
 #include "ZephyrClockFake.h"
 #include "ZephyrFlashFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
@@ -37,8 +38,9 @@ TEST_GROUP(SolidSyslogZephyrLoggerFlashStore)
         // Eight blocks, each with room for the largest record.
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
         ZephyrFlashFake_SetPageSizeFrom(0U, 4096U);
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
     }
 
     void teardown() override
@@ -83,7 +85,6 @@ TEST(SolidSyslogZephyrLoggerFlashStore, ARecordTheCollectorDidNotTakeIsSentAfter
     ZephyrSocketFake_Reset();
 
     (void) ZephyrInitFake_RunAPPLICATION();
-    SolidSyslogZephyrLogger_SetHost("collector.test");
     ServiceUntilIdle();
 
     // Nothing has been logged since the restart, so what leaves was kept.

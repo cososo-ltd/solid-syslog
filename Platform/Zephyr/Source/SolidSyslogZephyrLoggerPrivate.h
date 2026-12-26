@@ -13,7 +13,7 @@
 struct SolidSyslog;
 struct SolidSyslogBlockDevice;
 struct SolidSyslogBuffer;
-struct SolidSyslogEndpointHost;
+struct SolidSyslogEndpoint;
 struct SolidSyslogHeaderField;
 struct SolidSyslogResolver;
 struct SolidSyslogSecurityPolicy;
@@ -21,12 +21,14 @@ struct SolidSyslogSender;
 struct SolidSyslogStore;
 struct SolidSyslogStructuredData;
 
-/* The collector's host as it stands, and a number that moves when it does:
- * what each transport's endpoint is made from. */
-void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host);
-/* The same, and the host as a string as well: name holds SOLIDSYSLOG_MAX_HOST_SIZE bytes. */
-void SolidSyslogZephyrLogger_WriteHostAndName(struct SolidSyslogEndpointHost* host, char* name);
-uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context);
+/* The collector the logger holds, as each transport's sender asks for it: the
+ * host with the application's port, or the port Kconfig names for the
+ * transport that asks, and a number that moves when the collector does. */
+void SolidSyslogZephyrLogger_WriteEndpoint(struct SolidSyslogEndpoint* endpoint, uint16_t kconfigPort);
+uint32_t SolidSyslogZephyrLogger_GetEndpointVersion(void* context);
+/* The name the collector's certificate is checked against. It is where it is
+ * for as long as the program runs, and what it holds follows the collector. */
+const char* SolidSyslogZephyrLogger_GetTlsPeerName(void);
 
 /* The APP-NAME Kconfig names, as a header-field callback. It reads only
  * constants, so it runs in user mode as well as in supervisor mode. */
@@ -48,6 +50,9 @@ void SolidSyslogZephyrLoggerTcp_Destroy(void);
 void SolidSyslogZephyrLoggerTls_Destroy(void);
 void SolidSyslogZephyrLoggerOrigin_Destroy(struct SolidSyslogStructuredData* origin);
 void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData* timeQuality);
+/* Kconfig's name for the collector's certificate, which is empty where it
+ * gives none and in a build without TLS. */
+const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void);
 
 /* The service thread's part: the one that defines the thread and wakes it,
  * or the one for a build that leaves the thread out. */

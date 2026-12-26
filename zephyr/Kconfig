@@ -175,8 +175,10 @@ menuconfig SOLIDSYSLOG_ZEPHYR_LOGGER
 	help
 	  Create a logger at application initialisation, with its buffer,
 	  senders, structured data and service thread, as the symbols here
-	  describe. SolidSyslogZephyrLogger_Get returns it, and
-	  SolidSyslogZephyrLogger.h holds what can be changed while it runs.
+	  describe. SolidSyslogZephyrLogger_Get returns it. What is fixed
+	  when the firmware is built is here, and what changes while the
+	  device runs the logger asks the application for, through the
+	  functions SolidSyslogZephyrLogger.h has it define.
 
 if SOLIDSYSLOG_ZEPHYR_LOGGER
 
@@ -194,8 +196,8 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
 	depends on SOLIDSYSLOG_ZEPHYR_STREAM
 	help
 	  Build a TCP sender into the logger. Where more than one transport
-	  is built, the application moves between them with
-	  SolidSyslogZephyrLogger_SelectTransport.
+	  is built, the application says which to use in its answer to
+	  SolidSyslogZephyrLogger_GetCollector.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
 	bool "Send over TLS"
@@ -205,51 +207,61 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
 	  SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG, and a build without one
 	  is refused when it is configured. The credentials are read at each
 	  connection, so the application may register them after the logger
-	  is created, and names the collector once they are in place.
+	  is created, and answers with the collector's host once they are in
+	  place.
 
-choice SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT_CHOICE
-	prompt "Transport at boot"
+choice SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT_CHOICE
+	prompt "Default transport"
 	help
-	  The transport the logger sends over until the application selects
-	  another.
+	  The transport the logger sends over where the application's answer
+	  to SolidSyslogZephyrLogger_GetCollector leaves it alone.
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_UDP
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_UDP
 	bool "UDP"
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TCP
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TCP
 	bool "TCP"
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TLS
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TLS
 	bool "TLS"
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
 
 endchoice
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT
+config SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT
 	int
-	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_UDP
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TCP
-	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TLS
+	default 0 if SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_UDP
+	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TCP
+	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TLS
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT
 	int "Collector's UDP port"
 	default 514
 	range 1 65535
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_UDP
+	help
+	  The port a record leaves for over UDP where the application's
+	  collector names none.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT
 	int "Collector's TCP port"
 	default 601
 	range 1 65535
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TCP
+	help
+	  The port a record leaves for over TCP where the application's
+	  collector names none.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PORT
 	int "Collector's TLS port"
 	default 6514
 	range 1 65535
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
+	help
+	  The port a record leaves for over TLS where the application's
+	  collector names none.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG
 	int "Security tag of the trust anchors"
@@ -278,16 +290,10 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME
 	default ""
 	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
 	help
-	  Left empty, the name is the collector's host as the application
-	  gave it to SolidSyslogZephyrLogger_SetHost, so a collector named
-	  again is checked against its new name. Set it where the host is an
-	  address, or is not the name on the certificate.
-
-config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME_FROM_HOST
-	int
-	depends on SOLIDSYSLOG_ZEPHYR_LOGGER_TLS
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME = ""
-	default 0
+	  The name where the application's collector gives none. Left empty,
+	  that is the collector's host, so a collector that moves is checked
+	  against its new name. Set it where the host is an address, or is
+	  not the name on the certificate.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME
 	bool "Check the name on the collector's certificate"

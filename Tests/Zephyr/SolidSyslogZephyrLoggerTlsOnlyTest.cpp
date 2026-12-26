@@ -12,6 +12,7 @@ using namespace CososoTesting;
 #include "SolidSyslogZephyrLogger.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
@@ -31,8 +32,9 @@ TEST_GROUP(SolidSyslogZephyrLoggerTlsOnly)
         ZephyrMutexFake_Reset();
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
     }
 
     void teardown() override
@@ -76,6 +78,15 @@ TEST(SolidSyslogZephyrLoggerTlsOnly, TheRecordGoesToTheTlsPortKconfigNames)
     LONGS_EQUAL(net_htons(6515), ZephyrSocketFake_LastConnectAddress()->sin_port);
 }
 
+TEST(SolidSyslogZephyrLoggerTlsOnly, TheRecordGoesToThePortTheApplicationAnswers)
+{
+    ZephyrLoggerApplicationFake_SetPort(7515U);
+
+    LogAndService();
+
+    LONGS_EQUAL(net_htons(7515), ZephyrSocketFake_LastConnectAddress()->sin_port);
+}
+
 TEST(SolidSyslogZephyrLoggerTlsOnly, ThePeerMustBeNamedAsTheCollectorIsWhenKconfigNamesNoPeer)
 {
     LogAndService();
@@ -90,7 +101,7 @@ TEST(SolidSyslogZephyrLoggerTlsOnly, ACollectorNamedAgainIsThePeerNameOfTheNextC
 {
     LogAndService();
 
-    SolidSyslogZephyrLogger_SetHost("other.test");
+    ZephyrLoggerApplicationFake_SetHost("other.test");
     LogAndService();
 
     STRCMP_EQUAL(

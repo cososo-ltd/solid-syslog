@@ -21,6 +21,7 @@ using namespace CososoTesting;
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
@@ -40,6 +41,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
         ZephyrMutexFake_Reset();
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
+        ZephyrLoggerApplicationFake_Reset();
         (void) ZephyrInitFake_RunAPPLICATION();
     }
 
@@ -50,7 +52,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
 
     static void NameTheCollectorAndCapture()
     {
-        SolidSyslogZephyrLogger_SetHost("collector.test");
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
     }
 
@@ -73,7 +75,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
 
 // clang-format on
 
-TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordLeavesOverTheStreamWithNoTransportSelected)
+TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordLeavesOverTheStreamWhenTheApplicationLeavesTheTransportToKconfig)
 {
     NameTheCollectorAndCapture();
 
@@ -83,12 +85,24 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordLeavesOverTheStreamWithNoTransportSe
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
 }
 
-TEST(SolidSyslogZephyrLoggerTcpOnly, SelectingATransportTheBuildLeftOutIsReportedAndChangesNothing)
+TEST(SolidSyslogZephyrLoggerTcpOnly, TheCollectorIsHandedOverHoldingKconfigsTransportAndNothingElse)
+{
+    const struct SolidSyslogZephyrLoggerCollector* given = ZephyrLoggerApplicationFake_CollectorAsGiven();
+
+    LONGS_EQUAL(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP, given->Transport);
+    STRCMP_EQUAL("", given->Host);
+    LONGS_EQUAL(0, given->Port);
+    STRCMP_EQUAL("", given->TlsPeerName);
+}
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutIsReportedAndKconfigsIsUsed)
 {
     NameTheCollectorAndCapture();
     ErrorHandlerFake_Install(nullptr);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
 
-    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_ERROR,
@@ -96,8 +110,24 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, SelectingATransportTheBuildLeftOutIsReporte
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT
     );
+    CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
+
+TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportThatIsNoneOfThemIsReportedAndKconfigsIsUsed)
+{
+    NameTheCollectorAndCapture();
+    ErrorHandlerFake_Install(nullptr);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX);
+
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrLoggerErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT
+    );
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
 }
 
@@ -121,7 +151,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ALoneTransportIsWiredDirectlyAndTakesNoSwit
 
 TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordIsHeldWhileCaptureIsUndecidedAndLeavesOnceItIsOn)
 {
-    SolidSyslogZephyrLogger_SetHost("collector.test");
+    ZephyrLoggerApplicationFake_SetHost("collector.test");
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
     CALLED_FAKE(ZephyrSocketFake_SendAll, NEVER);

@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include <zephyr/init.h>
-#include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 
 #include "SolidSyslogCircularBuffer.h"
@@ -51,14 +50,18 @@ enum
 
 typedef struct SolidSyslogSender* (*SolidSyslogZephyrLoggerSenderCreateFunction)(struct SolidSyslogResolver* resolver);
 
-static inline void ZephyrLogger_KeepHost(const char* host);
-static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
-static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErrors code);
 static int ZephyrLogger_Init(void);
 static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void);
 static uint8_t ZephyrLogger_SelectSender(void* context);
+static void ZephyrLogger_TakeCollector(uint32_t version);
+static inline void ZephyrLogger_UseKconfigsTransportIfNotBuilt(struct SolidSyslogZephyrLoggerCollector* collector);
+static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport);
+static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErrors code);
+static inline void ZephyrLogger_NameThePeer(struct SolidSyslogZephyrLoggerCollector* collector);
+static inline void ZephyrLogger_CopyNameIfEmpty(char* name, const char* from);
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context);
 static bool ZephyrLogger_IsDestinationKnown(void* context);
+static inline void ZephyrLogger_FollowTheApplicationsCollector(void);
 
 static struct SolidSyslogMutex* ZephyrLogger_Mutex;
 static struct SolidSyslogBuffer* ZephyrLogger_RingBuffer;
@@ -67,14 +70,15 @@ static struct SolidSyslogResolver* ZephyrLogger_Resolver;
 /* How many senders the build holds, and where each transport's is among them. */
 static size_t ZephyrLogger_SenderCount;
 static uint8_t ZephyrLogger_SenderOf[SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX];
-static atomic_t ZephyrLogger_SelectedSender = ATOMIC_INIT(0);
 static struct SolidSyslogSender* ZephyrLogger_Sender;
 static struct SolidSyslogAtomicCounter* ZephyrLogger_Counter;
 static struct SolidSyslogStructuredData* ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_COUNT];
 static struct SolidSyslog* ZephyrLogger_Instance;
-static struct k_mutex ZephyrLogger_HostLock;
-static char ZephyrLogger_Host[SOLIDSYSLOG_MAX_HOST_SIZE];
-static atomic_t ZephyrLogger_HostVersion = ATOMIC_INIT(0);
+/* The application's collector as the logger last took it, and the version it
+ * was taken at. Each is written and read on the thread that services the
+ * logger, and its senders read no other copy. */
+static struct SolidSyslogZephyrLoggerCollector ZephyrLogger_Collector;
+static uint32_t ZephyrLogger_CollectorVersion;
 const struct SolidSyslogErrorSource SolidSyslogZephyrLoggerErrorSource = {
     "ZephyrLogger",
     SolidSyslogZephyrLoggerErrors_Name
@@ -112,73 +116,26 @@ void SolidSyslogZephyrLogger_Destroy(void)
     SolidSyslogZephyrMutex_Destroy(ZephyrLogger_Mutex);
 }
 
-void SolidSyslogZephyrLogger_SetHost(const char* host)
+/* The application's port, or the one Kconfig names for the transport that asks. */
+void SolidSyslogZephyrLogger_WriteEndpoint(struct SolidSyslogEndpoint* endpoint, uint16_t kconfigPort)
 {
-    ZephyrLogger_KeepHost(host);
-    SolidSyslogZephyrLoggerThread_Wake();
-}
-
-static inline void ZephyrLogger_KeepHost(const char* host)
-{
-    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
-    size_t length = 0U;
-    while ((length < (sizeof(ZephyrLogger_Host) - 1U)) && (host[length] != '\0'))
+    SolidSyslogEndpointHost_String(endpoint->Host, ZephyrLogger_Collector.Host, sizeof(ZephyrLogger_Collector.Host));
+    endpoint->Port = kconfigPort;
+    if (ZephyrLogger_Collector.Port != 0U)
     {
-        ZephyrLogger_Host[length] = host[length];
-        length++;
+        endpoint->Port = ZephyrLogger_Collector.Port;
     }
-    ZephyrLogger_Host[length] = '\0';
-    (void) atomic_set(&ZephyrLogger_HostVersion, atomic_get(&ZephyrLogger_HostVersion) + 1);
-    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
 }
 
-void SolidSyslogZephyrLogger_WriteHost(struct SolidSyslogEndpointHost* host)
-{
-    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
-    SolidSyslogEndpointHost_String(host, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
-    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
-}
-
-void SolidSyslogZephyrLogger_WriteHostAndName(struct SolidSyslogEndpointHost* host, char* name)
-{
-    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
-    SolidSyslogEndpointHost_String(host, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
-    (void) memcpy(name, ZephyrLogger_Host, sizeof(ZephyrLogger_Host));
-    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
-}
-
-uint32_t SolidSyslogZephyrLogger_GetHostVersion(void* context)
+uint32_t SolidSyslogZephyrLogger_GetEndpointVersion(void* context)
 {
     (void) context;
-    return (uint32_t) atomic_get(&ZephyrLogger_HostVersion);
+    return ZephyrLogger_CollectorVersion;
 }
 
-void SolidSyslogZephyrLogger_SelectTransport(enum SolidSyslogZephyrLoggerTransport transport)
+const char* SolidSyslogZephyrLogger_GetTlsPeerName(void)
 {
-    if (ZephyrLogger_IsBuilt(transport) == true)
-    {
-        (void) atomic_set(&ZephyrLogger_SelectedSender, (atomic_val_t) ZephyrLogger_SenderOf[transport]);
-        SolidSyslogZephyrLoggerThread_Wake();
-    }
-    else
-    {
-        ZephyrLogger_ReportBadConfig(SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT);
-    }
-}
-
-static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport)
-{
-    return ZephyrLogger_SenderOf[transport] != ZEPHYR_LOGGER_NO_SENDER;
-}
-
-static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErrors code)
-{
-    SolidSyslog_Error(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogZephyrLoggerErrorSource,
-        SOLIDSYSLOG_CAT_BAD_CONFIG,
-        (int32_t) code
-    );
+    return ZephyrLogger_Collector.TlsPeerName;
 }
 
 void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state)
@@ -191,8 +148,6 @@ static int ZephyrLogger_Init(void)
 {
     static uint8_t
         ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES)];
-    (void) k_mutex_init(&ZephyrLogger_HostLock);
-    ZephyrLogger_KeepHost("");
 
     static const enum SolidSyslogCaptureState atBoot[] = {SOLIDSYSLOG_CAPTURE_ON, SOLIDSYSLOG_CAPTURE_UNDECIDED};
 
@@ -208,6 +163,7 @@ static int ZephyrLogger_Init(void)
     ZephyrLogger_Buffer = SolidSyslogZephyrLoggerThread_WrapBuffer(ZephyrLogger_RingBuffer);
     ZephyrLogger_Resolver = SolidSyslogZephyrResolver_Create();
     ZephyrLogger_Sender = ZephyrLogger_CreateSender();
+    ZephyrLogger_TakeCollector(SolidSyslogZephyrLogger_GetCollectorVersion());
     ZephyrLogger_Counter = SolidSyslogZephyrAtomicCounter_Create();
     const struct SolidSyslogMetaSdConfig metaConfig = {
         .Counter = ZephyrLogger_Counter,
@@ -257,10 +213,6 @@ static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
             ZephyrLogger_SenderCount++;
         }
     }
-    (void) atomic_set(
-        &ZephyrLogger_SelectedSender,
-        (atomic_val_t) ZephyrLogger_SenderOf[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TRANSPORT]
-    );
     struct SolidSyslogSender* sender = senders[0];
     if (ZephyrLogger_SenderCount > 1U)
     {
@@ -277,7 +229,72 @@ static inline struct SolidSyslogSender* ZephyrLogger_CreateSender(void)
 static uint8_t ZephyrLogger_SelectSender(void* context)
 {
     (void) context;
-    return (uint8_t) atomic_get(&ZephyrLogger_SelectedSender);
+    return ZephyrLogger_SenderOf[ZephyrLogger_Collector.Transport];
+}
+
+/* The application is handed Kconfig's transport and nothing else, and what it
+ * leaves is settled here, so the senders read a collector that is whole. */
+static void ZephyrLogger_TakeCollector(uint32_t version)
+{
+    struct SolidSyslogZephyrLoggerCollector* collector = &ZephyrLogger_Collector;
+    (void) memset(collector, 0, sizeof(*collector));
+    collector->Transport = (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT;
+    SolidSyslogZephyrLogger_GetCollector(collector);
+    ZephyrLogger_UseKconfigsTransportIfNotBuilt(collector);
+    ZephyrLogger_NameThePeer(collector);
+    ZephyrLogger_CollectorVersion = version;
+}
+
+static inline void ZephyrLogger_UseKconfigsTransportIfNotBuilt(struct SolidSyslogZephyrLoggerCollector* collector)
+{
+    if (!ZephyrLogger_IsBuilt(collector->Transport))
+    {
+        ZephyrLogger_ReportBadConfig(SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT);
+        collector->Transport =
+            (enum SolidSyslogZephyrLoggerTransport) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TRANSPORT;
+    }
+}
+
+/* The application wrote it, so it may be none of the enum's. */
+static inline bool ZephyrLogger_IsBuilt(enum SolidSyslogZephyrLoggerTransport transport)
+{
+    size_t index = (size_t) transport;
+    return (index < (size_t) SOLIDSYSLOG_ZEPHYR_LOGGER_TRANSPORT_MAX) &&
+           (ZephyrLogger_SenderOf[index] != ZEPHYR_LOGGER_NO_SENDER);
+}
+
+static inline void ZephyrLogger_ReportBadConfig(enum SolidSyslogZephyrLoggerErrors code)
+{
+    SolidSyslog_Error(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrLoggerErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        (int32_t) code
+    );
+}
+
+/* A peer the application does not name has Kconfig's name, and the host where
+ * Kconfig names none. Zephyr reads the name to its terminator, so one the
+ * application left out is put in. */
+static inline void ZephyrLogger_NameThePeer(struct SolidSyslogZephyrLoggerCollector* collector)
+{
+    collector->TlsPeerName[sizeof(collector->TlsPeerName) - 1U] = '\0';
+    ZephyrLogger_CopyNameIfEmpty(collector->TlsPeerName, SolidSyslogZephyrLoggerTls_GetKconfigPeerName());
+    ZephyrLogger_CopyNameIfEmpty(collector->TlsPeerName, collector->Host);
+}
+
+static inline void ZephyrLogger_CopyNameIfEmpty(char* name, const char* from)
+{
+    if (name[0] == '\0')
+    {
+        size_t length = 0U;
+        while ((length < ((size_t) SOLIDSYSLOG_MAX_HOST_SIZE - 1U)) && (from[length] != '\0'))
+        {
+            name[length] = from[length];
+            length++;
+        }
+        name[length] = '\0';
+    }
 }
 
 /* Kconfig numbers its choice in this order. */
@@ -293,13 +310,22 @@ enum SolidSyslogDiscardPolicy SolidSyslogZephyrLogger_GetDiscardPolicy(void* con
     return policies[CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY];
 }
 
+/* Core asks before each record it offers the sender, so this is where the
+ * logger looks for a change, and one send works from one collector. */
 static bool ZephyrLogger_IsDestinationKnown(void* context)
 {
     (void) context;
-    (void) k_mutex_lock(&ZephyrLogger_HostLock, K_FOREVER);
-    bool isKnown = ZephyrLogger_Host[0] != '\0';
-    (void) k_mutex_unlock(&ZephyrLogger_HostLock);
-    return isKnown;
+    ZephyrLogger_FollowTheApplicationsCollector();
+    return ZephyrLogger_Collector.Host[0] != '\0';
+}
+
+static inline void ZephyrLogger_FollowTheApplicationsCollector(void)
+{
+    uint32_t version = SolidSyslogZephyrLogger_GetCollectorVersion();
+    if (version != ZephyrLogger_CollectorVersion)
+    {
+        ZephyrLogger_TakeCollector(version);
+    }
 }
 
 static enum SolidSyslogCaptureState ZephyrLogger_GetCaptureState(void* context)

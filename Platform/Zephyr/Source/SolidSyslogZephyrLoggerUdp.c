@@ -29,7 +29,7 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerUdp_Create(struct SolidSyslogRe
         .Datagram = ZephyrLoggerUdp_Datagram,
         .Address = ZephyrLoggerUdp_Address,
         .Endpoint = ZephyrLoggerUdp_GetEndpoint,
-        .EndpointVersion = SolidSyslogZephyrLogger_GetHostVersion,
+        .EndpointVersion = SolidSyslogZephyrLogger_GetEndpointVersion,
     };
     ZephyrLoggerUdp_Sender = SolidSyslogUdpSender_Create(&config);
     return ZephyrLoggerUdp_Sender;
@@ -45,8 +45,7 @@ void SolidSyslogZephyrLoggerUdp_Destroy(void)
 static void ZephyrLoggerUdp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogZephyrLogger_WriteHost(endpoint->Host);
-    endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT;
+    SolidSyslogZephyrLogger_WriteEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP_PORT);
 }
 
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_UDP */

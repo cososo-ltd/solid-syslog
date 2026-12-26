@@ -14,6 +14,7 @@ using namespace CososoTesting;
 #include "ZephyrClockFake.h"
 #include "ZephyrFsFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrPsaFake.h"
 #include "ZephyrSemFake.h"
@@ -42,8 +43,9 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
         ZephyrPsaFake_Reset();
         // No file is there until the store makes it.
         ZephyrFsFake_SetStatResult(-ENOENT);
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
         ZephyrSemFake_Reset();
     }
 

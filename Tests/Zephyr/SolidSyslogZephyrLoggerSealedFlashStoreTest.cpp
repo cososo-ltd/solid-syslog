@@ -10,6 +10,7 @@ using namespace CososoTesting;
 #include "ZephyrClockFake.h"
 #include "ZephyrFlashFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrPsaFake.h"
 #include "ZephyrSocketFake.h"
@@ -35,8 +36,9 @@ TEST_GROUP(SolidSyslogZephyrLoggerSealedFlashStore)
         ZephyrPsaFake_Reset();
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
         ZephyrFlashFake_SetPageSizeFrom(0U, 4096U);
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
     }
 
     void teardown() override
