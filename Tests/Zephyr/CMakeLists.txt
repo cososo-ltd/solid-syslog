@@ -93,7 +93,9 @@ if(NOT MSVC)
         SOURCES
             SolidSyslogZephyrLoggerTest.cpp
             ZephyrLoggerApplicationFake.c
+            ZephyrLoggerApplicationCaptureFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Shared.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
@@ -150,7 +152,7 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD=1
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL=1
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_SCRATCH_SHARED=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE=1
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_INIT_PRIORITY=90
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_STACK_SIZE=2048
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD_PRIORITY=7
@@ -177,12 +179,15 @@ if(NOT MSVC)
     )
 
     # The same logger as a different Kconfig would build it: TCP alone, neither
-    # optional element, no collector named, capture undecided at boot, and Halt.
+    # optional element, an application that starts with no collector and
+    # capture undecided, and Halt.
     zephyr_add_test(SolidSyslogZephyrLoggerTcpOnlyTest
         SOURCES
             SolidSyslogZephyrLoggerTcpOnlyTest.cpp
             ZephyrLoggerApplicationFake.c
+            ZephyrLoggerApplicationCaptureFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -227,8 +232,7 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
         # Halt.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=2
-        # Undecided.
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=1
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE=1
     )
     # The same logger sending over TLS alone: the trust anchors' tag and no
     # client's, and the peer named by the collector's host.
@@ -237,6 +241,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerTlsOnlyTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -285,7 +290,6 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
     )
     # The same, in a build that opts out of the peer name check.
     zephyr_add_test(SolidSyslogZephyrLoggerTlsUncheckedTest
@@ -293,6 +297,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerTlsUncheckedTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -341,7 +346,6 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME=""
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BUFFER_MESSAGES=3
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
     )
     # The same logger with a store directly on the flash partition the
     # devicetree chooses: UDP alone, and nothing optional.
@@ -350,6 +354,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerFlashStoreTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
@@ -406,7 +411,6 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
         # Newest, which a store given no policy does not apply.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=1
     )
 
@@ -417,6 +421,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerSealedFlashStoreTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
@@ -478,7 +483,6 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
         # Newest, which a store given no policy does not apply.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=0
     )
 
@@ -489,6 +493,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerFileStoreTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
@@ -552,7 +557,6 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
         # Newest, which a store given no policy does not apply.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE=0
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=0
     )
 endif()

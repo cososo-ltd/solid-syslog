@@ -70,6 +70,7 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrSemFake_Reset();
         ZephyrLoggerApplicationFake_Reset();
         ZephyrLoggerApplicationFake_SetHost("collector.test");
+        ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
         (void) ZephyrInitFake_RunAPPLICATION();
         ZephyrSemFake_Reset();
     }
@@ -231,9 +232,9 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheTimeQualityTheApplicationAnswer
     CHECK_TRUE(sdata.find("[timeQuality tzKnown=\"1\" isSynced=\"1\" syncAccuracy=\"250\"]") != std::string::npos);
 }
 
-TEST(SolidSyslogZephyrLogger, NothingIsCapturedOnceTheApplicationTurnsCaptureOff)
+TEST(SolidSyslogZephyrLogger, NothingIsCapturedOnceTheApplicationAnswersThatCaptureIsOff)
 {
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_OFF);
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_OFF);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -440,11 +441,18 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileARecordW
     LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
 
-TEST(SolidSyslogZephyrLogger, SettingTheCaptureStateWakesTheServiceThread)
+// Nothing wakes the thread when the application's answer changes, so it looks again.
+TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileTheApplicationHasNotDecidedWhetherToCapture)
 {
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_UNDECIDED);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ZephyrSemFake_Reset();
 
-    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
+
+    CALLED_FAKE(ZephyrSemFake_Take, ONCE);
+    CHECK_FALSE(ZephyrSemFake_LastTakeWaitedForever());
+    LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
 
 TEST(SolidSyslogZephyrLogger, ARecordLoggedThroughTheChannelLeavesWithTheAppNameKconfigNames)

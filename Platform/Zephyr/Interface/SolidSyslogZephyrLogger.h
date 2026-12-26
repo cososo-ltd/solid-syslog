@@ -91,11 +91,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  answer has to be cheap. */
     uint32_t SolidSyslogZephyrLogger_GetCollectorVersion(void);
 
-    /** Say whether the device captures. The logger starts as Kconfig says,
-     *  on or undecided, and asks at each log and each service pass, so the
-     *  answer may change while the device runs. SolidSyslogConfig's
-     *  GetCaptureState says what each state does to a record. */
-    void SolidSyslogZephyrLogger_SetCaptureState(enum SolidSyslogCaptureState state);
+    /** Yours to define, in a build whose Kconfig has the logger ask whether
+     *  the device captures; such a build that does not define it does not
+     *  link. The logger calls it at each log, on the thread that logs, and
+     *  at each service pass, on the thread that services it, so the answer
+     *  may change while the device runs, and has to be cheap and safe on
+     *  every thread that logs. It may be called before main.
+     *  SolidSyslogConfig's GetCaptureState says what each state does to a
+     *  record. A build that does not ask always captures. */
+    enum SolidSyslogCaptureState SolidSyslogZephyrLogger_GetCaptureState(void);
 
     /** Say whether the store may be used. The logger starts as Kconfig
      *  says, ready or not, and asks at each service pass. While the store is

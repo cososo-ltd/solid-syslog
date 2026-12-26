@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "SolidSyslogCaptureState.h"
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogZephyrLogger.h"
 
@@ -32,6 +33,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const struct SolidSyslogZephyrLoggerCollector* ZephyrLoggerApplicationFake_CollectorAsGiven(void);
     unsigned ZephyrLoggerApplicationFake_GetCollectorCallCount(void);
     unsigned ZephyrLoggerApplicationFake_GetCollectorVersionCallCount(void);
+
+    /* What the application answers for the capture state, in a suite whose
+     * logger asks. It stays as set, so a suite sets it before each test. */
+    void ZephyrLoggerApplicationFake_SetCaptureState(enum SolidSyslogCaptureState state);
 
 SOLIDSYSLOG_EXTERN_C_END
 

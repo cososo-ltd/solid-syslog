@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "SolidSyslogCaptureState.h"
 #include "SolidSyslogDiscardPolicy.h"
 
 struct SolidSyslog;
@@ -53,6 +54,10 @@ void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData
 /* Kconfig's name for the collector's certificate, which is empty where it
  * gives none and in a build without TLS. */
 const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void);
+
+/* Whether the device captures, one source file per Kconfig choice: what the
+ * application answers, or always. */
+enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* context);
 
 /* The service thread's part: the one that defines the thread and wakes it,
  * or the one for a build that leaves the thread out. */

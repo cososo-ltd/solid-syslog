@@ -462,18 +462,14 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY
 	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_NEWEST
 	default 2 if SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_HALT
 
-config SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT
-	bool "Hold records until the application decides whether to capture"
+config SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE
+	bool "Ask the application whether the device captures"
 	help
-	  Start with the capture state undecided, so that records wait in the
-	  buffer until the application calls
-	  SolidSyslogZephyrLogger_SetCaptureState. Without this the logger
-	  captures from boot.
-
-config SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_CAPTURE
-	int
-	default 1 if SOLIDSYSLOG_ZEPHYR_LOGGER_CAPTURE_UNDECIDED_AT_BOOT
-	default 0
+	  Have the logger call SolidSyslogZephyrLogger_GetCaptureState, which
+	  the application defines, and a build without that function does
+	  not link. For a device that may be told not to capture, or that
+	  does not know until it has read its settings. Without this the
+	  logger always captures.
 
 config SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN
 	bool "origin structured data"

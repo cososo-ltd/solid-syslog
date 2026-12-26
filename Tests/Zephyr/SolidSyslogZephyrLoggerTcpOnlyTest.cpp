@@ -25,8 +25,9 @@ using namespace CososoTesting;
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
-// The build this suite is of: TCP alone, no optional structured data, no
-// collector named, capture undecided at boot, and a full buffer halts.
+// The build this suite is of: TCP alone, no optional structured data, and a
+// full buffer halts. Its application starts with no collector and with
+// capture undecided.
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
@@ -42,6 +43,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
         ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_UNDECIDED);
         (void) ZephyrInitFake_RunAPPLICATION();
     }
 
@@ -53,7 +55,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerTcpOnly)
     static void NameTheCollectorAndCapture()
     {
         ZephyrLoggerApplicationFake_SetHost("collector.test");
-        SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+        ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
     }
 
     static void LogAFullSizeRecord()
@@ -156,7 +158,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordIsHeldWhileCaptureIsUndecidedAndLeav
     ServiceUntilIdle();
     CALLED_FAKE(ZephyrSocketFake_SendAll, NEVER);
 
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
     ServiceUntilIdle();
 
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
@@ -166,7 +168,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordIsHeldWhileCaptureIsUndecidedAndLeav
 // fills behind it.
 TEST(SolidSyslogZephyrLoggerTcpOnly, TheLoggerHaltsWhenTheBufferFillsBehindAHeldRecordAndKconfigChoosesHalt)
 {
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
     LogAFullSizeRecord();
@@ -179,7 +181,7 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, TheLoggerHaltsWhenTheBufferFillsBehindAHeld
 
 TEST(SolidSyslogZephyrLoggerTcpOnly, ALogFormatsOnTheCallersStackAndLocksTheBufferAlone)
 {
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
     ZephyrMutexFake_Reset();
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
