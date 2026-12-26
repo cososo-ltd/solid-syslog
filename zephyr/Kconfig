@@ -548,6 +548,48 @@ config SOLIDSYSLOG_LOGGER_CHANNEL
 	  SolidSyslogZephyrLogger_GetChannel returns. A build without this
 	  does not link a call to that function.
 
+choice SOLIDSYSLOG_LOGGER_ERROR_HANDLER_CHOICE
+	prompt "Where SolidSyslog's faults are reported"
+	default SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG if LOG
+	default SOLIDSYSLOG_LOGGER_ERROR_HANDLER_NONE
+	help
+	  The error handler the logger installs before it creates anything,
+	  so that a fault met while the logger is created, which is before
+	  main, is reported too. A build without Zephyr's logging defaults
+	  to none, and SolidSyslog's faults are then silent.
+	  SolidSyslogError.h describes what a handler receives.
+
+config SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG
+	bool "Zephyr's log"
+	depends on LOG
+	help
+	  Write each fault to Zephyr's log, as the module solidsyslog, at
+	  the level its severity maps to.
+
+config SOLIDSYSLOG_LOGGER_ERROR_HANDLER_APPLICATION
+	bool "A function the application defines"
+	help
+	  Give each fault to SolidSyslogZephyrLogger_HandleError, which the
+	  application defines. A build that chooses this and does not
+	  define it does not link.
+
+config SOLIDSYSLOG_LOGGER_ERROR_HANDLER_NONE
+	bool "The logger installs none"
+	help
+	  Leave the handler as it is: silent, until the application
+	  installs one with SolidSyslog_SetErrorHandler. A handler installed
+	  in main misses what is reported while the logger is created.
+
+endchoice
+
+if SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG
+
+module = SOLIDSYSLOG_LOGGER
+module-str = SolidSyslog's faults
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG
+
 choice SOLIDSYSLOG_LOGGER_SCRATCH_CHOICE
 	prompt "Where a record is formatted"
 	default SOLIDSYSLOG_LOGGER_SCRATCH_STACK

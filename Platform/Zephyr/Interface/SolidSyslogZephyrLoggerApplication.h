@@ -26,6 +26,7 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
+    struct SolidSyslogErrorEvent;
     struct SolidSyslogTimeQuality;
 
     /** The transports Kconfig can build into the logger. */
@@ -101,6 +102,16 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  calls it for each record, on the thread that logs, to ask how far the
      *  clock is to be trusted. SolidSyslogTimeQuality.h has the fields. */
     void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality * timeQuality);
+
+    /** Yours to define, in a build whose Kconfig gives SolidSyslog's faults
+     *  to the application; such a build that does not define it does not
+     *  link. The logger installs it before it creates anything, so it is
+     *  called for a fault met while the logger is created, which is before
+     *  main, as well as for every fault after. It is called on the thread
+     *  that met the fault, in supervisor mode, and must not call back into
+     *  SolidSyslog: SolidSyslogErrorHandler in SolidSyslogError.h has the
+     *  contract. The event is valid only for the call. */
+    void SolidSyslogZephyrLogger_HandleError(const struct SolidSyslogErrorEvent* event);
 
 SOLIDSYSLOG_EXTERN_C_END
 
