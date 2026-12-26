@@ -64,7 +64,6 @@ enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* conte
 struct SolidSyslogBuffer* SolidSyslogZephyrLoggerThread_WrapBuffer(struct SolidSyslogBuffer* inner);
 void SolidSyslogZephyrLoggerThread_UnwrapBuffer(struct SolidSyslogBuffer* buffer);
 void SolidSyslogZephyrLoggerThread_Stop(void);
-void SolidSyslogZephyrLoggerThread_Wake(void);
 
 /* One turn of the service thread: a pass, then the wait the pass asks for. */
 void SolidSyslogZephyrLoggerThread_ServiceOnce(void);

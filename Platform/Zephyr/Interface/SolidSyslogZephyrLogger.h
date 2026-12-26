@@ -5,9 +5,13 @@
 /** @file
  *  The logger the pack wires for a Zephyr application from Kconfig. The
  *  application creates nothing: it turns the logger on in Kconfig, and logs
- *  through the handle this header gives it. The functions that change the
- *  logger are for after it has been created; creation starts it as Kconfig
- *  says. */
+ *  through the handle this header gives it. What is settled when the
+ *  application is built is in Kconfig. What is known only once the device
+ *  runs the logger asks for, by calling functions the application defines
+ *  under the names this header gives, so the application holds each answer
+ *  and the logger holds no copy to be kept in step. An answer that changes
+ *  needs no call to say so: the logger asks again before it next sends, and
+ *  its service thread looks each second while a record waits. */
 #ifndef SOLIDSYSLOGZEPHYRLOGGER_H
 #define SOLIDSYSLOGZEPHYRLOGGER_H
 

@@ -503,8 +503,9 @@ config SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
 	depends on SOLIDSYSLOG_ZEPHYR_SIGNAL_BUFFER
 	help
 	  Define a thread that calls SolidSyslog_Service, sleeping until a
-	  record is logged or the application changes what the logger may
-	  send. Without it the application calls SolidSyslog_Service itself.
+	  record is logged. While a record waits, on the collector or on an
+	  answer of the application's, it looks again each second. Without
+	  it the application calls SolidSyslog_Service itself.
 
 if SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD
 
