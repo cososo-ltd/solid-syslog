@@ -33,11 +33,16 @@ symbol for each class and what it needs.
 ## A logger from prj.conf
 
 The pack can create the logger and everything under it before `main()` runs,
-so that an application wires nothing and only names the collector:
+so that an application wires nothing. One rule divides what the application
+says: what is settled when the firmware is built is in Kconfig, and what is
+known only once the device runs the logger asks for, by calling functions the
+application defines under the names `SolidSyslogZephyrLogger.h` gives. The
+application holds each answer, and makes no call to say that one has changed.
 
 ```text
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER=y
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TCP=y
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
 ```
 
@@ -47,23 +52,37 @@ CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_APP_NAME="pump-controller"
 
 SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
 
-/* Once the device can send. */
-SolidSyslogZephyrLogger_SetHost(collector);
+/* The collector the device was given where it was installed. */
+void SolidSyslogZephyrLogger_GetCollector(struct SolidSyslogZephyrLoggerCollector* collector)
+{
+    k_mutex_lock(&settingsLock, K_FOREVER);
+    memcpy(collector->Host, settings.CollectorHost, sizeof(collector->Host));
+    collector->Port = settings.CollectorPort;
+    k_mutex_unlock(&settingsLock);
+}
+
+/* Moved once a change to those settings is in place. */
+uint32_t SolidSyslogZephyrLogger_GetCollectorVersion(void)
+{
+    return (uint32_t) atomic_get(&settingsVersion);
+}
 ```
 
 The collector is not in Kconfig, because the person who sets it is the one
-who installs the device, not the one who builds its firmware. The logger takes
-records from the first call and holds them until the application names the
-collector.
+who installs the device, not the one who builds its firmware. Every build of
+the logger defines those two functions, and one that does not fails at link.
+The logger takes records from the first call and holds them while the host it
+is given is empty. The struct's doc comment has what each field means and what
+one left alone falls back to, and the functions' say when each is called.
 
 The logger has a buffer, a UDP sender, a TCP sender where you ask for one, the
 meta structured-data element and a thread that calls `SolidSyslog_Service`.
-Each symbol under `SOLIDSYSLOG_ZEPHYR_LOGGER` says in its help what it chooses,
-and `SolidSyslogZephyrLogger.h` has what the application can change while the
-logger runs: the collector, the transport, whether records are captured, and
-whether the store may be used.
+Each symbol under `SOLIDSYSLOG_ZEPHYR_LOGGER` says in its help what it chooses.
 
 - A build with no transport on is refused when it is configured.
+- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_CAPTURE_STATE` the application
+  defines `SolidSyslogZephyrLogger_GetCaptureState`, for a device that may be
+  told not to capture. Without it the logger always captures.
 - With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY` the application defines
   `SolidSyslogZephyrLogger_GetTimeQuality`, and a build without it does not
   link.
@@ -102,9 +121,10 @@ CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_FLASH=y
 A flash partition is opened when the logger is created, so its device has to
 be ready by then. Nothing is read from or written to the partition or the
 volume until the logger's first service pass. A volume the application mounts
-later than that needs `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_WAITS_AT_BOOT`:
-records then wait in the buffer, and the store reads and writes nothing, until
-the application calls `SolidSyslogZephyrLogger_SetStoreReady`.
+later than that needs `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY`:
+the logger then asks `SolidSyslogZephyrLogger_IsStoreReady`, which the
+application defines, at each service pass, and while the answer is false
+records wait in the buffer and the store reads and writes nothing.
 
 A policy seals each stored record under a PSA key the device holds:
 
@@ -114,15 +134,18 @@ CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_KEY_ID=0x30000000
 ```
 
 ```c
-/* Once the key is under that id. */
-SolidSyslogZephyrLogger_SetStoreReady(true);
+/* True once the key is under that id. */
+bool SolidSyslogZephyrLogger_IsStoreReady(void)
+{
+    return atomic_get(&storeKeyIsHeld) != 0;
+}
 ```
 
 - Kconfig holds the key's id and never the key. A chosen id names a
   persistent key, which PSA keeps in Zephyr's secure storage or in TF-M; how
   well that storage protects the key is your platform's to establish.
-- A keyed policy always starts the store not ready, because a record that
-  cannot be sealed is lost. The call above is therefore not optional: make it
+- A keyed policy always has the logger ask, because a record that cannot be
+  sealed is lost. The function above is therefore not optional: answer true
   once the key has been provisioned or found.
 - A build with a keyed policy and no key id is refused when it is configured.
 - [A stored record is sealed under a key PSA holds](index.md#a-stored-record-is-sealed-under-a-key-psa-holds)
@@ -136,24 +159,24 @@ anchors are registered under:
 ```text
 CONFIG_NET_SOCKETS_SOCKOPT_TLS=y
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS=y
-CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_TLS=y
+CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DEFAULT_TLS=y
 CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_TRUST_TAG=1
 ```
 
 ```c
 tls_credential_add(1, TLS_CREDENTIAL_CA_CERTIFICATE, anchors, sizeof(anchors));
-SolidSyslogZephyrLogger_SetHost("collector.example");
 ```
 
 - The credentials are read at each connection, so they may be registered
-  after the logger is created. Name the collector once they are in place.
+  after the logger is created. Answer with the collector's host once they
+  are in place.
 - `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_CLIENT_TAG` names the tag of the
   device's own certificate and private key, and makes the connection mutual
   TLS.
-- The name the collector's certificate must be for is the host given to
-  `SolidSyslogZephyrLogger_SetHost`, unless
-  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME` gives another. Set it where
-  the host is an address.
+- The name the collector's certificate must be for is the collector's host,
+  unless the collector's `TlsPeerName` or
+  `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_PEER_NAME` gives another. Give one
+  where the host is an address.
 - The name is checked unless
   `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TLS_VERIFY_PEER_NAME` is turned off; its
   help says what that accepts.
