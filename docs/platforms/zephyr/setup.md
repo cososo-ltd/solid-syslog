@@ -86,6 +86,10 @@ Each symbol under `SOLIDSYSLOG_ZEPHYR_LOGGER` says in its help what it chooses.
 - With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TIME_QUALITY` the application defines
   `SolidSyslogZephyrLogger_GetTimeQuality`, and a build without it does not
   link.
+- With `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ORIGIN` each record carries the origin
+  element. Its `swVersion` is the application's version, from the `VERSION`
+  file beside the application's `CMakeLists.txt`, and there is no symbol to
+  set for it. An application with no `VERSION` file sends no `swVersion`.
 - `SolidSyslogZephyrLogger_GetChannel` exists only with
   `CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_CHANNEL`. The channel's handle is in
   `SolidSyslogZephyrChannelPartition`, which the application adds to the

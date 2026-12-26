@@ -13,6 +13,7 @@ It is built without user mode, so the logger's channel is not part of it.
 |---|---|
 | `CMakeLists.txt` | Names this repository as a Zephyr module and adds `main.c`, the console the BDD targets share and the Zephyr target's board seam |
 | `prj.conf` | The wiring: the logger's transports, ports, APP-NAME and structured data, beside the parts of Zephyr it needs |
+| `VERSION` | The application's version, which the logger sends as the origin element's `swVersion`. No line of `prj.conf` states it |
 | `boards/mps2_an385.conf` | The settings for QEMU's `mps2-an385` machine |
 | `boards/native_sim_native_64.conf`, `boards/native_sim_native_64.overlay` | The settings for Zephyr's `native_sim` board: its offloaded sockets, its console on the program's standard input and output, and the partitions of its simulated flash that hold the store and its key |
 | `store-flash-native-sim.conf` | With `store-flash.conf` on `native_sim`: lets the simulated flash program a byte twice, as the store needs |

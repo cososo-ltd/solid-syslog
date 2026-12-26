@@ -7,6 +7,7 @@ Feature: Structured data — origin
     When the BDD target sends a syslog message
     Then the structured data contains software "SolidSyslogBddTarget"
 
+  @kconfig_logger
   Scenario: Origin version appears in structured data
     Given the syslog oracle is running
     When the BDD target sends a syslog message
