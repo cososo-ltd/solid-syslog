@@ -100,6 +100,15 @@ Each symbol under `SOLIDSYSLOG_LOGGER` says in its help what it chooses.
   [Logging from user mode](#logging-from-user-mode) describes.
 - The logger is created at the `APPLICATION` initialisation level. A call to
   `SolidSyslogZephyrLogger_Get` before that returns `NULL`.
+- The logger installs an error handler before it creates anything, so a fault
+  met while it is created is reported too. In a build with Zephyr's logging,
+  `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG` is the default, and each fault
+  is a line in Zephyr's log from the module `solidsyslog`, at the level its
+  severity maps to. With `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_APPLICATION`
+  the application defines `SolidSyslogZephyrLogger_HandleError`, and a build
+  without it does not link. `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_NONE`
+  installs none, and a handler the application then installs in `main` misses
+  what was reported while the logger was created.
 - The pool sizes default to what the logger itself draws. An application that
   creates more of a class beside it raises that class's pool size.
 
@@ -571,6 +580,18 @@ handshake. A certificate's validity period is checked only with
 `CONFIG_MBEDTLS_HAVE_TIME_DATE`, against Zephyr's realtime clock, so set the
 clock first.
 
+Zephyr builds its TLS library without locking, which holds while one thread
+makes every TLS connection. The logger's thread makes the logger's, so an
+application with a thread of its own in TLS, an HTTPS server's for one, has
+two, and each can interrupt the other inside the library. Where
+`CONFIG_MBEDTLS_ENABLE_HEAP` gives the library its own heap, an allocation
+interrupted that way corrupts it, and the device stops when the library meets
+the damage.
+Build the library with its locking: name a header in
+`CONFIG_TF_PSA_CRYPTO_USER_CONFIG_FILE` that defines `MBEDTLS_THREADING_C` and
+`MBEDTLS_THREADING_ALT`, and give `mbedtls_threading_set_alt` Zephyr's mutex
+and condition variable before Zephyr sets the library up.
+
 Each socket takes one of the network stack's connections. A build that
 resolves by DNS and holds a datagram, a TCP stream and a TLS stream can need
 more than Zephyr's default `CONFIG_NET_MAX_CONN` and `CONFIG_NET_MAX_CONTEXTS`,
@@ -599,7 +620,9 @@ and an overflow there shows as a fault at boot and not as a PSA status.
 
 ## When it does not work
 
-Install an error handler before you start; [error severity](../../error-severity.md)
-says what each level is telling you.
+The logger from `prj.conf` installs an error handler before it creates
+anything, as [A logger from prj.conf](#a-logger-from-prjconf) describes. A
+logger you wire yourself needs one installed before its first `Create`.
+[Error severity](../../error-severity.md) says what each level is telling you.
 [When it does not work](index.md#when-it-does-not-work) lists what this pack
 reports and what it cannot.
