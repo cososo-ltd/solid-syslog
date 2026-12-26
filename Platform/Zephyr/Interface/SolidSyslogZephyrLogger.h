@@ -101,12 +101,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  record. A build that does not ask always captures. */
     enum SolidSyslogCaptureState SolidSyslogZephyrLogger_GetCaptureState(void);
 
-    /** Say whether the store may be used. The logger starts as Kconfig
-     *  says, ready or not, and asks at each service pass. While the store is
-     *  not ready a record waits in the buffer, and what the store is kept in
-     *  is not read or written. SolidSyslogConfig's IsStoreReady has the
-     *  detail. Defined only in a build whose Kconfig gives the logger a store. */
-    void SolidSyslogZephyrLogger_SetStoreReady(bool isReady);
+    /** Yours to define, in a build whose Kconfig has the logger ask whether
+     *  the store is ready; such a build that does not define it does not
+     *  link. The logger calls it at each service pass, on the thread that
+     *  services it, so the answer may change while the device runs and has
+     *  to be cheap. While the answer is false a record waits in the buffer,
+     *  and what the store is kept in is not read or written.
+     *  SolidSyslogConfig's IsStoreReady has the detail. A build that does
+     *  not ask uses its store from the first service pass. */
+    bool SolidSyslogZephyrLogger_IsStoreReady(void);
 
     /** Yours to define, in a build whose Kconfig turns the timeQuality
      *  element on; a build that does not define it does not link. The logger

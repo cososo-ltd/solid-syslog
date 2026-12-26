@@ -17,7 +17,8 @@ using namespace CososoTesting;
 
 // The build this suite is of: UDP alone, with a store directly on the flash
 // partition the devicetree chooses, sealed with AES-256-GCM under the key
-// Kconfig names, which therefore waits for the application at boot.
+// Kconfig names, which therefore asks the application whether the store is
+// ready. Its application starts with the store not ready.
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
@@ -38,6 +39,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerSealedFlashStore)
         ZephyrFlashFake_SetPageSizeFrom(0U, 4096U);
         ZephyrLoggerApplicationFake_Reset();
         ZephyrLoggerApplicationFake_SetHost("collector.test");
+        ZephyrLoggerApplicationFake_SetStoreReady(false);
         (void) ZephyrInitFake_RunAPPLICATION();
     }
 
@@ -58,11 +60,33 @@ TEST_GROUP(SolidSyslogZephyrLoggerSealedFlashStore)
 
 TEST(SolidSyslogZephyrLoggerSealedFlashStore, ARecordIsEncryptedUnderTheKeyKconfigNames)
 {
-    SolidSyslogZephyrLogger_SetStoreReady(true);
+    ZephyrLoggerApplicationFake_SetStoreReady(true);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
     CHECK_TRUE(ZephyrPsaFake_AeadEncryptCallCount() > 0U);
     LONGS_EQUAL(0x30000002, ZephyrPsaFake_LastAeadEncrypt()->Key);
+}
+
+TEST(SolidSyslogZephyrLoggerSealedFlashStore, NothingReachesThePartitionWhileTheApplicationAnswersThatTheStoreIsNotReady)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(0, ZephyrFlashFake_ReadCallCount());
+    LONGS_EQUAL(0, ZephyrFlashFake_WriteCallCount());
+    LONGS_EQUAL(0, ZephyrSocketFake_SendToCallCount());
+}
+
+TEST(SolidSyslogZephyrLoggerSealedFlashStore, ARecordLoggedWhileTheStoreWasNotReadyIsWrittenOnceTheApplicationAnswersThatItIs)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    ZephyrLoggerApplicationFake_SetStoreReady(true);
+    ServiceUntilIdle();
+
+    CHECK_TRUE(ZephyrFlashFake_WriteCallCount() > 0U);
+    LONGS_EQUAL(1, ZephyrSocketFake_SendToCallCount());
 }

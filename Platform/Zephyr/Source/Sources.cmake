@@ -84,6 +84,8 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerStorePolicy_AesGcm.c
     SolidSyslogZephyrLoggerStorePolicy_HmacSha256.c
     SolidSyslogZephyrLoggerStorePolicy_None.c
+    SolidSyslogZephyrLoggerStoreReadiness_Always.c
+    SolidSyslogZephyrLoggerStoreReadiness_Asked.c
     SolidSyslogZephyrLoggerStore_None.c
     SolidSyslogZephyrLoggerTcp.c
     SolidSyslogZephyrLoggerTcp_None.c

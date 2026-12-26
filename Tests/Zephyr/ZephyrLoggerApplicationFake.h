@@ -1,6 +1,7 @@
 #ifndef ZEPHYRLOGGERAPPLICATIONFAKE_H
 #define ZEPHYRLOGGERAPPLICATIONFAKE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogCaptureState.h"
@@ -37,6 +38,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /* What the application answers for the capture state, in a suite whose
      * logger asks. It stays as set, so a suite sets it before each test. */
     void ZephyrLoggerApplicationFake_SetCaptureState(enum SolidSyslogCaptureState state);
+
+    /* What the application answers for the store, in a suite whose logger
+     * asks. It stays as set, so a suite sets it before each test. */
+    void ZephyrLoggerApplicationFake_SetStoreReady(bool isReady);
 
 SOLIDSYSLOG_EXTERN_C_END
 

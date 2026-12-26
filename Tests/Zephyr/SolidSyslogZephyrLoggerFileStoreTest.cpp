@@ -20,10 +20,15 @@ using namespace CososoTesting;
 #include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
 
+extern "C"
+{
+#include "SolidSyslogZephyrLoggerPrivate.h"
+}
+
 // The build this suite is of: UDP alone, with a store in files under the
 // path prefix Kconfig names, sealed with HMAC-SHA-256 under the key Kconfig
-// names, which therefore waits for the application at boot, and the service
-// thread.
+// names, which therefore asks the application whether the store is ready,
+// and the service thread. Its application starts with the store not ready.
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
@@ -45,6 +50,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
         ZephyrFsFake_SetStatResult(-ENOENT);
         ZephyrLoggerApplicationFake_Reset();
         ZephyrLoggerApplicationFake_SetHost("collector.test");
+        ZephyrLoggerApplicationFake_SetStoreReady(false);
         (void) ZephyrInitFake_RunAPPLICATION();
         ZephyrSemFake_Reset();
     }
@@ -74,7 +80,7 @@ TEST_GROUP(SolidSyslogZephyrLoggerFileStore)
 
 // clang-format on
 
-TEST(SolidSyslogZephyrLoggerFileStore, TheStoreWaitsForTheApplicationWhenKconfigSaysSo)
+TEST(SolidSyslogZephyrLoggerFileStore, TheStoreIsLeftAloneWhileTheApplicationAnswersThatItIsNotReady)
 {
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -84,7 +90,7 @@ TEST(SolidSyslogZephyrLoggerFileStore, TheStoreWaitsForTheApplicationWhenKconfig
 
 TEST(SolidSyslogZephyrLoggerFileStore, ARecordIsWrittenToAFileUnderThePrefixKconfigNames)
 {
-    SolidSyslogZephyrLogger_SetStoreReady(true);
+    ZephyrLoggerApplicationFake_SetStoreReady(true);
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
@@ -92,16 +98,22 @@ TEST(SolidSyslogZephyrLoggerFileStore, ARecordIsWrittenToAFileUnderThePrefixKcon
     STRCMP_EQUAL("/lfs/syslog00.log", ZephyrFsFake_LastOpenPath());
 }
 
-TEST(SolidSyslogZephyrLoggerFileStore, MakingTheStoreReadyWakesTheServiceThread)
+// Nothing wakes the thread when the application's answer changes, so it looks again.
+TEST(SolidSyslogZephyrLoggerFileStore, TheServiceThreadTriesAgainAfterAPauseWhileTheStoreIsNotReady)
 {
-    SolidSyslogZephyrLogger_SetStoreReady(true);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ZephyrSemFake_Reset();
 
-    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
+
+    CALLED_FAKE(ZephyrSemFake_Take, ONCE);
+    CHECK_FALSE(ZephyrSemFake_LastTakeWaitedForever());
+    LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
 
 TEST(SolidSyslogZephyrLoggerFileStore, ARecordIsSealedUnderTheKeyKconfigNames)
 {
-    SolidSyslogZephyrLogger_SetStoreReady(true);
+    ZephyrLoggerApplicationFake_SetStoreReady(true);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();

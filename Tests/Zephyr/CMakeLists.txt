@@ -96,6 +96,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationCaptureFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Asked.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerChannel.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Shared.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStore_None.c
@@ -188,6 +189,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationCaptureFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Asked.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -242,6 +244,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -298,6 +301,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTls.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerTcp_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
@@ -355,6 +359,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
@@ -411,17 +416,18 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
         # Newest, which a store given no policy does not apply.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=1
     )
 
-    # The flash store again, sealed with AES-256-GCM, which waits for the
-    # application.
+    # The flash store again, sealed with AES-256-GCM, which asks the
+    # application whether the store is ready.
     zephyr_add_test(SolidSyslogZephyrLoggerSealedFlashStoreTest
         SOURCES
             SolidSyslogZephyrLoggerSealedFlashStoreTest.cpp
             ZephyrLoggerApplicationFake.c
+            ZephyrLoggerApplicationStoreFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
@@ -483,17 +489,20 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
         # Newest, which a store given no policy does not apply.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY=1
     )
 
     # The same logger with a store in files sealed with HMAC-SHA-256, which
-    # waits for the application: UDP alone, and the service thread.
+    # asks the application whether the store is ready: UDP alone, and the
+    # service thread.
     zephyr_add_test(SolidSyslogZephyrLoggerFileStoreTest
         SOURCES
             SolidSyslogZephyrLoggerFileStoreTest.cpp
             ZephyrLoggerApplicationFake.c
+            ZephyrLoggerApplicationStoreFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerUdp.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorsName.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerScratch_Stack.c
@@ -557,7 +566,7 @@ if(NOT MSVC)
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_MAX_BLOCKS=3
         # Newest, which a store given no policy does not apply.
         CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_DISCARD_POLICY=1
-        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_BOOT_STORE_READY=0
+        CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_ASKS_STORE_READY=1
     )
 endif()
 
