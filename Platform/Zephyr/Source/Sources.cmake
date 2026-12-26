@@ -73,6 +73,9 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerCapture_Asked.c
     SolidSyslogZephyrLoggerChannel.c
     SolidSyslogZephyrLoggerChannel_None.c
+    SolidSyslogZephyrLoggerErrorHandler_Application.c
+    SolidSyslogZephyrLoggerErrorHandler_Log.c
+    SolidSyslogZephyrLoggerErrorHandler_None.c
     SolidSyslogZephyrLoggerErrorsName.c
     SolidSyslogZephyrLoggerOrigin.c
     SolidSyslogZephyrLoggerOrigin_None.c

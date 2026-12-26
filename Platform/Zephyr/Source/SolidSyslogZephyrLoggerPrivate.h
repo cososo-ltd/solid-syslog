@@ -55,6 +55,12 @@ void SolidSyslogZephyrLoggerTimeQuality_Destroy(struct SolidSyslogStructuredData
  * gives none and in a build without TLS. */
 const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void);
 
+/* Where SolidSyslog's faults go, one source file per Kconfig choice: Zephyr's
+ * log, a function the application defines, or nowhere the logger chooses. The
+ * logger calls it before it creates anything, so that a fault in creating is
+ * reported too. */
+void SolidSyslogZephyrLoggerErrorHandler_Install(void);
+
 /* Whether the device captures, one source file per Kconfig choice: what the
  * application answers, or always. */
 enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* context);
