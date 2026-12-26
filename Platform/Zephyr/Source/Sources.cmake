@@ -90,6 +90,8 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerStoreReadiness_Always.c
     SolidSyslogZephyrLoggerStoreReadiness_Asked.c
     SolidSyslogZephyrLoggerStore_None.c
+    SolidSyslogZephyrLoggerStructuredData_Asked.c
+    SolidSyslogZephyrLoggerStructuredData_None.c
     SolidSyslogZephyrLoggerTcp.c
     SolidSyslogZephyrLoggerTcp_None.c
     SolidSyslogZephyrLoggerThread.c

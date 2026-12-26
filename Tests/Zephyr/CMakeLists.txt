@@ -94,7 +94,9 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerTest.cpp
             ZephyrLoggerApplicationFake.c
             ZephyrLoggerApplicationCaptureFake.c
+            ZephyrLoggerApplicationSdFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
@@ -146,6 +148,8 @@ if(NOT MSVC)
     # What the application's Kconfig would say. The port is not 514, whose two
     # bytes are the same in either order.
     target_compile_definitions(SolidSyslogZephyrLoggerTest PRIVATE
+        # The application adds two elements of its own to every record.
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=2
         CONFIG_USERSPACE=1
         CONFIG_SOLIDSYSLOG_LOGGER_UDP=1
         CONFIG_SOLIDSYSLOG_LOGGER_TCP=1
@@ -202,6 +206,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationCaptureFake.c
             ZephyrLoggerApplicationErrorFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_Application.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Asked.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
@@ -241,6 +246,7 @@ if(NOT MSVC)
             ErrorHandlerFake
     )
     target_compile_definitions(SolidSyslogZephyrLoggerTcpOnlyTest PRIVATE
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=0
         CONFIG_SOLIDSYSLOG_LOGGER_TCP=1
         CONFIG_SOLIDSYSLOG_LOGGER_INIT_PRIORITY=90
         CONFIG_SOLIDSYSLOG_LOGGER_TCP_PORT=6601
@@ -260,6 +266,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerTlsOnlyTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
@@ -299,6 +306,7 @@ if(NOT MSVC)
             ErrorHandlerFake
     )
     target_compile_definitions(SolidSyslogZephyrLoggerTlsOnlyTest PRIVATE
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=0
         CONFIG_SOLIDSYSLOG_LOGGER_TLS=1
         CONFIG_SOLIDSYSLOG_LOGGER_TLS_PORT=6515
         CONFIG_SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG=41
@@ -318,6 +326,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerTlsUncheckedTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
@@ -357,6 +366,7 @@ if(NOT MSVC)
             ErrorHandlerFake
     )
     target_compile_definitions(SolidSyslogZephyrLoggerTlsUncheckedTest PRIVATE
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=0
         CONFIG_SOLIDSYSLOG_LOGGER_TLS=1
         CONFIG_SOLIDSYSLOG_LOGGER_TLS_PORT=6515
         CONFIG_SOLIDSYSLOG_LOGGER_TLS_TRUST_TAG=41
@@ -377,6 +387,7 @@ if(NOT MSVC)
             SolidSyslogZephyrLoggerFlashStoreTest.cpp
             ZephyrLoggerApplicationFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Always.c
@@ -422,6 +433,7 @@ if(NOT MSVC)
             ErrorHandlerFake
     )
     target_compile_definitions(SolidSyslogZephyrLoggerFlashStoreTest PRIVATE
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=0
         SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1
         CONFIG_SOLIDSYSLOG_LOGGER_UDP=1
         CONFIG_SOLIDSYSLOG_LOGGER_STORE=1
@@ -446,6 +458,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationFake.c
             ZephyrLoggerApplicationStoreFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Asked.c
@@ -494,6 +507,7 @@ if(NOT MSVC)
             ErrorHandlerFake
     )
     target_compile_definitions(SolidSyslogZephyrLoggerSealedFlashStoreTest PRIVATE
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=0
         SOLIDSYSLOG_ZEPHYR_FLASH_REPORTS_READBACK=1
         CONFIG_SOLIDSYSLOG_LOGGER_UDP=1
         CONFIG_SOLIDSYSLOG_LOGGER_STORE=1
@@ -522,6 +536,7 @@ if(NOT MSVC)
             ZephyrLoggerApplicationFake.c
             ZephyrLoggerApplicationStoreFake.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLogger.c
+            ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStructuredData_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerErrorHandler_None.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerCapture_Always.c
             ${ZEPHYR_SOURCE}/SolidSyslogZephyrLoggerStoreReadiness_Asked.c
@@ -571,6 +586,7 @@ if(NOT MSVC)
             ErrorHandlerFake
     )
     target_compile_definitions(SolidSyslogZephyrLoggerFileStoreTest PRIVATE
+        CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=0
         CONFIG_SOLIDSYSLOG_LOGGER_UDP=1
         CONFIG_SOLIDSYSLOG_LOGGER_STORE=1
         CONFIG_SOLIDSYSLOG_LOGGER_STORE_FILES=1

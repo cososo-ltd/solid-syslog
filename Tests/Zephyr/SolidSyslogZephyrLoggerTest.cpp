@@ -3,6 +3,7 @@
 
 using namespace CososoTesting;
 
+#include <cstdint>
 #include <cstring>
 #include <string>
 
@@ -21,11 +22,13 @@ using namespace CososoTesting;
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerApplication.h"
+#include "SolidSyslogZephyrLoggerErrors.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrHostnameFake.h"
 #include "ZephyrKernelFake.h"
 #include "ZephyrLoggerApplicationFake.h"
+#include "ZephyrLoggerApplicationSdFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
@@ -74,6 +77,7 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrLoggerApplicationFake_Reset();
         ZephyrLoggerApplicationFake_SetHost("collector.test");
         ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
+        ZephyrLoggerApplicationSdFake_Reset();
         (void) ZephyrInitFake_RunAPPLICATION();
         ZephyrSemFake_Reset();
     }
@@ -116,6 +120,15 @@ TEST_GROUP(SolidSyslogZephyrLogger)
             ZephyrSocketFake_LastSendToSize()
         );
         return SyslogField(record.c_str(), index);
+    }
+
+    // The logger asks for the application's structured data as it is created.
+    static void CreateTheLoggerAgainWithoutTheApplicationsFirstElement()
+    {
+        SolidSyslogZephyrLogger_Destroy();
+        ZephyrLoggerApplicationSdFake_LeaveOut(0U);
+        ErrorHandlerFake_Install(nullptr);
+        (void) ZephyrInitFake_RunAPPLICATION();
     }
 
     static void ServiceUntilIdle()
@@ -547,4 +560,50 @@ TEST(SolidSyslogZephyrLogger, WithNoHandlerChosenTheLoggerLeavesTheOneInPlace)
     SolidSyslog_Error(SOLIDSYSLOG_SEVERITY_ERROR, nullptr, SOLIDSYSLOG_CAT_BAD_CONFIG, 0);
 
     LONGS_EQUAL(1, ErrorHandlerFake_HandleCallCount());
+}
+
+TEST(SolidSyslogZephyrLogger, NamesEveryDetailItReports)
+{
+    STRCMP_EQUAL(
+        "STRUCTURED_DATA_MISSING",
+        SolidSyslogZephyrLoggerErrors_Name(SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING)
+    );
+    for (int32_t detail = 0; detail < SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_MAX; detail++)
+    {
+        CHECK_TRUE(SolidSyslogZephyrLoggerErrors_Name(detail) != nullptr);
+    }
+    POINTERS_EQUAL(nullptr, SolidSyslogZephyrLoggerErrors_Name(SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_MAX));
+}
+
+// Kconfig says how many elements the application adds, and the logger asks
+// for each as it is created.
+TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheApplicationsStructuredDataAfterTheLoggersOwnInIndexOrder)
+{
+    std::string sdata = SentField(SYSLOG_FIELD_SDATA);
+
+    std::string expectedEnd = "enterpriseId=\"32473\"][first@32473 detail=\"one\"][second@32473 detail=\"two\"]";
+    CHECK_TRUE(sdata.size() >= expectedEnd.size());
+    STRCMP_EQUAL(expectedEnd.c_str(), sdata.substr(sdata.size() - expectedEnd.size()).c_str());
+}
+
+TEST(SolidSyslogZephyrLogger, AnElementTheApplicationAnswersNullForIsReported)
+{
+    CreateTheLoggerAgainWithoutTheApplicationsFirstElement();
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrLoggerErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING
+    );
+}
+
+TEST(SolidSyslogZephyrLogger, ARecordGoesWithoutAnElementTheApplicationAnswersNullFor)
+{
+    CreateTheLoggerAgainWithoutTheApplicationsFirstElement();
+
+    std::string sdata = SentField(SYSLOG_FIELD_SDATA);
+
+    CHECK_TRUE(sdata.find("[first@32473") == std::string::npos);
+    CHECK_TRUE(sdata.find("[second@32473 detail=\"two\"]") != std::string::npos);
 }

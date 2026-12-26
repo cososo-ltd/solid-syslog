@@ -52,6 +52,8 @@ Platform/Zephyr/Source/SolidSyslogZephyrLoggerStorePolicy_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerStoreReadiness_Always.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerStoreReadiness_Asked.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerStore_None.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStructuredData_Asked.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStructuredData_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerTcp.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerTcp_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerThread.c

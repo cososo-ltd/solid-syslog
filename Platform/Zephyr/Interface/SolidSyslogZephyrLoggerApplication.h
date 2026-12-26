@@ -18,6 +18,7 @@
 #define SOLIDSYSLOGZEPHYRLOGGERAPPLICATION_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "SolidSyslogCaptureState.h"
@@ -27,6 +28,7 @@
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogErrorEvent;
+    struct SolidSyslogStructuredData;
     struct SolidSyslogTimeQuality;
 
     /** The transports Kconfig can build into the logger. */
@@ -102,6 +104,20 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  calls it for each record, on the thread that logs, to ask how far the
      *  clock is to be trusted. SolidSyslogTimeQuality.h has the fields. */
     void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality * timeQuality);
+
+    /** Yours to define, in a build whose Kconfig counts structured data of
+     *  the application's own; such a build that does not define it does not
+     *  link. The logger calls it once for each index below
+     *  CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT while it is created,
+     *  which is before main, and every record then carries what it answered
+     *  with, after the logger's own elements and in index order. Each object
+     *  has to exist by then and for as long as the logger does. Its Format
+     *  runs for each record, on the thread that logs, so what it writes is
+     *  read when the record is made. A NULL is reported as
+     *  SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING, and records
+     *  go without that element. SolidSyslogStructuredDataDefinition.h has
+     *  the object. */
+    struct SolidSyslogStructuredData* SolidSyslogZephyrLogger_GetStructuredData(size_t index);
 
     /** Yours to define, in a build whose Kconfig gives SolidSyslog's faults
      *  to the application; such a build that does not define it does not

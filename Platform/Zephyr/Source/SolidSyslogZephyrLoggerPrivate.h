@@ -61,6 +61,11 @@ const char* SolidSyslogZephyrLoggerTls_GetKconfigPeerName(void);
  * reported too. */
 void SolidSyslogZephyrLoggerErrorHandler_Install(void);
 
+/* The structured data the application adds to every record, one source file
+ * per Kconfig choice: what the application answers for each index Kconfig
+ * counts, written to that many places from elements on, or none. */
+void SolidSyslogZephyrLoggerStructuredData_Get(struct SolidSyslogStructuredData** elements);
+
 /* Whether the device captures, one source file per Kconfig choice: what the
  * application answers, or always. */
 enum SolidSyslogCaptureState SolidSyslogZephyrLoggerCapture_GetState(void* context);

@@ -33,13 +33,15 @@
 #include "SolidSyslogZephyrResolver.h"
 #include "SolidSyslogZephyrSysUpTime.h"
 
-/* An element the build leaves out is a NULL here, which the logger skips. */
+/* The logger's own elements, and then the application's. An element the
+ * build leaves out is a NULL here, which the logger skips. */
 enum
 {
     ZEPHYR_LOGGER_SD_META,
     ZEPHYR_LOGGER_SD_TIME_QUALITY,
     ZEPHYR_LOGGER_SD_ORIGIN,
-    ZEPHYR_LOGGER_SD_COUNT
+    ZEPHYR_LOGGER_SD_APPLICATION,
+    ZEPHYR_LOGGER_SD_COUNT = ZEPHYR_LOGGER_SD_APPLICATION + CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT
 };
 
 enum
@@ -161,6 +163,7 @@ static int ZephyrLogger_Init(void)
     ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_META] = SolidSyslogMetaSd_Create(&metaConfig);
     ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_TIME_QUALITY] = SolidSyslogZephyrLoggerTimeQuality_Create();
     ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_ORIGIN] = SolidSyslogZephyrLoggerOrigin_Create();
+    SolidSyslogZephyrLoggerStructuredData_Get(&ZephyrLogger_Sd[ZEPHYR_LOGGER_SD_APPLICATION]);
     const struct SolidSyslogConfig config = {
         .Buffer = ZephyrLogger_Buffer,
         .Sender = ZephyrLogger_Sender,

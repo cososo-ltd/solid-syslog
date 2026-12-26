@@ -24,11 +24,17 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  transport Kconfig names is used. Raised each time the logger takes
          *  such an answer, which is once for each version of it. */
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT,
+        /** The application's answer to SolidSyslogZephyrLogger_GetStructuredData
+         *  was NULL for an index Kconfig counts. Records go without that
+         *  element. Raised once for each such index, while the logger is
+         *  created. */
+        SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING,
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_MAX /**< One past the last code; never emitted. Bounds the range for iteration. */
     };
 
     /** The detail's name, read beside the category's: TRANSPORT_NOT_BUILT for
-     *  SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT. NULL for a code outside the enum. */
+     *  SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT, and each of the others likewise. NULL
+     *  for a code outside the enum. */
     const char* SolidSyslogZephyrLoggerErrors_Name(int32_t detail);
 
     /** The identity for events raised by the logger the pack wires. A handler

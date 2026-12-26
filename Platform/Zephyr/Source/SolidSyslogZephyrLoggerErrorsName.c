@@ -13,6 +13,7 @@ const char* SolidSyslogZephyrLoggerErrors_Name(int32_t detail)
 {
     static const char* const names[SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_MAX] = {
         [SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT] = "TRANSPORT_NOT_BUILT",
+        [SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING] = "STRUCTURED_DATA_MISSING",
     };
 
     return SolidSyslogErrorName_Lookup(names, (int32_t) SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_MAX, detail);

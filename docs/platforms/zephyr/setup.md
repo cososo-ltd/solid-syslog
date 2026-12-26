@@ -93,6 +93,14 @@ Each symbol under `SOLIDSYSLOG_LOGGER` says in its help what it chooses.
   element. Its `swVersion` is the application's version, from the `VERSION`
   file beside the application's `CMakeLists.txt`, and there is no symbol to
   set for it. An application with no `VERSION` file sends no `swVersion`.
+- With `CONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT` above 0 the
+  application adds that many elements of its own to every record, after the
+  logger's. It defines `SolidSyslogZephyrLogger_GetStructuredData`, which the
+  logger calls with each index as it is created, so each object exists before
+  `main`. [Structured data](../../structured-data.md) says how to write one.
+  Structured data for one record needs nothing from Kconfig: it goes to
+  `SolidSyslog_LogWithSd` or `SolidSyslogChannel_LogWithSd` with the handle
+  the logger gives.
 - `SolidSyslogZephyrLogger_GetChannel` exists only with
   `CONFIG_SOLIDSYSLOG_LOGGER_CHANNEL`. The channel's handle is in
   `SolidSyslogZephyrChannelPartition`, which the application adds to the
