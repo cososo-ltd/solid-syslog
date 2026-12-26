@@ -29,7 +29,7 @@ struct SolidSyslogSender* SolidSyslogZephyrLoggerTcp_Create(struct SolidSyslogRe
         .Stream = ZephyrLoggerTcp_Stream,
         .Address = ZephyrLoggerTcp_Address,
         .Endpoint = ZephyrLoggerTcp_GetEndpoint,
-        .EndpointVersion = SolidSyslogZephyrLogger_GetHostVersion,
+        .EndpointVersion = SolidSyslogZephyrLogger_GetEndpointVersion,
     };
     ZephyrLoggerTcp_Sender = SolidSyslogStreamSender_Create(&config);
     return ZephyrLoggerTcp_Sender;
@@ -45,8 +45,7 @@ void SolidSyslogZephyrLoggerTcp_Destroy(void)
 static void ZephyrLoggerTcp_GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogZephyrLogger_WriteHost(endpoint->Host);
-    endpoint->Port = (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT;
+    SolidSyslogZephyrLogger_GetEndpoint(endpoint, (uint16_t) CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT);
 }
 
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP */

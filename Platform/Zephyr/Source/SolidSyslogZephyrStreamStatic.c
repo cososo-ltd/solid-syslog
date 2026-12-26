@@ -30,7 +30,7 @@ static bool ZephyrStream_TlsIsUsable(
 );
 static inline void ZephyrStream_ReportBadTls(enum SolidSyslogTlsStreamErrors code);
 static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrStreamTls* tls);
-static struct SolidSyslogStream* ZephyrStream_DrawFromPool(
+static struct SolidSyslogStream* ZephyrStream_CreateInSlot(
     const struct SolidSyslogZephyrStreamConfig* config,
     const char* const * fingerprints,
     size_t fingerprintCount
@@ -57,7 +57,7 @@ struct SolidSyslogStream* SolidSyslogZephyrStream_CreateWithFingerprints(
     const struct SolidSyslogZephyrStreamTls* tls = (config != NULL) ? config->Tls : NULL;
     if ((tls == NULL) || ZephyrStream_TlsIsUsable(tls, fingerprints, fingerprintCount))
     {
-        handle = ZephyrStream_DrawFromPool(config, fingerprints, fingerprintCount);
+        handle = ZephyrStream_CreateInSlot(config, fingerprints, fingerprintCount);
     }
     return handle;
 }
@@ -104,7 +104,7 @@ static bool ZephyrStream_EveryTagNamesSomething(const struct SolidSyslogZephyrSt
     return everyTagNamesSomething;
 }
 
-static struct SolidSyslogStream* ZephyrStream_DrawFromPool(
+static struct SolidSyslogStream* ZephyrStream_CreateInSlot(
     const struct SolidSyslogZephyrStreamConfig* config,
     const char* const * fingerprints,
     size_t fingerprintCount

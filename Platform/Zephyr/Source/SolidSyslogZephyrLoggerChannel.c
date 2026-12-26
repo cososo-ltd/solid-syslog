@@ -19,7 +19,7 @@ void SolidSyslogZephyrLoggerChannel_Create(struct SolidSyslog* logger)
 {
     const struct SolidSyslogZephyrChannelConfig config = {
         .Logger = logger,
-        .GetAppName = SolidSyslogZephyrLogger_WriteAppName,
+        .GetAppName = SolidSyslogZephyrLogger_GetAppName,
     };
     ZephyrLoggerChannel_Instance = SolidSyslogZephyrChannel_Create(&config);
 }

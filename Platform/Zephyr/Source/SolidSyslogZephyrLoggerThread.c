@@ -59,14 +59,9 @@ void SolidSyslogZephyrLoggerThread_Stop(void)
     (void) k_thread_join(SolidSyslogZephyrLoggerThread, K_FOREVER);
 }
 
-/* For a change that lets a waiting record move, which no log announces. */
-void SolidSyslogZephyrLoggerThread_Wake(void)
-{
-    k_sem_give(&ZephyrLoggerThread_Logged);
-}
-
 /* IDLE is ended by the next log. Anything else is a record waiting on the
- * sender or a logger that has halted, which no log ends, so the thread looks
+ * sender or on an answer of the application's, or a logger that has halted,
+ * none of which a log ends and none of which wakes the thread, so it looks
  * again after a pause, or sooner if something is logged. */
 void SolidSyslogZephyrLoggerThread_ServiceOnce(void)
 {

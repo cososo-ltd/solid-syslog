@@ -22,8 +22,4 @@ void SolidSyslogZephyrLoggerThread_Stop(void)
 {
 }
 
-void SolidSyslogZephyrLoggerThread_Wake(void)
-{
-}
-
 #endif /* CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_THREAD */

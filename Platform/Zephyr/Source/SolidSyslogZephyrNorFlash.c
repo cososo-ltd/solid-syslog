@@ -56,7 +56,7 @@ static inline void ZephyrNorFlash_ReportIoFailure(enum SolidSyslogZephyrNorFlash
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_ErasedBytesReadAsAllOnes(const struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephyrNorFlash* self);
-static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
+static inline bool ZephyrNorFlash_RequirementIsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack);
 static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self);
 static inline bool ZephyrNorFlash_Succeeded(int result, enum SolidSyslogZephyrNorFlashErrors failure);
 static inline off_t ZephyrNorFlash_OffsetOf(
@@ -130,15 +130,15 @@ static inline void ZephyrNorFlash_ReportIoFailure(enum SolidSyslogZephyrNorFlash
 /* What the block device above needs of a flash, asked of the driver. */
 static bool ZephyrNorFlash_DeviceIsNorFlash(const struct SolidSyslogZephyrNorFlash* self)
 {
-    return ZephyrNorFlash_IsMet(
+    return ZephyrNorFlash_RequirementIsMet(
                ZephyrNorFlash_ErasedBytesReadAsAllOnes(self),
                SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_ERASED_VALUE_NOT_ALL_ONES
            ) &&
-           ZephyrNorFlash_IsMet(
+           ZephyrNorFlash_RequirementIsMet(
                flash_area_align(self->Partition) == (uint32_t) ZEPHYRNORFLASH_ONE_BYTE,
                SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_WRITE_BLOCK_NOT_ONE_BYTE
            ) &&
-           ZephyrNorFlash_IsMet(
+           ZephyrNorFlash_RequirementIsMet(
                ZephyrNorFlash_HasExplicitErase(self),
                SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_NO_EXPLICIT_ERASE
            );
@@ -159,7 +159,7 @@ static inline bool ZephyrNorFlash_HasExplicitErase(const struct SolidSyslogZephy
 }
 
 /* Reports what the device or the partition lacks. */
-static inline bool ZephyrNorFlash_IsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack)
+static inline bool ZephyrNorFlash_RequirementIsMet(bool requirement, enum SolidSyslogZephyrNorFlashErrors lack)
 {
     if (!requirement)
     {
@@ -196,8 +196,8 @@ static bool ZephyrNorFlash_LearnThePages(struct SolidSyslogZephyrNorFlash* self)
     }
     self->BlockSize = first;
     self->BlockCount = count;
-    return ZephyrNorFlash_IsMet(next == end, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES) &&
-           ZephyrNorFlash_IsMet(isAlike, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
+    return ZephyrNorFlash_RequirementIsMet(next == end, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PARTITION_NOT_WHOLE_PAGES) &&
+           ZephyrNorFlash_RequirementIsMet(isAlike, SOLIDSYSLOG_ZEPHYR_NOR_FLASH_ERROR_PAGES_DIFFER);
 }
 
 void SolidSyslogZephyrNorFlash_Cleanup(struct SolidSyslogNorFlash* base)

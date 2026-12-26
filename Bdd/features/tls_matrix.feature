@@ -87,6 +87,7 @@ Feature: TLS equivalence matrix
     Then the syslog oracle receives 1 message over tls
     And the target reports TLS detail "FINGERPRINT_SHA1" at severity WARNING
 
+  @kconfig_logger_tls
   Scenario: A peer that does not chain to the trusted anchor is refused
     Given the syslog oracle is running
     And the collector presents "untrusted"
@@ -96,6 +97,7 @@ Feature: TLS equivalence matrix
     And the syslog oracle receives no message over tls
     And the BDD target is still running
 
+  @kconfig_logger_tls
   Scenario: A peer whose certificate names another host is refused
     Given the syslog oracle is running
     And the collector presents "wrong-name"
@@ -158,6 +160,7 @@ Feature: TLS equivalence matrix
     And the syslog oracle receives no message over tls
     And the BDD target is still running
 
+  @kconfig_logger_tls
   Scenario: A collector whose certificate has expired is refused
     Given the syslog oracle is running
     And the collector presents "expired"
@@ -167,6 +170,7 @@ Feature: TLS equivalence matrix
     And the syslog oracle receives no message over tls
     And the BDD target is still running
 
+  @kconfig_logger_tls
   Scenario: A collector whose certificate is not valid yet is refused
     Given the syslog oracle is running
     And the collector presents "not-yet-valid"
@@ -187,6 +191,7 @@ Feature: TLS equivalence matrix
     And the syslog oracle receives no message over tls
     And the BDD target is still running
 
+  @kconfig_logger_tls
   Scenario: A chain that reaches no anchor is named ahead of the dates the certificate carries
     Given the syslog oracle is running
     And the collector presents "untrusted-and-expired"
@@ -196,6 +201,7 @@ Feature: TLS equivalence matrix
     And the syslog oracle receives no message over tls
     And the BDD target is still running
 
+  @kconfig_logger_tls
   Scenario: The dates a certificate carries are named ahead of a name that does not match
     Given the syslog oracle is running
     And the collector presents "wrong-name-and-expired"
@@ -205,6 +211,7 @@ Feature: TLS equivalence matrix
     And the syslog oracle receives no message over tls
     And the BDD target is still running
 
+  @kconfig_logger_tls
   Scenario: A device the collector rejects after the handshake is told, rather than believing it delivered
     # Mutual TLS is decided after the client's flight under TLS 1.3, so the
     # write can succeed with the collector's refusal arriving behind it. Which
@@ -270,7 +277,7 @@ Feature: TLS equivalence matrix
     Then the target reports TLS detail "PEER_FINGERPRINT_MISMATCHED"
     And the syslog oracle receives 1 message over tls
 
-  @rotation
+  @rotation @kconfig_logger_tls
   Scenario: Rotating the expected peer name stops a delivering device
     Given the syslog oracle is running
     And the collector presents "anchor-signed"

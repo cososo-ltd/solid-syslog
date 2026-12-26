@@ -69,6 +69,8 @@ set(SOLIDSYSLOG_ZEPHYR_HOSTNAME_SOURCES
 # to nothing unless Kconfig chose it.
 set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLogger.c
+    SolidSyslogZephyrLoggerCapture_Always.c
+    SolidSyslogZephyrLoggerCapture_Asked.c
     SolidSyslogZephyrLoggerChannel.c
     SolidSyslogZephyrLoggerChannel_None.c
     SolidSyslogZephyrLoggerErrorsName.c
@@ -82,6 +84,8 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerStorePolicy_AesGcm.c
     SolidSyslogZephyrLoggerStorePolicy_HmacSha256.c
     SolidSyslogZephyrLoggerStorePolicy_None.c
+    SolidSyslogZephyrLoggerStoreReadiness_Always.c
+    SolidSyslogZephyrLoggerStoreReadiness_Asked.c
     SolidSyslogZephyrLoggerStore_None.c
     SolidSyslogZephyrLoggerTcp.c
     SolidSyslogZephyrLoggerTcp_None.c

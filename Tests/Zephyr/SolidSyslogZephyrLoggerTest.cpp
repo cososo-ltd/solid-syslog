@@ -22,6 +22,7 @@ using namespace CososoTesting;
 #include "ZephyrClockFake.h"
 #include "ZephyrHostnameFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSemFake.h"
 #include "ZephyrSocketFake.h"
@@ -67,8 +68,10 @@ TEST_GROUP(SolidSyslogZephyrLogger)
         ZephyrClockFake_Reset();
         ZephyrKernelFake_Reset();
         ZephyrSemFake_Reset();
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
+        ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
         ZephyrSemFake_Reset();
     }
 
@@ -122,10 +125,9 @@ TEST_GROUP(SolidSyslogZephyrLogger)
 
 // clang-format on
 
-TEST(SolidSyslogZephyrLogger, NothingLeavesUntilTheApplicationNamesTheCollector)
+TEST(SolidSyslogZephyrLogger, NothingLeavesWhileTheApplicationAnswersWithNoHost)
 {
-    SolidSyslogZephyrLogger_Destroy();
-    (void) ZephyrInitFake_RunAPPLICATION();
+    ZephyrLoggerApplicationFake_SetHost("");
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -141,13 +143,23 @@ TEST(SolidSyslogZephyrLogger, AMessageLoggedAfterInitLeavesAsOneDatagram)
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
 }
 
-TEST(SolidSyslogZephyrLogger, TheDatagramGoesToTheHostTheApplicationNamesAndTheUdpPortKconfigNames)
+TEST(SolidSyslogZephyrLogger, TheDatagramGoesToTheHostTheApplicationAnswersAndTheUdpPortKconfigNames)
 {
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
     STRCMP_EQUAL("collector.test", ZephyrSocketFake_LastHost());
     LONGS_EQUAL(net_htons(6514), ZephyrSocketFake_LastSendToAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLogger, TheDatagramGoesToThePortTheApplicationAnswers)
+{
+    ZephyrLoggerApplicationFake_SetPort(7514U);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(net_htons(7514), ZephyrSocketFake_LastSendToAddress()->sin_port);
 }
 
 TEST(SolidSyslogZephyrLogger, TheRecordCarriesZephyrsHostname)
@@ -220,9 +232,9 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheTimeQualityTheApplicationAnswer
     CHECK_TRUE(sdata.find("[timeQuality tzKnown=\"1\" isSynced=\"1\" syncAccuracy=\"250\"]") != std::string::npos);
 }
 
-TEST(SolidSyslogZephyrLogger, NothingIsCapturedOnceTheApplicationTurnsCaptureOff)
+TEST(SolidSyslogZephyrLogger, NothingIsCapturedOnceTheApplicationAnswersThatCaptureIsOff)
 {
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_OFF);
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_OFF);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -235,42 +247,106 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterTheHostChangesGoesToTheNewHost)
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
-    SolidSyslogZephyrLogger_SetHost("second.test");
+    ZephyrLoggerApplicationFake_SetHost("second.test");
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
 
     STRCMP_EQUAL("second.test", ZephyrSocketFake_LastHost());
 }
 
-TEST(SolidSyslogZephyrLogger, ARecordWaitsWhileNoHostIsKnownAndLeavesOnceOneIs)
+// It may not have its answer as the logger is created, nor a handler for what the answer earns.
+TEST(SolidSyslogZephyrLogger, TheApplicationIsNotAskedForItsCollectorUntilARecordIsToBeSent)
 {
-    SolidSyslogZephyrLogger_SetHost("");
+    CALLED_FAKE(ZephyrLoggerApplicationFake_GetCollector, NEVER);
+}
+
+TEST(SolidSyslogZephyrLogger, TheApplicationIsAskedForItsCollectorBeforeTheFirstRecordIsSent)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrLoggerApplicationFake_GetCollector, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, TheCollectorIsNotAskedForAgainWhileItsVersionStands)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CALLED_FAKE(ZephyrLoggerApplicationFake_GetCollector, ONCE);
+}
+
+TEST(SolidSyslogZephyrLogger, TheVersionIsAskedForOnceForEachRecordOfferedToTheSender)
+{
+    unsigned before = ZephyrLoggerApplicationFake_GetCollectorVersionCallCount();
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(before + 1U, ZephyrLoggerApplicationFake_GetCollectorVersionCallCount());
+}
+
+TEST(SolidSyslogZephyrLogger, AChangeOfCollectorWaitsForItsVersionToMove)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    ZephyrLoggerApplicationFake_SetHostAtTheSameVersion("second.test");
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL("collector.test", ZephyrSocketFake_LastHost());
+}
+
+TEST(SolidSyslogZephyrLogger, EverythingAboutTheCollectorChangesTogetherWhenItsVersionMoves)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    ZephyrLoggerApplicationFake_SetHostAtTheSameVersion("second.test");
+    ZephyrLoggerApplicationFake_SetPort(7514U);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL("second.test", ZephyrSocketFake_LastHost());
+    LONGS_EQUAL(net_htons(7514), ZephyrSocketFake_LastSendToAddress()->sin_port);
+}
+
+TEST(SolidSyslogZephyrLogger, ARecordWaitingOnACollectorThatCannotBeFoundGoesToTheOneTheApplicationMovesTo)
+{
+    ZephyrSocketFake_SetLookupReturn(DNS_EAI_FAIL);
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
     CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
 
-    SolidSyslogZephyrLogger_SetHost("late.test");
+    ZephyrSocketFake_SetLookupReturn(0);
+    ZephyrLoggerApplicationFake_SetHost("second.test");
+    ServiceUntilIdle();
+
+    // The record, and the library's own reports of the lookup that failed.
+    CHECK_TRUE(ZephyrSocketFake_SendToCallCount() > 0U);
+    STRCMP_EQUAL("second.test", ZephyrSocketFake_LastHost());
+}
+
+TEST(SolidSyslogZephyrLogger, ARecordWaitsWhileNoHostIsKnownAndLeavesOnceOneIs)
+{
+    ZephyrLoggerApplicationFake_SetHost("");
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+
+    ZephyrLoggerApplicationFake_SetHost("late.test");
     ServiceUntilIdle();
 
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
     STRCMP_EQUAL("late.test", ZephyrSocketFake_LastHost());
 }
 
-TEST(SolidSyslogZephyrLogger, ThePassThatLooksForTheCollectorTakesTheHostsLock)
+TEST(SolidSyslogZephyrLogger, ARecordLeavesOverTheStreamOnceTheApplicationAnswersTcp)
 {
-    SolidSyslogZephyrLogger_SetHost("");
-    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
-    ZephyrMutexFake_Reset();
-
-    (void) SolidSyslog_Service(SolidSyslogZephyrLogger_Get());
-
-    CALLED_FAKE(ZephyrMutexFake_Lock, TWICE);
-    CALLED_FAKE(ZephyrMutexFake_Unlock, TWICE);
-}
-
-TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
-{
-    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -280,9 +356,9 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTcpLeavesOverTheStream)
     LONGS_EQUAL(net_htons(6601), ZephyrSocketFake_LastConnectAddress()->sin_port);
 }
 
-TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTlsLeavesOverATlsSocket)
+TEST(SolidSyslogZephyrLogger, ARecordLeavesOverATlsSocketOnceTheApplicationAnswersTls)
 {
-    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -295,7 +371,7 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterSelectingTlsLeavesOverATlsSocket
 TEST(SolidSyslogZephyrLogger, AClientTagInKconfigFollowsTheTrustAnchorsOnTheSocket)
 {
     const sec_tag_t expected[] = {41, 42};
-    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -306,7 +382,7 @@ TEST(SolidSyslogZephyrLogger, AClientTagInKconfigFollowsTheTrustAnchorsOnTheSock
 
 TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsKconfigSaysWhateverTheCollectorIsCalled)
 {
-    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -315,6 +391,31 @@ TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsKconfigSaysWhateverTheCollecto
         "syslog.example",
         static_cast<const char*>(ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME))
     );
+}
+
+TEST(SolidSyslogZephyrLogger, ThePeerMustBeNamedAsTheApplicationAnswersWhereItDoes)
+{
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_SetTlsPeerName("given.example");
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    STRCMP_EQUAL(
+        "given.example",
+        static_cast<const char*>(ZephyrSocketFake_SetSockOptBytes(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME))
+    );
+}
+
+TEST(SolidSyslogZephyrLogger, APeerNameWithNoTerminatorIsCutToWhatTheFieldHolds)
+{
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TLS);
+    ZephyrLoggerApplicationFake_FillTlsPeerName('n');
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(SOLIDSYSLOG_MAX_HOST_SIZE - 1, ZephyrSocketFake_SetSockOptSize(ZSOCK_SOL_TLS, ZSOCK_TLS_HOSTNAME));
 }
 
 TEST(SolidSyslogZephyrLogger, ALogGivesTheServiceThreadsSemaphore)
@@ -343,7 +444,7 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadDoesNotWaitWhileThereIsMoreToDo)
 
 TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileARecordWaitsOnTheCollector)
 {
-    SolidSyslogZephyrLogger_SetHost("");
+    ZephyrLoggerApplicationFake_SetHost("");
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
 
     SolidSyslogZephyrLoggerThread_ServiceOnce();
@@ -353,25 +454,18 @@ TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileARecordW
     LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
 
-TEST(SolidSyslogZephyrLogger, NamingTheCollectorWakesTheServiceThread)
+// Nothing wakes the thread when the application's answer changes, so it looks again.
+TEST(SolidSyslogZephyrLogger, TheServiceThreadTriesAgainAfterAPauseWhileTheApplicationHasNotDecidedWhetherToCapture)
 {
-    SolidSyslogZephyrLogger_SetHost("late.test");
+    ZephyrLoggerApplicationFake_SetCaptureState(SOLIDSYSLOG_CAPTURE_UNDECIDED);
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ZephyrSemFake_Reset();
 
-    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
-}
+    SolidSyslogZephyrLoggerThread_ServiceOnce();
 
-TEST(SolidSyslogZephyrLogger, SettingTheCaptureStateWakesTheServiceThread)
-{
-    SolidSyslogZephyrLogger_SetCaptureState(SOLIDSYSLOG_CAPTURE_ON);
-
-    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
-}
-
-TEST(SolidSyslogZephyrLogger, SelectingATransportWakesTheServiceThread)
-{
-    SolidSyslogZephyrLogger_SelectTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP);
-
-    CALLED_FAKE(ZephyrSemFake_Give, ONCE);
+    CALLED_FAKE(ZephyrSemFake_Take, ONCE);
+    CHECK_FALSE(ZephyrSemFake_LastTakeWaitedForever());
+    LONGS_EQUAL(1000, ZephyrSemFake_LastTakeWaitMilliseconds());
 }
 
 TEST(SolidSyslogZephyrLogger, ARecordLoggedThroughTheChannelLeavesWithTheAppNameKconfigNames)

@@ -14,11 +14,13 @@ using namespace CososoTesting;
 #include "ZephyrClockFake.h"
 #include "ZephyrFlashFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
 
 // The build this suite is of: UDP alone, with a store directly on the flash
-// partition the devicetree chooses.
+// partition the devicetree chooses, which the logger uses without asking the
+// application whether it is ready.
 // Zephyr runs it before main.
 extern "C" int ZephyrInitFake_RunAPPLICATION(void);
 
@@ -37,8 +39,9 @@ TEST_GROUP(SolidSyslogZephyrLoggerFlashStore)
         // Eight blocks, each with room for the largest record.
         ZephyrFlashFake_SetPartition(0U, ZEPHYR_FLASH_FAKE_DEVICE_BYTES);
         ZephyrFlashFake_SetPageSizeFrom(0U, 4096U);
+        ZephyrLoggerApplicationFake_Reset();
+        ZephyrLoggerApplicationFake_SetHost("collector.test");
         (void) ZephyrInitFake_RunAPPLICATION();
-        SolidSyslogZephyrLogger_SetHost("collector.test");
     }
 
     void teardown() override
@@ -83,7 +86,6 @@ TEST(SolidSyslogZephyrLoggerFlashStore, ARecordTheCollectorDidNotTakeIsSentAfter
     ZephyrSocketFake_Reset();
 
     (void) ZephyrInitFake_RunAPPLICATION();
-    SolidSyslogZephyrLogger_SetHost("collector.test");
     ServiceUntilIdle();
 
     // Nothing has been logged since the restart, so what leaves was kept.
@@ -103,29 +105,4 @@ TEST(SolidSyslogZephyrLoggerFlashStore, AFullStoreKeepsTheBlocksKconfigAllowsAnd
 
     // A block is erased as it is taken, and under Oldest more would be.
     LONGS_EQUAL(3, ZephyrFlashFake_EraseCallCount());
-}
-
-TEST(SolidSyslogZephyrLoggerFlashStore, NothingReachesThePartitionWhileTheApplicationHoldsTheStoreNotReady)
-{
-    SolidSyslogZephyrLogger_SetStoreReady(false);
-
-    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
-    ServiceUntilIdle();
-
-    LONGS_EQUAL(0, ZephyrFlashFake_ReadCallCount());
-    LONGS_EQUAL(0, ZephyrFlashFake_WriteCallCount());
-    LONGS_EQUAL(0, ZephyrSocketFake_SendToCallCount());
-}
-
-TEST(SolidSyslogZephyrLoggerFlashStore, ARecordLoggedWhileTheStoreWasNotReadyIsWrittenOnceItIs)
-{
-    SolidSyslogZephyrLogger_SetStoreReady(false);
-    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
-    ServiceUntilIdle();
-
-    SolidSyslogZephyrLogger_SetStoreReady(true);
-    ServiceUntilIdle();
-
-    CHECK_TRUE(ZephyrFlashFake_WriteCallCount() > 0U);
-    LONGS_EQUAL(1, ZephyrSocketFake_SendToCallCount());
 }

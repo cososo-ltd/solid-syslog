@@ -19,8 +19,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  A handler reads these off event->Detail after matching event->Source. */
     enum SolidSyslogZephyrLoggerErrors
     {
-        /** SolidSyslogZephyrLogger_SelectTransport named a transport Kconfig
-         *  did not build. The transport in use is unchanged. */
+        /** The application's answer to SolidSyslogZephyrLogger_GetCollector
+         *  named a transport Kconfig did not build, or none at all. The
+         *  transport Kconfig names is used. Raised each time the logger takes
+         *  such an answer, which is once for each version of it. */
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT,
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_MAX /**< One past the last code; never emitted. Bounds the range for iteration. */
     };

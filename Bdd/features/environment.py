@@ -79,6 +79,9 @@ RECEIVED_TLS_LOG = "Bdd/output/received_tls.log"
 # device lands, and the only way to tell it arrived there rather than at the first.
 RECEIVED_TLS_B_LOG = "Bdd/output/received_tls_b.log"
 RECEIVED_MTLS_LOG = "Bdd/output/received_mtls.log"
+# A second UDP port of the same collector, where a device told to move while
+# it runs lands, and the only way to tell it went there.
+RECEIVED_UDP_B_LOG = "Bdd/output/received_udp_b.log"
 
 
 def clean_store_files():

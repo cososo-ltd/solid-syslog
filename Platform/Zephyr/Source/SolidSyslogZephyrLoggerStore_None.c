@@ -4,8 +4,6 @@
 
 #include "SolidSyslogZephyrLoggerPrivate.h"
 
-#include <stdbool.h>
-
 #include "SolidSyslogNullStore.h"
 
 #if !defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE)
@@ -17,12 +15,6 @@ struct SolidSyslogStore* SolidSyslogZephyrLoggerStore_Create(void)
 
 void SolidSyslogZephyrLoggerStore_Destroy(void)
 {
-}
-
-bool SolidSyslogZephyrLoggerStore_IsReady(void* context)
-{
-    (void) context;
-    return true;
 }
 
 #endif /* !CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE */
