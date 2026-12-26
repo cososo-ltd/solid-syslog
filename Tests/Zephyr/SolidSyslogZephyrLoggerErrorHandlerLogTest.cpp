@@ -17,6 +17,8 @@ extern "C"
 static const int32_t TEST_DETAIL = 2;
 static const int32_t TEST_NATIVE_CODE = -113;
 static const uint16_t TEST_UNNAMED_CATEGORY = 0x7FFFU;
+static const char* const TEST_LINE = "TestSource: BAD_CONFIG (1) TEST_DETAIL (2)";
+static const char* const TEST_LINE_WITH_NATIVE_CODE = "TestSource: BAD_CONFIG (1) TEST_DETAIL (2), native -113";
 
 static const char* NameTestDetail(int32_t detail)
 {
@@ -52,12 +54,14 @@ TEST_GROUP(SolidSyslogZephyrLoggerErrorHandlerLog)
 
 // clang-format on
 
-#define CHECK_LEVEL_FOR(level, severity)               \
-    {                                                  \
-        Report(severity);                              \
-        LONGS_EQUAL(level, ZephyrLogFake_LastLevel()); \
-        ReportWithNativeCode(severity);                \
-        LONGS_EQUAL(level, ZephyrLogFake_LastLevel()); \
+#define CHECK_LEVEL_FOR(level, severity)                                    \
+    {                                                                       \
+        Report(severity);                                                   \
+        LONGS_EQUAL(level, ZephyrLogFake_LastLevel());                      \
+        STRCMP_EQUAL(TEST_LINE, ZephyrLogFake_LastText());                  \
+        ReportWithNativeCode(severity);                                     \
+        LONGS_EQUAL(level, ZephyrLogFake_LastLevel());                      \
+        STRCMP_EQUAL(TEST_LINE_WITH_NATIVE_CODE, ZephyrLogFake_LastText()); \
     }
 
 TEST(SolidSyslogZephyrLoggerErrorHandlerLog, AFaultIsOneLineInZephyrsLog)
@@ -95,14 +99,14 @@ TEST(SolidSyslogZephyrLoggerErrorHandlerLog, TheLineNamesTheSourceTheCategoryAnd
 {
     Report(SOLIDSYSLOG_SEVERITY_ERROR);
 
-    STRCMP_EQUAL("TestSource: BAD_CONFIG (1) TEST_DETAIL (2)", ZephyrLogFake_LastText());
+    STRCMP_EQUAL(TEST_LINE, ZephyrLogFake_LastText());
 }
 
 TEST(SolidSyslogZephyrLoggerErrorHandlerLog, ANativeCodeIsAtTheEndOfTheLine)
 {
     ReportWithNativeCode(SOLIDSYSLOG_SEVERITY_ERROR);
 
-    STRCMP_EQUAL("TestSource: BAD_CONFIG (1) TEST_DETAIL (2), native -113", ZephyrLogFake_LastText());
+    STRCMP_EQUAL(TEST_LINE_WITH_NATIVE_CODE, ZephyrLogFake_LastText());
 }
 
 TEST(SolidSyslogZephyrLoggerErrorHandlerLog, ACategoryOrADetailWithNoNameIsItsNumberAlone)
