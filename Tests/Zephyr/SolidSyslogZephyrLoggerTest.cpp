@@ -254,8 +254,17 @@ TEST(SolidSyslogZephyrLogger, ARecordLoggedAfterTheHostChangesGoesToTheNewHost)
     STRCMP_EQUAL("second.test", ZephyrSocketFake_LastHost());
 }
 
-TEST(SolidSyslogZephyrLogger, TheApplicationIsAskedForItsCollectorAsTheLoggerIsCreated)
+// It may not have its answer as the logger is created, nor a handler for what the answer earns.
+TEST(SolidSyslogZephyrLogger, TheApplicationIsNotAskedForItsCollectorUntilARecordIsToBeSent)
 {
+    CALLED_FAKE(ZephyrLoggerApplicationFake_GetCollector, NEVER);
+}
+
+TEST(SolidSyslogZephyrLogger, TheApplicationIsAskedForItsCollectorBeforeTheFirstRecordIsSent)
+{
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
     CALLED_FAKE(ZephyrLoggerApplicationFake_GetCollector, ONCE);
 }
 
@@ -281,6 +290,8 @@ TEST(SolidSyslogZephyrLogger, TheVersionIsAskedForOnceForEachRecordOfferedToTheS
 
 TEST(SolidSyslogZephyrLogger, AChangeOfCollectorWaitsForItsVersionToMove)
 {
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
     ZephyrLoggerApplicationFake_SetHostAtTheSameVersion("second.test");
 
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);

@@ -63,7 +63,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     struct SolidSyslogZephyrLoggerCollector
     {
         /** One of the transports Kconfig built. One it did not build is
-         *  reported, and the transport Kconfig names is used. */
+         *  reported, and the transport Kconfig names is used, at the port
+         *  Kconfig names for it. */
         enum SolidSyslogZephyrLoggerTransport Transport;
         /** The collector, as a name or a numeric address, with its
          *  terminator. Empty says the device cannot send yet, and its
@@ -79,9 +80,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     };
 
     /** Yours to define; a build that does not define it does not link. The
-     *  logger calls it once as it is created, which is before main, and
-     *  again each time SolidSyslogZephyrLogger_GetCollectorVersion answers
-     *  with a number it has not seen. It keeps what the call leaves, so the
+     *  logger calls it before the first record it sends, and again each
+     *  time SolidSyslogZephyrLogger_GetCollectorVersion answers with a
+     *  number it has not seen. It keeps what the call leaves, so the
      *  four fields change together, and a record that was waiting goes to
      *  the collector the logger holds when it is sent. Called on the thread
      *  that services the logger, so what it reads has to be safe against

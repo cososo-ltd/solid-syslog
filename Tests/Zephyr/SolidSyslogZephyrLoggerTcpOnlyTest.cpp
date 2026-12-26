@@ -89,6 +89,10 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ARecordLeavesOverTheStreamWhenTheApplicatio
 
 TEST(SolidSyslogZephyrLoggerTcpOnly, TheCollectorIsHandedOverHoldingKconfigsTransportAndNothingElse)
 {
+    NameTheCollectorAndCapture();
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
     const struct SolidSyslogZephyrLoggerCollector* given = ZephyrLoggerApplicationFake_CollectorAsGiven();
 
     LONGS_EQUAL(SOLIDSYSLOG_ZEPHYR_LOGGER_TCP, given->Transport);
@@ -113,6 +117,39 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutIsReportedAndKconf
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT
     );
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
+
+// The handler an application installs in main is in place by the first send.
+TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutFromTheStartIsReportedAtTheFirstSend)
+{
+    SolidSyslogZephyrLogger_Destroy();
+    NameTheCollectorAndCapture();
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    (void) ZephyrInitFake_RunAPPLICATION();
+    ErrorHandlerFake_Install(nullptr);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    CHECK_ERROR_REPORTED_ONCE(
+        SOLIDSYSLOG_SEVERITY_ERROR,
+        &SolidSyslogZephyrLoggerErrorSource,
+        SOLIDSYSLOG_CAT_BAD_CONFIG,
+        SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT
+    );
+}
+
+// The port the application answered with was for the transport it asked for.
+TEST(SolidSyslogZephyrLoggerTcpOnly, KconfigsTransportUsedForOneTheBuildLeftOutGoesToKconfigsPort)
+{
+    NameTheCollectorAndCapture();
+    ZephyrLoggerApplicationFake_SetTransport(SOLIDSYSLOG_ZEPHYR_LOGGER_UDP);
+    ZephyrLoggerApplicationFake_SetPort(7514U);
+
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
+
+    LONGS_EQUAL(net_htons(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_TCP_PORT), ZephyrSocketFake_LastConnectAddress()->sin_port);
 }
 
 TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportThatIsNoneOfThemIsReportedAndKconfigsIsUsed)

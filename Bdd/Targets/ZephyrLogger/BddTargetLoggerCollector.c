@@ -16,8 +16,8 @@
 #include "SolidSyslogEndpoint.h"
 
 /* The harness's collector: a name where the board has a DNS server to ask,
- * otherwise an address. The logger asks before main() runs, so this is
- * there from the start. */
+ * otherwise an address. It is there from the start, so whenever the logger
+ * first asks it has an answer. */
 static char host[SOLIDSYSLOG_MAX_HOST_SIZE] = BDD_TARGET_COLLECTOR_HOST;
 /* 0 leaves the port to Kconfig. */
 static uint16_t port;
