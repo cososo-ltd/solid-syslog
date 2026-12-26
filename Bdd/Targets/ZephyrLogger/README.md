@@ -20,6 +20,7 @@ It is built without user mode, so the logger's channel is not part of it.
 | `boards/nucleo_f767zi.overlay` | ST's NUCLEO-F767ZI, as the [Zephyr BDD target](../Zephyr/README.md) describes it |
 | `store-flash-nucleo-f767zi.conf`, `store-flash-nucleo-f767zi.overlay`, `tls-nucleo-f767zi.conf` | With `store-flash.conf` and `tls.conf` on the NUCLEO-F767ZI, the last in place of `store-flash.overlay`: the store and its key on partitions of the board's W25Q128 flash, and the name the collector's certificate carries, since the board addresses the collector by its address |
 | `main.c` | The harness's console, and two of the functions the pack asks the application for: whether it captures, which `set capture` changes, and the timeQuality. `transport tls` and `transport mtls` both select the one TLS sender, which Kconfig made mutual or not |
+| `BddTargetLoggerStructuredData.c` | The one element the application adds to every record, `[location@32473 site="Test bench"]`, which the logger asks for as it is created |
 | `BddTargetLoggerCollector.c` | The collector the application answers the logger with, which `set host`, `set port`, `set transport`, `set tls-port` and `set tls-name` change. `set collector HOST:PORT` moves the host and the port in one change |
 | `store-files.conf`, `store-files.overlay` | A second build: the store in files on LittleFS over the target's disk, sealed with HMAC-SHA256 |
 | `store-flash.conf`, `store-flash.overlay` | A third build: the store directly on a flash partition, sealed with AES-256-GCM |

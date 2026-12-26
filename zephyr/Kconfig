@@ -502,6 +502,18 @@ config SOLIDSYSLOG_LOGGER_TIME_QUALITY
 	  defines SolidSyslogZephyrLogger_GetTimeQuality, and a build without
 	  that function does not link.
 
+config SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT
+	int "Structured data elements the application adds to every record"
+	default 0
+	range 0 255
+	help
+	  How many sources of structured data of its own the application
+	  adds to every record, after the logger's. The logger asks for each
+	  as it is created, by calling
+	  SolidSyslogZephyrLogger_GetStructuredData with its index, which the
+	  application defines, and a build that counts any and does not
+	  define that function does not link. With 0 nothing is asked for.
+
 config SOLIDSYSLOG_LOGGER_THREAD
 	bool "Service thread"
 	default y
