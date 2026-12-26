@@ -23,6 +23,7 @@ target_sources(app PRIVATE
     BddTargetLoggerKey_None.c
     BddTargetLoggerKeyAttributes_AesGcm.c
     BddTargetLoggerKeyAttributes_HmacSha256.c
+    BddTargetLoggerStructuredData.c
     ../Zephyr/BddTargetBoard.c
     ../Common/BddTargetCustomSd.c
     ../Common/BddTargetErrorText.c

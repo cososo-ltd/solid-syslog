@@ -73,6 +73,9 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerCapture_Asked.c
     SolidSyslogZephyrLoggerChannel.c
     SolidSyslogZephyrLoggerChannel_None.c
+    SolidSyslogZephyrLoggerErrorHandler_Application.c
+    SolidSyslogZephyrLoggerErrorHandler_Log.c
+    SolidSyslogZephyrLoggerErrorHandler_None.c
     SolidSyslogZephyrLoggerErrorsName.c
     SolidSyslogZephyrLoggerOrigin.c
     SolidSyslogZephyrLoggerOrigin_None.c
@@ -87,6 +90,8 @@ set(SOLIDSYSLOG_ZEPHYR_LOGGER_SOURCES
     SolidSyslogZephyrLoggerStoreReadiness_Always.c
     SolidSyslogZephyrLoggerStoreReadiness_Asked.c
     SolidSyslogZephyrLoggerStore_None.c
+    SolidSyslogZephyrLoggerStructuredData_Asked.c
+    SolidSyslogZephyrLoggerStructuredData_None.c
     SolidSyslogZephyrLoggerTcp.c
     SolidSyslogZephyrLoggerTcp_None.c
     SolidSyslogZephyrLoggerThread.c

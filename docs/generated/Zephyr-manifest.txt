@@ -35,6 +35,9 @@ Platform/Zephyr/Source/SolidSyslogZephyrLoggerCapture_Always.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerCapture_Asked.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerChannel.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerChannel_None.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerErrorHandler_Application.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerErrorHandler_Log.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerErrorHandler_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerErrorsName.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerOrigin.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerOrigin_None.c
@@ -49,6 +52,8 @@ Platform/Zephyr/Source/SolidSyslogZephyrLoggerStorePolicy_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerStoreReadiness_Always.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerStoreReadiness_Asked.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerStore_None.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStructuredData_Asked.c
+Platform/Zephyr/Source/SolidSyslogZephyrLoggerStructuredData_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerTcp.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerTcp_None.c
 Platform/Zephyr/Source/SolidSyslogZephyrLoggerThread.c
