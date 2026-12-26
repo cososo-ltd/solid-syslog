@@ -1506,7 +1506,9 @@ def step_check_language(context, value):
 @then('the structured data contains site "{value}"')
 def step_check_site(context, value):
     sd = context.fields.get("STRUCTURED_DATA", "")
-    match = re.search(r'site="([^"]*)"', sd)
+    # A PARAM-NAME follows a space (RFC 5424 section 6.3.3), so one that only ends
+    # in "site" is not it.
+    match = re.search(r'\ssite="([^"]*)"', sd)
     assert match, (
         f"No site found in structured data: {sd}"
     )
