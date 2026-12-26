@@ -581,7 +581,7 @@ TEST(SolidSyslogZephyrLogger, TheRecordCarriesTheApplicationsStructuredDataAfter
 {
     std::string sdata = SentField(SYSLOG_FIELD_SDATA);
 
-    std::string expectedEnd = "enterpriseId=\"32473\"][first@32473 detail=\"one\"][second@32473 detail=\"two\"]";
+    std::string expectedEnd = R"(enterpriseId="32473"][first@32473 detail="one"][second@32473 detail="two"])";
     CHECK_TRUE(sdata.size() >= expectedEnd.size());
     STRCMP_EQUAL(expectedEnd.c_str(), sdata.substr(sdata.size() - expectedEnd.size()).c_str());
 }
