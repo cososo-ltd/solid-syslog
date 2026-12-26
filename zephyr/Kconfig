@@ -555,8 +555,9 @@ choice SOLIDSYSLOG_LOGGER_ERROR_HANDLER_CHOICE
 	help
 	  The error handler the logger installs before it creates anything,
 	  so that a fault met while the logger is created, which is before
-	  main, is reported too. SolidSyslogError.h describes what a handler
-	  receives.
+	  main, is reported too. A build without Zephyr's logging defaults
+	  to none, and SolidSyslog's faults are then silent.
+	  SolidSyslogError.h describes what a handler receives.
 
 config SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG
 	bool "Zephyr's log"

@@ -100,15 +100,17 @@ Each symbol under `SOLIDSYSLOG_LOGGER` says in its help what it chooses.
   [Logging from user mode](#logging-from-user-mode) describes.
 - The logger is created at the `APPLICATION` initialisation level. A call to
   `SolidSyslogZephyrLogger_Get` before that returns `NULL`.
-- The logger installs an error handler before it creates anything, so a fault
-  met while it is created is reported too. In a build with Zephyr's logging,
-  `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG` is the default, and each fault
-  is a line in Zephyr's log from the module `solidsyslog`, at the level its
-  severity maps to. With `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_APPLICATION`
-  the application defines `SolidSyslogZephyrLogger_HandleError`, and a build
-  without it does not link. `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_NONE`
-  installs none, and a handler the application then installs in `main` misses
-  what was reported while the logger was created.
+- The logger installs the error handler Kconfig chooses before it creates
+  anything, so a fault met while it is created is reported too. In a build
+  with Zephyr's logging, `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG` is the
+  default, and each fault is a line in Zephyr's log from the module
+  `solidsyslog`, at the level its severity maps to. With
+  `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_APPLICATION` the application
+  defines `SolidSyslogZephyrLogger_HandleError`, and a build without it does
+  not link. `CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_NONE` installs none, and
+  is the default in a build without Zephyr's logging: every fault is then
+  silent until the application installs a handler, and one installed in
+  `main` misses what was reported while the logger was created.
 - The pool sizes default to what the logger itself draws. An application that
   creates more of a class beside it raises that class's pool size.
 
@@ -620,9 +622,11 @@ and an overflow there shows as a fault at boot and not as a PSA status.
 
 ## When it does not work
 
-The logger from `prj.conf` installs an error handler before it creates
-anything, as [A logger from prj.conf](#a-logger-from-prjconf) describes. A
-logger you wire yourself needs one installed before its first `Create`.
+Have an error handler in place before anything is created. The logger from
+`prj.conf` installs the one Kconfig chooses, and a build without Zephyr's
+logging chooses none unless you say otherwise, as
+[A logger from prj.conf](#a-logger-from-prjconf) describes. A logger you wire
+yourself needs one installed before its first `Create`.
 [Error severity](../../error-severity.md) says what each level is telling you.
 [When it does not work](index.md#when-it-does-not-work) lists what this pack
 reports and what it cannot.
