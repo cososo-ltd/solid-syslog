@@ -7,11 +7,13 @@
  *  is settled when the application is built is in Kconfig. What is known only
  *  once the device runs the logger asks for, by calling the functions this
  *  header declares, which the application defines under these names. The
- *  application holds each answer and the logger holds no copy to be kept in
- *  step. An answer that changes needs no call to say so: the logger asks
- *  again before it next sends, and its service thread looks each second
- *  while a record waits. Every function here is the application's to define;
- *  the pack defines none of them. */
+ *  application holds each answer, and one that changes needs no call to say
+ *  so: the logger asks again before it next sends, and its service thread
+ *  looks each second while a record waits. The collector is the one answer
+ *  the logger keeps between askings, and
+ *  SolidSyslogZephyrLogger_GetCollectorVersion is how it learns to ask
+ *  again. Every function here is the application's to define; the pack
+ *  defines none of them. */
 #ifndef SOLIDSYSLOGZEPHYRLOGGERAPPLICATION_H
 #define SOLIDSYSLOGZEPHYRLOGGERAPPLICATION_H
 
