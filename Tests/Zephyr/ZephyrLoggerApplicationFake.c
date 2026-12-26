@@ -34,9 +34,8 @@ void ZephyrLoggerApplicationFake_SetHost(const char* host)
 
 static void Keep(char* field, const char* text)
 {
-    size_t length = strlen(text);
     (void) memset(field, 0, sizeof(applicationFakeDecided.Host));
-    (void) memcpy(field, text, length);
+    (void) memcpy(field, text, strlen(text) + 1U);
 }
 
 void ZephyrLoggerApplicationFake_SetPort(uint16_t port)

@@ -302,6 +302,8 @@ TEST(SolidSyslogZephyrLogger, AChangeOfCollectorWaitsForItsVersionToMove)
 
 TEST(SolidSyslogZephyrLogger, EverythingAboutTheCollectorChangesTogetherWhenItsVersionMoves)
 {
+    SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
+    ServiceUntilIdle();
     ZephyrLoggerApplicationFake_SetHostAtTheSameVersion("second.test");
     ZephyrLoggerApplicationFake_SetPort(7514U);
 
