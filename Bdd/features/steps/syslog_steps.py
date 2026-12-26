@@ -15,6 +15,7 @@ from environment import (
     RECEIVED_MTLS_LOG,
     RECEIVED_TCP_LOG,
     RECEIVED_TLS_B_LOG,
+    RECEIVED_UDP_B_LOG,
     RECEIVED_TLS_LOG,
     RECEIVED_UDP_LOG,
     STORE_FILE_PATH,
@@ -52,7 +53,13 @@ PER_TRANSPORT_LOG_SYSLOG_NG = {
     "tls": RECEIVED_TLS_LOG,
     "tls_b": RECEIVED_TLS_B_LOG,
     "mtls": RECEIVED_MTLS_LOG,
+    # The syslog-ng oracle alone listens here: no lane the OTel oracle serves
+    # has a target that is told its collector's port while it runs.
+    "udp_b": RECEIVED_UDP_B_LOG,
 }
+
+# The collector's second UDP port, as Bdd/syslog-ng/syslog-ng.conf has it.
+SECOND_UDP_PORT = 5515
 
 # OTel runner writes a per-transport file per receiver (Bdd/otel/config.yaml
 # pipeline `logs/<transport>` → exporter `file/<transport>`). Lets the
@@ -970,6 +977,14 @@ def step_client_forgets_collector(context):
 @when('the client names the collector "{host}"')
 def step_client_names_collector(context, host):
     set_collector(context, host)
+
+
+@when('the client moves the collector to "{host}" at its second UDP port')
+def step_client_moves_collector(context, host):
+    """Host and port in one change, so the target's collector moves once."""
+    setting = f"set collector {host}:{SECOND_UDP_PORT}"
+    reply = send_command(context.interactive_process, setting)
+    assert "set: invalid" not in reply, f"BDD target refused `{setting}`: {reply}"
 
 
 def run_isolated_caller(context, request):

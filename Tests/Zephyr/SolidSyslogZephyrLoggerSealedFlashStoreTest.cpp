@@ -69,7 +69,7 @@ TEST(SolidSyslogZephyrLoggerSealedFlashStore, ARecordIsEncryptedUnderTheKeyKconf
     LONGS_EQUAL(0x30000002, ZephyrPsaFake_LastAeadEncrypt()->Key);
 }
 
-TEST(SolidSyslogZephyrLoggerSealedFlashStore, NothingReachesThePartitionWhileTheApplicationAnswersThatTheStoreIsNotReady)
+TEST(SolidSyslogZephyrLoggerSealedFlashStore, NothingReachesThePartitionWhileTheStoreIsNotReady)
 {
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();
@@ -79,7 +79,7 @@ TEST(SolidSyslogZephyrLoggerSealedFlashStore, NothingReachesThePartitionWhileThe
     LONGS_EQUAL(0, ZephyrSocketFake_SendToCallCount());
 }
 
-TEST(SolidSyslogZephyrLoggerSealedFlashStore, ARecordLoggedWhileTheStoreWasNotReadyIsWrittenOnceTheApplicationAnswersThatItIs)
+TEST(SolidSyslogZephyrLoggerSealedFlashStore, ARecordLoggedWhileTheStoreWasNotReadyIsWrittenOnceItIs)
 {
     SolidSyslog_Log(SolidSyslogZephyrLogger_Get(), &message);
     ServiceUntilIdle();

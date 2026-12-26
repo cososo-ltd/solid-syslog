@@ -7,8 +7,8 @@
  * One source file for a build whose Kconfig seals the store, and one for a
  * build that does not. */
 
-/* Puts the key under the id Kconfig names where PSA does not already hold it,
- * then tells the logger its store is ready. */
+/* Puts the key under the id Kconfig names where PSA does not already hold it.
+ * From then the application answers the logger that its store is ready. */
 void BddTargetLoggerKey_Provision(void);
 
 /* `set key withheld` destroys the key and `set key available` imports it

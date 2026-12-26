@@ -5,6 +5,7 @@
 #include "BddTargetLoggerKey.h"
 
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
 
 #if defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_HMAC_SHA256) || \
     defined(CONFIG_SOLIDSYSLOG_ZEPHYR_LOGGER_STORE_POLICY_AES_GCM)
@@ -24,6 +25,10 @@ enum
     DEMO_KEY_BYTE = 0x5A
 };
 
+/* What the application answers when the logger asks whether its store is
+ * ready: not until the key has been looked for, and then whether it is held. */
+static atomic_t storeIsReady = ATOMIC_INIT(0);
+
 static bool IsHeld(void);
 static void Import(void);
 
@@ -34,7 +39,12 @@ void BddTargetLoggerKey_Provision(void)
     {
         Import();
     }
-    SolidSyslogZephyrLogger_SetStoreReady(IsHeld());
+    (void) atomic_set(&storeIsReady, (atomic_val_t) IsHeld());
+}
+
+bool SolidSyslogZephyrLogger_IsStoreReady(void)
+{
+    return atomic_get(&storeIsReady) != 0;
 }
 
 static bool IsHeld(void)
