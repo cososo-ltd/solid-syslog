@@ -101,8 +101,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     /** Yours to define, in a build whose Kconfig turns the timeQuality
      *  element on; a build that does not define it does not link. The logger
-     *  calls it for each record, on the thread that logs, to ask how far the
-     *  clock is to be trusted. SolidSyslogTimeQuality.h has the fields. */
+     *  calls it as each record is made, to ask how far the clock is to be
+     *  trusted. A record is made on the thread that logs it, and one of the
+     *  logger's own on the thread that services it, so the calls can
+     *  overlap. SolidSyslogTimeQuality.h has the fields. */
     void SolidSyslogZephyrLogger_GetTimeQuality(struct SolidSyslogTimeQuality * timeQuality);
 
     /** Yours to define, in a build whose Kconfig counts structured data of
@@ -112,11 +114,11 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  which is before main, and every record then carries what it answered
      *  with, after the logger's own elements and in index order. Each object
      *  has to exist by then and for as long as the logger does. Its Format
-     *  runs for each record, on the thread that logs, so what it writes is
-     *  read when the record is made. A NULL is reported as
-     *  SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING, and records
-     *  go without that element. SolidSyslogStructuredDataDefinition.h has
-     *  the object. */
+     *  runs as each record is made, so what it writes is read then. A NULL
+     *  is reported as SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_STRUCTURED_DATA_MISSING,
+     *  and records go without that element.
+     *  SolidSyslogStructuredDataDefinition.h has the object, and says which
+     *  threads its Format runs on. */
     struct SolidSyslogStructuredData* SolidSyslogZephyrLogger_GetStructuredData(size_t index);
 
     /** Yours to define, in a build whose Kconfig gives SolidSyslog's faults

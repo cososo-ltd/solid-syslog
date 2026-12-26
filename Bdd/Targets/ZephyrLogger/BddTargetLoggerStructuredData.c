@@ -27,7 +27,7 @@ struct SolidSyslogStructuredData* SolidSyslogZephyrLogger_GetStructuredData(size
     return &location;
 }
 
-/* Runs for each record, on the thread that logs. */
+/* Runs as each record is made. */
 static void FormatLocation(struct SolidSyslogStructuredData* base, struct SolidSyslogSdElement* element)
 {
     (void) base;
