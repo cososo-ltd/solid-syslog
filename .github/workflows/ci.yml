@@ -1252,6 +1252,13 @@ jobs:
           '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name'
           '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=extern const k_tid_t name'
           '-DSYS_INIT(function,level,priority)='
+          '-DLOG_MODULE_REGISTER(name,level)=extern const int name'
+          '-DLOG_ERR(...)=(void) printk(__VA_ARGS__)'
+          '-DLOG_WRN(...)=(void) printk(__VA_ARGS__)'
+          '-DLOG_INF(...)=(void) printk(__VA_ARGS__)'
+          '-DLOG_DBG(...)=(void) printk(__VA_ARGS__)'
+          -DCONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=1
+          -DCONFIG_SOLIDSYSLOG_LOGGER_LOG_LEVEL=3
           -DCONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE=1
           -DCONFIG_SOLIDSYSLOG_LOGGER_STORE=1
           -DCONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH=1
@@ -1343,7 +1350,9 @@ jobs:
       # The CONFIG_SOLIDSYSLOG_LOGGER_ values are a Kconfig with every
       # optional part of the Zephyr logger on, so that each pair of source
       # files is scanned as the part and not as its absence, and the Zephyr
-      # macros that define an object are given a shape Cppcheck can read.
+      # macros that define an object or write to Zephyr's log are given a
+      # shape Cppcheck can read. Of the three error handlers the one that
+      # writes to the log is scanned.
       # ----------------------------------------------------------------
 
       - name: Run cppcheck-misra
@@ -1408,6 +1417,13 @@ jobs:
             '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name' \
             '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=extern const k_tid_t name' \
             '-DSYS_INIT(function,level,priority)=' \
+            '-DLOG_MODULE_REGISTER(name,level)=extern const int name' \
+            '-DLOG_ERR(...)=(void) printk(__VA_ARGS__)' \
+            '-DLOG_WRN(...)=(void) printk(__VA_ARGS__)' \
+            '-DLOG_INF(...)=(void) printk(__VA_ARGS__)' \
+            '-DLOG_DBG(...)=(void) printk(__VA_ARGS__)' \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=1 \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_LOG_LEVEL=3 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_STORE=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH=1 \
@@ -1524,6 +1540,13 @@ jobs:
             '-DK_SEM_DEFINE(name,initial,limit)=struct k_sem name' \
             '-DK_THREAD_DEFINE(name,stack,entry,p1,p2,p3,priority,options,delay)=extern const k_tid_t name' \
             '-DSYS_INIT(function,level,priority)=' \
+            '-DLOG_MODULE_REGISTER(name,level)=extern const int name' \
+            '-DLOG_ERR(...)=(void) printk(__VA_ARGS__)' \
+            '-DLOG_WRN(...)=(void) printk(__VA_ARGS__)' \
+            '-DLOG_INF(...)=(void) printk(__VA_ARGS__)' \
+            '-DLOG_DBG(...)=(void) printk(__VA_ARGS__)' \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=1 \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_LOG_LEVEL=3 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_ASKS_CAPTURE_STATE=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_STORE=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_STORE_FLASH=1 \
@@ -2940,6 +2963,16 @@ jobs:
         run: >
           west build -b native_sim/native/64 -d build/zephyr-logger-flash-native-sim Bdd/Targets/ZephyrLogger
           -- "-DEXTRA_CONF_FILE=store-flash.conf;store-flash-native-sim.conf;tls.conf;mtls.conf"
+
+      # The BDD target gives SolidSyslog's faults to its own function, so
+      # nothing else builds the handler an application gets by default, which
+      # writes them to Zephyr's log.
+      - name: Build the Kconfig-wired Zephyr BDD target with the faults in Zephyr's log
+        run: |
+          west build -b mps2/an385 -d build/zephyr-logger-log-mps2-an385 Bdd/Targets/ZephyrLogger \
+            -- -DCONFIG_LOG=y -DCONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=y
+          grep -q '^CONFIG_SOLIDSYSLOG_LOGGER_ERROR_HANDLER_LOG=y$' build/zephyr-logger-log-mps2-an385/zephyr/.config \
+            || { echo "::error::the build did not take the handler that writes to Zephyr's log"; exit 1; }
 
       - name: Build the Zephyr BDD target for mps2/an385
         run: west build -b mps2/an385 -d build/zephyr-mps2-an385 Bdd/Targets/Zephyr
