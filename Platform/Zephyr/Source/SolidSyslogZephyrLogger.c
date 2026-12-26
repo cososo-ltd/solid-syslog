@@ -140,6 +140,7 @@ const char* SolidSyslogZephyrLogger_GetTlsPeerName(void)
 static int ZephyrLogger_Init(void)
 {
     static uint8_t ring[SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES((size_t) CONFIG_SOLIDSYSLOG_LOGGER_BUFFER_MESSAGES)];
+    SolidSyslogZephyrLoggerErrorHandler_Install();
     ZephyrLogger_Mutex = SolidSyslogZephyrMutex_Create();
     ZephyrLogger_RingBuffer = SolidSyslogCircularBuffer_Create(
         ZephyrLogger_Mutex,

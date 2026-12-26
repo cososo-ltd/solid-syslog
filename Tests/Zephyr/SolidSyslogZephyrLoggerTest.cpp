@@ -12,6 +12,8 @@ using namespace CososoTesting;
 
 #include "ErrorHandlerFake.h"
 #include "SolidSyslog.h"
+#include "SolidSyslogError.h"
+#include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogBufferCategories.h"
 #include "SolidSyslogChannel.h"
 #include "SolidSyslogPrival.h"
@@ -532,4 +534,17 @@ TEST(SolidSyslogZephyrLogger, ThereIsNoLoggerAfterDestroy)
     POINTERS_EQUAL(nullptr, SolidSyslogZephyrLogger_GetChannel());
 
     (void) ZephyrInitFake_RunAPPLICATION();
+}
+
+// This build has the logger install no handler, so the one the application
+// installed before the logger was created is still in place after.
+TEST(SolidSyslogZephyrLogger, WithNoHandlerChosenTheLoggerLeavesTheOneInPlace)
+{
+    SolidSyslogZephyrLogger_Destroy();
+    ErrorHandlerFake_Install(nullptr);
+
+    (void) ZephyrInitFake_RunAPPLICATION();
+    SolidSyslog_Error(SOLIDSYSLOG_SEVERITY_ERROR, nullptr, SOLIDSYSLOG_CAT_BAD_CONFIG, 0);
+
+    LONGS_EQUAL(1, ErrorHandlerFake_HandleCallCount());
 }

@@ -19,9 +19,12 @@ using namespace CososoTesting;
 #include "SolidSyslogZephyrLogger.h"
 #include "SolidSyslogZephyrLoggerApplication.h"
 #include "SolidSyslogZephyrLoggerErrors.h"
+#include "SolidSyslogZephyrMutex.h"
+#include "SolidSyslogZephyrMutexErrors.h"
 #include "SyslogFieldParser.h"
 #include "ZephyrClockFake.h"
 #include "ZephyrKernelFake.h"
+#include "ZephyrLoggerApplicationErrorFake.h"
 #include "ZephyrLoggerApplicationFake.h"
 #include "ZephyrMutexFake.h"
 #include "ZephyrSocketFake.h"
@@ -118,6 +121,29 @@ TEST(SolidSyslogZephyrLoggerTcpOnly, ATransportTheBuildLeftOutIsReportedAndKconf
         SOLIDSYSLOG_ZEPHYR_LOGGER_ERROR_TRANSPORT_NOT_BUILT
     );
     CHECK_TRUE(ZephyrSocketFake_SendAllCallCount() > 0U);
+}
+
+// The logger installs the application's handler before it creates anything:
+// the mutex is the first thing it creates, and here there is none left.
+TEST(SolidSyslogZephyrLoggerTcpOnly, AFaultMetWhileTheLoggerIsCreatedReachesTheApplication)
+{
+    SolidSyslogZephyrLogger_Destroy();
+    SolidSyslog_SetErrorHandler(nullptr, nullptr);
+    struct SolidSyslogMutex* held[SOLIDSYSLOG_MUTEX_POOL_SIZE];
+    for (auto& mutex : held)
+    {
+        mutex = SolidSyslogZephyrMutex_Create();
+    }
+    ZephyrLoggerApplicationErrorFake_Reset();
+
+    (void) ZephyrInitFake_RunAPPLICATION();
+
+    POINTERS_EQUAL(&SolidSyslogZephyrMutexErrorSource, ZephyrLoggerApplicationErrorFake_FirstSource());
+    LONGS_EQUAL(SOLIDSYSLOG_CAT_POOL_EXHAUSTED, ZephyrLoggerApplicationErrorFake_FirstCategory());
+    for (auto& mutex : held)
+    {
+        SolidSyslogZephyrMutex_Destroy(mutex);
+    }
 }
 
 // The handler an application installs in main is in place by the first send.

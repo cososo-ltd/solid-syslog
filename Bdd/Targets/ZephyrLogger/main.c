@@ -53,7 +53,6 @@ static const char DEFAULT_HOST[] = BDD_TARGET_COLLECTOR_HOST;
  * thread that logs and the service thread both ask. */
 static atomic_t captureState = ATOMIC_INIT(SOLIDSYSLOG_CAPTURE_ON);
 
-static void ReportError(void* context, const struct SolidSyslogErrorEvent* event);
 static void OnSwitch(const char* name);
 static bool OnSet(const char* name, const char* value);
 static bool SetCapture(const char* value);
@@ -62,7 +61,6 @@ static unsigned long UnusedStackBytes(k_tid_t thread);
 int main(void)
 {
     BddTargetBoard_Init();
-    SolidSyslog_SetErrorHandler(ReportError, NULL);
     BddTargetMessageSettings_Reset(DEFAULT_HOST);
     BddTargetLoggerTls_Register();
     BddTargetLoggerVolume_Mount();
@@ -111,10 +109,11 @@ bool BddTargetIsolatedCaller_IsAtFault(const char* reason)
 /* Runs on whichever thread reported, the service thread included, so it
  * leaves in one write() and never touches stdio. Detail codes are per-class,
  * so a report from the TLS stream is marked: a step has to know where one
- * came from before it reads its detail as a portable code. */
-static void ReportError(void* context, const struct SolidSyslogErrorEvent* event)
+ * came from before it reads its detail as a portable code. Kconfig has the
+ * logger give SolidSyslog's faults to the application, and install this
+ * before it creates anything. */
+void SolidSyslogZephyrLogger_HandleError(const struct SolidSyslogErrorEvent* event)
 {
-    (void) context;
     const char* sourceName = (event->Source != NULL) ? event->Source->Name : "<unknown>";
     const char* role = (event->Source == &SolidSyslogZephyrStreamTlsErrorSource) ? "role=tls " : "";
     char line[REPORT_LINE_CAPACITY];
