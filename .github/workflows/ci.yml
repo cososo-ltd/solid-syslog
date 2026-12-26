@@ -1240,6 +1240,7 @@ jobs:
           -DCONFIG_SOLIDSYSLOG_LOGGER_TLS_PEER_NAME_CHECK=1
           -DCONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT=0
           -DCONFIG_SOLIDSYSLOG_LOGGER_BUFFER_MESSAGES=8
+          -DCONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=1
           -DCONFIG_SOLIDSYSLOG_LOGGER_DISCARD_POLICY=0
           -DCONFIG_SOLIDSYSLOG_LOGGER_INIT_PRIORITY=90
           -DCONFIG_SOLIDSYSLOG_LOGGER_THREAD_STACK_SIZE=4096
@@ -1405,6 +1406,7 @@ jobs:
             -DCONFIG_SOLIDSYSLOG_LOGGER_TLS_PEER_NAME_CHECK=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT=0 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_BUFFER_MESSAGES=8 \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_DISCARD_POLICY=0 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_INIT_PRIORITY=90 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_THREAD_STACK_SIZE=4096 \
@@ -1528,6 +1530,7 @@ jobs:
             -DCONFIG_SOLIDSYSLOG_LOGGER_TLS_PEER_NAME_CHECK=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_DEFAULT_TRANSPORT=0 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_BUFFER_MESSAGES=8 \
+            -DCONFIG_SOLIDSYSLOG_LOGGER_STRUCTURED_DATA_COUNT=1 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_DISCARD_POLICY=0 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_INIT_PRIORITY=90 \
             -DCONFIG_SOLIDSYSLOG_LOGGER_THREAD_STACK_SIZE=4096 \
@@ -1778,7 +1781,7 @@ jobs:
           ORACLE_FORMAT: otel-jsonl
         run: >
           behave --junit --junit-directory Bdd/junit
-          --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown'
+          --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown and not @application_sd'
           Bdd/features/
 
       - name: BDD Test Report (Windows)
