@@ -41,6 +41,17 @@ static bool PosixDualStackResolver_Resolve(
     uint16_t port,
     struct SolidSyslogAddress* result
 );
+static bool PosixDualStackResolver_LookUp(
+    enum SolidSyslogTransport transport,
+    const char* host,
+    struct addrinfo** answers
+);
+static bool PosixDualStackResolver_GetAddrInfo(
+    enum SolidSyslogTransport transport,
+    const char* host,
+    int flags,
+    struct addrinfo** answers
+);
 static int PosixDualStackResolver_MapTransport(enum SolidSyslogTransport transport);
 static bool PosixDualStackResolver_StorePreferred(
     const struct addrinfo* answers,
@@ -81,24 +92,53 @@ static bool PosixDualStackResolver_Resolve(
 {
     (void) base;
 
-    /* Both families in one lookup, but only those the device has an address
-     * in: a device with no IPv4 address is then not handed an IPv4 answer it
-     * could never send to. */
-    struct addrinfo hints = {0};
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = PosixDualStackResolver_MapTransport(transport);
-    hints.ai_flags = AI_ADDRCONFIG;
-
     struct addrinfo* answers = NULL;
     bool resolved = false;
 
-    if (getaddrinfo(host, NULL, &hints, &answers) == GETADDRINFO_SUCCESS)
+    if (PosixDualStackResolver_LookUp(transport, host, &answers))
     {
         resolved = PosixDualStackResolver_StorePreferred(answers, port, result);
         freeaddrinfo(answers);
     }
 
     return resolved;
+}
+
+/* A literal is taken as written. A name is looked up only in the families the
+ * device has an address in, so a device with no IPv4 address is not handed an
+ * IPv4 answer it could never send to. That filter is kept from a literal
+ * because it counts no loopback address: it would refuse 127.0.0.1 on a device
+ * whose other addresses are all IPv6, and ::1 on one whose are all IPv4. */
+static bool PosixDualStackResolver_LookUp(
+    enum SolidSyslogTransport transport,
+    const char* host,
+    struct addrinfo** answers
+)
+{
+    bool found = PosixDualStackResolver_GetAddrInfo(transport, host, AI_NUMERICHOST, answers);
+
+    if (!found)
+    {
+        found = PosixDualStackResolver_GetAddrInfo(transport, host, AI_ADDRCONFIG, answers);
+    }
+
+    return found;
+}
+
+/* Both families in one lookup. */
+static bool PosixDualStackResolver_GetAddrInfo(
+    enum SolidSyslogTransport transport,
+    const char* host,
+    int flags,
+    struct addrinfo** answers
+)
+{
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = PosixDualStackResolver_MapTransport(transport);
+    hints.ai_flags = flags;
+
+    return getaddrinfo(host, NULL, &hints, answers) == GETADDRINFO_SUCCESS;
 }
 
 static int PosixDualStackResolver_MapTransport(enum SolidSyslogTransport transport)

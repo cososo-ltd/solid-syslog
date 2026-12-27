@@ -62,6 +62,12 @@ TEST_GROUP(SolidSyslogPosixDualStackResolver)
         return SolidSyslogResolver_Resolve(resolver, transport, TEST_HOST, port, result);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the host was looked up resolves for that alone
+    bool ResolveHost(const char* host) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, result);
+    }
+
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     const struct sockaddr_in* Ipv4Result() const
     {
@@ -99,8 +105,42 @@ TEST(SolidSyslogPosixDualStackResolver, CreateDestroyWorksWithoutCrashing)
 TEST(SolidSyslogPosixDualStackResolver, GetAddrInfoCalledWithHostArgument)
 {
     Resolve();
-    CALLED_FAKE(SocketFake_GetAddrInfo, ONCE);
     STRCMP_EQUAL(TEST_HOST, SocketFake_LastGetAddrInfoHostname());
+}
+
+TEST(SolidSyslogPosixDualStackResolver, AnIpv6LiteralIsLookedUpAsWritten)
+{
+    ResolveHost(TEST_IPV6_ADDRESS);
+    LONGS_EQUAL(AI_NUMERICHOST, SocketFake_LastGetAddrInfoFlags());
+}
+
+TEST(SolidSyslogPosixDualStackResolver, AnIpv4LiteralIsLookedUpAsWritten)
+{
+    ResolveHost(TEST_IPV4_ADDRESS);
+    LONGS_EQUAL(AI_NUMERICHOST, SocketFake_LastGetAddrInfoFlags());
+}
+
+TEST(SolidSyslogPosixDualStackResolver, AZonedLiteralIsLookedUpAsWritten)
+{
+    ResolveHost(TEST_ZONED_IPV6_ADDRESS);
+    LONGS_EQUAL(AI_NUMERICHOST, SocketFake_LastGetAddrInfoFlags());
+}
+
+TEST(SolidSyslogPosixDualStackResolver, ALiteralIsLookedUpOnce)
+{
+    ResolveHost(TEST_IPV6_ADDRESS);
+    CALLED_FAKE(SocketFake_GetAddrInfo, ONCE);
+}
+
+TEST(SolidSyslogPosixDualStackResolver, ANameIsLookedUpOnceItIsFoundNotToBeALiteral)
+{
+    Resolve();
+    CALLED_FAKE(SocketFake_GetAddrInfo, TWICE);
+}
+
+TEST(SolidSyslogPosixDualStackResolver, ALiteralResolvesToItself)
+{
+    CHECK_TRUE(ResolveHost(TEST_IPV4_ADDRESS));
 }
 
 TEST(SolidSyslogPosixDualStackResolver, AsksForEitherFamily)
@@ -109,7 +149,7 @@ TEST(SolidSyslogPosixDualStackResolver, AsksForEitherFamily)
     LONGS_EQUAL(AF_UNSPEC, SocketFake_LastGetAddrInfoFamily());
 }
 
-TEST(SolidSyslogPosixDualStackResolver, AsksOnlyForFamiliesTheDeviceHasAnAddressIn)
+TEST(SolidSyslogPosixDualStackResolver, ANameIsLookedUpOnlyInFamiliesTheDeviceHasAnAddressIn)
 {
     Resolve();
     LONGS_EQUAL(AI_ADDRCONFIG, SocketFake_LastGetAddrInfoFlags());

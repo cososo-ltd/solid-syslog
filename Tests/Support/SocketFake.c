@@ -1411,6 +1411,20 @@ static int SocketFake_SelectResult(void)
     return result;
 }
 
+/* A literal of either family, an IPv6 one with or without a zone after it. */
+static bool IsNumericHost(const char* node)
+{
+    char address[INET6_ADDRSTRLEN];
+    unsigned char parsed[sizeof(struct in6_addr)];
+    SafeString_Copy(address, sizeof(address), (node != NULL) ? node : "");
+    char* zone = strchr(address, '%');
+    if (zone != NULL)
+    {
+        *zone = '\0';
+    }
+    return (inet_pton(AF_INET, address, parsed) == 1) || (inet_pton(AF_INET6, address, parsed) == 1);
+}
+
 // clang-format off
 // NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name,bugprone-easily-swappable-parameters) -- POSIX API; parameter names differ from glibc internal names
 int getaddrinfo(const char* node, const char* service, const struct addrinfo* hints, struct addrinfo** res)
@@ -1425,6 +1439,11 @@ int getaddrinfo(const char* node, const char* service, const struct addrinfo* hi
     if (getAddrInfoFails)
     {
         return EAI_FAIL;
+    }
+    /* As the real call does when it is asked for a literal and given a name. */
+    if ((hints != NULL) && ((hints->ai_flags & AI_NUMERICHOST) != 0) && !IsNumericHost(node))
+    {
+        return EAI_NONAME;
     }
     if (answerCount > 0U)
     {

@@ -60,9 +60,10 @@ they are, so TCP, and TLS over it, need only the resolver changed.
 
 - **IPv4 is used where the collector has both.** The resolver takes the first
   IPv4 address the lookup returns and an IPv6 one only where there is no IPv4
-  one, so a device that reached its collector over IPv4 goes on doing so. The
-  lookup asks only for families the device itself has an address in, so a
-  device with no IPv4 address is given the IPv6 answer.
+  one, so a device that reached its collector over IPv4 goes on doing so. A
+  name is looked up only in the families the device itself has an address in,
+  so a device with no IPv4 address is given the IPv6 answer. An address given
+  as the host is taken as written.
 - **One address is tried, not each in turn.** A collector whose IPv4 address
   does not answer is not then tried over IPv6. The send fails as it would to
   any unreachable collector, and the next resolve makes the same choice.
