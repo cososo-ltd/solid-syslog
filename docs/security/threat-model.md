@@ -70,10 +70,10 @@ the caller's word, is on the page of each platform that fills the role;
 | The wall clock, and whatever sets it | Certificate validity is judged against it, and it stamps every record. Whoever can set it can bring an expired collector certificate back into its dates, stop delivery by moving the clock past them, or misdate records |
 | The channel that delivers certificates, keys, pins and the peer name, at commissioning and after | The library trusts whatever material it is handed at the next connection. A pin taken from a connection to the collector, or one any task can install, trusts whoever is on the other end |
 
-Every buffer the library ships stays within one address space. If you write a
-Buffer whose producer and consumer sit in different processes or privilege
-domains, you own authenticity and integrity across that gap. The library treats
-whatever it reads back as trusted.
+No buffer the library ships takes a record across an address space. If you
+write a Buffer whose producer and consumer sit in different processes or
+privilege domains, you own authenticity and integrity across that gap. The
+library treats whatever it reads back as trusted.
 
 ## What the library does not do
 

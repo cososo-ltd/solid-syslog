@@ -182,10 +182,10 @@ allow it.
   `SolidSyslogSleepFunction`, where one is used, only paces the poll loop between
   checks; it does not bound the total wait. A stream's `Read` does not wait, and
   its `Send` is bounded as the [Stream](api/structSolidSyslogStream.md) contract
-  states, so a wedged collector holds each send no longer than that
-  bound. That bounds peer behaviour, not the local stack: a datagram send may
-  still wait on a full kernel send buffer, and each platform page states where
-  its own blocking surface lies.
+  states, so a wedged collector or a full kernel send buffer holds each send no
+  longer than that bound. A datagram send has no such bound and may still wait
+  on a full kernel send buffer; each platform page states where its own
+  blocking surface lies.
 - Production-C discipline. Tier 1/2 code is single-return, fully braced, and
   MISRA-leaning, see [MISRA deviations](misra-deviations.md) and
   [Naming conventions](NAMING.md).
