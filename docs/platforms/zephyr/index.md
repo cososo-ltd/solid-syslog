@@ -7,10 +7,12 @@ application takes it through the repository's Zephyr module, which compiles
 each class your Kconfig selects in your own build, against your Zephyr
 workspace and its configuration.
 
-Fills the Mutex, AtomicCounter, Channel, Resolver, Datagram, Stream, File,
-NorFlash and SecurityPolicy [roles](../../roles/index.md), plus the address
-handle a transport reads back to send and the sysUpTime, clock and hostname
-callbacks.
+Fills the Mutex, AtomicCounter, Buffer, Channel, Resolver, Datagram, Stream,
+File, NorFlash and SecurityPolicy [roles](../../roles/index.md), plus the
+address handle a transport reads back to send and the sysUpTime, clock and
+hostname callbacks.
+The buffer wraps another, for
+[a service thread that waits](setup.md#a-service-thread-that-waits).
 The stream is a TCP stream or a TLS one. The
 [capability matrix](../index.md) shows which platform fills what.
 
@@ -583,11 +585,13 @@ one. [Error severity](../../error-severity.md) covers what each level means.
 - **A record PSA finds altered raises nothing from the policy.** The store
   steps past it and reports the loss.
 - **A `CRITICAL` at create time** means a pool ran out, a policy was given
-  no key id, a NOR flash was given a partition it cannot be over, or a channel
-  was given no logger. A mutex, resolver, datagram, stream, file, NOR flash or
-  policy then falls back to its Null object: the mutex guards nothing, nothing
-  is resolved or sent, no file opens, the flash reads, programs and erases
-  nothing and has no blocks, and the store keeps its records unsealed and in
-  clear. A channel falls back to one that carries nothing.
+  no key id, a NOR flash was given a partition it cannot be over, a buffer was
+  given no buffer to wrap or no semaphore, or a channel was given no logger. A
+  mutex, buffer, resolver, datagram, stream, file, NOR flash or policy then
+  falls back to its Null object: the mutex guards nothing, the buffer keeps no
+  record, nothing is resolved or sent, no file opens, the flash reads,
+  programs and erases nothing and has no blocks, and the store keeps its
+  records unsealed and in clear. A channel falls back to one that carries
+  nothing.
   An atomic counter falls back to one that always answers 1, and an address to
   a shared slot. Raise the pool size that reported it, or supply the key.

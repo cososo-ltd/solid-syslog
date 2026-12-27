@@ -52,7 +52,7 @@ logger from code isolated from it. Zephyr fills it for a thread in user mode,
 and Posix for a second process.
 
 The matrix has no column for the Buffer role either: Core ships the Passthrough
-and Circular buffers, and no platform ships one of its own.
+and Circular buffers, and Zephyr ships one that wraps another buffer.
 
 Store and Structured Data are roles Core fills directly - they're under
 [Roles](../roles/index.md), not here.

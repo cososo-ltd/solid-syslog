@@ -44,8 +44,8 @@ DESCRIPTIONS = {
         "and RAM cost."
     ),
     "build-integration.md": (
-        "Add SolidSyslog to your build: CMake, Make, or an IDE source manifest, "
-        "with the adapter capability matrix and compile-time tunables."
+        "Add SolidSyslog to your build: CMake, Make, a Zephyr module, or an IDE "
+        "source manifest, with the adapter capability matrix and compile-time tunables."
     ),
     "structured-data.md": (
         "Author your own RFC 5424 SD-ELEMENT with the safe-by-construction API: "
@@ -94,12 +94,12 @@ DESCRIPTIONS = {
         "and putting the mutex under a buffer shared across tasks."
     ),
     "platforms/zephyr/index.md": (
-        "The Zephyr adapter pack, built by the repository's Zephyr module: the "
-        "Mutex, AtomicCounter, Resolver and Datagram roles and an uptime callback."
+        "The Zephyr adapter pack, built by the repository's Zephyr module: networking, "
+        "TLS, files, raw flash, at-rest crypto, kernel primitives and a user-mode channel."
     ),
     "platforms/zephyr/setup.md": (
-        "Wire the Zephyr pack: what prj.conf must say, drawing the pieces, and "
-        "a service thread that waits instead of polling."
+        "Wire the Zephyr pack: a logger from prj.conf with its store and TLS, drawing "
+        "the pieces yourself, and a service thread that waits instead of polling."
     ),
     "platforms/vxworks64/index.md": (
         "The VxWorks 6.4 adapter pack for kernel (VIP) builds, filling the "
