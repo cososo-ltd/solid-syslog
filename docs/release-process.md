@@ -216,7 +216,7 @@ listed above; the written sections are added by hand in the release pull request
    place - the example stacks' `release/<version>` branches, which pin the
    tag's SHA and so can only be cut once the tag exists. Each stack's
    **Release** workflow cuts its branch, per *Releasing the example stacks*
-   below, and a green run on both is what allows publication. Publish with
+   below, and a green run on every stack is what allows publication. Publish with
    `gh release edit v<version> --draft=false --latest`, so the release is the
    one GitHub serves as latest; a fix to an older line takes `--latest=false`
    instead.
@@ -259,14 +259,18 @@ the site links release branches that do not yet exist, so the release PR, the ta
 release branches and the publication follow in one sitting.
 
 `scripts/release_docs.py` writes the links, the `GIT_TAG` and the cost figures in
-`README.md` and `docs/hardening-path.md`, from the output of each stack's latest
-chain-started **Sweep** run:
+`README.md` and `docs/hardening-path.md`, from the output of the latest
+chain-started **Sweep** run of each stack that measures. `solid-syslog-example-zephyr`
+measures nothing, so the script takes no run of it and writes only its link:
 
 ```bash
 gh run download <run> --repo cososo-ltd/solid-syslog-example --name sweep --dir sweep/cmake
 gh run download <run> --repo cososo-ltd/solid-syslog-example-make --name sweep --dir sweep/make
 python3 scripts/release_docs.py <version> sweep/cmake sweep/make --previous <directory>
 ```
+
+It rewrites the links that are there and adds none. A stack's first link is written by
+hand, and the script refuses to run while a stack it knows has none.
 
 It does not rewrite the stage costs in `docs/hardening-path.md`, which are rounded and
 sit in prose. Given `--previous`, a directory holding `figures.csv` and `stages.csv` from
@@ -288,8 +292,9 @@ and fails where a page would differ.
 
 ### Releasing the example stacks
 
-Each example stack - `solid-syslog-example` and `solid-syslog-example-make` -
-gets a release of its own for every library release. Between releases the stacks
+Each example stack - `solid-syslog-example`, `solid-syslog-example-make` and
+`solid-syslog-example-zephyr` - gets a release of its own for every library
+release. Between releases the stacks
 are swept against every change to `main` that could reach them, and a stage that
 no longer builds or runs is an open issue here labelled `example-sweep`, per
 [ci.md](ci.md#example-stacks). A release starts from stacks whose latest
@@ -325,14 +330,21 @@ given, which must be the run the documentation's figures were taken from, and it
 refuses a release where that run's figures would not hold at the tag. The
 stack's README states each check and what answers a refusal. Its last step
 confirms that the branch the documentation links resolves, so a green run on
-both stacks is what allows the draft to be published.
+every stack is what allows the draft to be published.
+
+`solid-syslog-example-zephyr` makes the same four parts by another route. Its
+dispatch takes no `run`: the workflow writes the branch pinned at the tag, builds
+and runs every stage of it in the `zephyr` image the tag's `ci.yml` pins, and
+commits that run's output as the evidence. The branch pins the Zephyr that
+image holds as well as the tag, both in each stage's `west.yml`, and its
+evidence is each stage's reports and no figures.
 
 `dry-run` is on unless it is cleared, because a release branch is never deleted
 or rewritten. A dry run pushes nothing, so the release can be rehearsed before
-the tag exists; the stack's README says what it reports. The run's summary lists
-the stage commit messages that quote a figure in their prose; those are
-corrected by hand on `wip/next`, and swept again, before the documentation is
-brought to the release.
+the tag exists; the stack's README says what it reports. On the stacks that
+measure, the run's summary lists the stage commit messages that quote a figure
+in their prose; those are corrected by hand on `wip/next`, and swept again,
+before the documentation is brought to the release.
 
 ### Why the documentation ships as a file
 
@@ -362,9 +374,9 @@ Coordinated with the disclosure; see the runbook's *Release coordination* stage:
 
 - [ ] `main` is green, the latest chain-started **Sweep** run on each example
       stack passed, and no `example-sweep` issue is open.
-- [ ] A dry run of each example stack's **Release** workflow against those runs
-      reports nothing that would refuse the release but the tag and the links,
-      neither of which exists yet.
+- [ ] A dry run of each example stack's **Release** workflow, against those runs
+      where it takes one, reports nothing that would refuse the release but the
+      tag and the links, neither of which exists yet.
 - [ ] Bring the documentation to the release before it is tagged, since the bundle
       is built from the tag: the example stacks' `release/<version>` links in
       `README.md`, `docs/README.md`, `docs/build-integration.md` and
@@ -392,9 +404,10 @@ Coordinated with the disclosure; see the runbook's *Release coordination* stage:
 - [ ] Set the draft's notes explicitly with `gh release edit`, per
       [Getting the written parts into both places](#getting-the-written-parts-into-both-places).
 - [ ] Run each example stack's **Release** workflow with the tag's SHA, the
-      Sweep run the documentation's figures came from and `dry-run` cleared,
-      per [Releasing the example stacks](#releasing-the-example-stacks). Publish
-      the draft once both runs are green.
+      Sweep run the documentation's figures came from where it takes one, and
+      `dry-run` cleared, per
+      [Releasing the example stacks](#releasing-the-example-stacks). Publish
+      the draft once every run is green.
 - [ ] Confirm GitHub marks the new release as Latest:
       `gh api repos/cososo-ltd/solid-syslog/releases/latest --jq .tag_name`.
 - [ ] Confirm each example stack's release: the `release/<version>` branch, the

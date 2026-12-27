@@ -185,17 +185,18 @@ separate step, covered in the [release process](release-process.md).
 
 ## Example stacks
 
-The example stacks, `solid-syslog-example` and `solid-syslog-example-make`, pin a
-library commit and are released with each library release, per the
+The example stacks, `solid-syslog-example`, `solid-syslog-example-make` and
+`solid-syslog-example-zephyr`, pin a library commit and are released with each
+library release, per the
 [release process](release-process.md#releasing-the-example-stacks). Between
 releases, `example-sweep.yml` sweeps them against `main`:
 
-1. A push to `main` that touches `Core/`, a pack the stacks link, `CMakeLists.txt`,
-   `CMakePresets.json`, `cmake/` or `ci.yml` sends a `repository_dispatch` event,
-   `library-changed`, to each stack, naming the commit and the
-   `cpputest-freertos-cross` image that commit's `ci.yml` pins, by tag and
-   digest. The token is minted from the release GitHub App, which is installed on
-   the stacks.
+1. A push to `main` that touches `Core/`, a pack the stacks link, the Zephyr
+   module under `zephyr/`, `CMakeLists.txt`, `CMakePresets.json`, `cmake/` or
+   `ci.yml` sends a `repository_dispatch` event, `library-changed`, to each
+   stack, naming the commit and the `cpputest-freertos-cross` image that
+   commit's `ci.yml` pins, by tag and digest. The token is minted from the
+   release GitHub App, which is installed on the stacks.
 2. Each stack's **Sweep** workflow rebases its `wip/next` branch: the stages
    onto a Baseline with `solid-syslog.pin` at that commit and every container
    on the cross image named. The Make stack carries its own upstreams, and
@@ -224,6 +225,19 @@ releases, `example-sweep.yml` sweeps them against `main`:
    Those are the stage costs `docs/hardening-path.md` states in prose, which the
    next release re-takes by hand. It is advisory: it opens no issue and fails
    nothing.
+
+Steps 2 to 4 and 6 describe the two stacks that build in the cross image.
+`solid-syslog-example-zephyr` answers the same event and is reported by step 5
+as they are, and differs in what it does between:
+
+- It builds in the `zephyr` image, which it reads from the `ci.yml` of the
+  commit named, and pins the Zephyr that image holds.
+- Its `wip/next` is written, not rebased. Each commit's manifest is set to the
+  two pins and nothing else in it moves, so there is no stage that can fail to
+  apply and no fallback to an override.
+- It measures nothing. It has no Baseline figures to capture and no sibling to
+  compare with, and step 6 does not concern it. Its sweep builds each stage for
+  both of its boards and runs it under QEMU.
 
 The fix is to the stage, on `wip/next` as the stack's README describes, or to
 the library where the change was not meant. Run the **Example Sweep** workflow

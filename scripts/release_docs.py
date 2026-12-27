@@ -13,6 +13,8 @@ rewrites nothing and fails where any of them would change.
 The figures are the CMake stack's. The Make stack builds the same integration
 from its own copy of the upstreams and measures a few bytes apart, so where it
 rounds to another figure that is printed and the CMake stack's is still used.
+The Zephyr stack measures nothing, so it gives no sweep here: only the link to
+its release branch is written.
 
 The stage costs in docs/hardening-path.md are rounded and sit in prose, so they
 are not rewritten. With --previous, the output of the sweep the last release was
@@ -32,7 +34,7 @@ FIRST_RECORD = "udp"
 README = "README.md"
 HARDENING_PATH = "docs/hardening-path.md"
 BUILD_INTEGRATION = "docs/build-integration.md"
-STACKS = ("solid-syslog-example", "solid-syslog-example-make")
+STACKS = ("solid-syslog-example", "solid-syslog-example-make", "solid-syslog-example-zephyr")
 
 # Flash is the read-only image plus the initialisers copied out of it; RAM is
 # .data plus .bss. The stacks' own figures.py derives them the same way.
@@ -42,7 +44,9 @@ RAM = ("flash_data", "static_bss")
 COSTS_HEADING = "## What it costs\n"
 KILOBYTES = re.compile(r"\d+\.\d KB")
 PATH_COST = re.compile(r"(costs about )\d+\.\d( KB of flash and\s+)\d+\.\d( KB of RAM)")
-RELEASE_LINK = re.compile(r"(https://github\.com/cososo-ltd/(solid-syslog-example(?:-make)?)/tree/release/)\d+\.\d+\.\d+")
+RELEASE_LINK = re.compile(
+    r"(https://github\.com/cososo-ltd/(solid-syslog-example(?:-make|-zephyr)?)/tree/release/)\d+\.\d+\.\d+"
+)
 GIT_TAG = re.compile(r"(GIT_TAG\s+)v\d+\.\d+\.\d+")
 
 

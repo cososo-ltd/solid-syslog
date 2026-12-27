@@ -1,13 +1,14 @@
 name: Example Sweep
 
 # Keeps the example stacks honest against main. A push to main that touches
-# Core, a pack the stacks link, the build files or the cross image sends
-# `library-changed` to each stack, which rebases its `wip/next` branch onto a
-# Baseline pinned at that commit, on the container image the commit's own CI
-# pins, sweeps it, and answers with `sweep-finished`. A stage that does not
-# apply, or a failed sweep, becomes one issue per stack here, updated while the
-# stack stays red and closed by its next green sweep. docs/ci.md describes the chain; workflow_dispatch sends the event for
-# a commit by hand.
+# Core, a pack the stacks link, the Zephyr module, the build files or an image
+# the stacks build in sends `library-changed` to each stack, which brings its
+# `wip/next` branch to a pin at that commit, on the container image the
+# commit's own CI pins, sweeps it, and answers with `sweep-finished`. A stage
+# that does not apply, or a failed sweep, becomes one issue per stack here,
+# updated while the stack stays red and closed by its next green sweep.
+# docs/ci.md describes the chain; workflow_dispatch sends the event for a
+# commit by hand.
 on:
   push:
     branches: [ main ]
@@ -18,6 +19,8 @@ on:
       - Platform/LwipRaw/**
       - Platform/MbedTls/**
       - Platform/StdAtomic/**
+      - Platform/Zephyr/**
+      - zephyr/**
       - CMakeLists.txt
       - CMakePresets.json
       - cmake/**
@@ -36,7 +39,7 @@ permissions:
   contents: read
 
 env:
-  STACKS: solid-syslog-example solid-syslog-example-make
+  STACKS: solid-syslog-example solid-syslog-example-make solid-syslog-example-zephyr
 
 jobs:
   dispatch:
@@ -53,7 +56,7 @@ jobs:
           app-id: ${{ secrets.RELEASE_PLEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_PRIVATE_KEY }}
           owner: cososo-ltd
-          repositories: solid-syslog-example,solid-syslog-example-make
+          repositories: solid-syslog-example,solid-syslog-example-make,solid-syslog-example-zephyr
           permission-contents: write
 
       # A commit typed by hand may be abbreviated; the stacks fetch by it and
@@ -70,7 +73,9 @@ jobs:
       # The cross image is pinned by digest in ci.yml, with the tag that names
       # its source commit in a trailing comment. The commit's own pin is the
       # image its CI tested it in, so the stacks sweep it in that one, and write
-      # it as tag and digest together, the form their compose files keep.
+      # it as tag and digest together, the form their compose files keep. The
+      # Zephyr example builds in the Zephyr image, and reads that from this
+      # commit's ci.yml itself.
       - name: Read the image the commit's CI pins
         id: image
         env:
@@ -168,7 +173,7 @@ jobs:
               echo "The Baseline did not run on the image at this commit, so its figures could not be captured again and \`wip/next\` was left as it was. What was swept is that branch with the pin and the image overridden."
               echo
             elif [ "$REBASE" = failure ]; then
-              echo "\`wip/next\` could not be rebased, and nothing was swept. The run says why."
+              echo "\`wip/next\` could not be brought to this commit, and nothing was swept. The run says why."
               echo
             fi
             if [ "$INVARIANT" = failure ]; then
@@ -189,7 +194,7 @@ jobs:
           } > /tmp/update.md
           if [ -z "$number" ]; then
             cat > /tmp/body.md <<MD
-          The \`$STACK\` stack no longer builds and runs against \`main\`. Each stage below is one commit of its \`wip/next\` branch, which the stack's Sweep workflow rebases onto a Baseline pinned at the commit named, on the container image that commit's CI pins. The fix is to the stage, on \`wip/next\` as the stack's README describes, or to the library where the change was not meant.
+          The \`$STACK\` stack no longer builds and runs against \`main\`. Each stage below is one commit of its \`wip/next\` branch, which the stack's Sweep workflow brings to a pin at the commit named, on the container image that commit's CI pins. The fix is to the stage, on \`wip/next\` as the stack's README describes, or to the library where the change was not meant.
 
           This issue is updated by the Example Sweep workflow while the stack stays red, and closed by its next green sweep.
 
