@@ -10,6 +10,7 @@ import release_docs
 
 LINK = "https://github.com/cososo-ltd/solid-syslog-example/tree/release/"
 MAKE_LINK = "https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/"
+ZEPHYR_LINK = "https://github.com/cososo-ltd/solid-syslog-example-zephyr/tree/release/"
 
 README = (
     "# SolidSyslog\n\n## What it costs\n\n"
@@ -23,7 +24,10 @@ HARDENING_PATH = (
     "Measured cumulatively, the path costs about 23.9 KB of flash and\n38.1 KB of RAM, most of it TLS.\n\n"
     "**Cost.** Flash ~400 B, no RAM.\n"
 )
-BUILD_INTEGRATION = "FetchContent_Declare(SolidSyslog\n    GIT_TAG        v0.4.0)\n"
+BUILD_INTEGRATION = (
+    "FetchContent_Declare(SolidSyslog\n    GIT_TAG        v0.4.0)\n\n"
+    "[A Zephyr application](" + ZEPHYR_LINK + "0.4.0) names the module in its manifest.\n"
+)
 
 # slug, flash above the Baseline, RAM above the Baseline
 STAGES = (("Baseline", 0, 0), ("linked", 0, 0), ("udp", 11164, 3056), ("tcp", 12000, 3200), ("right-size", 28060, 38356))
@@ -101,6 +105,10 @@ class ReleaseDocsTest(unittest.TestCase):
         self.assertIn("[the example](" + LINK + "0.5.0) and\n[with Make](" + MAKE_LINK + "0.5.0).", self.read("README.md"))
         self.assertEqual("See [with Make](" + MAKE_LINK + "0.5.0).\n", self.read("docs/security/notes.md"))
 
+    def test_the_zephyr_stacks_link_names_the_version(self):
+        self.assertEqual(0, self.run_main()[0])
+        self.assertIn("[A Zephyr application](" + ZEPHYR_LINK + "0.5.0)", self.read("docs/build-integration.md"))
+
     def test_a_link_to_the_branch_placeholder_is_left_alone(self):
         self.write("docs/release-process.md", "Cut `release/<version>` on " + LINK[: -len("release/")] + "main.\n")
         self.run_main()
@@ -108,7 +116,7 @@ class ReleaseDocsTest(unittest.TestCase):
 
     def test_git_tag_names_the_version(self):
         self.run_main()
-        self.assertEqual("FetchContent_Declare(SolidSyslog\n    GIT_TAG        v0.5.0)\n", self.read("docs/build-integration.md"))
+        self.assertIn("FetchContent_Declare(SolidSyslog\n    GIT_TAG        v0.5.0)\n", self.read("docs/build-integration.md"))
 
     def test_reports_what_it_rewrote(self):
         _, out, _ = self.run_main()
@@ -177,6 +185,12 @@ class ReleaseDocsTest(unittest.TestCase):
         status, _, err = self.run_main()
         self.assertEqual(1, status)
         self.assertIn("nothing links a release branch of solid-syslog-example-make", err)
+
+    def test_a_zephyr_stack_nothing_links_is_refused(self):
+        self.write("docs/build-integration.md", BUILD_INTEGRATION.replace(ZEPHYR_LINK + "0.4.0", "https://example.invalid/"))
+        status, _, err = self.run_main()
+        self.assertEqual(1, status)
+        self.assertIn("nothing links a release branch of solid-syslog-example-zephyr", err)
 
     def test_a_version_that_is_not_one_is_refused(self):
         out, err = io.StringIO(), io.StringIO()
