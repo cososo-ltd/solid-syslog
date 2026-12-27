@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.6.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* SolidSyslogPosixMessageQueueBuffer, its error codes and SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE are removed. Use SolidSyslogCircularBuffer with SolidSyslogPosixMutex.
+
+### Features
+
+* a logger takes records before its store is ready ([#1409](https://github.com/cososo-ltd/solid-syslog/issues/1409)) ([fd1aaa0](https://github.com/cososo-ltd/solid-syslog/commit/fd1aaa0672b55003f137158b845465470c74ed7e))
+* a Zephyr application sends over UDP, TCP, TLS and mutual TLS, with TLS as a socket type and the collector authorised by certificate or pinned fingerprint ([#1372](https://github.com/cososo-ltd/solid-syslog/issues/1372)) ([1677c3a](https://github.com/cososo-ltd/solid-syslog/commit/1677c3a3a3a1fea5015a4e5539e85d0a2f5ce960))
+* a Zephyr application takes its whole logger from prj.conf: transport, store, its own version and structured data, and SolidSyslog's faults in Zephyr's log ([#1407](https://github.com/cososo-ltd/solid-syslog/issues/1407)) ([a87a76b](https://github.com/cososo-ltd/solid-syslog/commit/a87a76bb0085f23174e9275cfa3d0ff939d8724f))
+* a Zephyr store keeps its records in a file or directly on a flash map partition, sealed or encrypted through PSA Crypto ([#1381](https://github.com/cososo-ltd/solid-syslog/issues/1381)) ([0e9937c](https://github.com/cososo-ltd/solid-syslog/commit/0e9937ca3c9e83d4ea9cd44e850eca90a76e88cb))
+* code in Zephyr user mode logs through the logger ([#1388](https://github.com/cososo-ltd/solid-syslog/issues/1388)) ([a16641b](https://github.com/cososo-ltd/solid-syslog/commit/a16641b050cb84298446c8d4cd24efaadfddfa5f))
+* remove the POSIX message-queue buffer ([#1398](https://github.com/cososo-ltd/solid-syslog/issues/1398)) ([d596e92](https://github.com/cososo-ltd/solid-syslog/commit/d596e92b439156e5d0864f29490d8317993b5949))
+* S54.01 a Linux process logs through the logger of another, over a Unix-domain socket ([#1399](https://github.com/cososo-ltd/solid-syslog/issues/1399)) ([8e69994](https://github.com/cososo-ltd/solid-syslog/commit/8e699947767524f5d208c8793b4358a4011b3aa4))
+* S54.03 requests a Linux process could not send are counted and reported by the logger's process ([#1402](https://github.com/cososo-ltd/solid-syslog/issues/1402)) ([050c508](https://github.com/cososo-ltd/solid-syslog/commit/050c508ef7a700e0fea969ae9035d0d2e2495501))
+* SolidSyslog builds as a Zephyr module, configured from Kconfig, on Zephyr 4.4 or later ([#1356](https://github.com/cososo-ltd/solid-syslog/issues/1356)) ([0a07e66](https://github.com/cososo-ltd/solid-syslog/commit/0a07e66192c1906003ff5db2235376a028f90799))
+* the Zephyr pack runs on native_sim and under QEMU in CI, and has been run by hand on the NUCLEO-F767ZI ([#1439](https://github.com/cososo-ltd/solid-syslog/issues/1439)) ([65ea1e2](https://github.com/cososo-ltd/solid-syslog/commit/65ea1e2f8780855714520c52953abe960ef4db24))
+
+
+### Bug Fixes
+
+* a facility or severity above 255 gives the fallback PRIVAL ([#1389](https://github.com/cososo-ltd/solid-syslog/issues/1389)) ([5bc2a23](https://github.com/cososo-ltd/solid-syslog/commit/5bc2a2370303c6874391ba7be6acda5125b84f17))
+* a read of no bytes keeps the connection on the POSIX, Winsock, lwIP Sockets and VxWorks 6.4 TCP streams ([#1387](https://github.com/cososo-ltd/solid-syslog/issues/1387)) ([9a7ff84](https://github.com/cososo-ltd/solid-syslog/commit/9a7ff849ba2ff7d3b595c1e0f04c23686986f3bc))
+
 ## [0.5.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.4.0...v0.5.0) (2026-11-28)
 
 The 0.5.0 release lets the block store keep its blocks
