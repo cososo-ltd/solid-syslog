@@ -269,6 +269,9 @@ gh run download <run> --repo cososo-ltd/solid-syslog-example-make --name sweep -
 python3 scripts/release_docs.py <version> sweep/cmake sweep/make --previous <directory>
 ```
 
+It rewrites the links that are there and adds none. A stack's first link is written by
+hand, and the script refuses to run while a stack it knows has none.
+
 It does not rewrite the stage costs in `docs/hardening-path.md`, which are rounded and
 sit in prose. Given `--previous`, a directory holding `figures.csv` and `stages.csv` from
 `evidence/` on `solid-syslog-example`'s last release branch, it names each stage whose
