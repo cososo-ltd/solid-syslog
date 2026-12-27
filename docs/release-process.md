@@ -379,8 +379,9 @@ Coordinated with the disclosure; see the runbook's *Release coordination* stage:
       tag and the links, neither of which exists yet.
 - [ ] Bring the documentation to the release before it is tagged, since the bundle
       is built from the tag: the example stacks' `release/<version>` links in
-      `README.md`, `docs/README.md`, `docs/build-integration.md` and
-      `docs/hardening-path.md`, the `GIT_TAG` in `docs/build-integration.md`, and
+      `README.md`, `docs/README.md`, `docs/build-integration.md`,
+      `docs/hardening-path.md` and `docs/platforms/zephyr/setup.md`, the
+      `GIT_TAG` in `docs/build-integration.md`, and
       the four figures under *What it costs* in `README.md`, written by
       `scripts/release_docs.py`, with the stages it names re-taken by hand, per
       [Bringing the documentation to the release](#bringing-the-documentation-to-the-release).

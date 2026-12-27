@@ -6,9 +6,11 @@ Act and IEC 62443 expect. This documentation is organised around what you came
 to do.
 
 See a complete integration, one commit at a time, with every byte measured:
-[solid-syslog-example](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.5.0) (CMake)
-and [solid-syslog-example-make](https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/0.5.0)
+[solid-syslog-example](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.6.0) (CMake)
+and [solid-syslog-example-make](https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/0.6.0)
 (Make).
+[solid-syslog-example-zephyr](https://github.com/cososo-ltd/solid-syslog-example-zephyr/tree/release/0.6.0)
+adds the library to a Zephyr application, one commit at a time.
 
 The documentation is in six sections:
 

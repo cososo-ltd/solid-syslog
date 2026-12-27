@@ -7,6 +7,11 @@ encrypted.
 the config fields are documented on the structs themselves. This page is the
 wiring.
 
+[`solid-syslog-example-zephyr`](https://github.com/cososo-ltd/solid-syslog-example-zephyr/tree/release/0.6.0)
+is a worked example: a Zephyr application that names the module in its
+`west.yml` and takes its logger from `prj.conf`, with one commit for each
+stage of adding it.
+
 ## What to name
 
 A Zephyr application links no library target of ours. It names the repository
