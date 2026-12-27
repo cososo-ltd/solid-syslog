@@ -15,8 +15,8 @@ resources say to stop.
 Every code snippet and every figure below comes from a worked integration, published in
 full for this release:
 
-- [solid-syslog-example](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.5.0) - consumed with CMake.
-- [solid-syslog-example-make](https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/0.5.0) - the same integration, consumed with Make.
+- [solid-syslog-example](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.6.0) - consumed with CMake.
+- [solid-syslog-example-make](https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/0.6.0) - the same integration, consumed with Make.
 
 The baseline is constructed to carry the third-party platform code a real-world device
 would already have - an RTOS, a network stack, and cryptography. A device that needs
@@ -43,7 +43,7 @@ repositories carry the exact figures, every stage's run report, the diff that pr
 each, and the reasoning behind it.
 
 Rounded stage by stage, the figures do not sum exactly to the cost of the whole path.
-Measured cumulatively against the same baseline, the path costs about 24.0 KB of flash and
+Measured cumulatively against the same baseline, the path costs about 24.3 KB of flash and
 38.1 KB of RAM, most of the RAM being the second TLS session stage 13 opens. Take a
 stage's figure as the cost of that step and the example's own measurements as the cost of
 the path.
@@ -133,7 +133,7 @@ read it only when `HasNativeCode` is set.
 
 For more detail see [error handling and severity](error-severity.md).
 
-**Cost.** Flash ~1.5k, RAM ~10 B, for the handler shown. The category and severity
+**Cost.** Flash ~1.6k, RAM ~10 B, for the handler shown. The category and severity
 names are linked only when called, and this handler calls both. Each class brings its
 own detail names whether or not the handler asks for them, so those arrive in the
 figures of the stages that link the classes.
@@ -258,7 +258,7 @@ enough: it drops records silently, and anyone on the path can read them. Stage 8
 the first, stage 13 the second - treat UDP as a stepping stone to whichever your threat
 model needs.
 
-**Cost.** Flash ~4.1k, RAM ~1.7k, nearly all of it stack depth on the logging task.
+**Cost.** Flash ~4.2k, RAM ~1.7k, nearly all of it stack depth on the logging task.
 
 ## Stage 5: Name it and time it
 
@@ -520,7 +520,7 @@ Making stored records tamper-*evident* is stage 15.
 **When you need it.** What is your audit-loss budget? If the collector is unreachable
 for an hour, is losing that hour acceptable? Must records survive a reboot?
 
-**Cost.** Flash ~6.1k, RAM ~1.5k - handles and one record buffer, not capacity.
+**Cost.** Flash ~6.2k, RAM ~1.5k - handles and one record buffer, not capacity.
 **Upstream:** files on your filesystem. Both the number of files and the size of each are
 tunable. A device with no filesystem can keep the store's blocks directly on flash
 instead: [a store on NOR flash](roles/flash-store-costs.md) compares the two, and the
@@ -742,7 +742,7 @@ device.
 certificate with an expiry date will be. The alternative is provisioning every device at
 the moment the collector switches.
 
-**Cost.** Flash ~650 B, RAM ~90 B, most of the RAM being the queue. Part of the flash
+**Cost.** Flash ~660 B, RAM ~90 B, most of the RAM being the queue. Part of the flash
 is the example's renewal sequence rather than the library.
 
 ## Stage 15: Protect what is at rest
@@ -772,7 +772,7 @@ and never stores one. See [at-rest cryptography](security/at-rest-cryptography.m
 **When you need it.** If an attacker could reach the medium - removable, unattended, or
 stealable - and stored records must be provably unaltered.
 
-**Cost.** Flash ~445 B, RAM ~25 B. **Upstream:** a crypto primitive, which your TLS
+**Cost.** Flash ~435 B, RAM ~25 B. **Upstream:** a crypto primitive, which your TLS
 library already provides and has already linked if you took stage 13. Reaching for
 at-rest protection *without* TLS is where this stage carries an upstream cost of its
 own.
@@ -883,7 +883,7 @@ key. That is the only wiring difference from the HMAC policy.
 **When you need it.** If a disk that leaves the device would give something away -
 records naming users, addresses, process values, or anything else you would not publish.
 
-**Cost.** Flash ~160 B, RAM negligible. Almost free if you took stage 13, because a
+**Cost.** Flash ~170 B, RAM negligible. Almost free if you took stage 13, because a
 device negotiating a GCM ciphersuite for TLS has already linked the same primitive.
 
 ## Stage 19: Require the site's CA as well
@@ -918,7 +918,7 @@ collector certificate renewed by the same CA still crosses as it did at stage 14
 **When you need it.** When the site runs a PKI and its policy requires every peer to
 chain to it. Where there is no site PKI, the pin from stage 13 is complete on its own.
 
-**Cost.** Flash ~110 B, RAM negligible. The chain itself costs nothing measurable on the
+**Cost.** Flash ~100 B, RAM negligible. The chain itself costs nothing measurable on the
 example: the collector's certificate is already parsed to compute its fingerprint, and the
 CA is one the device already holds for its broker session. The flash is the pipeline
 element's new parameter.
@@ -976,7 +976,7 @@ engineer to decide rather than the firmware, or if the device must stop rather t
 a record. A device content to keep the newest records can leave every policy argument
 `NULL`.
 
-**Cost.** Flash ~120 B, all of it the example's own code, and no RAM: the queues already
+**Cost.** Flash ~130 B, all of it the example's own code, and no RAM: the queues already
 carried the pointers.
 
 ## Stage 21: Fit the sizes to the device
