@@ -67,7 +67,7 @@ once and run Behave from inside the container:
 ```bash
 cmake --preset freertos-cross
 cmake --build --preset freertos-cross --target SolidSyslogBddTarget
-behave --tags='not @wip and not @rtc and not @windows_wip and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
+behave --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 ```
 
 `BDD_TARGET=mps2-an385` and `EXAMPLE_BINARY=build/freertos-cross/...` are

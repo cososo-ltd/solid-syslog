@@ -45,13 +45,15 @@ in parallel (or developers switching containers) never interfere:
 |---|---|---|
 | Linux | `behave-linux` | `syslog-ng-linux` |
 | FreeRTOS | inside `freertos-target` (image carries both QEMU and Behave) | `syslog-ng-freertos` |
+| Zephyr | inside `zephyr-target` (image carries both QEMU and Behave) | `syslog-ng-zephyr` |
 
 The `gcc` service depends on `syslog-ng-linux` so it starts automatically with the
 devcontainer; the `freertos-target` service depends on `syslog-ng-freertos` and shares
 its network namespace via `network_mode: service:syslog-ng-freertos`, so QEMU's
 slirp gateway `10.0.2.2` NATs to the pair's loopback where `syslog-ng-freertos` is
-listening on `0.0.0.0:5514`. Both oracles also alias as the bare hostname `syslog-ng`
-on their network so the existing BDD target wiring (`Bdd/Targets/Linux/BddTarget*Config.c`,
+listening on `0.0.0.0:5514`. The `zephyr-target` service is paired with
+`syslog-ng-zephyr` the same way. Every oracle also aliases as the bare hostname `syslog-ng`
+on its network so the existing BDD target wiring (`Bdd/Targets/Linux/BddTarget*Config.c`,
 the BDD step helpers) keeps resolving without per-target host overrides. The
 pairs never run together, so the alias collision is academic.
 
@@ -235,6 +237,7 @@ The available services and the build preset each one drives:
 | `clang` | Clang-specific debugging / portability | `clang-debug` |
 | `freertos-host` | TDD of FreeRTOS adapters against host-side fakes | `debug` |
 | `freertos-target` | Cross builds, on-QEMU runs, GDB attach (Cortex-M3, mps2-an385), BDD against the QEMU target | `freertos-cross` |
+| `zephyr-target` | Zephyr builds, on-QEMU runs, BDD against the QEMU target | (none - built with `west`, as [builds.md](builds.md#zephyr---west-build) describes) |
 | `behave-linux` | Linux BDD scenario development (Python + Behave) | (none - cmake skipped) |
 
 To switch:
@@ -245,7 +248,8 @@ To switch:
 
 When done, revert `"service"` back to `"gcc"` and rebuild again.
 
-The same VS Code keys work across every service:
+The same VS Code keys work across every service but `zephyr-target`, which the
+tasks and debug configurations do not cover:
 
 - `Ctrl+Shift+B` runs the `build and test` task, which adapts to the
   active `BUILD_PRESET`. Under `freertos-cross` it builds the

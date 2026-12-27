@@ -7,8 +7,7 @@ except where a job `needs:` another and waits for it to finish.
 
 A job name starts with the kind of testing it does, and each kind has a fixed order of
 fields after it. Pack names are the platform registry tokens in lower case, so they match
-`SOLIDSYSLOG_PLATFORMS` and `Platform/<Pack>/`. No field contains a hyphen, so a name
-always splits cleanly on `-`.
+`SOLIDSYSLOG_PLATFORMS` and `Platform/<Pack>/`.
 
 | Kind | Means | Shape |
 |---|---|---|
@@ -22,7 +21,9 @@ always splits cleanly on `-`.
 
 A lane that does two jobs is named for what only it proves: `unit-linux-gcc-tunables` also
 builds the Linux BDD target, and `build-linux-wolfssl` also runs the unit suite. Every
-non-hosted OS runs under QEMU in CI, so no name says so.
+non-hosted OS runs under QEMU in CI, so no name says so, with one exception:
+`bdd-zephyr-native-sim-syslogng` runs Zephyr's `native_sim` board as a program. That lane
+and `bdd-zephyr-logger-syslogng` name what they run where the pack fields would be.
 
 | Job | Preset | Notes |
 |---|---|---|
@@ -73,7 +74,7 @@ non-hosted OS runs under QEMU in CI, so no name says so.
 | `build-nucleo-cmsisrtos-lwipsocket` | `nucleo-f767zi-cmsis-lwip` | The same for the CMSIS-RTOS2 + lwIP Sockets BDD target: the code `build-cmsisrtos-lwipsocket-mbedtls-littlefs` builds for QEMU, with the SPI NOR flash pack under its LittleFS, over that board's half of the board seam and ST's HAL, with the provenance check and banner assertion. Uploads the ELF |
 | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `nucleo-f767zi-cmsis-lwip-norflash` | The same target again with its store directly on the flash: the SPI NOR flash pack under Core's flash block device, and no LittleFS in the image. With the provenance check and banner assertion. Uploads the ELF |
 | `build-nucleo-freertos-plustcp` | `nucleo-f767zi-plustcp` | The same for the FreeRTOS-Plus-TCP BDD target: the code `build-freertos-plustcp-mbedtls-plusfat` builds for QEMU, over that board's half of the board seam, FreeRTOS-Plus-TCP's own network interface for the STM32 MACs and ST's HAL, with the provenance check and banner assertion. Uploads the ELF |
-| `build-nucleo-zephyr` | - | The Zephyr BDD target for the NUCLEO-F767ZI: the application `build-zephyr` builds for QEMU, built with `west build -b nucleo_f767zi` on the `zephyr` image, over Zephyr's own drivers for the board, with the banner assertion. Uploads the ELF and the version record. Its addresses are the build's defaults, which reach nothing |
+| `build-nucleo-zephyr` | - | The Zephyr BDD target for the NUCLEO-F767ZI: the application `build-zephyr` builds for QEMU, built with `west build -b nucleo_f767zi` on the `zephyr` image, over Zephyr's own drivers for the board, with the banner assertion. Uploads the ELF and the version record. Its addresses are the build's defaults, which reach nothing. It builds the two images of `Bdd/Targets/ZephyrLogger` for the board as well, with the banner assertion, and uploads neither |
 | `smoke-linux` | - | Builds `ci/consumer-smoke/` as a FetchContent consumer, proving the documented integration path still works |
 | `smoke-freertos-lwipraw` | - | The same consumer project cross-compiled for ARM with `LwipRaw;FreeRtos` |
 | `analyze-manifest` | - | Regenerates the Core and per-platform source manifests and fails if they differ from the committed ones |

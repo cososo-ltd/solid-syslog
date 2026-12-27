@@ -66,6 +66,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI, with its store on raw flash | The same, with `-Target cmsis-norflash` | The same |
 | FreeRTOS (FreeRTOS-Plus-TCP) on the NUCLEO-F767ZI | The same, with `-Target plustcp` | The same |
 | Zephyr on the NUCLEO-F767ZI | The same, with `-Target zephyr` | `otelcol-contrib` on the development machine, on UDP and TCP 5514 and on the TLS ports (`Bdd/otel/config.yaml`, listening on every interface) |
+| Zephyr on the NUCLEO-F767ZI, with the logger its Kconfig wires | The same, with `-Target zephyr-logger`, and with `-Target zephyr-logger-flash` for the build with its store on a flash partition | The same |
 
 The Linux BDD target binary is built in the `gcc` container but executed by Behave via
 `subprocess.run`. Both services share the workspace mount, so `Bdd/output/received.log`
@@ -195,7 +196,9 @@ etc.) without rewriting feature tags.
 | `@channel_loss` | Needs a channel that can lose a request before it reaches the logger, and a caller that can outrun the logger. Run on Linux, excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 | `@collector_unknown` | Needs a target that can be told to forget its collector, and holds its records until it is named again, by its name and at either of the syslog-ng oracle's UDP ports. Excluded on Linux and Windows, whose targets always have one. |
 | `@application_sd` | Needs a target whose application adds structured data of its own to every record, which only the Zephyr application whose logger the pack creates from Kconfig does. Carried alongside `@kconfig_logger`, and excluded on Linux and Windows. |
-| `@kconfig_logger` | Runs on the Zephyr application whose logger the pack creates from Kconfig, and is the only tag that application's runner selects. A scenario carries it where the application can be told everything the scenario needs while it runs: its transports, its collector and its message. |
+| `@kconfig_logger` | Runs on the Zephyr application whose logger the pack creates from Kconfig, in its build with no store, whose runners select no other tag. A scenario carries it where the application can be told everything the scenario needs while it runs: its transports, its collector and its message. |
+| `@kconfig_logger_store` | Runs on that application's two builds with a store. Each leaves out the scenarios of the other's at-rest policy, by `@hmac` or `@aesgcm`. |
+| `@kconfig_logger_tls` | Runs on the same two builds, which have TLS as well: the build with its store in files runs the scenarios without `@mtls`, and the build with its store on flash those with it. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 
@@ -297,7 +300,7 @@ cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
 RECEIVED_LOG=Bdd/output/received.jsonl \
 ORACLE_FORMAT=otel-jsonl \
-behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss' Bdd/features/
+behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown and not @application_sd' Bdd/features/
 ```
 
 If port 5514 is busy, stop the dev-container's syslog-ng:
