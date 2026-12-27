@@ -52,10 +52,9 @@ says what that leaves undetected.
 ## The caller edge
 
 With a [Channel](../roles/index.md#isolated-callers) wired, code isolated from
-the logger, at another privilege level or in another process, asks it to make a
-record. Who may log, and what a record takes on the caller's word, is on the
-page of each platform that fills the role; [Platforms](../platforms/index.md)
-names them.
+the logger asks it to make a record. Who may log, and what a record takes on
+the caller's word, is on the page of each platform that fills the role;
+[Platforms](../platforms/index.md) names them.
 
 ## What you supply and decide
 

@@ -100,7 +100,7 @@ command line. Each platform also has its own switch (`-DSOLIDSYSLOG_LWIPRAW=ON`,
 | `FreeRtos` | mutex, uptime | FreeRTOS kernel |
 | `CmsisRtos` | mutex, uptime | CMSIS-RTOS2 API |
 | `VxWorks64` | network, file, mutex, clock, uptime, atomics | VxWorks 6.4 kernel API |
-| `Zephyr` | network, file, mutex, clock, uptime, atomics, tls, flash | Zephyr kernel, sockets API, filesystem layer and flash map |
+| `Zephyr` | network, file, mutex, clock, uptime, atomics, tls, flash | Zephyr kernel, sockets API, filesystem layer, flash map and PSA Crypto |
 | `FatFs` | file | ChaN FatFs |
 | `PlusFat` | file | FreeRTOS-Plus-FAT |
 | `LittleFs` | file | LittleFS |

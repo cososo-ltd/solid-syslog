@@ -55,7 +55,7 @@ message into the life of a part.
 
 **Opening the store.** The
 [block store](../api/SolidSyslogBlockStore_8h.md) opens its device at its first
-use. Each time includes about 10 ms for the console command that asked for it.
+use. Each time was taken from a console command, and includes about 10 ms for it.
 With no filesystem, the store asks about every block it was given as it opens,
 which is one short read for each: 2048 of them here. The time grows with the
 number of blocks you give it. With LittleFS the time is the mount, and asking

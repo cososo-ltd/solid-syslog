@@ -594,4 +594,4 @@ one. [Error severity](../../error-severity.md) covers what each level means.
   records unsealed and in clear. A channel falls back to one that carries
   nothing.
   An atomic counter falls back to one that always answers 1, and an address to
-  a shared slot. Raise the pool size that reported it, or supply the key.
+  a shared slot. Raise the pool size that reported it, or supply what was missing.

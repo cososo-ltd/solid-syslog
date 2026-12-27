@@ -182,7 +182,7 @@ allow it.
   `SolidSyslogSleepFunction`, where one is used, only paces the poll loop between
   checks; it does not bound the total wait. A stream's `Read` does not wait, and
   its `Send` is bounded as the [Stream](api/structSolidSyslogStream.md) contract
-  states, so a wedged collector holds the servicing pass no longer than that
+  states, so a wedged collector holds each send no longer than that
   bound. That bounds peer behaviour, not the local stack: a datagram send may
   still wait on a full kernel send buffer, and each platform page states where
   its own blocking surface lies.
@@ -229,7 +229,7 @@ A gated adapter must also honour these:
   gate cannot be evaluated before it.
 - That hoisted include is the file's only copy. Where the adapter already
   included it further down, delete that one - clang-tidy's
-  `readability-duplicate-include` fails the `analyze-tidy-freertos-*` lanes,
+  `readability-duplicate-include` fails the `analyze-tidy-embedded` lane,
   which the `debug` preset does not cover.
 - Both translation units gate: the adapter and its `*Static.c` pool sibling.
 - The public header neither gates nor includes an upstream header. It states the

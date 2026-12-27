@@ -1,7 +1,7 @@
 # BDD scenarios
 
 Gherkin features under `features/` are driven by [Behave](https://behave.readthedocs.io/)
-against a `syslog-ng` oracle (Linux + FreeRTOS) or `otelcol-contrib` (Windows + VxWorks 6.4). The
+against a `syslog-ng` or `otelcol-contrib` oracle. The
 same feature files run on every target — the active runner is selected by the
 `BDD_TARGET` environment variable, which `features/environment.py` reads in
 `before_all` and dispatches via `features/steps/target_driver.py`.
@@ -11,6 +11,7 @@ same feature files run on every target — the active runner is selected by the
 | `linux` (default) | `tunable-override-debug` | native subprocess | `syslog-ng-linux` |
 | `windows` | `msvc-tunable-override` | native subprocess | `otelcol-contrib` |
 | `mps2-an385` | `freertos-cross`, unless `EXAMPLE_BINARY` names another image | `qemu-system-arm` | `syslog-ng-freertos`, or that image's own |
+| `native-sim` | `west build` for Zephyr's `native_sim` board | a program of the machine Behave runs on | `syslog-ng-zephyr` |
 | `nucleo-f767zi` | a NUCLEO-F767ZI preset, flashed to the board by [its runner](Targets/Boards/NucleoF767zi/README.md#running-the-bdd-scenarios) | the board's serial port | `otelcol-contrib` on the development machine |
 | `vxworks64` | the VxWorks 6.4 runner, on a build machine | QEMU (Malta) on that machine, its console over TCP | `otelcol-contrib` on the development machine |
 
@@ -128,12 +129,16 @@ is in
 |---|---|
 | `bdd-linux-openssl-syslogng` | `syslog-ng-linux` + `behave-linux` |
 | `bdd-linux-openssl-syslogng-passthrough` | `syslog-ng-linux` + `behave-linux-passthrough` (the same binary under `--buffer passthrough`) |
+| `bdd-linux-wolfssl-syslogng` | `syslog-ng-linux` + `behave-linux-wolfssl` (the Linux target over the wolfSSL pack) |
 | `bdd-freertos-plustcp-mbedtls-plusfat-syslogng` | `syslog-ng-freertos` + `behave-freertos` (cross image w/ QEMU + Behave) |
 | `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng` | `syslog-ng-freertos-lwip` + `behave-freertos-lwip` |
 | `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng` | `syslog-ng-cmsis-lwip` + `behave-cmsis-lwip` |
 | `bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng` | `syslog-ng-cmsis-lwip-wolfssl` + `behave-cmsis-lwip-wolfssl` |
 | `bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng` | `syslog-ng-cmsis-lwip-norflash` + `behave-cmsis-lwip-norflash` (the `@store` scenarios only) |
-| `bdd-zephyr-syslogng` | `syslog-ng-zephyr` + `behave-zephyr` (the Zephyr image; the `@udp` and `@tcp` scenarios) |
+| `bdd-zephyr-syslogng` | `syslog-ng-zephyr` + `behave-zephyr` (the Zephyr image) |
+| `bdd-zephyr-norflash-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-norflash` (the `@store` scenarios only) |
+| `bdd-zephyr-logger-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-logger`, `behave-zephyr-logger-files` and `behave-zephyr-logger-flash` in turn |
+| `bdd-zephyr-native-sim-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-native-sim`, `behave-zephyr-native-sim-files` and `behave-zephyr-native-sim-flash` in turn |
 | `bdd-windows-openssl-otel` | runner-direct (no compose); spawns `otelcol-contrib.exe` directly |
 
 Each QEMU job depends on its cross-build job (`build-freertos-plustcp-mbedtls-plusfat`,
