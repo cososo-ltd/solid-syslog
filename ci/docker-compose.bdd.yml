@@ -94,6 +94,60 @@ services:
       - EXAMPLE_BINARY=build/tunable-override-wolfssl/Bdd/Targets/SolidSyslogBddTarget
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault and not @collector_unknown and not @application_sd' Bdd/features/
 
+  # The Linux target wired to reach a destination of either family, on a
+  # network that has both. The oracle is a pair of its own because the network
+  # is: on it the name `syslog-ng` has an address in each family, which the
+  # other Linux lanes' network must not gain. The lane runs everything
+  # behave-linux does, which shows an IPv4 collector is still reached by name,
+  # and the @ipv6 scenarios, which only it can.
+  syslog-ng-linux-dualstack:
+    image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
+    volumes:
+      - ../Bdd/syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf
+      - ../Bdd/syslog-ng/tls:/etc/syslog-ng/tls:ro
+      - bdd-output-linux-dualstack:/var/log/syslog-ng
+      - syslog-ng-ctl-linux-dualstack:/var/lib/syslog-ng
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        syslog-ng -F &
+        pid=$$!
+        deadline=$$((SECONDS + 30))
+        while [ ! -S /var/lib/syslog-ng/syslog-ng.ctl ]; do
+          kill -0 "$$pid" 2>/dev/null || { echo "syslog-ng exited unexpectedly"; exit 1; }
+          [ "$$SECONDS" -ge "$$deadline" ] && { echo "Timed out waiting for syslog-ng control socket"; kill "$$pid" 2>/dev/null; exit 1; }
+          sleep 0.1
+        done
+        chmod 0777 /var/lib/syslog-ng/syslog-ng.ctl
+        wait
+    networks:
+      linux-dualstack:
+        aliases:
+          - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  behave-linux-dualstack:
+    image: ghcr.io/cososo-ltd/behave@sha256:4c693232c26fa6bbdb2a8451f9f4879f4271a554cbcba356fc7fc38ff5bac65d # sha-be8da62
+    user: "0"
+    volumes:
+      - ..:/workspaces/SolidSyslog
+      - bdd-output-linux-dualstack:/workspaces/SolidSyslog/Bdd/output
+      - syslog-ng-ctl-linux-dualstack:/var/lib/syslog-ng
+    working_dir: /workspaces/SolidSyslog
+    networks:
+      - linux-dualstack
+    depends_on:
+      syslog-ng-linux-dualstack:
+        condition: service_healthy
+    environment:
+      - BDD_TARGET=linux
+      - BDD_ADDRESSING=dual-stack
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault and not @collector_unknown and not @application_sd' Bdd/features/
+
   # Each BDD target pairs with its own syslog-ng instance on its own
   # bridge network so the `syslog-ng` DNS alias is scoped per-pair —
   # if both pairs ever run together (today they don't, by design),
@@ -611,6 +665,7 @@ services:
     command: behave --junit --junit-directory Bdd/junit/files --tags='not @wip and ((@kconfig_logger_store and not @aesgcm) or (@kconfig_logger_tls and not @mtls))' Bdd/features/
 volumes:
   bdd-output-linux:
+  bdd-output-linux-dualstack:
   bdd-output-freertos:
   bdd-output-freertos-lwip:
   bdd-output-cmsis-lwip:
@@ -618,6 +673,7 @@ volumes:
   bdd-output-cmsis-lwip-norflash:
   bdd-output-zephyr:
   syslog-ng-ctl-linux:
+  syslog-ng-ctl-linux-dualstack:
   syslog-ng-ctl-freertos:
   syslog-ng-ctl-freertos-lwip:
   syslog-ng-ctl-cmsis-lwip:
@@ -627,6 +683,8 @@ volumes:
 
 networks:
   linux:
+  linux-dualstack:
+    enable_ipv6: true
   freertos:
   freertos-lwip:
   cmsis-lwip:

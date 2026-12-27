@@ -35,6 +35,7 @@ Authoritative reference: [`docs/bdd.md`](../docs/bdd.md#feature-tags). Quick rec
 | `@udp` / `@tcp` / `@tls` / `@mtls` | Transport-specific scenario; CI jobs filter by these. |
 | `@buffered` | Needs a buffered wiring (CircularBuffer / service thread) beyond single-task PassthroughBuffer. Excluded only by `behave-linux-passthrough`. |
 | `@passthrough` | Asserts what only the passthrough wiring does. Run by `behave-linux-passthrough` alone. |
+| `@ipv6` | Needs a target wired to reach a destination of either family, on a network that has IPv6. Run by `behave-linux-dualstack` alone; skipped at run time wherever `BDD_ADDRESSING` is not `dual-stack`. |
 | `@store` | Needs file-backed `SolidSyslogBlockStore` capability (write blocks, replay, threshold callbacks). Run on every target. |
 | `@requires_message_size_1500` | Needs `SOLIDSYSLOG_MAX_MESSAGE_SIZE >= 1500` — only the UDP path-MTU clipping feature. The authoritative entry names the runners that supply it. |
 | `@windows_wip` | Skipped on the Windows runner (typically OS-specific behaviour the OTel oracle doesn't model). |
@@ -129,6 +130,7 @@ is in
 |---|---|
 | `bdd-linux-openssl-syslogng` | `syslog-ng-linux` + `behave-linux` |
 | `bdd-linux-openssl-syslogng-passthrough` | `syslog-ng-linux` + `behave-linux-passthrough` (the same binary under `--buffer passthrough`) |
+| `bdd-linux-openssl-syslogng-dualstack` | `syslog-ng-linux-dualstack` + `behave-linux-dualstack` (the same binary under `--addressing dual-stack`, on a network with IPv6) |
 | `bdd-linux-wolfssl-syslogng` | `syslog-ng-linux` + `behave-linux-wolfssl` (the Linux target over the wolfSSL pack) |
 | `bdd-freertos-plustcp-mbedtls-plusfat-syslogng` | `syslog-ng-freertos` + `behave-freertos` (cross image w/ QEMU + Behave) |
 | `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng` | `syslog-ng-freertos-lwip` + `behave-freertos-lwip` |

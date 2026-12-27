@@ -82,6 +82,12 @@ RECEIVED_MTLS_LOG = "Bdd/output/received_mtls.log"
 # A second UDP port of the same collector, where a device told to move while
 # it runs lands, and the only way to tell it went there.
 RECEIVED_UDP_B_LOG = "Bdd/output/received_udp_b.log"
+# The collector's IPv6 listeners, each on a port of its own. A record in one of
+# these carries the address it came from, which is what says it crossed an
+# IPv6 network: the listeners take an IPv4 sender as well.
+RECEIVED_UDP_IPV6_LOG = "Bdd/output/received_udp_ipv6.log"
+RECEIVED_TCP_IPV6_LOG = "Bdd/output/received_tcp_ipv6.log"
+RECEIVED_TLS_IPV6_LOG = "Bdd/output/received_tls_ipv6.log"
 
 
 def clean_store_files():
@@ -212,6 +218,10 @@ def before_all(context):
     # that logs. Every spawn passes it on, and a step that must know which
     # wiring it is running over reads it from here.
     context.buffer_wiring = os.environ.get("BDD_BUFFER", "queue").lower()
+    # BDD_ADDRESSING=dual-stack wires the target with the classes that reach a
+    # destination of either family. Every spawn passes it on, and the @ipv6
+    # scenarios run only where it is set.
+    context.addressing = os.environ.get("BDD_ADDRESSING", "ipv4").lower()
     # The steps drive this board over its serial port and start it with a reset.
     if context.target == NUCLEO_F767ZI:
         context.board_address = prepare_nucleo_f767zi_board()
@@ -248,12 +258,21 @@ def _skip_if_tunable_too_small(node):
             return
 
 
+def _skip_if_addressing_is_ipv4_only(context, node):
+    """Skip an @ipv6 feature or scenario where the target is wired for IPv4
+    alone, or where its network has no IPv6 to cross."""
+    if ("ipv6" in node.tags) and (context.addressing != "dual-stack"):
+        node.skip("@ipv6 needs BDD_ADDRESSING=dual-stack")
+
+
 def before_feature(context, feature):
     _skip_if_tunable_too_small(feature)
+    _skip_if_addressing_is_ipv4_only(context, feature)
 
 
 def before_scenario(context, scenario):
     _skip_if_tunable_too_small(scenario)
+    _skip_if_addressing_is_ipv4_only(context, scenario)
     # An aborted run can leave the emulated board's images behind, and the
     # board keeps an image it finds, so what a crashed session stored would
     # carry into this scenario. after_scenario removes them on the happy
