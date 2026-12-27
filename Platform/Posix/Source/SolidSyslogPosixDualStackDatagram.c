@@ -155,11 +155,8 @@ static inline bool PosixDualStackDatagram_ConnectIfNeeded(
 {
     if (!self->Connected && PosixDualStackDatagram_TakeSocketIfNeeded(self, addr))
     {
-        int connected = connect(
-            self->Fd,
-            SolidSyslogPosixAddress_AsConstSockaddr(addr),
-            SolidSyslogPosixAddress_Length(addr)
-        );
+        int connected =
+            connect(self->Fd, SolidSyslogPosixAddress_AsConstSockaddr(addr), SolidSyslogPosixAddress_Length(addr));
         if (connected == 0)
         {
             PosixDualStackDatagram_EnablePathMtuDiscovery(self);

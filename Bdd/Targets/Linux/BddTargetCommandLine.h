@@ -16,7 +16,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         const char* Transport;
         const char* Store;
         const char* Buffer; /* "queue" (default) | "passthrough" - the latter takes no service thread and no store */
-        const char* Addressing; /* "ipv4" (default) | "dual-stack" - the latter wires the resolver and datagram that reach either family */
+        const char* Addressing; /* "ipv4" (default) | "dual-stack" - the latter reaches either address family */
         const char* ErrorsFatal; /* "1" (default) | "0" - whether an ERROR ends the target */
     };
 

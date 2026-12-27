@@ -56,6 +56,7 @@ TEST_GROUP(SolidSyslogPosixDualStackResolver)
         SolidSyslogPosixDualStackResolver_Destroy(resolver);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of what was written resolves for that alone
     bool Resolve(uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
         return SolidSyslogResolver_Resolve(resolver, transport, TEST_HOST, port, result);

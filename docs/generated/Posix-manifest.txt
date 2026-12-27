@@ -33,8 +33,12 @@ Platform/Posix/Source/SolidSyslogPosixAddress.c
 Platform/Posix/Source/SolidSyslogPosixAddressStatic.c
 Platform/Posix/Source/SolidSyslogPosixResolver.c
 Platform/Posix/Source/SolidSyslogPosixResolverStatic.c
+Platform/Posix/Source/SolidSyslogPosixDualStackResolver.c
+Platform/Posix/Source/SolidSyslogPosixDualStackResolverStatic.c
 Platform/Posix/Source/SolidSyslogPosixDatagram.c
 Platform/Posix/Source/SolidSyslogPosixDatagramStatic.c
+Platform/Posix/Source/SolidSyslogPosixDualStackDatagram.c
+Platform/Posix/Source/SolidSyslogPosixDualStackDatagramStatic.c
 Platform/Posix/Source/SolidSyslogPosixTcpStream.c
 Platform/Posix/Source/SolidSyslogPosixTcpStreamStatic.c
 Platform/Posix/Source/SolidSyslogPosixFile.c

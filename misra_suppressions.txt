@@ -21,8 +21,8 @@ misra-c2012-11.2:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddress.c:21
 misra-c2012-11.2:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddressPrivate.h:28
 misra-c2012-11.2:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddressPrivate.h:35
 misra-c2012-11.2:Platform/Posix/Source/SolidSyslogPosixAddress.c:21
-misra-c2012-11.2:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:27
-misra-c2012-11.2:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:32
+misra-c2012-11.2:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:42
+misra-c2012-11.2:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:49
 misra-c2012-11.2:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:30
 misra-c2012-11.2:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:37
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
@@ -91,8 +91,8 @@ misra-c2012-11.3:Platform/OpenSsl/Source/SolidSyslogOpenSslHmacSha256Policy.c:93
 misra-c2012-11.3:Platform/OpenSsl/Source/SolidSyslogOpenSslPemFileCredentials.c:62
 misra-c2012-11.3:Platform/OpenSsl/Source/SolidSyslogOpenSslStream.c:178
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddress.c:21
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:27
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:32
+misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:42
+misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:49
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:30
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:37
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressStatic.c:37
@@ -121,7 +121,7 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:173
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixChannel.c:133
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:152
+misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:155
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:27
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:34
