@@ -19,6 +19,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Source/SolidSyslogPosixDualStackResolverStatic.c
     Source/SolidSyslogPosixDatagram.c
     Source/SolidSyslogPosixDatagramStatic.c
+    Source/SolidSyslogPosixDualStackDatagram.c
+    Source/SolidSyslogPosixDualStackDatagramStatic.c
     Source/SolidSyslogPosixTcpStream.c
     Source/SolidSyslogPosixTcpStreamStatic.c
     Source/SolidSyslogPosixFile.c

@@ -250,6 +250,7 @@ if(SOLIDSYSLOG_POSIX)
         SolidSyslogPosixResolverTest.cpp
         SolidSyslogPosixDualStackResolverTest.cpp
         SolidSyslogPosixDatagramTest.cpp
+        SolidSyslogPosixDualStackDatagramTest.cpp
         SolidSyslogPosixTcpStreamTest.cpp
         SocketFakeTest.cpp
     )
