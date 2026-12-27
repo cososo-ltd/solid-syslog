@@ -69,6 +69,95 @@ TEST(SolidSyslogPosixAddress, CreateZeroesTheSockaddrFromAnyPriorSlotContents)
     MEMCMP_EQUAL(&zeroes, SolidSyslogPosixAddress_AsConstSockaddrIn(address), sizeof(zeroes));
 }
 
+TEST(SolidSyslogPosixAddress, AsSockaddrIn6RoundTripsBytes)
+{
+    struct sockaddr_in6 expected = {};
+    expected.sin6_family = AF_INET6;
+    expected.sin6_port = htons(514U);
+    expected.sin6_scope_id = 3U;
+    inet_pton(AF_INET6, "2001:db8::1", &expected.sin6_addr);
+
+    *SolidSyslogPosixAddress_AsSockaddrIn6(address) = expected;
+
+    const struct sockaddr_in6* actual = SolidSyslogPosixAddress_AsConstSockaddrIn6(address);
+    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+}
+
+TEST(SolidSyslogPosixAddress, CreateZeroesAnIpv6SockaddrFromAnyPriorSlotContents)
+{
+    struct sockaddr_in6 dirty = {};
+    dirty.sin6_family = AF_INET6;
+    dirty.sin6_port = htons(9999U);
+    dirty.sin6_scope_id = 0xDEADBEEFU;
+    inet_pton(AF_INET6, "2001:db8:dead:beef:dead:beef:dead:beef", &dirty.sin6_addr);
+    *SolidSyslogPosixAddress_AsSockaddrIn6(address) = dirty;
+    SolidSyslogPosixAddress_Destroy(address);
+
+    address = SolidSyslogPosixAddress_Create();
+
+    struct sockaddr_in6 zeroes = {};
+    MEMCMP_EQUAL(&zeroes, SolidSyslogPosixAddress_AsConstSockaddrIn6(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogPosixAddress, AnAddressNothingHasBeenWrittenToIsNotIpv6)
+{
+    CHECK_FALSE(SolidSyslogPosixAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogPosixAddress, AnAddressHoldingAnIpv4DestinationIsNotIpv6)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    CHECK_FALSE(SolidSyslogPosixAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogPosixAddress, AnAddressHoldingAnIpv6DestinationIsIpv6)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    CHECK_TRUE(SolidSyslogPosixAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogPosixAddress, TheFamilyOfAnIpv4DestinationIsAfInet)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    LONGS_EQUAL(AF_INET, SolidSyslogPosixAddress_Family(address));
+}
+
+TEST(SolidSyslogPosixAddress, TheFamilyOfAnIpv6DestinationIsAfInet6)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(AF_INET6, SolidSyslogPosixAddress_Family(address));
+}
+
+TEST(SolidSyslogPosixAddress, TheFamilyOfAnAddressNothingHasBeenWrittenToIsAfInet)
+{
+    LONGS_EQUAL(AF_INET, SolidSyslogPosixAddress_Family(address));
+}
+
+TEST(SolidSyslogPosixAddress, TheLengthOfAnIpv4DestinationIsThatOfSockaddrIn)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in), SolidSyslogPosixAddress_Length(address));
+}
+
+TEST(SolidSyslogPosixAddress, TheLengthOfAnIpv6DestinationIsThatOfSockaddrIn6)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), SolidSyslogPosixAddress_Length(address));
+}
+
+TEST(SolidSyslogPosixAddress, AsConstSockaddrReadsWhicheverFamilyIsHeld)
+{
+    SolidSyslogPosixAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(AF_INET6, SolidSyslogPosixAddress_AsConstSockaddr(address)->sa_family);
+}
+
 TEST(SolidSyslogPosixAddress, TheErrorSourceNamesItsDetailsThroughAddressErrors)
 {
     CHECK(SolidSyslogAddressErrors_Name == SolidSyslogPosixAddressErrorSource.DetailName);
