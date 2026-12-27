@@ -53,12 +53,9 @@ says what that leaves undetected.
 
 With a [Channel](../roles/index.md#isolated-callers) wired, code isolated from
 the logger, at another privilege level or in another process, asks it to make a
-record. The side that holds the logger checks the request's form. What the
-request says is not checked.
-
-Who may log, and what a record takes on the caller's word, is on the page of
-each platform that fills the role; [Platforms](../platforms/index.md) names
-them.
+record. Who may log, and what a record takes on the caller's word, is on the
+page of each platform that fills the role; [Platforms](../platforms/index.md)
+names them.
 
 ## What you supply and decide
 
@@ -102,7 +99,7 @@ rather than left out.
   is not usually secret-bearing, but treat it as residual if yours is.
 - **Anything about a compromised process.** The library trusts the process that
   holds the logger. If that process is compromised, so is anything it logs. A
-  caller that logs through a Channel is [the caller edge](#the-caller-edge).
+  caller that logs through a Channel is under [The caller edge](#the-caller-edge).
 
 ## Related
 

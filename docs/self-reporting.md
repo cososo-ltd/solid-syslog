@@ -115,8 +115,8 @@ happens to a report the store does not keep: it goes to the sender ahead of the 
 records and is held until the sender takes it.
 
 Faults raised before `SolidSyslog_Create`, while the collaborators are being created,
-wait for the logger that is then created, and are reported on its first pass that makes
-reports. A boot-time fault in the audit function reaches the collector.
+are kept for the logger that is then created, and reported on its first pass that is not
+held. A boot-time fault in the audit function reaches the collector.
 [`SolidSyslog_Destroy`](api/SolidSyslogConfig_8h.md#function-solidsyslog_destroy) forgets
 every event not yet reported.
 
