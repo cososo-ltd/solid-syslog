@@ -2,6 +2,89 @@
 
 ## [0.6.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.5.0...v0.6.0) (2026-12-27)
 
+The 0.6.0 release adds
+[Zephyr](https://github.com/cososo-ltd/solid-syslog/blob/v0.6.0/docs/platforms/zephyr/index.md).
+SolidSyslog builds as a Zephyr module configured from Kconfig, on Zephyr 4.4 or later.
+It sends over UDP, TCP, TLS and mutual TLS, keeps its store in a file or directly on a
+flash partition, sealed or encrypted through PSA Crypto, and takes records from code in
+user mode. An application can take its whole logger from `prj.conf`, and
+[`solid-syslog-example-zephyr`](https://github.com/cososo-ltd/solid-syslog-example-zephyr/tree/release/0.6.0)
+adds it to a networked application one commit at a time. The pack runs on `native_sim`
+and under QEMU in CI, and has been
+[run by hand on a NUCLEO-F767ZI](https://github.com/cososo-ltd/solid-syslog/blob/v0.6.0/docs/bdd.md#what-has-been-run-on-hardware),
+TLS and mutual TLS included.
+
+On Linux, a process that does not hold the logger now
+[logs through the process that does](https://github.com/cososo-ltd/solid-syslog/blob/v0.6.0/docs/roles/index.md#isolated-callers),
+over a Unix-domain socket. A logger can be created, and logged to, before its store is
+ready.
+
+Still 0.x: the label describes platform breadth and the absence of field
+integrations, not the maturity of the code. One change breaks source compatibility,
+and only for a logger wired over the POSIX message-queue buffer; it is under
+*Before you upgrade*.
+
+1.0.0 follows on 22 January 2027, later than the 31 December first given. No features
+and no platform packs are planned before it. The time goes on further testing and
+review of what this release contains, and on hearing from anyone integrating it: if
+something in the public API gets in your way,
+[Discussions](https://github.com/cososo-ltd/solid-syslog/discussions) is the place to
+say so before 1.0.0 commits to it.
+
+### Before you upgrade
+
+This breaks source compatibility with 0.5.0:
+
+- **`SolidSyslogPosixMessageQueueBuffer` is removed**, with its error codes and the
+  tunable `SOLIDSYSLOG_POSIX_MESSAGE_QUEUE_BUFFER_POOL_SIZE`. Use
+  `SolidSyslogCircularBuffer` with `SolidSyslogPosixMutex`.
+
+These build unchanged but behave differently:
+
+- **`SolidSyslogBlockStore` opens its device at its first use, not at Create.** First
+  use is the first write, read or has-unsent, which is normally the first
+  `SolidSyslog_Service` pass. A volume has to be mounted before then, where 0.5.0
+  needed it before Create, and a device that cannot be opened is reported then.
+  Until first use `GetUsedBytes` answers 0. A resumed store already at or above its
+  threshold raises the threshold callback at first use, on whichever task makes it,
+  where 0.5.0 raised it inside Create.
+- **`SolidSyslogConfig` has two new fields at its end:** `IsStoreReady` and
+  `StoreReadyContext`. Zero keeps what 0.5.0 did; a positional initialiser needs
+  them.
+- **A Stream of your own has two things to check.** The contract now states that
+  `Send` is bounded: it fails at once, or waits for room no longer than a bound the
+  stream's header states. It also states that a read of no bytes returns 0 and leaves
+  the connection open. The POSIX, Winsock, lwIP Sockets and VxWorks 6.4 TCP streams
+  were fixed to do the second in this release.
+
+No floor is raised. The Zephyr pack's floor, Zephyr 4.4, is stated for the first time.
+
+### RFC compliance at this release
+
+| RFC | Total | Supported | Partial | Not Met | N/A |
+|---|---|---|---|---|---|
+| RFC 5424 | 40 | 33 | 0 | 0 | 7 |
+| RFC 5425 | 21 | 16 | 0 | 0 | 5 |
+| RFC 5426 | 16 | 7 | 0 | 0 | 9 |
+| RFC 6587 | 8 | 7 | 0 | 0 | 1 |
+
+No clause changed status since 0.5.0, and no row was added or removed.
+
+The maintainer's assessment, not a certification; each status assumes a conforming
+platform supplying the roles it needs. The full matrix:
+[`docs/rfc-compliance.md` at `v0.6.0`](https://github.com/cososo-ltd/solid-syslog/blob/v0.6.0/docs/rfc-compliance.md).
+
+### Known limitations
+
+No defect in the library is tracked at this release.
+
+### Verifying this release
+
+Six assets are attached: the CycloneDX SBOM, the content-tree SHA-256 and the offline
+documentation bundle, each with a cosign signature bundle. Signing is keyless via
+GitHub OIDC; there is no personal key. The bundle carries the test report and
+coverage of the tagged commit. Commands:
+[`docs/security/release-verification.md` at `v0.6.0`](https://github.com/cososo-ltd/solid-syslog/blob/v0.6.0/docs/security/release-verification.md).
 
 ### ⚠ BREAKING CHANGES
 
