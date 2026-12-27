@@ -58,7 +58,10 @@ enum
 static uint32_t PosixTcpStream_NullConnectTimeoutGetter(void* context);
 
 static bool PosixTcpStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
-static bool PosixTcpStream_TakeSocketAndConnect(struct SolidSyslogPosixTcpStream* self, const struct sockaddr_in* sin);
+static bool PosixTcpStream_TakeSocketAndConnect(
+    struct SolidSyslogPosixTcpStream* self,
+    const struct SolidSyslogAddress* addr
+);
 static bool PosixTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize PosixTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static SolidSyslogSsize PosixTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -68,7 +71,7 @@ static uint32_t PosixTcpStream_Version(struct SolidSyslogStream* base);
 static inline struct SolidSyslogPosixTcpStream* PosixTcpStream_SelfFromBase(struct SolidSyslogStream* base);
 static inline bool PosixTcpStream_ConfigProvidesGetter(const struct SolidSyslogPosixTcpStreamConfig* config);
 
-static void PosixTcpStream_OpenAndConfigureSocket(struct SolidSyslogPosixTcpStream* self);
+static void PosixTcpStream_OpenAndConfigureSocket(struct SolidSyslogPosixTcpStream* self, int family);
 static bool PosixTcpStream_ConfigureSocket(struct SolidSyslogPosixTcpStream* self);
 static void PosixTcpStream_EnableTcpNoDelay(int fd);
 static void PosixTcpStream_EnableKeepalive(int fd);
@@ -76,11 +79,11 @@ static bool PosixTcpStream_SetNonBlocking(struct SolidSyslogPosixTcpStream* self
 static inline bool PosixTcpStream_IsFileDescriptorValid(int fd);
 static bool PosixTcpStream_ConnectOrCloseOnFailure(
     struct SolidSyslogPosixTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static bool PosixTcpStream_Connect(
     struct SolidSyslogPosixTcpStream* self,
-    const struct sockaddr_in* sin,
+    const struct SolidSyslogAddress* addr,
     long timeoutMicros
 );
 static bool PosixTcpStream_WaitForConnectCompletion(struct SolidSyslogPosixTcpStream* self, long timeoutMicros);
@@ -185,18 +188,22 @@ static bool PosixTcpStream_Open(struct SolidSyslogStream* base, const struct Sol
     }
     else
     {
-        connected = PosixTcpStream_TakeSocketAndConnect(self, SolidSyslogPosixAddress_AsConstSockaddrIn(addr));
+        connected = PosixTcpStream_TakeSocketAndConnect(self, addr);
     }
     return connected;
 }
 
-static bool PosixTcpStream_TakeSocketAndConnect(struct SolidSyslogPosixTcpStream* self, const struct sockaddr_in* sin)
+/* The socket is taken in the family of the address it is to reach. */
+static bool PosixTcpStream_TakeSocketAndConnect(
+    struct SolidSyslogPosixTcpStream* self,
+    const struct SolidSyslogAddress* addr
+)
 {
     bool connected = false;
-    PosixTcpStream_OpenAndConfigureSocket(self);
+    PosixTcpStream_OpenAndConfigureSocket(self, SolidSyslogPosixAddress_Family(addr));
     if (PosixTcpStream_IsFileDescriptorValid(self->Fd))
     {
-        connected = PosixTcpStream_ConnectOrCloseOnFailure(self, sin);
+        connected = PosixTcpStream_ConnectOrCloseOnFailure(self, addr);
     }
     if (connected)
     {
@@ -254,9 +261,9 @@ static void PosixTcpStream_ReportConnectFailureWithErrno(
 /* Non-blocking from the start: connect() reports EINPROGRESS, the wait is
  * bounded by select(), and PosixTcpStream_Send/PosixTcpStream_Read never block the service thread on a
  * wedged peer or a full kernel send buffer. */
-static void PosixTcpStream_OpenAndConfigureSocket(struct SolidSyslogPosixTcpStream* self)
+static void PosixTcpStream_OpenAndConfigureSocket(struct SolidSyslogPosixTcpStream* self, int family)
 {
-    self->Fd = socket(AF_INET, SOCK_STREAM, 0);
+    self->Fd = socket(family, SOCK_STREAM, 0);
     /* Capture errno immediately after socket (MISRA 22.10). */
     int socketErrno = (self->Fd < 0) ? errno : 0;
     if (!PosixTcpStream_IsFileDescriptorValid(self->Fd))
@@ -347,11 +354,11 @@ static bool PosixTcpStream_SetNonBlocking(struct SolidSyslogPosixTcpStream* self
 
 static bool PosixTcpStream_ConnectOrCloseOnFailure(
     struct SolidSyslogPosixTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     long timeoutMicros = PosixTcpStream_ResolveConnectTimeoutMicros(self);
-    bool connected = PosixTcpStream_Connect(self, sin, timeoutMicros);
+    bool connected = PosixTcpStream_Connect(self, addr, timeoutMicros);
     if (!connected)
     {
         close(self->Fd);
@@ -378,12 +385,12 @@ static long PosixTcpStream_ResolveConnectTimeoutMicros(struct SolidSyslogPosixTc
  *   -1 other    - immediate fail-fast (refused, unreachable, etc.). */
 static bool PosixTcpStream_Connect(
     struct SolidSyslogPosixTcpStream* self,
-    const struct sockaddr_in* sin,
+    const struct SolidSyslogAddress* addr,
     long timeoutMicros
 )
 {
     bool connected = false;
-    int rc = connect(self->Fd, (const struct sockaddr*) sin, sizeof(*sin));
+    int rc = connect(self->Fd, SolidSyslogPosixAddress_AsConstSockaddr(addr), SolidSyslogPosixAddress_Length(addr));
     /* Capture errno immediately after connect so the EINPROGRESS test
      * below satisfies MISRA 22.10 - no intervening C-library calls
      * between the errno-setting function and the read. */

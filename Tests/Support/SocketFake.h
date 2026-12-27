@@ -24,6 +24,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const char* SocketFake_LastAddrAsString(void);
     int SocketFake_LastPort(void);
     socklen_t SocketFake_LastAddrLen(void);
+    /* The scope of the last IPv6 address sendto was given, 0 for any other. */
+    unsigned int SocketFake_LastAddrScopeId(void);
     int SocketFake_LastSendtoFd(void);
 
     /* A failing socket answers -1 with errno ENFILE. */
@@ -54,6 +56,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     int SocketFake_LastConnectFd(void);
     int SocketFake_LastConnectPort(void);
     const char* SocketFake_LastConnectAddrAsString(void);
+    int SocketFake_LastConnectAddrFamily(void);
+    socklen_t SocketFake_LastConnectAddrLen(void);
+    /* The scope of the last IPv6 address connect was given, 0 for any other. */
+    unsigned int SocketFake_LastConnectScopeId(void);
 
     int SocketFake_SetSockOptCallCount(void);
     int SocketFake_LastSetSockOptLevel(void);
@@ -64,9 +70,12 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
        sizeof(int)); other shapes are ignored. Returns 0 if no match. */
     int SocketFake_LastSetSockOptValue(int level, int optname);
 
-    /* getsockopt configuration (models IPPROTO_IP / IP_MTU and SOL_SOCKET / SO_ERROR) */
+    /* getsockopt configuration (models IPPROTO_IP / IP_MTU, IPPROTO_IPV6 /
+       IPV6_MTU and SOL_SOCKET / SO_ERROR) */
     void SocketFake_SetIpMtu(int mtu);
     void SocketFake_SetIpMtuLookupFails(bool fails);
+    void SocketFake_SetIpv6Mtu(int mtu);
+    void SocketFake_SetIpv6MtuLookupFails(bool fails);
     /* SOL_SOCKET / SO_ERROR - read by the non-blocking-connect completion path.
        Defaults to 0 (success) until set. */
     void SocketFake_SetSoError(int err);
@@ -125,10 +134,19 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     int SocketFake_LastRecvFlags(void);
 
     void SocketFake_SetGetAddrInfoFails(bool fails);
+    /* getaddrinfo answers one IPv4 address, the node read as a literal, until
+     * a test adds answers of its own. From then it answers those, in the order
+     * they were added and whatever the hints ask for. An answer is a literal
+     * of either family; an IPv6 one may carry a numeric scope, "fe80::1%3". */
+    void SocketFake_AddGetAddrInfoAnswer(const char* literal);
+    /* An answer of a family that has no literal, its address left zeroed. */
+    void SocketFake_AddGetAddrInfoAnswerOfFamily(int family);
 
     int SocketFake_GetAddrInfoCallCount(void);
     const char* SocketFake_LastGetAddrInfoHostname(void);
     int SocketFake_LastGetAddrInfoSocktype(void);
+    int SocketFake_LastGetAddrInfoFamily(void);
+    int SocketFake_LastGetAddrInfoFlags(void);
 
     int SocketFake_FreeAddrInfoCallCount(void);
 
