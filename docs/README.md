@@ -30,7 +30,7 @@ The documentation is in six sections:
 Everything you need to consume SolidSyslog in your product.
 
 - [Building up the protection you need](hardening-path.md): start here. The integration path from a device with no syslog to a hardened one, a stage at a time, with the question that drives each step and an indication of what it costs.
-- [Adding it to your build](build-integration.md): the build detail. The capability matrix, the three ways to consume the library (CMake, Make, and a source manifest for an IDE project), and the compile-time tunables.
+- [Adding it to your build](build-integration.md): the build detail. The capability matrix, the ways to consume the library (CMake, Make, a Zephyr module, and a source manifest for an IDE project), and the compile-time tunables.
 - [Authoring custom structured data](structured-data.md): attaching RFC 5424 SD-ELEMENTs.
 - [TLS obligations](tls.md): what the library does for a TLS connection and what it leaves to you.
 - [Error handling](error-severity.md): what each severity and category tells a handler, and what is reported when a record is lost. Installing the handler, and printing an event by the names of its fields, is [stage 2 of the integration path](hardening-path.md#stage-2-make-failures-visible).
@@ -67,7 +67,8 @@ in the general case.
 ## API reference
 
 The public headers are split by the job your code is doing: logging an event or
-draining the queue each include only `SolidSyslog.h`, while the setup that builds
+draining the queue each include only `SolidSyslog.h`, or `SolidSyslogChannel.h`
+where the code that logs is isolated from the logger, while the setup that builds
 the logger includes `SolidSyslogConfig.h` plus one header per component it wires.
 The [API reference](api-reference/index.md) explains that split, introduces the
 platforms and roles behind the config struct, and links the full generated
