@@ -115,8 +115,8 @@ happens to a report the store does not keep: it goes to the sender ahead of the 
 records and is held until the sender takes it.
 
 Faults raised before `SolidSyslog_Create`, while the collaborators are being created,
-are reported on the first pass of the logger that is then created. A boot-time fault in
-the audit function reaches the collector.
+are kept for the logger that is then created, and reported on its first pass that makes
+reports. A boot-time fault in the audit function reaches the collector.
 [`SolidSyslog_Destroy`](api/SolidSyslogConfig_8h.md#function-solidsyslog_destroy) forgets
 every event not yet reported.
 
@@ -139,6 +139,10 @@ Reporting off does not change what the error handler receives.
   table, and before the buffer. An error handler that stops the device on an `ERROR`
   stops it before the halt is reported, as
   [the category](api/SolidSyslogLoggerCategories_8h.md) describes.
+- **Before the device captures, or its store is ready.** A pass makes no report while
+  the device is undecided whether it captures, while it is off and has never been on, or
+  while its store is not ready. The events wait. The doc comments on `GetCaptureState`
+  and `IsStoreReady` in [`SolidSyslogConfig`](api/structSolidSyslogConfig.md) state each.
 - **Through a Null sender**, which is what `SolidSyslog_Create` wires on a missing
   sender, and what a sender's own `Create` returns on an exhausted pool. It takes every
   record, reports included, and delivers none; the `BAD_CONFIG` or `POOL_EXHAUSTED`

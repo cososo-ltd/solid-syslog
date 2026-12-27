@@ -228,3 +228,9 @@ reviews:
         CLAUDE.md) — e.g. a naming shape or support-tier claim that no longer matches
         the code. Keep story/epic references in the padded `E00` / `S00.00`
         form. Do not nitpick Conventional-Commits-style headings.
+        A link to an example stack's `release/<version>` branch, and the
+        `GIT_TAG` in docs/build-integration.md, are written for the next
+        release before it is cut: docs/release-process.md merges the
+        documentation ahead of the tag, and each branch is cut in the same
+        sitting. Do not flag such a link or tag as dead, or as naming a
+        version that is not released.

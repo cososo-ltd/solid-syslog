@@ -498,11 +498,12 @@ Core/Interface/     — Public headers of the core library. No implementation. T
 Core/Source/        — Core library implementation. Compiled into a static library.
 Platform/           — Platform-specific code — one subfolder per platform pack, each with its own Interface/ and Source/. docs/platforms/index.md lists them.
 Tests/              — CppUTest unit tests. Never link production code directly; always via the library.
-Tests/Support/      — Shared test-support library: fakes for the platform and vendor seams (socket, clock, config lock, error handler, OpenSSL, Mbed TLS, Winsock, and the FreeRtosFakes / LwipFakes / FatFsFakes / PlusFatFakes subtrees), plus SafeString and the syslog field parser. Linked by test executables only, never by the production library.
+Tests/Support/      — Shared test-support library: fakes for the platform and vendor seams (socket, clock, config lock, error handler, OpenSSL, Mbed TLS, wolfSSL, Winsock, and the CmsisRtosFakes / FatFsFakes / FreeRtosFakes / LittleFsFakes / LwipFakes / LwipSocketFakes / PlusFatFakes / VxWorks64Fakes / ZephyrFakes subtrees), plus SafeString and the syslog field parser. Linked by test executables only, never by the production library.
 Tests/Bdd/Targets/  — BDD target code unit tests (BddTargetTests executable).
 Bdd/                — BDD test infrastructure: Gherkin features, step definitions, syslog-ng config.
 Bdd/Targets/        — One BDD-driven binary per target configuration, over a shared Common. Not pedagogical examples. docs/bdd.md holds the set.
 Bdd/Targets/Boards/ — What a cross BDD target takes from the board it runs on, one directory per board, behind the BddTargetBoard*.h seam in Common. Boards/Board.cmake states the contract.
+zephyr/             — The Zephyr module: module.yml, the Kconfig, and the CMake that builds Core and the Zephyr pack inside a Zephyr application's build.
 ci/                 — CI-specific files (e.g. docker-compose.bdd.yml).
 docs/               — Project documentation.
 ```

@@ -4,7 +4,7 @@ A role is one capability the library needs filled, defined as a vtable in
 `SolidSyslog<Role>Definition.h`. A platform adapter, a Core implementation, or
 your own code fills it. Every role has a Null fallback, so an unfilled slot
 degrades safely instead of dangling at link time. Core declares the roles below;
-one is declared by each TLS platform for itself, at the end.
+one is declared by each platform that wraps a TLS library, for itself, at the end.
 
 Each page below is that role's contract - the vtable itself, and a generated
 diagram of the backends that realise it.
@@ -54,10 +54,11 @@ A store on a NOR flash part can go through a File or through NorFlash.
 ## Declared per platform
 
 The credentials vtable supplies a TLS Stream with its trust anchors, its client
-credential, and any pinned peer fingerprints. Each TLS platform declares its own
-rather than sharing one, because the material is typed by the backend: what
-`Install` configures is an `SSL_CTX` under OpenSSL, an `mbedtls_ssl_config` under
-Mbed TLS and a `WOLFSSL_CTX` under wolfSSL, and no neutral vtable can carry any of them.
+credential, and any pinned peer fingerprints. Each platform that wraps a TLS
+library declares its own rather than sharing one, because the material is typed
+by the backend: what `Install` configures is an `SSL_CTX` under OpenSSL, an
+`mbedtls_ssl_config` under Mbed TLS and a `WOLFSSL_CTX` under wolfSSL, and no
+neutral vtable can carry any of them.
 
 A backend fetches the material when a connection is being made and lets go of it
 when the connection ends, so a deployment can keep credentials out of memory in

@@ -100,7 +100,7 @@ command line. Each platform also has its own switch (`-DSOLIDSYSLOG_LWIPRAW=ON`,
 | `FreeRtos` | mutex, uptime | FreeRTOS kernel |
 | `CmsisRtos` | mutex, uptime | CMSIS-RTOS2 API |
 | `VxWorks64` | network, file, mutex, clock, uptime, atomics | VxWorks 6.4 kernel API |
-| `Zephyr` | network, mutex, uptime, atomics | Zephyr kernel and sockets API |
+| `Zephyr` | network, file, mutex, clock, uptime, atomics, tls, flash | Zephyr kernel, sockets API, filesystem layer, flash map and PSA Crypto |
 | `FatFs` | file | ChaN FatFs |
 | `PlusFat` | file | FreeRTOS-Plus-FAT |
 | `LittleFs` | file | LittleFS |
@@ -108,11 +108,9 @@ command line. Each platform also has its own switch (`-DSOLIDSYSLOG_LWIPRAW=ON`,
 
 <!-- /platforms -->
 
-`Posix`, `Windows` and `VxWorks64` each carry more than the roles above - a
-hostname callback and a sleep wrapper, and a process-id callback on the two hosts.
-Those are extras rather than roles, because nothing forces you to pick a
-platform for them: the core ships buffers of its own, and the callbacks have
-bring-your-own seams.
+A pack can carry more than the roles above - a hostname, process-id or sleep
+callback, a channel, at-rest security policies. Each pack's page, reached from
+[Platforms](platforms/index.md), lists everything it ships.
 
 Every configure reports what it selected and what those platforms fill, so a
 gap shows up as the thing it actually causes - a store with no file, a
@@ -120,7 +118,7 @@ CircularBuffer with no mutex:
 
 ```text
 -- SolidSyslog platforms: MbedTls;LwipRaw;FreeRtos;FatFs
--- SolidSyslog roles:      network=LwipRaw  file=FatFs  mutex=FreeRtos  clock=(none)  uptime=FreeRtos  atomics=(none)  tls=MbedTls
+-- SolidSyslog roles:      network=LwipRaw  file=FatFs  mutex=FreeRtos  clock=(none)  uptime=FreeRtos  atomics=(none)  tls=MbedTls  flash=(none)
 ```
 
 Platforms are listed in registry order, not the order you named them.
@@ -333,7 +331,23 @@ it carries a `zephyr/module.yml`, and Zephyr's build compiles Core with the appl
 own toolchain, C standard and warnings. The repository's root `CMakeLists.txt` takes no
 part, and nothing in the CMake section above applies.
 
-Name the module before the application's `CMakeLists.txt` finds Zephyr:
+Name the repository as a project in the application's west manifest, at a release
+tag or a commit:
+
+```yaml
+manifest:
+  remotes:
+    - name: cososo-ltd
+      url-base: https://github.com/cososo-ltd
+  projects:
+    - name: solid-syslog
+      remote: cososo-ltd
+      revision: <tag or commit>
+      path: modules/lib/solid-syslog
+```
+
+An application that does not take its modules from a manifest names a checkout of
+the repository instead, before its `CMakeLists.txt` finds Zephyr:
 
 ```cmake
 list(APPEND EXTRA_ZEPHYR_MODULES /abs/path/to/solid-syslog)
@@ -354,8 +368,7 @@ module adds nothing: no source is compiled and no include path is set.
 The module builds the [Zephyr pack](platforms/zephyr/index.md) with Core. Each class
 of the pack has a Kconfig symbol, on wherever what the class needs is on, and the
 pack's headers join Core's on the include path. A role the pack does not fill is one
-you implement through its [extension point](porting.md), or leave to its Null object. The rest of the pack is the work of
-[#694](https://github.com/cososo-ltd/solid-syslog/issues/694).
+you implement through its [extension point](porting.md), or leave to its Null object.
 
 ### Tunables from Kconfig
 
@@ -372,9 +385,8 @@ which is what [the override must reach every translation unit](#the-override-mus
 asks for.
 
 Kconfig does not repeat a tunable's limits. A value outside them fails the compile, with
-the message `SolidSyslogTunablesDefaults.h` gives for that limit. A tunable has a symbol
-once a class in a Zephyr build reads it, so one that only an adapter not yet shipped for
-Zephyr reads has none.
+the message `SolidSyslogTunablesDefaults.h` gives for that limit. A tunable that
+nothing in a Zephyr build reads has no symbol.
 
 ---
 

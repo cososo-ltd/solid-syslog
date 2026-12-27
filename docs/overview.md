@@ -9,7 +9,7 @@ evidence metadata that those frameworks expect an audit-logging function to
 provide, on an embedded RTOS or bare-metal target (bring your own network
 stack, TLS library, filesystem and OS primitives, or use the shipped reference
 adapters), and
-on POSIX and Windows hosts too.
+on Linux and Windows hosts too.
 
 This page is the evaluator's one-screen orientation. It links out to the
 control-by-control detail rather than restating it.

@@ -22,6 +22,10 @@ Include `SolidSyslog.h` - nothing else.
   emit an event with structured data attached to that one message. Structured
   data you want on every message is wired once, on the config.
 
+Code isolated from the logger includes
+[`SolidSyslogChannel.h`](../api/SolidSyslogChannel_8h.md) instead, and logs
+through a [Channel](../roles/index.md#isolated-callers).
+
 ## Service the queue
 
 Include `SolidSyslog.h` - nothing else.

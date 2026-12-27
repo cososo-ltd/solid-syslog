@@ -57,9 +57,9 @@ Platform packs are best-effort C99 rather than guaranteed: `Platform/StdAtomic` 
 C11 by construction, and a future pack may deliberately require more. The
 `c99-platforms` preset builds the POSIX and OpenSSL packs at C99 as a drift
 check, and defines `_POSIX_C_SOURCE=200809L` because strict ISO mode makes glibc
-hide its POSIX declarations. Pinning that version rather than reaching for
-`_DEFAULT_SOURCE` asserts the POSIX pack needs nothing beyond POSIX.1-2008. The
-remaining packs are unchecked.
+hide its POSIX declarations. What the POSIX pack needs beyond POSIX is on
+[its page](platforms/posix/index.md#requirements). The remaining packs are
+unchecked.
 
 CI runs both presets as the `build-c99` lane on every pull request.
 
@@ -416,7 +416,7 @@ End-to-end tests run against per-target oracle pairs. The Linux pair uses the
 rebuilding, or run from the gcc container:
 
 ```bash
-behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault'
+behave Bdd/features/ --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault and not @collector_unknown and not @application_sd'
 ```
 
 In the behave-linux container, Ctrl+Shift+B runs the same command.

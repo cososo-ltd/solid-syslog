@@ -79,8 +79,8 @@ and an indication of what it costs.
 
 [Adding it to your build](https://docs.cososo.co.uk/solid-syslog/build-integration/)
 is the build detail behind it: how the library composes, how to pick your stack, the
-three ways to consume it - CMake, Make, and a source manifest for an IDE project -
-and the compile-time tunables.
+ways to consume it - CMake, Make, a Zephyr module, and a source manifest for an IDE
+project - and the compile-time tunables.
 
 ## Building and testing
 
@@ -98,8 +98,9 @@ vtable role, injected at setup and composed at link time, so a feature you do no
 wire is dropped by the linker rather than excluded by the preprocessor. Core's
 implementation contains no feature conditionals. Public headers are split
 by audience: application code that logs events includes `SolidSyslog.h` and nothing
-else, while the setup that builds a logger includes `SolidSyslogConfig.h` plus one
-header per component it wires.
+else, or `SolidSyslogChannel.h` where it is isolated from the logger, while the setup
+that builds a logger includes `SolidSyslogConfig.h` plus one header per component it
+wires.
 
 The [API reference](https://docs.cososo.co.uk/solid-syslog/api-reference/) explains
 that split and links the generated reference for every header, type and symbol. The

@@ -27,7 +27,7 @@ find its consumers.
 | `ghcr.io/cososo-ltd/cpputest-freertos-cross` | `sha-c88be0f` | Cross-building the QEMU BDD targets and running them: everything the host image carries, plus Debian trixie's `gcc-arm-none-eabi` (GCC 14.2), `libnewlib-arm-none-eabi`, `gdb-multiarch` (aliased as `arm-none-eabi-gdb`), `qemu-system-arm`, and `python3` + `behave` so one image both builds a target and drives it. Upstream sources sit at `/opt/freertos/kernel`, `/opt/freertos/plus-tcp`, `/opt/freertos/plus-fat`, `/opt/lwip`, `/opt/fatfs`, `/opt/littlefs`, `/opt/mbedtls`, `/opt/wolfssl-src`, `/opt/cmsis` and `/opt/cmsis-freertos`. This layer adds ST's STM32F7 HAL driver and CMSIS device files, at `/opt/stm32/f7-hal-driver` and `/opt/stm32/f7-cmsis-device`, for the NUCLEO-F767ZI firmware |
 | `ghcr.io/cososo-ltd/zephyr` | `sha-2342bfe` | Building the Zephyr BDD target and running it: Debian trixie with the Zephyr SDK's `arm-zephyr-eabi` toolchain at `/opt/zephyr-sdk`, a west workspace at `/opt/zephyrproject` holding one pinned Zephyr release and the modules the target builds against, `west`, `qemu-system-arm`, Debian's `gcc` and C library for a `native_sim/native/64` build, and `python3` + `behave`, so one image both builds the target and drives it. The Zephyr release is pinned in the image repository's `west.yml` and nowhere here, and `west init -m` on that repository makes the same workspace outside a container |
 | `balabit/syslog-ng` | `4.8.2` | The BDD test oracle, one instance per target so lanes cannot contend. Pinned to the 4.8 LTS line; 4.11.0 (`latest` as of 2026-02-24) regressed by aborting on `STATS` over the control socket, which crashed the oracle and cascaded to the dev-container network when a target shares the namespace |
-| `ghcr.io/cososo-ltd/behave` | `sha-be8da62` | Driving BDD scenarios against a host-built example: Debian trixie, Python 3.12 and Behave. A QEMU target is driven from `cpputest-freertos-cross` instead, which carries Behave alongside the emulator |
+| `ghcr.io/cososo-ltd/behave` | `sha-be8da62` | Driving BDD scenarios against a host-built example: Debian trixie, Python 3.12 and Behave. A QEMU target is driven from the image that builds it instead, `cpputest-freertos-cross` or `zephyr`, each of which carries Behave alongside the emulator |
 | `davidanson/markdownlint-cli2` | `v0.22.1` | Linting Markdown, in the `analyze-markdown` lane and in the pre-push command `docs/local-checks.md` gives. Upstream, so the tag is the release rather than a source commit |
 | `rhysd/actionlint` | `1.7.7` | Validating the workflow files, in the lane that has to live outside `ci.yml` to survive a break in it. Upstream, same tag form |
 | `ghcr.io/cososo-ltd/mkdocs-mkdoxy` | `sha-81e064a` | Building the documentation site, on Debian trixie (`python:3.12-slim-trixie`): Doxygen 1.9.8, mkdocs 1.6.1, mkdocs-material 9.7.6, mkdoxy 1.2.8 and mkdocs-github-admonitions-plugin 0.1.1. mkdoxy renders `Core/Interface/*.h` as native Material API pages |
@@ -45,13 +45,15 @@ in parallel (or developers switching containers) never interfere:
 |---|---|---|
 | Linux | `behave-linux` | `syslog-ng-linux` |
 | FreeRTOS | inside `freertos-target` (image carries both QEMU and Behave) | `syslog-ng-freertos` |
+| Zephyr | inside `zephyr-target` (image carries both QEMU and Behave) | `syslog-ng-zephyr` |
 
 The `gcc` service depends on `syslog-ng-linux` so it starts automatically with the
 devcontainer; the `freertos-target` service depends on `syslog-ng-freertos` and shares
 its network namespace via `network_mode: service:syslog-ng-freertos`, so QEMU's
 slirp gateway `10.0.2.2` NATs to the pair's loopback where `syslog-ng-freertos` is
-listening on `0.0.0.0:5514`. Both oracles also alias as the bare hostname `syslog-ng`
-on their network so the existing BDD target wiring (`Bdd/Targets/Linux/BddTarget*Config.c`,
+listening on `0.0.0.0:5514`. The `zephyr-target` service is paired with
+`syslog-ng-zephyr` the same way. Every oracle also aliases as the bare hostname `syslog-ng`
+on its network so the existing BDD target wiring (`Bdd/Targets/Linux/BddTarget*Config.c`,
 the BDD step helpers) keeps resolving without per-target host overrides. The
 pairs never run together, so the alias collision is academic.
 
@@ -235,17 +237,19 @@ The available services and the build preset each one drives:
 | `clang` | Clang-specific debugging / portability | `clang-debug` |
 | `freertos-host` | TDD of FreeRTOS adapters against host-side fakes | `debug` |
 | `freertos-target` | Cross builds, on-QEMU runs, GDB attach (Cortex-M3, mps2-an385), BDD against the QEMU target | `freertos-cross` |
+| `zephyr-target` | Zephyr builds, on-QEMU runs, BDD against the QEMU target | (none - built with `west`, as [builds.md](builds.md#zephyr---west-build) describes) |
 | `behave-linux` | Linux BDD scenario development (Python + Behave) | (none - cmake skipped) |
 
 To switch:
 
 1. In `.devcontainer/devcontainer.json`, change `"service": "gcc"` to the target service name (e.g. `"freertos-target"`).
 2. `Ctrl+Shift+P` → "Dev Containers: Rebuild Container".
-3. Work normally; `Ctrl+Shift+B` and all other tasks pick up the right preset via `$BUILD_PRESET`.
+3. Work normally. In `zephyr-target`, build with `west`; in every other service `Ctrl+Shift+B` and all other tasks pick up the right preset via `$BUILD_PRESET`.
 
 When done, revert `"service"` back to `"gcc"` and rebuild again.
 
-The same VS Code keys work across every service:
+The same VS Code keys work across every service but `zephyr-target`, which the
+tasks and debug configurations are not written for:
 
 - `Ctrl+Shift+B` runs the `build and test` task, which adapts to the
   active `BUILD_PRESET`. Under `freertos-cross` it builds the

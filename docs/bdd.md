@@ -66,6 +66,7 @@ fault-finding tips.
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI, with its store on raw flash | The same, with `-Target cmsis-norflash` | The same |
 | FreeRTOS (FreeRTOS-Plus-TCP) on the NUCLEO-F767ZI | The same, with `-Target plustcp` | The same |
 | Zephyr on the NUCLEO-F767ZI | The same, with `-Target zephyr` | `otelcol-contrib` on the development machine, on UDP and TCP 5514 and on the TLS ports (`Bdd/otel/config.yaml`, listening on every interface) |
+| Zephyr on the NUCLEO-F767ZI, with the logger its Kconfig wires | The same, with `-Target zephyr-logger`, and with `-Target zephyr-logger-flash` for the build with its store on a flash partition | The same |
 
 The Linux BDD target binary is built in the `gcc` container but executed by Behave via
 `subprocess.run`. Both services share the workspace mount, so `Bdd/output/received.log`
@@ -175,7 +176,7 @@ etc.) without rewriting feature tags.
 | --- | --- |
 | `@udp` | Needs UDP transport |
 | `@tcp` | Needs TCP transport (RFC 6587 framing) |
-| `@tls` | Needs TLS transport (RFC 5425, server-auth). Excluded on VxWorks 6.4, which carries no TLS, and on every NUCLEO-F767ZI image but the Zephyr one, where it has not been run yet. |
+| `@tls` | Needs TLS transport (RFC 5425, server-auth). Excluded on VxWorks 6.4, which carries no TLS, and on every NUCLEO-F767ZI image but the Zephyr ones, where it has not been run yet. |
 | `@mtls` | Needs mutual TLS (client cert + key) |
 | `@buffered` | Needs a buffered wiring (CircularBuffer + service thread) beyond the single-task PassthroughBuffer path - a file-backed block store, a switching sender, a buffer to fill, or a record Service holds through an outage. Every target binary carries a buffered wiring; the one runner that excludes it is `behave-linux-passthrough`, which runs everything else over the passthrough wiring. TLS and mTLS do not carry `@buffered`, because the OTel oracle provides TLS receivers (Windows otelcol-contrib listens on 6514 / 6515 with `client_ca_file` for mTLS). |
 | `@passthrough` | Asserts what only the passthrough wiring does: a record the sender could not take is lost, and the logger's report of it lands once the sender recovers. Run on `behave-linux-passthrough` alone; every other runner excludes it. |
@@ -193,9 +194,11 @@ etc.) without rewriting feature tags.
 | `@isolated_caller` | Needs a caller the target's kernel isolates from the logger, which logs through a Channel. Run on Linux, whose caller is a second process, and selected for the Zephyr target, under QEMU and on the NUCLEO-F767ZI, whose caller is a thread in user mode; excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
 | `@caller_memory_fault` | Needs a caller that can hand the channel memory it cannot read, and a kernel that ends the caller for it. Carried alongside `@isolated_caller`, and excluded on Linux, whose caller sends its request by value. |
 | `@channel_loss` | Needs a channel that can lose a request before it reaches the logger, and a caller that can outrun the logger. Run on Linux, excluded by name on Windows, and left out by every other runner's transport tags, which the feature does not carry. |
-| `@collector_unknown` | Needs a target that can be told to forget its collector, and holds its records until it is named again, by its name and at either of the syslog-ng oracle's UDP ports. Excluded on Linux and Windows, whose targets always have one. |
+| `@collector_unknown` | Needs a target that can be told to forget its collector, and holds its records until it is named again, by its name and at either of the syslog-ng oracle's UDP ports. Excluded on Linux and Windows, whose targets always have one, and on the NUCLEO-F767ZI, which has no DNS to look the collector's name up. |
 | `@application_sd` | Needs a target whose application adds structured data of its own to every record, which only the Zephyr application whose logger the pack creates from Kconfig does. Carried alongside `@kconfig_logger`, and excluded on Linux and Windows. |
-| `@kconfig_logger` | Runs on the Zephyr application whose logger the pack creates from Kconfig, and is the only tag that application's runner selects. A scenario carries it where the application can be told everything the scenario needs while it runs: its transports, its collector and its message. |
+| `@kconfig_logger` | Runs on the Zephyr application whose logger the pack creates from Kconfig, in its build with no store, whose runners select no other tag. A scenario carries it where the application can be told everything the scenario needs while it runs: its transports, its collector and its message. |
+| `@kconfig_logger_store` | Runs on that application's two builds with a store. Each leaves out the scenarios of the other's at-rest policy, by `@hmac` or `@aesgcm`. |
+| `@kconfig_logger_tls` | Runs on the same two builds, which have TLS as well: the build with its store in files runs the scenarios without `@mtls`, and the build with its store on flash those with it. |
 
 Rollout markers are also used (temporary; remove once the scenario passes):
 
@@ -297,7 +300,7 @@ cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
 RECEIVED_LOG=Bdd/output/received.jsonl \
 ORACLE_FORMAT=otel-jsonl \
-behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss' Bdd/features/
+behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown and not @application_sd' Bdd/features/
 ```
 
 If port 5514 is busy, stop the dev-container's syslog-ng:

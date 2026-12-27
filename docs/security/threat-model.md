@@ -19,7 +19,8 @@ your code ──Log()──▶ buffer ──Service()──▶ store ──▶ s
 ```
 
 Everything up to the sender happens inside your process, at your privilege. Two
-edges leave it, and both are edges of your product rather than of the library.
+edges leave it and, where a Channel is wired, one enters it. All are edges of
+your product rather than of the library.
 
 ## The network edge
 
@@ -48,6 +49,13 @@ discloses whatever was stored until you choose. A seal covers each record, not t
 store as a whole, and [what a seal covers](at-rest-cryptography.md#what-a-seal-covers)
 says what that leaves undetected.
 
+## The caller edge
+
+With a [Channel](../roles/index.md#isolated-callers) wired, code isolated from
+the logger asks it to make a record. Who may log, and what a record takes on
+the caller's word, is on the page of each platform that fills the role;
+[Platforms](../platforms/index.md) names them.
+
 ## What you supply and decide
 
 | You provide | Because |
@@ -62,10 +70,10 @@ says what that leaves undetected.
 | The wall clock, and whatever sets it | Certificate validity is judged against it, and it stamps every record. Whoever can set it can bring an expired collector certificate back into its dates, stop delivery by moving the clock past them, or misdate records |
 | The channel that delivers certificates, keys, pins and the peer name, at commissioning and after | The library trusts whatever material it is handed at the next connection. A pin taken from a connection to the collector, or one any task can install, trusts whoever is on the other end |
 
-If you wire a Buffer whose producer and consumer sit in different processes or
+No buffer the library ships takes a record across an address space. If you
+write a Buffer whose producer and consumer sit in different processes or
 privilege domains, you own authenticity and integrity across that gap. The
-library treats whatever it reads back as trusted. The circular and passthrough
-buffers stay within one address space.
+library treats whatever it reads back as trusted.
 
 ## What the library does not do
 
@@ -88,8 +96,9 @@ rather than left out.
   [what a seal covers](at-rest-cryptography.md#what-a-seal-covers) says what shows it.
 - **Constant-time formatting.** Formatting is not constant-time. Syslog content
   is not usually secret-bearing, but treat it as residual if yours is.
-- **Anything about a compromised caller.** The library trusts the process it runs
-  in. If that process is compromised, so is anything it logs.
+- **Anything about a compromised process.** The library trusts the process that
+  holds the logger. If that process is compromised, so is anything it logs. A
+  caller that logs through a Channel is under [The caller edge](#the-caller-edge).
 
 ## Related
 

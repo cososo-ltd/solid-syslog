@@ -602,6 +602,15 @@ Build the library with its locking: name a header in
 `MBEDTLS_THREADING_ALT`, and give `mbedtls_threading_set_alt` Zephyr's mutex
 and condition variable before Zephyr sets the library up.
 
+PSA Crypto keeps every key in use in one of `CONFIG_MBEDTLS_PSA_KEY_SLOT_COUNT`
+slots, 16 by default, and a TLS session holds some for as long as it is open:
+five each were measured, over TLS 1.3 with ECDSA certificates. An application
+with sessions of its own can leave too few for the logger's. The logger's
+session then cannot be set up, which its stream reports as
+`SESSION_INIT_FAILED` with `EINVAL` as the native code, or one of the
+application's fails its handshake instead. Raise the count to hold every
+session the device has open at once.
+
 Each socket takes one of the network stack's connections. A build that
 resolves by DNS and holds a datagram, a TCP stream and a TLS stream can need
 more than Zephyr's default `CONFIG_NET_MAX_CONN` and `CONFIG_NET_MAX_CONTEXTS`,

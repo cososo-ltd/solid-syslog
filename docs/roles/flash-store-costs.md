@@ -33,8 +33,8 @@ figures are from the development of release 0.5.0.
 | Erases per message | 2.08 | 0.077, which is one for every 13 messages |
 | Programs per message | 11.6 | 2.2 |
 | Reads per message | 105 | 9.5 |
-| Creating the store on a part that holds one | 432 ms and 731 reads | 65 ms and 2100 reads |
-| Creating the store on a blank part | 154 ms, with the filesystem's format | 120 ms, with the first block's erase |
+| Opening the store on a part that holds one | 432 ms and 731 reads | 65 ms and 2100 reads |
+| Opening the store on a blank part | 154 ms, with the filesystem's format | 120 ms, with the first block's erase |
 
 A program and a read are each one call at the pack's interface, whatever it
 spans.
@@ -53,11 +53,13 @@ and holds 13 of these messages. The
 says what a message costs under that filesystem, and how to turn erases per
 message into the life of a part.
 
-**Creating the store.** Each time includes about 10 ms for the console command
-that asked for it. With no filesystem, the store asks about every block it was
-given as it is created, which is one short read for each: 2048 of them here.
-The time grows with the number of blocks you give it. With LittleFS the time is
-the mount, and asking the filesystem about each file the store could have.
+**Opening the store.** The
+[block store](../api/SolidSyslogBlockStore_8h.md) opens its device at its first
+use. Each time was taken from a console command, and includes about 10 ms for it.
+With no filesystem, the store asks about every block it was given as it opens,
+which is one short read for each: 2048 of them here. The time grows with the
+number of blocks you give it. With LittleFS the time is the mount, and asking
+the filesystem about each file the store could have.
 
 ## What this is not
 

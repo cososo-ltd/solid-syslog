@@ -180,11 +180,12 @@ allow it.
   bounded by an explicit timeout or deadline: a timeout tunable (e.g.
   `SOLIDSYSLOG_TCP_CONNECT_TIMEOUT_MS`) or a caller-supplied deadline. A
   `SolidSyslogSleepFunction`, where one is used, only paces the poll loop between
-  checks; it does not bound the total wait. Steady-state `Send` / `Read` do not
-  wait on the peer, so a wedged collector cannot stall the servicing pass. That
-  bounds peer behaviour, not the local stack: a datagram send may still wait on a
-  full kernel send buffer, and each platform page states where its own blocking
-  surface lies.
+  checks; it does not bound the total wait. A stream's `Read` does not wait, and
+  its `Send` is bounded as the [Stream](api/structSolidSyslogStream.md) contract
+  states, so a wedged collector or a full kernel send buffer holds each send no
+  longer than that bound. A datagram send has no such bound and may still wait
+  on a full kernel send buffer; each platform page states where its own
+  blocking surface lies.
 - Production-C discipline. Tier 1/2 code is single-return, fully braced, and
   MISRA-leaning, see [MISRA deviations](misra-deviations.md) and
   [Naming conventions](NAMING.md).
@@ -228,7 +229,7 @@ A gated adapter must also honour these:
   gate cannot be evaluated before it.
 - That hoisted include is the file's only copy. Where the adapter already
   included it further down, delete that one - clang-tidy's
-  `readability-duplicate-include` fails the `analyze-tidy-freertos-*` lanes,
+  `readability-duplicate-include` fails the `analyze-tidy-embedded` lane,
   which the `debug` preset does not cover.
 - Both translation units gate: the adapter and its `*Static.c` pool sibling.
 - The public header neither gates nor includes an upstream header. It states the
