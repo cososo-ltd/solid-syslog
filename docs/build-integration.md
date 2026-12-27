@@ -331,7 +331,23 @@ it carries a `zephyr/module.yml`, and Zephyr's build compiles Core with the appl
 own toolchain, C standard and warnings. The repository's root `CMakeLists.txt` takes no
 part, and nothing in the CMake section above applies.
 
-Name the module before the application's `CMakeLists.txt` finds Zephyr:
+Name the repository as a project in the application's west manifest, at a release
+tag or a commit:
+
+```yaml
+manifest:
+  remotes:
+    - name: cososo-ltd
+      url-base: https://github.com/cososo-ltd
+  projects:
+    - name: solid-syslog
+      remote: cososo-ltd
+      revision: <tag or commit>
+      path: modules/lib/solid-syslog
+```
+
+An application that does not take its modules from a manifest names a checkout of
+the repository instead, before its `CMakeLists.txt` finds Zephyr:
 
 ```cmake
 list(APPEND EXTRA_ZEPHYR_MODULES /abs/path/to/solid-syslog)
