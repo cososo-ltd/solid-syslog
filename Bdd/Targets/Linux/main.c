@@ -15,16 +15,15 @@
 #include "BddTargetKey.h"
 #include "BddTargetSecurityPolicy.h"
 #include "BddTargetLanguage.h"
+#include "BddTargetMessageSettings.h"
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetServiceThread.h"
 #include "BddTargetStderrErrorHandler.h"
 #include "BddTargetStoreReady.h"
 #include "BddTargetStoreSettings.h"
 #include "BddTargetSwitchConfig.h"
-#include "BddTargetTcpConfig.h"
 #include "BddTargetTlsConfig.h"
 #include "BddTargetTlsSender.h"
-#include "BddTargetUdpConfig.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogStdAtomicCounter.h"
 #include "SolidSyslogTunables.h"
@@ -48,6 +47,8 @@
 #include "SolidSyslogPosixAddress.h"
 #include "SolidSyslogPosixChannelReceiver.h"
 #include "SolidSyslogPosixDatagram.h"
+#include "SolidSyslogPosixDualStackDatagram.h"
+#include "SolidSyslogPosixDualStackResolver.h"
 #include "SolidSyslogPosixTcpStream.h"
 #include "SolidSyslogSharedScratch.h"
 #include "SolidSyslogSwitchingSender.h"
@@ -64,6 +65,9 @@ enum
     CHANNEL_SOCKET_MODE = 0600
 };
 
+/* The compose service name of the collector, which resolves to its IPv4 address
+   and, on a network that has IPv6, to its IPv6 one as well. */
+static const char* const DEFAULT_COLLECTOR_HOST = "syslog-ng";
 static const char* const STORE_PATH_PREFIX = "/tmp/STORE";
 static const char* const THRESHOLD_MARKER_PATH = "/tmp/solidsyslog_threshold_marker.log";
 static struct SolidSyslogFile* storeFile;
@@ -76,6 +80,9 @@ static struct SolidSyslogSender* switchingSender;
 static struct SolidSyslogDatagram* udpDatagram;
 static struct SolidSyslogAddress* udpAddress;
 static struct SolidSyslogResolver* sharedResolver;
+/* Which resolver and datagram CreateSender wired, so DestroySender releases
+   the same ones. */
+static bool dualStack;
 /* Holds the created at-rest SecurityPolicy handle so DestroyStore can release
  * it. The keyed policies (hmac-sha256, aes-256-gcm) need the handle to destroy;
  * crc16 is dispatched by name to its singleton Destroy, and null needs no
@@ -156,21 +163,30 @@ static void DestroyBuffer(struct SolidSyslogBuffer* buffer, const struct BddTarg
     }
 }
 
+static bool IsDualStack(const struct BddTargetOptions* options)
+{
+    return strcmp(options->Addressing, "dual-stack") == 0;
+}
+
+/* Under dual-stack addressing the resolver answers in either address family
+   and the datagram sends to either; the address and the TCP stream are the
+   same classes both ways, since they serve both families already. */
 static struct SolidSyslogSender* CreateSender(const struct BddTargetOptions* options)
 {
     bool mtlsModeActive = (strcmp(options->Transport, "mtls") == 0);
 
-    sharedResolver = SolidSyslogPosixResolver_Create();
+    dualStack = IsDualStack(options);
+    sharedResolver = dualStack ? SolidSyslogPosixDualStackResolver_Create() : SolidSyslogPosixResolver_Create();
     struct SolidSyslogResolver* resolver = sharedResolver;
 
-    udpDatagram = SolidSyslogPosixDatagram_Create();
+    udpDatagram = dualStack ? SolidSyslogPosixDualStackDatagram_Create() : SolidSyslogPosixDatagram_Create();
     udpAddress = SolidSyslogPosixAddress_Create();
     static struct SolidSyslogUdpSenderConfig udpConfig = {0};
     udpConfig.Resolver = resolver;
     udpConfig.Datagram = udpDatagram;
     udpConfig.Address = udpAddress;
-    udpConfig.Endpoint = BddTargetUdpConfig_GetEndpoint;
-    udpConfig.EndpointVersion = BddTargetUdpConfig_GetEndpointVersion;
+    udpConfig.Endpoint = BddTargetMessageSettings_GetEndpoint;
+    udpConfig.EndpointVersion = BddTargetMessageSettings_GetEndpointVersion;
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
     plainTcpStream = SolidSyslogPosixTcpStream_Create(NULL);
@@ -179,8 +195,8 @@ static struct SolidSyslogSender* CreateSender(const struct BddTargetOptions* opt
     tcpConfig.Resolver = resolver;
     tcpConfig.Stream = plainTcpStream;
     tcpConfig.Address = plainTcpAddress;
-    tcpConfig.Endpoint = BddTargetTcpConfig_GetEndpoint;
-    tcpConfig.EndpointVersion = BddTargetTcpConfig_GetEndpointVersion;
+    tcpConfig.Endpoint = BddTargetMessageSettings_GetEndpoint;
+    tcpConfig.EndpointVersion = BddTargetMessageSettings_GetEndpointVersion;
     plainTcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 
     struct SolidSyslogSender* tlsSender = BddTargetTlsSender_Create(resolver, mtlsModeActive);
@@ -257,8 +273,16 @@ static void DestroySender(void)
     SolidSyslogPosixTcpStream_Destroy(plainTcpStream);
     SolidSyslogUdpSender_Destroy(udpSender);
     SolidSyslogPosixAddress_Destroy(udpAddress);
-    SolidSyslogPosixDatagram_Destroy(udpDatagram);
-    SolidSyslogPosixResolver_Destroy(sharedResolver);
+    if (dualStack)
+    {
+        SolidSyslogPosixDualStackDatagram_Destroy(udpDatagram);
+        SolidSyslogPosixDualStackResolver_Destroy(sharedResolver);
+    }
+    else
+    {
+        SolidSyslogPosixDatagram_Destroy(udpDatagram);
+        SolidSyslogPosixResolver_Destroy(sharedResolver);
+    }
 }
 
 static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetOptions* options)
@@ -276,9 +300,18 @@ static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetO
     /* else: NullStore is shared and immutable - nothing to destroy. */
 }
 
+/* The collector's host and port are all this target takes from
+   BddTargetMessageSettings: its message comes from the command line. */
+static bool SetCollector(const char* name, const char* value)
+{
+    bool isCollector = (strcmp(name, "host") == 0) || (strcmp(name, "port") == 0);
+    return isCollector && BddTargetMessageSettings_SetByName(name, value);
+}
+
 /* `set isolated` runs the isolated caller. Otherwise the owners of `set`
    names on this target, tried in turn: the error handler's own knob, the demo
-   key, the store's readiness, then everything BddTargetTlsConfig owns. */
+   key, the store's readiness, the collector's host and port, then everything
+   BddTargetTlsConfig owns. */
 static bool OnSet(const char* name, const char* value)
 {
     if (strcmp(name, "isolated") == 0)
@@ -293,6 +326,10 @@ static bool OnSet(const char* name, const char* value)
     if (!applied)
     {
         applied = BddTargetStoreReady_SetByName(name, value);
+    }
+    if (!applied)
+    {
+        applied = SetCollector(name, value);
     }
     if (!applied)
     {
@@ -318,6 +355,7 @@ int main(int argc, char* argv[])
        example so behave can target either oracle. */
     BddTargetTlsConfig_SetHost(getenv("SOLIDSYSLOG_BDD_TLS_HOST"));
     BddTargetMtlsConfig_SetHost(getenv("SOLIDSYSLOG_BDD_MTLS_HOST"));
+    BddTargetMessageSettings_Reset(DEFAULT_COLLECTOR_HOST);
 
     struct BddTargetOptions options;
     if (BddTargetCommandLine_Parse(argc, argv, &options) != 0)

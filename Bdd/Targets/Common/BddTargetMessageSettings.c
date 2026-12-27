@@ -15,12 +15,13 @@
 
 /* Storage holds RFC 5424's maxima where it sets one (APP-NAME 48, MSGID 32)
    plus the terminator; MSG matches SOLIDSYSLOG_MAX_MESSAGE_SIZE; the host fits
-   an IPv4 dotted quad or a short name. */
+   an address of either family, an IPv6 one with a zone after it, or a short
+   name. */
 enum
 {
     APP_NAME_SIZE = 49,
     MESSAGE_ID_SIZE = 33,
-    HOST_SIZE = 16,
+    HOST_SIZE = 64,
     DEFAULT_PORT = 5514
 };
 

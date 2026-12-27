@@ -364,3 +364,40 @@ TEST(BddTargetCommandLine, PassthroughBufferWithAFileStoreReturnsOne)
     char* argv[] = {arg0, argBuffer, argPassthrough, argStore, argFile, nullptr};
     LONGS_EQUAL(1, Parse(5, argv));
 }
+
+TEST(BddTargetCommandLine, DefaultAddressingIsIpv4)
+{
+    char arg0[] = "test";
+    char* argv[] = {arg0, nullptr};
+    LONGS_EQUAL(0, Parse(1, argv));
+    STRCMP_EQUAL("ipv4", options.Addressing);
+}
+
+TEST(BddTargetCommandLine, AddressingDualStackAccepted)
+{
+    char arg0[] = "test";
+    char argFlag[] = "--addressing";
+    char argVal[] = "dual-stack";
+    char* argv[] = {arg0, argFlag, argVal, nullptr};
+    LONGS_EQUAL(0, Parse(3, argv));
+    STRCMP_EQUAL("dual-stack", options.Addressing);
+}
+
+TEST(BddTargetCommandLine, AddressingIpv4Accepted)
+{
+    char arg0[] = "test";
+    char argFlag[] = "--addressing";
+    char argVal[] = "ipv4";
+    char* argv[] = {arg0, argFlag, argVal, nullptr};
+    LONGS_EQUAL(0, Parse(3, argv));
+    STRCMP_EQUAL("ipv4", options.Addressing);
+}
+
+TEST(BddTargetCommandLine, InvalidAddressingReturnsOne)
+{
+    char arg0[] = "test";
+    char argFlag[] = "--addressing";
+    char argVal[] = "ipv6";
+    char* argv[] = {arg0, argFlag, argVal, nullptr};
+    LONGS_EQUAL(1, Parse(3, argv));
+}

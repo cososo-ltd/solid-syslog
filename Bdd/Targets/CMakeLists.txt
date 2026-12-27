@@ -16,8 +16,6 @@ if(SOLIDSYSLOG_POSIX)
         Linux/main.c
         Linux/BddTargetCommandLine.c
         Linux/BddTargetIsolatedCaller.c
-        Linux/BddTargetTcpConfig.c
-        Linux/BddTargetUdpConfig.c
         Common/BddTargetAppName.c
         Common/BddTargetErrorText.c
         Common/BddTargetCustomSd.c

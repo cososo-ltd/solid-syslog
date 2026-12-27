@@ -144,6 +144,29 @@ TEST(BddTargetMessageSettings, SetHostChangesTheEndpointHost)
     STRCMP_EQUAL("10.1.2.3", formatted());
 }
 
+/* The longest an IPv6 address is written, with a zone after it. */
+TEST(BddTargetMessageSettings, AnIpv6HostWithAZoneIsTaken)
+{
+    static const char LONGEST_IPV6_HOST[] = "2001:0db8:0000:0000:0000:ffff:192.168.100.200%eth0";
+
+    CHECK_TRUE(BddTargetMessageSettings_SetByName("host", LONGEST_IPV6_HOST));
+
+    ReadEndpoint();
+
+    STRCMP_EQUAL(LONGEST_IPV6_HOST, formatted());
+}
+
+TEST(BddTargetMessageSettings, AHostTooLongForItsStorageIsRefusedAndKeepsThePrevious)
+{
+    static const char SIXTY_FOUR_CHARACTERS[] = "a123456789b123456789c123456789d123456789e123456789f123456789g123";
+
+    CHECK_FALSE(BddTargetMessageSettings_SetByName("host", SIXTY_FOUR_CHARACTERS));
+
+    ReadEndpoint();
+
+    STRCMP_EQUAL(TEST_DEFAULT_HOST, formatted());
+}
+
 TEST(BddTargetMessageSettings, SetPortChangesTheEndpointPort)
 {
     CHECK_TRUE(BddTargetMessageSettings_SetByName("port", "6000"));

@@ -1,7 +1,6 @@
 #include <stdint.h>
 
 #include "BddTargetServiceThread.h"
-#include "BddTargetUdpConfig.h"
 #include "SolidSyslog.h"
 #include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
@@ -22,6 +21,9 @@
 
 using namespace CososoTesting;
 
+static const char* const TEST_HOST = "syslog-ng";
+static const uint16_t TEST_PORT = 5514;
+
 static int SleepFakeCallCount;
 static uint32_t lastSleepMs;
 static volatile bool* sleepShutdownFlag;
@@ -39,8 +41,8 @@ static void SleepFake(uint32_t milliseconds)
 static void BddTargetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
 {
     (void) context;
-    SolidSyslogEndpointHost_String(endpoint->Host, BddTargetUdpConfig_GetHost(), SOLIDSYSLOG_MAX_HOST_SIZE);
-    endpoint->Port = BddTargetUdpConfig_GetPort();
+    SolidSyslogEndpointHost_String(endpoint->Host, TEST_HOST, SOLIDSYSLOG_MAX_HOST_SIZE);
+    endpoint->Port = TEST_PORT;
 }
 
 static uint32_t BddTargetEndpointVersion(void* context) // NOLINT(modernize-use-trailing-return-type)
