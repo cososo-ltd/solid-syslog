@@ -49,16 +49,6 @@ static bool LwipSocketDualStackResolver_Store(
     uint16_t port,
     struct SolidSyslogAddress* result
 );
-static inline void LwipSocketDualStackResolver_StoreIpv4(
-    const struct addrinfo* answer,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-);
-static inline void LwipSocketDualStackResolver_StoreIpv6(
-    const struct addrinfo* answer,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-);
 
 void SolidSyslogLwipSocketDualStackResolver_Initialise(struct SolidSyslogResolver* base)
 {
@@ -117,11 +107,11 @@ static bool LwipSocketDualStackResolver_Store(
 
     if (answer->ai_family == AF_INET)
     {
-        LwipSocketDualStackResolver_StoreIpv4(answer, port, result);
+        SolidSyslogLwipSocketAddress_SetIpv4(result, (const struct sockaddr_in*) answer->ai_addr, port);
     }
     else if (answer->ai_family == AF_INET6)
     {
-        LwipSocketDualStackResolver_StoreIpv6(answer, port, result);
+        SolidSyslogLwipSocketAddress_SetIpv6(result, (const struct sockaddr_in6*) answer->ai_addr, port);
     }
     else
     {
@@ -134,29 +124,6 @@ static bool LwipSocketDualStackResolver_Store(
     }
 
     return stored;
-}
-
-static inline void LwipSocketDualStackResolver_StoreIpv4(
-    const struct addrinfo* answer,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-)
-{
-    struct sockaddr_in* sin = SolidSyslogLwipSocketAddress_AsSockaddrIn(result);
-    *sin = *(const struct sockaddr_in*) answer->ai_addr;
-    sin->sin_port = lwip_htons(port);
-}
-
-/* The whole sockaddr, so the scope a zoned literal named travels with it. */
-static inline void LwipSocketDualStackResolver_StoreIpv6(
-    const struct addrinfo* answer,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-)
-{
-    struct sockaddr_in6* sin6 = SolidSyslogLwipSocketAddress_AsSockaddrIn6(result);
-    *sin6 = *(const struct sockaddr_in6*) answer->ai_addr;
-    sin6->sin6_port = lwip_htons(port);
 }
 
 #else

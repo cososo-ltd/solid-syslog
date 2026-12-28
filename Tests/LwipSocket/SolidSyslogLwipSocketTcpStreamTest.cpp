@@ -79,10 +79,10 @@ TEST_GROUP(SolidSyslogLwipSocketTcpStream)
         FakeGetConnectTimeoutMs_ReturnValue = TEST_CONNECT_TIMEOUT_MS;
         stream  = SolidSyslogLwipSocketTcpStream_Create(&config);
         address = SolidSyslogLwipSocketAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogLwipSocketAddress_AsSockaddrIn(address);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = lwip_htons(TEST_PORT);
-        sin->sin_addr.s_addr    = lwip_htonl(TEST_IPV4);
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_addr.s_addr    = lwip_htonl(TEST_IPV4);
+        SolidSyslogLwipSocketAddress_SetIpv4(address, &sin, TEST_PORT);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }
@@ -101,12 +101,11 @@ TEST_GROUP(SolidSyslogLwipSocketTcpStream)
     /* Replaces the IPv4 destination setup() wrote with an IPv6 one. */
     void UseAnIpv6Destination() const
     {
-        struct sockaddr_in6* sin6 = SolidSyslogLwipSocketAddress_AsSockaddrIn6(address);
-        *sin6                     = {};
-        sin6->sin6_family         = AF_INET6;
-        sin6->sin6_port           = lwip_htons(TEST_PORT);
-        sin6->sin6_scope_id       = TEST_IPV6_SCOPE;
-        memcpy(&sin6->sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
+        struct sockaddr_in6 sin6 = {};
+        sin6.sin6_family         = AF_INET6;
+        sin6.sin6_scope_id       = TEST_IPV6_SCOPE;
+        memcpy(&sin6.sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
+        SolidSyslogLwipSocketAddress_SetIpv6(address, &sin6, TEST_PORT);
     }
 };
 

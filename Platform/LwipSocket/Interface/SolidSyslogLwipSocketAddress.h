@@ -9,8 +9,8 @@
  *  A Resolver writes the resolved endpoint into it; a Datagram or Stream reads
  *  it back to send. SolidSyslogLwipSocketResolver writes an IPv4 address, and
  *  SolidSyslogLwipSocketDualStackResolver one of either family. It is a value
- *  slot the two sides share, not a vtable object. The slot is the stack's
- *  sockaddr_storage, which is no larger than an IPv4 address on a stack built
+ *  slot the two sides share, not a vtable object. The slot is the largest
+ *  sockaddr the stack is built for, which is an IPv4 one on a stack built
  *  without IPv6.
  *
  *  Needs an lwIP built with LWIP_SOCKET. Asking for the class without it is a

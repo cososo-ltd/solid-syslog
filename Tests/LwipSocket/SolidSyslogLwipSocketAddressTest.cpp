@@ -37,6 +37,20 @@ TEST_GROUP(SolidSyslogLwipSocketAddress)
     {
         SolidSyslogLwipSocketAddress_Destroy(address);
     }
+
+    void HoldAnIpv4Destination() const
+    {
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        SolidSyslogLwipSocketAddress_SetIpv4(address, &sin, 0U);
+    }
+
+    void HoldAnIpv6Destination() const
+    {
+        struct sockaddr_in6 sin6 = {};
+        sin6.sin6_family         = AF_INET6;
+        SolidSyslogLwipSocketAddress_SetIpv6(address, &sin6, 0U);
+    }
 };
 
 // clang-format on
@@ -46,17 +60,16 @@ TEST(SolidSyslogLwipSocketAddress, CreateReturnsNonNull)
     CHECK(address != nullptr);
 }
 
-TEST(SolidSyslogLwipSocketAddress, AsSockaddrInRoundTripsBytes)
+TEST(SolidSyslogLwipSocketAddress, SetIpv4StoresTheAnswerWithItsPort)
 {
     struct sockaddr_in expected = {};
     expected.sin_family = AF_INET;
     expected.sin_port = lwip_htons(514U);
     expected.sin_addr.s_addr = lwip_htonl(0x7F000001U);
 
-    *SolidSyslogLwipSocketAddress_AsSockaddrIn(address) = expected;
+    SolidSyslogLwipSocketAddress_SetIpv4(address, &expected, 514U);
 
-    const struct sockaddr_in* actual = SolidSyslogLwipSocketAddress_AsConstSockaddrIn(address);
-    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+    MEMCMP_EQUAL(&expected, SolidSyslogLwipSocketAddress_AsConstSockaddr(address), sizeof(expected));
 }
 
 TEST(SolidSyslogLwipSocketAddress, CreateZeroesTheSockaddrFromAnyPriorSlotContents)
@@ -65,16 +78,16 @@ TEST(SolidSyslogLwipSocketAddress, CreateZeroesTheSockaddrFromAnyPriorSlotConten
     dirty.sin_family = AF_INET;
     dirty.sin_port = lwip_htons(9999U);
     dirty.sin_addr.s_addr = lwip_htonl(0xDEADBEEFU);
-    *SolidSyslogLwipSocketAddress_AsSockaddrIn(address) = dirty;
+    SolidSyslogLwipSocketAddress_SetIpv4(address, &dirty, 9999U);
     SolidSyslogLwipSocketAddress_Destroy(address);
 
     address = SolidSyslogLwipSocketAddress_Create();
 
     struct sockaddr_in zeroes = {};
-    MEMCMP_EQUAL(&zeroes, SolidSyslogLwipSocketAddress_AsConstSockaddrIn(address), sizeof(zeroes));
+    MEMCMP_EQUAL(&zeroes, SolidSyslogLwipSocketAddress_AsConstSockaddr(address), sizeof(zeroes));
 }
 
-TEST(SolidSyslogLwipSocketAddress, AsSockaddrIn6RoundTripsBytes)
+TEST(SolidSyslogLwipSocketAddress, SetIpv6StoresTheAnswerWithItsPort)
 {
     struct sockaddr_in6 expected = {};
     expected.sin6_family = AF_INET6;
@@ -82,10 +95,9 @@ TEST(SolidSyslogLwipSocketAddress, AsSockaddrIn6RoundTripsBytes)
     expected.sin6_scope_id = 3U;
     memcpy(&expected.sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
 
-    *SolidSyslogLwipSocketAddress_AsSockaddrIn6(address) = expected;
+    SolidSyslogLwipSocketAddress_SetIpv6(address, &expected, 514U);
 
-    const struct sockaddr_in6* actual = SolidSyslogLwipSocketAddress_AsConstSockaddrIn6(address);
-    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+    MEMCMP_EQUAL(&expected, SolidSyslogLwipSocketAddress_AsConstSockaddr(address), sizeof(expected));
 }
 
 TEST(SolidSyslogLwipSocketAddress, CreateZeroesAnIpv6SockaddrFromAnyPriorSlotContents)
@@ -95,13 +107,13 @@ TEST(SolidSyslogLwipSocketAddress, CreateZeroesAnIpv6SockaddrFromAnyPriorSlotCon
     dirty.sin6_port = lwip_htons(9999U);
     dirty.sin6_scope_id = 0xDEADBEEFU;
     memcpy(&dirty.sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
-    *SolidSyslogLwipSocketAddress_AsSockaddrIn6(address) = dirty;
+    SolidSyslogLwipSocketAddress_SetIpv6(address, &dirty, 9999U);
     SolidSyslogLwipSocketAddress_Destroy(address);
 
     address = SolidSyslogLwipSocketAddress_Create();
 
     struct sockaddr_in6 zeroes = {};
-    MEMCMP_EQUAL(&zeroes, SolidSyslogLwipSocketAddress_AsConstSockaddrIn6(address), sizeof(zeroes));
+    MEMCMP_EQUAL(&zeroes, SolidSyslogLwipSocketAddress_AsConstSockaddr(address), sizeof(zeroes));
 }
 
 TEST(SolidSyslogLwipSocketAddress, AnAddressNothingHasBeenWrittenToIsNotIpv6)
@@ -111,28 +123,28 @@ TEST(SolidSyslogLwipSocketAddress, AnAddressNothingHasBeenWrittenToIsNotIpv6)
 
 TEST(SolidSyslogLwipSocketAddress, AnAddressHoldingAnIpv4DestinationIsNotIpv6)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+    HoldAnIpv4Destination();
 
     CHECK_FALSE(SolidSyslogLwipSocketAddress_IsIpv6(address));
 }
 
 TEST(SolidSyslogLwipSocketAddress, AnAddressHoldingAnIpv6DestinationIsIpv6)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+    HoldAnIpv6Destination();
 
     CHECK_TRUE(SolidSyslogLwipSocketAddress_IsIpv6(address));
 }
 
 TEST(SolidSyslogLwipSocketAddress, TheFamilyOfAnIpv4DestinationIsAfInet)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+    HoldAnIpv4Destination();
 
     LONGS_EQUAL(AF_INET, SolidSyslogLwipSocketAddress_Family(address));
 }
 
 TEST(SolidSyslogLwipSocketAddress, TheFamilyOfAnIpv6DestinationIsAfInet6)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+    HoldAnIpv6Destination();
 
     LONGS_EQUAL(AF_INET6, SolidSyslogLwipSocketAddress_Family(address));
 }
@@ -144,21 +156,21 @@ TEST(SolidSyslogLwipSocketAddress, TheFamilyOfAnAddressNothingHasBeenWrittenToIs
 
 TEST(SolidSyslogLwipSocketAddress, TheLengthOfAnIpv4DestinationIsThatOfSockaddrIn)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+    HoldAnIpv4Destination();
 
     LONGS_EQUAL(sizeof(struct sockaddr_in), SolidSyslogLwipSocketAddress_Length(address));
 }
 
 TEST(SolidSyslogLwipSocketAddress, TheLengthOfAnIpv6DestinationIsThatOfSockaddrIn6)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+    HoldAnIpv6Destination();
 
     LONGS_EQUAL(sizeof(struct sockaddr_in6), SolidSyslogLwipSocketAddress_Length(address));
 }
 
 TEST(SolidSyslogLwipSocketAddress, AsConstSockaddrReadsWhicheverFamilyIsHeld)
 {
-    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+    HoldAnIpv6Destination();
 
     LONGS_EQUAL(AF_INET6, SolidSyslogLwipSocketAddress_AsConstSockaddr(address)->sa_family);
 }

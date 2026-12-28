@@ -68,15 +68,19 @@ TEST_GROUP(SolidSyslogLwipSocketDualStackResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in* Ipv4Result() const
+    struct sockaddr_in Ipv4Result() const
     {
-        return SolidSyslogLwipSocketAddress_AsConstSockaddrIn(result);
+        struct sockaddr_in value = {};
+        memcpy(&value, SolidSyslogLwipSocketAddress_AsConstSockaddr(result), sizeof(value));
+        return value;
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in6* Ipv6Result() const
+    struct sockaddr_in6 Ipv6Result() const
     {
-        return SolidSyslogLwipSocketAddress_AsConstSockaddrIn6(result);
+        struct sockaddr_in6 value = {};
+        memcpy(&value, SolidSyslogLwipSocketAddress_AsConstSockaddr(result), sizeof(value));
+        return value;
     }
 };
 
@@ -103,9 +107,9 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv4AnswerIsWrittenAsAnIpv4Endpoi
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET, Ipv4Result()->sin_family);
-    LONGS_EQUAL(lwip_htons(TEST_PORT), Ipv4Result()->sin_port);
-    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Ipv4Result()->sin_addr.s_addr);
+    LONGS_EQUAL(AF_INET, Ipv4Result().sin_family);
+    LONGS_EQUAL(lwip_htons(TEST_PORT), Ipv4Result().sin_port);
+    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Ipv4Result().sin_addr.s_addr);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AnswerIsWrittenAsAnIpv6Address)
@@ -114,8 +118,9 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AnswerIsWrittenAsAnIpv6Addres
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET6, Ipv6Result()->sin6_family);
-    MEMCMP_EQUAL(TEST_IPV6_BYTES, &Ipv6Result()->sin6_addr, sizeof(TEST_IPV6_BYTES));
+    LONGS_EQUAL(AF_INET6, Ipv6Result().sin6_family);
+    struct sockaddr_in6 stored = Ipv6Result();
+    MEMCMP_EQUAL(TEST_IPV6_BYTES, &stored.sin6_addr, sizeof(TEST_IPV6_BYTES));
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AnswerCarriesTheCallersPort)
@@ -124,7 +129,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AnswerCarriesTheCallersPort)
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(lwip_htons(TEST_PORT), Ipv6Result()->sin6_port);
+    LONGS_EQUAL(lwip_htons(TEST_PORT), Ipv6Result().sin6_port);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AnswerKeepsTheZoneItsLiteralNamed)
@@ -133,7 +138,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AnswerKeepsTheZoneItsLiteralN
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(TEST_SCOPE, Ipv6Result()->sin6_scope_id);
+    LONGS_EQUAL(TEST_SCOPE, Ipv6Result().sin6_scope_id);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv4AnswerReplacesAnIpv6OneHeldBefore)
@@ -173,8 +178,8 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AFailedLookupLeavesTheCallersAddres
 
     CHECK_FALSE(Resolve(TEST_ALTERNATE_HOST, TEST_ALTERNATE_PORT));
 
-    LONGS_EQUAL(lwip_htons(TEST_PORT), Ipv4Result()->sin_port);
-    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Ipv4Result()->sin_addr.s_addr);
+    LONGS_EQUAL(lwip_htons(TEST_PORT), Ipv4Result().sin_port);
+    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Ipv4Result().sin_addr.s_addr);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnAnswerInNeitherFamilyIsRefusedAndReported)
@@ -206,8 +211,8 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AnAnswerInNeitherFamilyLeavesTheCal
 
     CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(0U, Ipv4Result()->sin_port);
-    LONGS_EQUAL(0U, Ipv4Result()->sin_addr.s_addr);
+    LONGS_EQUAL(0U, Ipv4Result().sin_port);
+    LONGS_EQUAL(0U, Ipv4Result().sin_addr.s_addr);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, TheErrorSourceNamesItsDetailsThroughResolverErrors)

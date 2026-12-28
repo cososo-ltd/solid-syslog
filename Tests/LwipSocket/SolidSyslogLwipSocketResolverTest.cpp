@@ -5,6 +5,7 @@ using namespace CososoTesting;
 
 #include "lwip/sockets.h"
 
+#include <cstring>
 #include <cstdint>
 
 #include "ConfigLockFake.h"
@@ -62,9 +63,11 @@ TEST_GROUP(SolidSyslogLwipSocketResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in* Result() const
+    struct sockaddr_in Result() const
     {
-        return SolidSyslogLwipSocketAddress_AsConstSockaddrIn(result);
+        struct sockaddr_in value = {};
+        memcpy(&value, SolidSyslogLwipSocketAddress_AsConstSockaddr(result), sizeof(value));
+        return value;
     }
 };
 
@@ -81,9 +84,9 @@ TEST(SolidSyslogLwipSocketResolver, ResolveWritesTheResolvedIpv4Endpoint)
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET, Result()->sin_family);
-    LONGS_EQUAL(lwip_htons(TEST_PORT), Result()->sin_port);
-    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+    LONGS_EQUAL(AF_INET, Result().sin_family);
+    LONGS_EQUAL(lwip_htons(TEST_PORT), Result().sin_port);
+    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Result().sin_addr.s_addr);
 }
 
 TEST(SolidSyslogLwipSocketResolver, ResolveAsksForIpv4ByNameWithNoServiceName)
@@ -121,8 +124,8 @@ TEST(SolidSyslogLwipSocketResolver, AFailedLookupLeavesTheCallersAddressAlone)
 
     CHECK_FALSE(Resolve(TEST_ALTERNATE_HOST, TEST_ALTERNATE_PORT));
 
-    LONGS_EQUAL(lwip_htons(TEST_PORT), Result()->sin_port);
-    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+    LONGS_EQUAL(lwip_htons(TEST_PORT), Result().sin_port);
+    LONGS_EQUAL(lwip_htonl(TEST_IPV4_HOST_ORDER), Result().sin_addr.s_addr);
 }
 
 TEST(SolidSyslogLwipSocketResolver, AnAnswerInAnotherFamilyIsRefusedAndReported)
@@ -154,8 +157,8 @@ TEST(SolidSyslogLwipSocketResolver, AnAnswerInAnotherFamilyLeavesTheCallersAddre
 
     CHECK_FALSE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(0U, Result()->sin_port);
-    LONGS_EQUAL(0U, Result()->sin_addr.s_addr);
+    LONGS_EQUAL(0U, Result().sin_port);
+    LONGS_EQUAL(0U, Result().sin_addr.s_addr);
 }
 
 TEST(SolidSyslogLwipSocketResolver, AStackThatWillNotServeTheIpv4HintIsReported)

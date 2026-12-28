@@ -112,8 +112,14 @@ static enum SolidSyslogDatagramSendResult LwipSocketDatagram_SendTo(
 )
 {
     struct SolidSyslogLwipSocketDatagram* self = LwipSocketDatagram_SelfFromBase(base);
-    const struct sockaddr_in* sin = SolidSyslogLwipSocketAddress_AsConstSockaddrIn(addr);
-    ssize_t sent = lwip_sendto(self->Fd, buffer, size, 0, (const struct sockaddr*) sin, sizeof(*sin));
+    ssize_t sent = lwip_sendto(
+        self->Fd,
+        buffer,
+        size,
+        0,
+        SolidSyslogLwipSocketAddress_AsConstSockaddr(addr),
+        (socklen_t) sizeof(struct sockaddr_in)
+    );
     /* Captured immediately after lwip_sendto so the test below satisfies
      * MISRA 22.10 - no intervening library call between the errno-setting
      * function and the read. */
