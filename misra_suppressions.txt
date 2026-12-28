@@ -17,6 +17,10 @@ misra-c2012-11.2:Platform/LwipRaw/Source/SolidSyslogLwipRawAddressPrivate.h:41
 misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddress.c:24
 misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.h:33
 misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.h:40
+misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.h:46
+misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.h:57
+misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.h:64
+misra-c2012-11.2:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.h:69
 misra-c2012-11.2:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddress.c:21
 misra-c2012-11.2:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddressPrivate.h:28
 misra-c2012-11.2:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddressPrivate.h:35
@@ -64,6 +68,7 @@ misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressPrivate.
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressStatic.c:43
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressStatic.c:63
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDatagram.c:104
+misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDualStackDatagram.c:86
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketTcpStream.c:181
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:87
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:250
