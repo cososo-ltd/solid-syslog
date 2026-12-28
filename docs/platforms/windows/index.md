@@ -41,6 +41,38 @@ boundary - and sends it again. A record longer than the path therefore arrives
 truncated rather than being dropped, and the truncation is visible to the
 collector as a short message rather than as a gap.
 
+### A collector on an IPv6 network is reached by the dual-stack classes
+
+The resolver and the datagram above are IPv4: the resolver asks for an IPv4
+address and nothing else, so a collector with only an IPv6 address does not
+resolve. A device that may sit on an IPv6 network wires
+[`SolidSyslogWinsockDualStackResolver`](../../api/SolidSyslogWinsockDualStackResolver_8h.md)
+and
+[`SolidSyslogWinsockDualStackDatagram`](../../api/SolidSyslogWinsockDualStackDatagram_8h.md)
+in their place. The address handle and the TCP stream serve either family as
+they are, so TCP, and TLS over it, need only the resolver changed.
+
+- **IPv4 is used where the collector has both.** The resolver takes the first
+  IPv4 address the lookup returns and an IPv6 one only where there is no IPv4
+  one, so a device that reached its collector over IPv4 goes on doing so. A
+  name is looked up only in the families the device itself has a global
+  address in, so a device with no IPv4 address is given the IPv6 answer. An
+  address given as the host is taken as written.
+- **One address is tried, not each in turn.** A collector whose IPv4 address
+  does not answer is not then tried over IPv6. The send fails as it would to
+  any unreachable collector, and the next resolve makes the same choice.
+- **A link-local collector is named with its zone**, `fe80::1%12`, the number
+  being the interface's index, and the scope travels with the address.
+- **An over-large record is trimmed over IPv6 as it is over IPv4.** The
+  datagram reports what the path MTU leaves after the IPv6 and UDP headers
+  once it has sent to an IPv6 destination. Until a send has given it a socket
+  it reports 480 octets, and where Winsock does not answer for an IPv6 path,
+  1180, which is what the smallest IPv6 MTU leaves.
+- **A socket that cannot be taken is a failed send, not a failed open.** The
+  datagram takes its socket at the first send, in the family of the
+  destination, because the sender opens it before it has resolved one. The
+  next send tries again.
+
 ### Winsock initialisation is yours
 
 `WSAStartup` must be called once at process start, before any sender is created,
