@@ -20,6 +20,23 @@ docker compose -f ci/docker-compose.bdd.yml \
   behave-cmsis-lwip syslog-ng-cmsis-lwip
 ```
 
+## The dual-stack build
+
+The `cmsis-cross-lwip-dualstack` preset builds this target with
+`SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK`, wired to reach a collector over IPv4
+or IPv6. lwIP is built with both families, and the target takes the
+`LwipSocket` pack's dual-stack resolver and datagram in place of its IPv4
+pair. The two builds differ in one place of ours: `CMakeLists.txt` takes
+`BddTargetCmsisAddressing_Ipv4.c` for the first and
+`BddTargetCmsisAddressing_DualStack.c` for the second, which also gives the
+interface its IPv6 addresses.
+
+The collector's name has an address in each family in this build, so every
+scenario that sends by name shows the IPv4 one is still the one used. The
+`bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack` lane runs those
+and the `@ipv6` scenarios, on the `behave-cmsis-lwip-dualstack` and
+`syslog-ng-cmsis-lwip-dualstack` pair, whose network has IPv6.
+
 ## The wolfSSL build
 
 The `cmsis-cross-lwip-wolfssl` preset builds this target over `WolfSsl` in
