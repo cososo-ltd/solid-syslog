@@ -208,9 +208,9 @@ static inline void PosixDualStackResolver_StoreIpv4(
     struct SolidSyslogAddress* result
 )
 {
-    struct sockaddr_in* sin = SolidSyslogPosixAddress_AsSockaddrIn(result);
-    *sin = *(const struct sockaddr_in*) answer->ai_addr;
-    sin->sin_port = htons(port);
+    struct sockaddr_in sin = *(const struct sockaddr_in*) answer->ai_addr;
+    sin.sin_port = htons(port);
+    SolidSyslogPosixAddress_SetSockaddrIn(result, &sin);
 }
 
 /* The whole sockaddr, so the scope a zoned literal named travels with it. */

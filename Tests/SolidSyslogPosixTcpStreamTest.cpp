@@ -67,10 +67,11 @@ TEST_GROUP(SolidSyslogPosixTcpStream)
         FakeGetConnectTimeoutMs_Reset();
         stream                  = SolidSyslogPosixTcpStream_Create(nullptr);
         addr                    = SolidSyslogPosixAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogPosixAddress_AsSockaddrIn(addr);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = htons(TEST_PORT);
-        inet_pton(AF_INET, TEST_ADDRESS, &sin->sin_addr);
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_port           = htons(TEST_PORT);
+        inet_pton(AF_INET, TEST_ADDRESS, &sin.sin_addr);
+        SolidSyslogPosixAddress_SetSockaddrIn(addr, &sin);
     }
 
     void teardown() override

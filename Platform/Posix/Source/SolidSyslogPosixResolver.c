@@ -72,9 +72,9 @@ static bool PosixResolver_Resolve(
 
     if (getaddrinfo(host, NULL, &hints, &info) == GETADDRINFO_SUCCESS)
     {
-        struct sockaddr_in* sin = SolidSyslogPosixAddress_AsSockaddrIn(result);
-        *sin = *(struct sockaddr_in*) info->ai_addr;
-        sin->sin_port = htons(port);
+        struct sockaddr_in sin = *(struct sockaddr_in*) info->ai_addr;
+        sin.sin_port = htons(port);
+        SolidSyslogPosixAddress_SetSockaddrIn(result, &sin);
         freeaddrinfo(info);
         resolved = true;
     }

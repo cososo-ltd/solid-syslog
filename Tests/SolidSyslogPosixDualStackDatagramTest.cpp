@@ -43,11 +43,12 @@ TEST_GROUP(SolidSyslogPosixDualStackDatagram)
         SocketFake_Reset();
         datagram = SolidSyslogPosixDualStackDatagram_Create();
 
-        ipv4                    = SolidSyslogPosixAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogPosixAddress_AsSockaddrIn(ipv4);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = htons(TEST_PORT);
-        inet_pton(AF_INET, TEST_IPV4_ADDRESS, &sin->sin_addr);
+        ipv4                   = SolidSyslogPosixAddress_Create();
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_port           = htons(TEST_PORT);
+        inet_pton(AF_INET, TEST_IPV4_ADDRESS, &sin.sin_addr);
+        SolidSyslogPosixAddress_SetSockaddrIn(ipv4, &sin);
 
         ipv6                      = SolidSyslogPosixAddress_Create();
         struct sockaddr_in6* sin6 = SolidSyslogPosixAddress_AsSockaddrIn6(ipv6);

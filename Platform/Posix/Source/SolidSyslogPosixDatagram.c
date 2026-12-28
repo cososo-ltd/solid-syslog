@@ -112,8 +112,14 @@ static enum SolidSyslogDatagramSendResult PosixDatagram_SendTo(
     enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
     if (PosixDatagram_ConnectIfNeeded(self, addr))
     {
-        const struct sockaddr_in* sin = SolidSyslogPosixAddress_AsConstSockaddrIn(addr);
-        ssize_t sent = sendto(self->Fd, buffer, size, 0, (const struct sockaddr*) sin, sizeof(*sin));
+        ssize_t sent = sendto(
+            self->Fd,
+            buffer,
+            size,
+            0,
+            SolidSyslogPosixAddress_AsConstSockaddr(addr),
+            (socklen_t) sizeof(struct sockaddr_in)
+        );
         /* Capture errno immediately after sendto so the EMSGSIZE test below
          * satisfies MISRA 22.10 - no intervening C-library calls between
          * the errno-setting function and the read. */
@@ -141,8 +147,9 @@ static inline bool PosixDatagram_ConnectIfNeeded(
 {
     if (!self->Connected)
     {
-        const struct sockaddr_in* sin = SolidSyslogPosixAddress_AsConstSockaddrIn(addr);
-        if (connect(self->Fd, (const struct sockaddr*) sin, sizeof(*sin)) == 0)
+        int connected =
+            connect(self->Fd, SolidSyslogPosixAddress_AsConstSockaddr(addr), (socklen_t) sizeof(struct sockaddr_in));
+        if (connected == 0)
         {
             const int pmtu = IP_PMTUDISC_DO;
             (void) setsockopt(self->Fd, IPPROTO_IP, IP_MTU_DISCOVER, &pmtu, sizeof(pmtu));
