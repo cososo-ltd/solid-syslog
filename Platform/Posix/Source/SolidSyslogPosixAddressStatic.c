@@ -29,8 +29,8 @@ struct SolidSyslogAddress* SolidSyslogPosixAddress_Create(void)
 {
     /* TU-private fallback returned when the pool is exhausted. Sized as
      * a real SolidSyslogPosixAddress so a Resolver overwrite at the
-     * exhausted-fallback call site is bounded - same sockaddr_in storage
-     * as any pooled slot. */
+     * exhausted-fallback call site is bounded - the same storage as any
+     * pooled slot. */
     static struct SolidSyslogPosixAddress fallback;
 
     size_t index = SolidSyslogPoolAllocator_AcquireFirstFree(&PosixAddress_Allocator);

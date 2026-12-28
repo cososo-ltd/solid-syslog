@@ -1,6 +1,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <cstdint>
 
@@ -69,9 +70,11 @@ TEST_GROUP(SolidSyslogPosixDualStackResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in* Ipv4Result() const
+    struct sockaddr_in Ipv4Result() const
     {
-        return SolidSyslogPosixAddress_AsConstSockaddrIn(result);
+        struct sockaddr_in sin = {};
+        memcpy(&sin, SolidSyslogPosixAddress_AsConstSockaddr(result), sizeof(sin));
+        return sin;
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -96,7 +99,8 @@ TEST_GROUP(SolidSyslogPosixDualStackResolver)
         }
         else
         {
-            inet_ntop(AF_INET, &Ipv4Result()->sin_addr, text, sizeof(text));
+            struct sockaddr_in sin = Ipv4Result();
+            inet_ntop(AF_INET, &sin.sin_addr, text, sizeof(text));
         }
         return text;
     }
@@ -203,7 +207,7 @@ TEST(SolidSyslogPosixDualStackResolver, AnIpv4AnswerIsStoredAsAnIpv4Address)
 {
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     Resolve();
-    LONGS_EQUAL(AF_INET, Ipv4Result()->sin_family);
+    LONGS_EQUAL(AF_INET, Ipv4Result().sin_family);
     STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
 }
 
@@ -211,7 +215,7 @@ TEST(SolidSyslogPosixDualStackResolver, AnIpv4AnswerTakesThePortArgument)
 {
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     Resolve(TEST_ALTERNATE_PORT);
-    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Ipv4Result()->sin_port));
+    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Ipv4Result().sin_port));
 }
 
 TEST(SolidSyslogPosixDualStackResolver, AnIpv6AnswerResolves)

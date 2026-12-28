@@ -1,5 +1,6 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <cstdint>
 
@@ -55,9 +56,11 @@ TEST_GROUP(SolidSyslogPosixResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in* Result() const
+    struct sockaddr_in Result() const
     {
-        return SolidSyslogPosixAddress_AsConstSockaddrIn(result);
+        struct sockaddr_in sin = {};
+        memcpy(&sin, SolidSyslogPosixAddress_AsConstSockaddr(result), sizeof(sin));
+        return sin;
     }
 };
 
@@ -75,21 +78,22 @@ TEST(SolidSyslogPosixResolver, ReturnsTrueOnSuccess)
 TEST(SolidSyslogPosixResolver, PopulatesAddressFamily)
 {
     Resolve(TEST_HOST, TEST_PORT);
-    LONGS_EQUAL(AF_INET, Result()->sin_family);
+    LONGS_EQUAL(AF_INET, Result().sin_family);
 }
 
 TEST(SolidSyslogPosixResolver, PopulatesResolvedAddressFromHostArgument)
 {
     Resolve(TEST_HOST, TEST_PORT);
     char addrString[INET_ADDRSTRLEN];
-    inet_ntop(AF_INET, &Result()->sin_addr, addrString, sizeof(addrString));
+    struct sockaddr_in sin = Result();
+    inet_ntop(AF_INET, &sin.sin_addr, addrString, sizeof(addrString));
     STRCMP_EQUAL(TEST_HOST, addrString);
 }
 
 TEST(SolidSyslogPosixResolver, PopulatesPortFromPortArgument)
 {
     Resolve(TEST_HOST, TEST_ALTERNATE_PORT);
-    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Result()->sin_port));
+    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Result().sin_port));
 }
 
 TEST(SolidSyslogPosixResolver, GetAddrInfoCalledWithHostArgument)
