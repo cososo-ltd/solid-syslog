@@ -71,7 +71,8 @@ static inline int SolidSyslogWinsockAddress_Family(const struct SolidSyslogAddre
 
 static inline int SolidSyslogWinsockAddress_Length(const struct SolidSyslogAddress* base)
 {
-    return SolidSyslogWinsockAddress_IsIpv6(base) ? (int) sizeof(struct sockaddr_in6) : (int) sizeof(struct sockaddr_in);
+    return SolidSyslogWinsockAddress_IsIpv6(base) ? (int) sizeof(struct sockaddr_in6)
+                                                  : (int) sizeof(struct sockaddr_in);
 }
 
 static inline void WinsockAddress_Report(

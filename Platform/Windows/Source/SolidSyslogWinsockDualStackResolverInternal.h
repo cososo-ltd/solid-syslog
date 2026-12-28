@@ -16,12 +16,7 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
-    typedef int(WSAAPI * WinsockDualStackResolverGetAddrInfoFn)(
-        const char*,
-        const char*,
-        const struct addrinfo*,
-        struct addrinfo**
-    );
+    typedef int(WSAAPI * WinsockDualStackResolverGetAddrInfoFn)(const char*, const char*, const struct addrinfo*, struct addrinfo**);
     typedef void(WSAAPI * WinsockDualStackResolverFreeAddrInfoFn)(struct addrinfo*);
 
     extern WinsockDualStackResolverGetAddrInfoFn WinsockDualStackResolver_getaddrinfo;

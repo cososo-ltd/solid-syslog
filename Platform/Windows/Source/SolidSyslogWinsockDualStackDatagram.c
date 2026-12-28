@@ -29,8 +29,14 @@ const struct SolidSyslogErrorSource SolidSyslogWinsockDualStackDatagramErrorSour
    isn't a compile-time constant); forwarding through a static function whose
    address IS a compile-time constant avoids the warning without a suppression. */
 static SOCKET WSAAPI WinsockDualStackDatagram_CallSocket(int af, int type, int protocol);
-static int WSAAPI
-WinsockDualStackDatagram_CallSendTo(SOCKET s, const char* buf, int len, int flags, const struct sockaddr* to, int tolen);
+static int WSAAPI WinsockDualStackDatagram_CallSendTo(
+    SOCKET s,
+    const char* buf,
+    int len,
+    int flags,
+    const struct sockaddr* to,
+    int tolen
+);
 static int WSAAPI WinsockDualStackDatagram_CallCloseSocket(SOCKET s);
 static int WSAAPI WinsockDualStackDatagram_CallConnect(SOCKET s, const struct sockaddr* name, int namelen);
 static int WSAAPI
