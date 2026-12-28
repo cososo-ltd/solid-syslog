@@ -20,7 +20,8 @@ using namespace CososoTesting;
 #include "SolidSyslogError.h"
 
 // 2001:db8::1, in the documentation prefix.
-static const uint8_t TEST_IPV6_BYTES[16] = {0x20U, 0x01U, 0x0DU, 0xB8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x01U};
+static const uint8_t TEST_IPV6_BYTES[16] =
+    {0x20U, 0x01U, 0x0DU, 0xB8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x01U};
 
 // clang-format off
 TEST_GROUP(SolidSyslogLwipSocketAddress)

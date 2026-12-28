@@ -182,11 +182,9 @@ static inline bool LwipSocketDualStackDatagram_IsSocketValid(int fd)
 static size_t LwipSocketDualStackDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogLwipSocketDualStackDatagram* self = LwipSocketDualStackDatagram_SelfFromBase(base);
-    return self->IsIpv6 ? LwipSocketDualStackDatagram_StatedIpv6Limit(self)
-                        : SolidSyslogUdpPayload_Stated(
-                              self->Config.GetIpv4PayloadLimit,
-                              self->Config.Ipv4PayloadLimitContext
-                          );
+    return self->IsIpv6
+               ? LwipSocketDualStackDatagram_StatedIpv6Limit(self)
+               : SolidSyslogUdpPayload_Stated(self->Config.GetIpv4PayloadLimit, self->Config.Ipv4PayloadLimitContext);
 }
 
 static inline size_t LwipSocketDualStackDatagram_StatedIpv6Limit(

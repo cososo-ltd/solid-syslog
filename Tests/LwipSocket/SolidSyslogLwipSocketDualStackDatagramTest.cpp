@@ -378,7 +378,10 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv6DestinationIsWhat
     LONGS_EQUAL(TEST_IPV6_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
-TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv6DestinationIsTheUnknownPathPayloadWhenNoGetterIsInstalled)
+TEST(
+    SolidSyslogLwipSocketDualStackDatagram,
+    MaxPayloadToAnIpv6DestinationIsTheUnknownPathPayloadWhenNoGetterIsInstalled
+)
 {
     UseAnIpv6Destination();
     OpenAndSend();
@@ -386,7 +389,10 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv6DestinationIsTheU
     LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
 }
 
-TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv6DestinationIsTheUnknownPathPayloadWhenTheGetterAnswersZero)
+TEST(
+    SolidSyslogLwipSocketDualStackDatagram,
+    MaxPayloadToAnIpv6DestinationIsTheUnknownPathPayloadWhenTheGetterAnswersZero
+)
 {
     RecreateWithGetters();
     UseAnIpv6Destination();

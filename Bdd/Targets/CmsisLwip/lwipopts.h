@@ -96,11 +96,9 @@
  * collector on a dual-stack network does. A lookup that states no family
  * answers with the IPv4 one. */
 #define BDD_TARGET_HOSTLIST_IPV6_ADDRESS(words) IPADDR6_INIT_HOST(words)
-#define DNS_LOCAL_HOSTLIST_INIT \
-    { \
-        DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_ADDRESS(BDD_TARGET_BOARD_ORACLE_OCTETS)), \
-        DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_IPV6_ADDRESS(BDD_TARGET_BOARD_ORACLE_IPV6_WORDS)) \
-    }
+#define DNS_LOCAL_HOSTLIST_INIT                                                                         \
+    {DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_ADDRESS(BDD_TARGET_BOARD_ORACLE_OCTETS)), \
+     DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_IPV6_ADDRESS(BDD_TARGET_BOARD_ORACLE_IPV6_WORDS))}
 #else
 #define DNS_LOCAL_HOSTLIST_INIT \
     {DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_ADDRESS(BDD_TARGET_BOARD_ORACLE_OCTETS))}
