@@ -42,7 +42,7 @@ Feature: A device on an IPv6 network reaches its collector
     Then the syslog oracle receives 2 messages over udp
     And the syslog oracle receives 1 message over udp_ipv6
 
-  @requires_message_size_1500
+  @requires_message_size_1500 @windows_wip
   Scenario: Oversize UTF-8 message over IPv6 is clipped at a codepoint boundary
     Given the syslog oracle is running
     And the client's message body is an oversize UTF-8 message

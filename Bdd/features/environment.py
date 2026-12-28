@@ -113,12 +113,14 @@ def remove_simulated_media():
             pass
 
 
-def wait_for_tcp_port_open(host="syslog-ng", port=5514, timeout=CONDITION_TIMEOUT_SECONDS):
+def wait_for_tcp_port_open(
+    host="syslog-ng", port=5514, timeout=CONDITION_TIMEOUT_SECONDS, family=socket.AF_INET
+):
     """Poll until the TCP port accepts connections."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            with socket.socket(family, socket.SOCK_STREAM) as s:
                 s.settimeout(0.5)
                 s.connect((host, port))
             return
@@ -151,6 +153,9 @@ OTELCOL_CONFIG = os.environ.get("OTELCOL_CONFIG") or os.path.join("Bdd", "otel",
 OTELCOL_TCP_PORTS = tuple(
     int(port) for port in (os.environ.get("OTELCOL_TCP_PORTS") or "5514,6514,6515").split(",")
 )
+# The TCP ports of its IPv6 listeners, which a run reaches only where
+# BDD_ADDRESSING=dual-stack has its target wired to.
+OTELCOL_IPV6_TCP_PORTS = (5516, 6526)
 
 
 def otel_start_oracle():
@@ -178,6 +183,9 @@ def otel_start_oracle():
         )
     for port in OTELCOL_TCP_PORTS:
         wait_for_tcp_port_open(host="127.0.0.1", port=port)
+    if os.environ.get("BDD_ADDRESSING", "ipv4").lower() == "dual-stack":
+        for port in OTELCOL_IPV6_TCP_PORTS:
+            wait_for_tcp_port_open(host="::1", port=port, family=socket.AF_INET6)
 
 
 def before_all(context):

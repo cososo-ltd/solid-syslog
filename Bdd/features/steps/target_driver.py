@@ -288,8 +288,8 @@ def spawn_example_process(context, extra_args=None, binary=None):
     binary defaults to context.example_binary. Each supported runner
     ships one binary, buffered by default, so callers don't override the
     default in normal use. The Linux binary alone takes `--buffer
-    passthrough`, which BDD_BUFFER selects, and `--addressing dual-stack`,
-    which BDD_ADDRESSING selects.
+    passthrough`, which BDD_BUFFER selects. The Linux and Windows binaries
+    take `--addressing dual-stack`, which BDD_ADDRESSING selects.
     """
     target = getattr(context, "target", "linux")
     if target == "vxworks64":
@@ -312,9 +312,9 @@ def spawn_example_process(context, extra_args=None, binary=None):
         # the command line with nothing to say why.
         if (target == "linux") and (getattr(context, "buffer_wiring", "queue") == "passthrough"):
             cmd.extend(["--buffer", "passthrough"])
-        # The same holds for the addressing: the lane that sets BDD_ADDRESSING
-        # runs a target that has the option.
-        if (target == "linux") and (getattr(context, "addressing", "ipv4") == "dual-stack"):
+        # The same holds for the addressing: a run that sets BDD_ADDRESSING
+        # is of a target that has the option.
+        if (target in ("linux", "windows")) and (getattr(context, "addressing", "ipv4") == "dual-stack"):
             cmd.extend(["--addressing", "dual-stack"])
 
     # Stdout goes through PIPE because the prompt protocol reads it
