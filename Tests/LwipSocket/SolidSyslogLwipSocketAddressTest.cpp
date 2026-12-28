@@ -5,6 +5,9 @@ using namespace CososoTesting;
 
 #include "lwip/sockets.h"
 
+#include <cstdint>
+#include <cstring>
+
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "SolidSyslogErrorCategory.h"
@@ -15,6 +18,9 @@ using namespace CososoTesting;
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogAddressErrors.h"
 #include "SolidSyslogError.h"
+
+// 2001:db8::1, in the documentation prefix.
+static const uint8_t TEST_IPV6_BYTES[16] = {0x20U, 0x01U, 0x0DU, 0xB8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x01U};
 
 // clang-format off
 TEST_GROUP(SolidSyslogLwipSocketAddress)
@@ -65,6 +71,95 @@ TEST(SolidSyslogLwipSocketAddress, CreateZeroesTheSockaddrFromAnyPriorSlotConten
 
     struct sockaddr_in zeroes = {};
     MEMCMP_EQUAL(&zeroes, SolidSyslogLwipSocketAddress_AsConstSockaddrIn(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogLwipSocketAddress, AsSockaddrIn6RoundTripsBytes)
+{
+    struct sockaddr_in6 expected = {};
+    expected.sin6_family = AF_INET6;
+    expected.sin6_port = lwip_htons(514U);
+    expected.sin6_scope_id = 3U;
+    memcpy(&expected.sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
+
+    *SolidSyslogLwipSocketAddress_AsSockaddrIn6(address) = expected;
+
+    const struct sockaddr_in6* actual = SolidSyslogLwipSocketAddress_AsConstSockaddrIn6(address);
+    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+}
+
+TEST(SolidSyslogLwipSocketAddress, CreateZeroesAnIpv6SockaddrFromAnyPriorSlotContents)
+{
+    struct sockaddr_in6 dirty = {};
+    dirty.sin6_family = AF_INET6;
+    dirty.sin6_port = lwip_htons(9999U);
+    dirty.sin6_scope_id = 0xDEADBEEFU;
+    memcpy(&dirty.sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
+    *SolidSyslogLwipSocketAddress_AsSockaddrIn6(address) = dirty;
+    SolidSyslogLwipSocketAddress_Destroy(address);
+
+    address = SolidSyslogLwipSocketAddress_Create();
+
+    struct sockaddr_in6 zeroes = {};
+    MEMCMP_EQUAL(&zeroes, SolidSyslogLwipSocketAddress_AsConstSockaddrIn6(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogLwipSocketAddress, AnAddressNothingHasBeenWrittenToIsNotIpv6)
+{
+    CHECK_FALSE(SolidSyslogLwipSocketAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, AnAddressHoldingAnIpv4DestinationIsNotIpv6)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    CHECK_FALSE(SolidSyslogLwipSocketAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, AnAddressHoldingAnIpv6DestinationIsIpv6)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    CHECK_TRUE(SolidSyslogLwipSocketAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, TheFamilyOfAnIpv4DestinationIsAfInet)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    LONGS_EQUAL(AF_INET, SolidSyslogLwipSocketAddress_Family(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, TheFamilyOfAnIpv6DestinationIsAfInet6)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(AF_INET6, SolidSyslogLwipSocketAddress_Family(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, TheFamilyOfAnAddressNothingHasBeenWrittenToIsAfInet)
+{
+    LONGS_EQUAL(AF_INET, SolidSyslogLwipSocketAddress_Family(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, TheLengthOfAnIpv4DestinationIsThatOfSockaddrIn)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in), SolidSyslogLwipSocketAddress_Length(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, TheLengthOfAnIpv6DestinationIsThatOfSockaddrIn6)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), SolidSyslogLwipSocketAddress_Length(address));
+}
+
+TEST(SolidSyslogLwipSocketAddress, AsConstSockaddrReadsWhicheverFamilyIsHeld)
+{
+    SolidSyslogLwipSocketAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(AF_INET6, SolidSyslogLwipSocketAddress_AsConstSockaddr(address)->sa_family);
 }
 
 TEST(SolidSyslogLwipSocketAddress, TheErrorSourceNamesItsDetailsThroughAddressErrors)
