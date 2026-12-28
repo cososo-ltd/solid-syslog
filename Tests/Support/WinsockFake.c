@@ -22,6 +22,7 @@ static char lastBufCopy[WINSOCKFAKE_MAX_BUFFER_SIZE];
 static size_t lastLen;
 static int lastFlags;
 static struct sockaddr_in lastAddr;
+static struct sockaddr_in6 lastAddr6;
 static int lastAddrLen;
 static SOCKET lastSendtoFd;
 
@@ -39,7 +40,9 @@ static bool connectFails;
 static int connectCallCount;
 static SOCKET lastConnectFd;
 static struct sockaddr_in lastConnectAddr;
-static char lastConnectAddrString[INET_ADDRSTRLEN];
+static struct sockaddr_in6 lastConnectAddr6;
+static int lastConnectAddrLen;
+static char lastConnectAddrString[INET6_ADDRSTRLEN];
 
 static bool sendFails;
 static bool sendReturnOverride;
@@ -93,7 +96,7 @@ static int setSockOptValues[WINSOCKFAKE_MAX_SETSOCKOPT_CALLS];
 static int closeCallCount;
 static SOCKET lastClosedFd;
 
-static char lastAddrString[INET_ADDRSTRLEN];
+static char lastAddrString[INET6_ADDRSTRLEN];
 
 static bool getAddrInfoFails;
 static int getAddrInfoCallCount;
@@ -114,6 +117,7 @@ void WinsockFake_Reset(void)
     lastLen = 0;
     lastFlags = 0;
     lastAddr = (struct sockaddr_in) {0};
+    lastAddr6 = (struct sockaddr_in6) {0};
     lastAddrLen = 0;
     lastSendtoFd = INVALID_SOCKET;
 
@@ -127,6 +131,8 @@ void WinsockFake_Reset(void)
     connectCallCount = 0;
     lastConnectFd = INVALID_SOCKET;
     lastConnectAddr = (struct sockaddr_in) {0};
+    lastConnectAddr6 = (struct sockaddr_in6) {0};
+    lastConnectAddrLen = 0;
     lastConnectAddrString[0] = '\0';
 
     sendFails = false;
@@ -388,13 +394,25 @@ int WinsockFake_LastAddrFamily(void)
 
 int WinsockFake_LastPort(void)
 {
-    return ntohs(lastAddr.sin_port);
+    return (lastAddr.sin_family == AF_INET6) ? ntohs(lastAddr6.sin6_port) : ntohs(lastAddr.sin_port);
 }
 
 const char* WinsockFake_LastAddrAsString(void)
 {
-    inet_ntop(AF_INET, &lastAddr.sin_addr, lastAddrString, sizeof(lastAddrString));
+    if (lastAddr.sin_family == AF_INET6)
+    {
+        inet_ntop(AF_INET6, &lastAddr6.sin6_addr, lastAddrString, sizeof(lastAddrString));
+    }
+    else
+    {
+        inet_ntop(AF_INET, &lastAddr.sin_addr, lastAddrString, sizeof(lastAddrString));
+    }
     return lastAddrString;
+}
+
+unsigned long WinsockFake_LastAddrScopeId(void)
+{
+    return lastAddr6.sin6_scope_id;
 }
 
 int WinsockFake_LastAddrLen(void)
@@ -434,13 +452,31 @@ SOCKET WinsockFake_LastConnectFd(void)
 
 int WinsockFake_LastConnectPort(void)
 {
-    return ntohs(lastConnectAddr.sin_port);
+    return (lastConnectAddr.sin_family == AF_INET6) ? ntohs(lastConnectAddr6.sin6_port)
+                                                    : ntohs(lastConnectAddr.sin_port);
 }
 
 const char* WinsockFake_LastConnectAddrAsString(void)
 {
-    inet_ntop(AF_INET, &lastConnectAddr.sin_addr, lastConnectAddrString, sizeof(lastConnectAddrString));
+    if (lastConnectAddr.sin_family == AF_INET6)
+    {
+        inet_ntop(AF_INET6, &lastConnectAddr6.sin6_addr, lastConnectAddrString, sizeof(lastConnectAddrString));
+    }
+    else
+    {
+        inet_ntop(AF_INET, &lastConnectAddr.sin_addr, lastConnectAddrString, sizeof(lastConnectAddrString));
+    }
     return lastConnectAddrString;
+}
+
+int WinsockFake_LastConnectAddrLen(void)
+{
+    return lastConnectAddrLen;
+}
+
+unsigned long WinsockFake_LastConnectScopeId(void)
+{
+    return lastConnectAddr6.sin6_scope_id;
 }
 
 /* send configuration */
@@ -665,6 +701,11 @@ int WSAAPI WinsockFake_sendto(SOCKET s, const char* buf, int len, int flags, con
     if (to != NULL && tolen >= (int) sizeof(struct sockaddr_in))
     {
         lastAddr = *(const struct sockaddr_in*) to;
+        lastAddr6 = (struct sockaddr_in6) {0};
+        if ((lastAddr.sin_family == AF_INET6) && (tolen >= (int) sizeof(struct sockaddr_in6)))
+        {
+            lastAddr6 = *(const struct sockaddr_in6*) to;
+        }
     }
     if (nextSendtoShouldFailWithLastError)
     {
@@ -677,12 +718,17 @@ int WSAAPI WinsockFake_sendto(SOCKET s, const char* buf, int len, int flags, con
 
 int WSAAPI WinsockFake_connect(SOCKET s, const struct sockaddr* name, int namelen)
 {
-    (void) namelen;
     connectCallCount++;
     lastConnectFd = s;
+    lastConnectAddrLen = namelen;
     if (name != NULL && namelen >= (int) sizeof(struct sockaddr_in))
     {
         lastConnectAddr = *(const struct sockaddr_in*) name;
+        lastConnectAddr6 = (struct sockaddr_in6) {0};
+        if ((lastConnectAddr.sin_family == AF_INET6) && (namelen >= (int) sizeof(struct sockaddr_in6)))
+        {
+            lastConnectAddr6 = *(const struct sockaddr_in6*) name;
+        }
     }
     if (connectFailWithLastError)
     {

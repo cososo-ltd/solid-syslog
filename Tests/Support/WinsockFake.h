@@ -30,6 +30,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const char* WinsockFake_LastAddrAsString(void);
     int WinsockFake_LastPort(void);
     int WinsockFake_LastAddrLen(void);
+    /* The scope of the last IPv6 destination, zero for an IPv4 one. */
+    unsigned long WinsockFake_LastAddrScopeId(void);
     SOCKET WinsockFake_LastSendtoFd(void);
 
     void WinsockFake_SetConnectFails(bool fails);
@@ -41,6 +43,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     SOCKET WinsockFake_LastConnectFd(void);
     int WinsockFake_LastConnectPort(void);
     const char* WinsockFake_LastConnectAddrAsString(void);
+    int WinsockFake_LastConnectAddrLen(void);
+    /* The scope of the last IPv6 destination, zero for an IPv4 one. */
+    unsigned long WinsockFake_LastConnectScopeId(void);
 
     void WinsockFake_SetSendFails(bool fails);
     void WinsockFake_SetSendReturn(int value);

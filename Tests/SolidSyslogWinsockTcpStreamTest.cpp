@@ -49,6 +49,8 @@ static const char* const TEST_MESSAGE     = "hello";
 static const size_t      TEST_MESSAGE_LEN = 5;
 static const char* const TEST_ADDRESS     = "127.0.0.1";
 static const int         TEST_PORT        = 514;
+static const char* const TEST_IPV6_ADDRESS = "2001:db8::1";
+static const unsigned    TEST_IPV6_SCOPE   = 3U;
 
 TEST_GROUP(SolidSyslogWinsockTcpStream)
 {
@@ -81,6 +83,16 @@ TEST_GROUP(SolidSyslogWinsockTcpStream)
     {
         SolidSyslogWinsockAddress_Destroy(addr);
         SolidSyslogWinsockTcpStream_Destroy(stream);
+    }
+
+    void UseAnIpv6Destination() const
+    {
+        struct sockaddr_in6* sin6 = SolidSyslogWinsockAddress_AsSockaddrIn6(addr);
+        *sin6                     = {};
+        sin6->sin6_family         = AF_INET6;
+        sin6->sin6_port           = htons(TEST_PORT);
+        sin6->sin6_scope_id       = TEST_IPV6_SCOPE;
+        inet_pton(AF_INET6, TEST_IPV6_ADDRESS, &sin6->sin6_addr);
     }
 
     [[nodiscard]] SolidSyslogSsize Read16ByteBuffer() const
@@ -163,6 +175,47 @@ TEST(SolidSyslogWinsockTcpStream, OpenCallsSocketWithAF_INET)
 {
     SolidSyslogStream_Open(stream, addr);
     LONGS_EQUAL(AF_INET, WinsockFake_SocketDomain());
+}
+
+TEST(SolidSyslogWinsockTcpStream, OpenToAnIpv6DestinationCallsSocketWithAF_INET6)
+{
+    UseAnIpv6Destination();
+    SolidSyslogStream_Open(stream, addr);
+    LONGS_EQUAL(AF_INET6, WinsockFake_SocketDomain());
+}
+
+TEST(SolidSyslogWinsockTcpStream, OpenToAnIpv4DestinationConnectsWithTheLengthOfSockaddrIn)
+{
+    SolidSyslogStream_Open(stream, addr);
+    LONGS_EQUAL(sizeof(struct sockaddr_in), WinsockFake_LastConnectAddrLen());
+}
+
+TEST(SolidSyslogWinsockTcpStream, OpenToAnIpv6DestinationConnectsWithTheLengthOfSockaddrIn6)
+{
+    UseAnIpv6Destination();
+    SolidSyslogStream_Open(stream, addr);
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), WinsockFake_LastConnectAddrLen());
+}
+
+TEST(SolidSyslogWinsockTcpStream, OpenToAnIpv6DestinationConnectsToThatAddress)
+{
+    UseAnIpv6Destination();
+    SolidSyslogStream_Open(stream, addr);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, WinsockFake_LastConnectAddrAsString());
+}
+
+TEST(SolidSyslogWinsockTcpStream, OpenToAnIpv6DestinationConnectsToItsPort)
+{
+    UseAnIpv6Destination();
+    SolidSyslogStream_Open(stream, addr);
+    LONGS_EQUAL(TEST_PORT, WinsockFake_LastConnectPort());
+}
+
+TEST(SolidSyslogWinsockTcpStream, OpenToAnIpv6DestinationKeepsItsScope)
+{
+    UseAnIpv6Destination();
+    SolidSyslogStream_Open(stream, addr);
+    LONGS_EQUAL(TEST_IPV6_SCOPE, WinsockFake_LastConnectScopeId());
 }
 
 TEST(SolidSyslogWinsockTcpStream, OpenCallsSocketWithSOCK_STREAM)
