@@ -94,8 +94,7 @@ services:
       - EXAMPLE_BINARY=build/tunable-override-wolfssl/Bdd/Targets/SolidSyslogBddTarget
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @passthrough and not @caller_memory_fault and not @collector_unknown and not @application_sd' Bdd/features/
 
-  # The Linux target wired to reach a destination of either family, on a
-  # network that has both. The oracle is a pair of its own because the network
+  # The Linux target on a network that has both address families. The oracle is a pair of its own because the network
   # is: on it the name `syslog-ng` has an address in each family, which the
   # other Linux lanes' network must not gain. The lane runs everything
   # behave-linux does, which shows an IPv4 collector is still reached by name,
