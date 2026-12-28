@@ -20,6 +20,7 @@ using namespace CososoTesting;
 #include "SolidSyslogError.h"
 #include "WinsockFake.h"
 #include <cstdint>
+#include <cstring>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
@@ -69,15 +70,23 @@ TEST_GROUP(SolidSyslogWinsockDualStackResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in* Ipv4Result() const
+    struct sockaddr_in Ipv4Result() const
     {
-        return SolidSyslogWinsockAddress_AsConstSockaddrIn(result);
+        struct sockaddr_in sin = {};
+        memcpy(&sin, SolidSyslogWinsockAddress_AsConstSockaddr(result), sizeof(sin));
+        return sin;
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     const struct sockaddr_in6* Ipv6Result() const
     {
         return SolidSyslogWinsockAddress_AsConstSockaddrIn6(result);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
+    int ResultFamily() const
+    {
+        return SolidSyslogWinsockAddress_AsConstSockaddr(result)->sa_family;
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -90,7 +99,8 @@ TEST_GROUP(SolidSyslogWinsockDualStackResolver)
         }
         else
         {
-            inet_ntop(AF_INET, &Ipv4Result()->sin_addr, text, sizeof(text));
+            struct sockaddr_in sin = Ipv4Result();
+            inet_ntop(AF_INET, &sin.sin_addr, text, sizeof(text));
         }
         return text;
     }
@@ -143,6 +153,26 @@ TEST(SolidSyslogWinsockDualStackResolver, ALiteralResolvesToItself)
     CHECK_TRUE(ResolveHost(TEST_IPV4_ADDRESS));
 }
 
+TEST(SolidSyslogWinsockDualStackResolver, AnIpv4LiteralIsStoredAsItsOwnAddress)
+{
+    ResolveHost(TEST_IPV4_ADDRESS);
+    LONGS_EQUAL(AF_INET, ResultFamily());
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockDualStackResolver, AnIpv6LiteralIsStoredAsItsOwnAddress)
+{
+    ResolveHost(TEST_IPV6_ADDRESS);
+    LONGS_EQUAL(AF_INET6, ResultFamily());
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockDualStackResolver, AZonedLiteralIsStoredWithItsZone)
+{
+    ResolveHost(TEST_ZONED_IPV6_ADDRESS);
+    LONGS_EQUAL(TEST_ZONE, Ipv6Result()->sin6_scope_id);
+}
+
 TEST(SolidSyslogWinsockDualStackResolver, AnEmptyHostDoesNotResolve)
 {
     CHECK_FALSE(ResolveHost(""));
@@ -188,7 +218,7 @@ TEST(SolidSyslogWinsockDualStackResolver, AnIpv4AnswerIsStoredAsAnIpv4Address)
 {
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     Resolve();
-    LONGS_EQUAL(AF_INET, Ipv4Result()->sin_family);
+    LONGS_EQUAL(AF_INET, Ipv4Result().sin_family);
     STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
 }
 
@@ -196,7 +226,7 @@ TEST(SolidSyslogWinsockDualStackResolver, AnIpv4AnswerTakesThePortArgument)
 {
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     Resolve(TEST_ALTERNATE_PORT);
-    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Ipv4Result()->sin_port));
+    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Ipv4Result().sin_port));
 }
 
 TEST(SolidSyslogWinsockDualStackResolver, AnIpv6AnswerResolves)

@@ -48,11 +48,12 @@ TEST_GROUP(SolidSyslogWinsockDualStackDatagram)
         UT_PTR_SET(WinsockDualStackDatagram_getsockopt, WinsockFake_getsockopt);
         datagram = SolidSyslogWinsockDualStackDatagram_Create();
 
-        ipv4                    = SolidSyslogWinsockAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(ipv4);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = htons(TEST_PORT);
-        inet_pton(AF_INET, TEST_IPV4_ADDRESS, &sin->sin_addr);
+        ipv4                   = SolidSyslogWinsockAddress_Create();
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_port           = htons(TEST_PORT);
+        inet_pton(AF_INET, TEST_IPV4_ADDRESS, &sin.sin_addr);
+        SolidSyslogWinsockAddress_SetSockaddrIn(ipv4, &sin);
 
         ipv6                      = SolidSyslogWinsockAddress_Create();
         struct sockaddr_in6* sin6 = SolidSyslogWinsockAddress_AsSockaddrIn6(ipv6);

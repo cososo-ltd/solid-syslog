@@ -73,10 +73,11 @@ TEST_GROUP(SolidSyslogWinsockTcpStream)
         UT_PTR_SET(WinsockTcpStream_WSAGetLastError,  WinsockFake_WSAGetLastError);
         stream                  = SolidSyslogWinsockTcpStream_Create(nullptr);
         addr                    = SolidSyslogWinsockAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(addr);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = htons(TEST_PORT);
-        inet_pton(AF_INET, TEST_ADDRESS, &sin->sin_addr);
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_port           = htons(TEST_PORT);
+        inet_pton(AF_INET, TEST_ADDRESS, &sin.sin_addr);
+        SolidSyslogWinsockAddress_SetSockaddrIn(addr, &sin);
     }
 
     void teardown() override

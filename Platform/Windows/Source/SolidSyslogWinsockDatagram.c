@@ -151,14 +151,13 @@ static enum SolidSyslogDatagramSendResult WinsockDatagram_SendTo(
     enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
     if (WinsockDatagram_ConnectIfNeeded(self, addr))
     {
-        const struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsConstSockaddrIn(addr);
         int sent = Winsock_sendto(
             self->Fd,
             (const char*) buffer,
             (int) size,
             0,
-            (const struct sockaddr*) sin,
-            (int) sizeof(*sin)
+            SolidSyslogWinsockAddress_AsConstSockaddr(addr),
+            (int) sizeof(struct sockaddr_in)
         );
         if (sent != SOCKET_ERROR)
         {
@@ -183,8 +182,12 @@ static inline bool WinsockDatagram_ConnectIfNeeded(
 {
     if (!self->Connected)
     {
-        const struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsConstSockaddrIn(addr);
-        if (Winsock_connect(self->Fd, (const struct sockaddr*) sin, (int) sizeof(*sin)) != SOCKET_ERROR)
+        int connected = Winsock_connect(
+            self->Fd,
+            SolidSyslogWinsockAddress_AsConstSockaddr(addr),
+            (int) sizeof(struct sockaddr_in)
+        );
+        if (connected != SOCKET_ERROR)
         {
             const int pmtu = IP_PMTUDISC_DO;
             (void) Winsock_setsockopt(self->Fd, IPPROTO_IP, IP_MTU_DISCOVER, (const char*) &pmtu, (int) sizeof(pmtu));

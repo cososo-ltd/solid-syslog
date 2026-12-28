@@ -89,9 +89,9 @@ static bool WinsockResolver_Resolve(
 
     if (Winsock_getaddrinfo(host, NULL, &hints, &info) == GETADDRINFO_SUCCESS)
     {
-        struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(result);
-        *sin = *(struct sockaddr_in*) info->ai_addr;
-        sin->sin_port = htons(port);
+        struct sockaddr_in sin = *(struct sockaddr_in*) info->ai_addr;
+        sin.sin_port = htons(port);
+        SolidSyslogWinsockAddress_SetSockaddrIn(result, &sin);
         Winsock_freeaddrinfo(info);
         resolved = true;
     }

@@ -18,6 +18,7 @@ using namespace CososoTesting;
 #include "SolidSyslogError.h"
 #include "WinsockFake.h"
 #include <cstdint>
+#include <cstring>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
@@ -55,9 +56,11 @@ TEST_GROUP(SolidSyslogWinsockResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
-    const struct sockaddr_in* Result() const
+    struct sockaddr_in Result() const
     {
-        return SolidSyslogWinsockAddress_AsConstSockaddrIn(result);
+        struct sockaddr_in sin = {};
+        memcpy(&sin, SolidSyslogWinsockAddress_AsConstSockaddr(result), sizeof(sin));
+        return sin;
     }
 };
 
@@ -75,21 +78,22 @@ TEST(SolidSyslogWinsockResolver, ReturnsTrueOnSuccess)
 TEST(SolidSyslogWinsockResolver, PopulatesAddressFamily)
 {
     Resolve(TEST_HOST, TEST_PORT);
-    LONGS_EQUAL(AF_INET, Result()->sin_family);
+    LONGS_EQUAL(AF_INET, Result().sin_family);
 }
 
 TEST(SolidSyslogWinsockResolver, PopulatesResolvedAddressFromHostArgument)
 {
     Resolve(TEST_HOST, TEST_PORT);
     char addrString[INET_ADDRSTRLEN];
-    inet_ntop(AF_INET, &Result()->sin_addr, addrString, sizeof(addrString));
+    struct sockaddr_in sin = Result();
+    inet_ntop(AF_INET, &sin.sin_addr, addrString, sizeof(addrString));
     STRCMP_EQUAL(TEST_HOST, addrString);
 }
 
 TEST(SolidSyslogWinsockResolver, PopulatesPortFromPortArgument)
 {
     Resolve(TEST_HOST, TEST_ALTERNATE_PORT);
-    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Result()->sin_port));
+    LONGS_EQUAL(TEST_ALTERNATE_PORT, ntohs(Result().sin_port));
 }
 
 TEST(SolidSyslogWinsockResolver, GetAddrInfoCalledWithHostArgument)

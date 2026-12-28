@@ -44,10 +44,11 @@ TEST_GROUP(SolidSyslogWinsockDatagram)
         UT_PTR_SET(Winsock_getsockopt, WinsockFake_getsockopt);
         datagram                = SolidSyslogWinsockDatagram_Create();
         addr                    = SolidSyslogWinsockAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(addr);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = htons(TEST_PORT);
-        inet_pton(AF_INET, TEST_ADDRESS, &sin->sin_addr);
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_port           = htons(TEST_PORT);
+        inet_pton(AF_INET, TEST_ADDRESS, &sin.sin_addr);
+        SolidSyslogWinsockAddress_SetSockaddrIn(addr, &sin);
     }
 
     void teardown() override
@@ -350,9 +351,10 @@ TEST(SolidSyslogWinsockDatagramPool, FallbackSendToIsNoOp)
     FillPool();
     overflow = SolidSyslogWinsockDatagram_Create();
     struct SolidSyslogAddress* nullAddr = SolidSyslogWinsockAddress_Create();
-    struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(nullAddr);
-    sin->sin_family = AF_INET;
-    sin->sin_port = htons(514);
+    struct sockaddr_in sin = {};
+    sin.sin_family = AF_INET;
+    sin.sin_port = htons(514);
+    SolidSyslogWinsockAddress_SetSockaddrIn(nullAddr, &sin);
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SolidSyslogDatagram_SendTo(overflow, "x", 1, nullAddr));
 

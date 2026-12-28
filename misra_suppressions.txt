@@ -27,11 +27,9 @@ misra-c2012-11.2:Platform/Posix/Source/SolidSyslogPosixAddressPrivate.h:58
 misra-c2012-11.2:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:30
 misra-c2012-11.2:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:37
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
-misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:32
-misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:39
-misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:44
-misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:51
-misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:57
+misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:33
+misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:40
+misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:58
 misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
 misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
 misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
@@ -129,11 +127,9 @@ misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:155
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:32
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:39
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:44
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:51
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:57
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:33
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:40
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:58
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressStatic.c:37
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressStatic.c:57
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsAtomicCounter.c:40
@@ -293,7 +289,7 @@ misra-c2012-8.9:Core/Source/SolidSyslogFileBlockDevice.c:27
 # See docs/misra-deviations.md#d013
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:924
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:963
-misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:157
+misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:156
 misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDualStackDatagram.c:175
 misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:617
 misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:668
