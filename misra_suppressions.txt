@@ -135,6 +135,9 @@ misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:155
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddress.c:20
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:32
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:39
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:44
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:51
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:57
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressStatic.c:37
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressStatic.c:57
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsAtomicCounter.c:40
