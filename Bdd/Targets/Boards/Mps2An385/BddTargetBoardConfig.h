@@ -34,6 +34,15 @@
 #define BDD_TARGET_BOARD_ORACLE_OCTETS 10U, 0U, 2U, 2U
 #define BDD_TARGET_BOARD_ORACLE_ADDRESS "10.0.2.2"
 
+/* The same network over IPv6, for a target built to reach either family: the
+ * board's address and the oracle's as the board sees it, each as the four
+ * 32-bit words of the address in host order. slirp gives the network the
+ * prefix fec0::/64 and stands the QEMU host at ::2 in it. The board does not
+ * configure itself from slirp's router advertisements, so its address is one
+ * it is given, in that prefix. */
+#define BDD_TARGET_BOARD_IPV6_WORDS 0xFEC00000UL, 0UL, 0UL, 0x15UL
+#define BDD_TARGET_BOARD_ORACLE_IPV6_WORDS 0xFEC00000UL, 0UL, 0UL, 0x2UL
+
 /* The disk, as BddTargetBoardDisk.h presents it: 16384 sectors of 512 B, which
  * is 8 MiB. Large enough for the store-and-forward, capacity and power-cycle
  * scenarios that exercise multi-block files, and clear of the ~4085-cluster

@@ -75,8 +75,28 @@ endif()
 # every translation unit the sockets layer needs - sockets.c, api_lib.c,
 # api_msg.c, netbuf.c and netdb.c alongside tcpip.c. They are compiled either
 # way; LWIP_SOCKET in lwipopts.h is what makes them more than empty, at a cost
-# of about 12 KB of text. No ipv6.
+# of about 12 KB of text. The IPv6 core set joins them only in the dual-stack
+# build below.
 include(${LWIP_DIR}/src/Filelists.cmake)
+
+# --- The address families ---------------------------------------------------
+#
+# One target, two reaches: IPv4 alone by default, and IPv4 with IPv6 where the
+# configure sets SOLIDSYSLOG_BDD_ADDRESSING to DUAL_STACK (the
+# cmsis-cross-lwip-dualstack preset). Each branch says which of our sources
+# fill the addressing seam, which upstream it compiles beyond the IPv4 core,
+# and what both the stack and our code are defined with - lwipopts.h reads
+# BDD_TARGET_LWIP_IPV6, and the pack's dual-stack classes compile to nothing
+# without the option it sets.
+if(SOLIDSYSLOG_BDD_ADDRESSING STREQUAL "DUAL_STACK")
+    set(BDD_ADDRESSING_SOURCES BddTargetCmsisAddressing_DualStack.c)
+    set(BDD_ADDRESSING_UPSTREAM_SOURCES ${lwipcore6_SRCS})
+    set(BDD_ADDRESSING_DEFINITIONS BDD_TARGET_LWIP_IPV6=1)
+else()
+    set(BDD_ADDRESSING_SOURCES BddTargetCmsisAddressing_Ipv4.c)
+    set(BDD_ADDRESSING_UPSTREAM_SOURCES "")
+    set(BDD_ADDRESSING_DEFINITIONS "")
+endif()
 
 set(LWIP_CONTRIB_FREERTOS_DIR "${LWIP_DIR}/contrib/ports/freertos")
 
@@ -93,6 +113,7 @@ add_library(solid_syslog_cmsis_lwip_upstream OBJECT
     ${BDD_KERNEL_UPSTREAM_SOURCES}
     ${lwipcore_SRCS}
     ${lwipcore4_SRCS}
+    ${BDD_ADDRESSING_UPSTREAM_SOURCES}
     ${lwipapi_SRCS}
     # etharp (in core4) emits ARP frames via ethernet_output/ethbroadcast/
     # ethzero from netif/ethernet.c - pull that one netif source in (but not
@@ -130,7 +151,10 @@ target_compile_options(solid_syslog_cmsis_lwip_upstream PRIVATE
     -Wno-pedantic
 )
 
-target_compile_definitions(solid_syslog_cmsis_lwip_upstream PRIVATE ${BDD_BOARD_DEFINITIONS})
+target_compile_definitions(solid_syslog_cmsis_lwip_upstream PRIVATE
+    ${BDD_BOARD_DEFINITIONS}
+    ${BDD_ADDRESSING_DEFINITIONS}
+)
 
 target_include_directories(solid_syslog_cmsis_lwip_upstream PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}                       # lwipopts.h
@@ -346,6 +370,7 @@ set(BAKED_PEM_HEADERS
 
 add_executable(SolidSyslogBddTargetCmsis
     main.c
+    ${BDD_ADDRESSING_SOURCES}
     ${BDD_BOARD_PROJECT_SOURCES}
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/Syscalls.c
     ${BDD_BOARD_LWIP_PROJECT_SOURCES}
@@ -431,6 +456,7 @@ string(TIMESTAMP SOLIDSYSLOG_BDD_BUILD_EPOCH "%s" UTC)
 
 target_compile_definitions(SolidSyslogBddTargetCmsis PRIVATE
     ${BDD_BOARD_DEFINITIONS}
+    ${BDD_ADDRESSING_DEFINITIONS}
     ${BDD_TLS_DEFINITIONS}
     BDD_TARGET_BUILD_EPOCH=${SOLIDSYSLOG_BDD_BUILD_EPOCH}
 )

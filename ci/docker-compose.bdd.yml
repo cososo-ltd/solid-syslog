@@ -333,6 +333,65 @@ services:
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls)' Bdd/features/
 
 
+  # The CmsisLwip pair with the target wired to reach a collector over IPv4 or
+  # IPv6, built by the cmsis-cross-lwip-dualstack preset. The pair's network
+  # has IPv6, which gives the shared namespace the loopback address QEMU's user
+  # network sends the guest's IPv6 traffic to, and the collector's IPv6
+  # listeners somewhere to bind. The lane runs everything behave-cmsis-lwip
+  # does, which shows an IPv4 collector is still reached by name, and the @ipv6
+  # scenarios, which only it can.
+  syslog-ng-cmsis-lwip-dualstack:
+    image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
+    volumes:
+      - ../Bdd/syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf
+      - ../Bdd/syslog-ng/tls:/etc/syslog-ng/tls:ro
+      - bdd-output-cmsis-lwip-dualstack:/var/log/syslog-ng
+      - syslog-ng-ctl-cmsis-lwip-dualstack:/var/lib/syslog-ng
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        syslog-ng -F &
+        pid=$$!
+        deadline=$$((SECONDS + 30))
+        while [ ! -S /var/lib/syslog-ng/syslog-ng.ctl ]; do
+          kill -0 "$$pid" 2>/dev/null || { echo "syslog-ng exited unexpectedly"; exit 1; }
+          [ "$$SECONDS" -ge "$$deadline" ] && { echo "Timed out waiting for syslog-ng control socket"; kill "$$pid" 2>/dev/null; exit 1; }
+          sleep 0.1
+        done
+        chmod 0777 /var/lib/syslog-ng/syslog-ng.ctl
+        wait
+    networks:
+      cmsis-lwip-dualstack:
+        aliases:
+          - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  behave-cmsis-lwip-dualstack:
+    # Cross image carries qemu-system-arm + python3 + behave.
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    user: "0"
+    volumes:
+      - ..:/workspaces/SolidSyslog
+      - bdd-output-cmsis-lwip-dualstack:/workspaces/SolidSyslog/Bdd/output
+      - syslog-ng-ctl-cmsis-lwip-dualstack:/var/lib/syslog-ng
+    working_dir: /workspaces/SolidSyslog
+    network_mode: service:syslog-ng-cmsis-lwip-dualstack
+    depends_on:
+      syslog-ng-cmsis-lwip-dualstack:
+        condition: service_healthy
+    environment:
+      # The harness drives every image for the board the same way, so only
+      # the binary path differs.
+      - BDD_TARGET=mps2-an385
+      - BDD_ADDRESSING=dual-stack
+      - EXAMPLE_BINARY=build/cmsis-cross-lwip-dualstack/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @rtc and not @windows_wip and not @host_store and not @host_buffer and not @passthrough and (@udp or @tcp or @tls or @mtls or @ipv6)' Bdd/features/
+
+
   # The CmsisLwip pair over the wolfSSL pack, with wolfSSL built from source
   # under the target's user_settings.h. The same target, built by the
   # cmsis-cross-lwip-wolfssl preset, so the pair differs from the one above
@@ -669,6 +728,7 @@ volumes:
   bdd-output-freertos:
   bdd-output-freertos-lwip:
   bdd-output-cmsis-lwip:
+  bdd-output-cmsis-lwip-dualstack:
   bdd-output-cmsis-lwip-wolfssl:
   bdd-output-cmsis-lwip-norflash:
   bdd-output-zephyr:
@@ -677,6 +737,7 @@ volumes:
   syslog-ng-ctl-freertos:
   syslog-ng-ctl-freertos-lwip:
   syslog-ng-ctl-cmsis-lwip:
+  syslog-ng-ctl-cmsis-lwip-dualstack:
   syslog-ng-ctl-cmsis-lwip-wolfssl:
   syslog-ng-ctl-cmsis-lwip-norflash:
   syslog-ng-ctl-zephyr:
@@ -688,6 +749,8 @@ networks:
   freertos:
   freertos-lwip:
   cmsis-lwip:
+  cmsis-lwip-dualstack:
+    enable_ipv6: true
   cmsis-lwip-wolfssl:
   cmsis-lwip-norflash:
   zephyr:

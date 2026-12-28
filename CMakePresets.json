@@ -192,6 +192,14 @@
             }
         },
         {
+            "name": "cmsis-cross-lwip-dualstack",
+            "displayName": "CMSIS-RTOS2+lwIP cross BDD target wired to reach a collector over IPv4 or IPv6 (ARM Cortex-M3, mps2-an385)",
+            "inherits": "cmsis-cross-lwip",
+            "cacheVariables": {
+                "SOLIDSYSLOG_BDD_ADDRESSING": "DUAL_STACK"
+            }
+        },
+        {
             "name": "cmsis-cross-lwip-norflash",
             "displayName": "CMSIS-RTOS2+lwIP cross BDD target with its store directly on a simulated NOR flash (ARM Cortex-M3, mps2-an385)",
             "inherits": "cmsis-cross-lwip",
@@ -275,6 +283,7 @@
         { "name": "freertos-cross-lwip", "configurePreset": "freertos-cross-lwip" },
         { "name": "cmsis-cross-lwip",  "configurePreset": "cmsis-cross-lwip" },
         { "name": "cmsis-cross-lwip-wolfssl", "configurePreset": "cmsis-cross-lwip-wolfssl" },
+        { "name": "cmsis-cross-lwip-dualstack", "configurePreset": "cmsis-cross-lwip-dualstack" },
         { "name": "cmsis-cross-lwip-norflash", "configurePreset": "cmsis-cross-lwip-norflash" },
         { "name": "nucleo-f767zi-lwip", "configurePreset": "nucleo-f767zi-lwip" },
         { "name": "nucleo-f767zi-cmsis-lwip", "configurePreset": "nucleo-f767zi-cmsis-lwip" },

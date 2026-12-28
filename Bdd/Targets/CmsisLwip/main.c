@@ -18,10 +18,15 @@
  * the core lock itself.
  *
  * A static IPv4 address on the board's network (BddTargetBoardConfig.h). The
- * oracle is addressed by name ("syslog-ng") via SolidSyslogLwipSocketResolver;
- * lwIP's DNS_LOCAL_HOSTLIST (see lwipopts.h) maps that name statically to the
- * address the board reaches it at. */
+ * oracle is addressed by name ("syslog-ng") via the pack's resolver; lwIP's
+ * DNS_LOCAL_HOSTLIST (see lwipopts.h) maps that name statically to the
+ * address the board reaches it at.
+ *
+ * Which families the target reaches - IPv4 alone, or IPv4 and IPv6 - is
+ * BddTargetCmsisAddressing.h's business: it supplies the resolver, the
+ * datagram and whatever addresses the interface has beyond the IPv4 one. */
 
+#include "BddTargetCmsisAddressing.h"
 #include "BddTargetCmsisStore.h"
 #include "BddTargetBoard.h"
 #include "BddTargetBoardConfig.h"
@@ -34,8 +39,6 @@
 
 #include "SolidSyslogHeaderField.h"
 #include "SolidSyslogLwipSocketAddress.h"
-#include "SolidSyslogLwipSocketDatagram.h"
-#include "SolidSyslogLwipSocketResolver.h"
 #include "SolidSyslogLwipSocketTcpStream.h"
 #include "SolidSyslogSender.h"
 #include "SolidSyslogStreamSender.h"
@@ -158,6 +161,7 @@ static void NetworkBringUp(void* context)
 
     (void
     ) netif_add(&networkInterface, &ipAddress, &netmask, &gatewayAddress, NULL, BddTargetBoardNetif_Init, tcpip_input);
+    BddTargetCmsisAddressing_BringUp(&networkInterface);
     netif_set_default(&networkInterface);
     netif_set_up(&networkInterface);
 
@@ -228,14 +232,14 @@ static struct SolidSyslogSender* BuildSender(void)
     (void) tcpip_callback(NetworkBringUp, NULL);
     WarmUpOracleArp();
 
-    /* SolidSyslogLwipSocketResolver resolves the oracle by name; the
+    /* The pack's resolver resolves the oracle by name; the
      * DNS_LOCAL_HOSTLIST entry maps "syslog-ng" -> 10.0.2.2 on the guest, so the
      * destination host equals the TLS serverName / cert subject without any
      * numeric pin. lwip_getaddrinfo blocks the calling task until lwIP answers,
      * which a hostlist hit does without leaving the guest - and this is the
      * interactive task, never the tcpip thread the resolve waits on. */
-    resolver = SolidSyslogLwipSocketResolver_Create();
-    datagram = SolidSyslogLwipSocketDatagram_Create(NULL);
+    resolver = BddTargetCmsisAddressing_CreateResolver();
+    datagram = BddTargetCmsisAddressing_CreateDatagram();
     udpAddress = SolidSyslogLwipSocketAddress_Create();
     struct SolidSyslogUdpSenderConfig udpConfig = {
         .Resolver = resolver,
@@ -289,6 +293,6 @@ static void TeardownNetwork(void)
     SolidSyslogLwipSocketTcpStream_Destroy(tcpStream);
     SolidSyslogLwipSocketAddress_Destroy(udpAddress);
     SolidSyslogLwipSocketAddress_Destroy(tcpAddress);
-    SolidSyslogLwipSocketDatagram_Destroy(datagram);
-    SolidSyslogLwipSocketResolver_Destroy(resolver);
+    BddTargetCmsisAddressing_DestroyDatagram(datagram);
+    BddTargetCmsisAddressing_DestroyResolver(resolver);
 }
