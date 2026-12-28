@@ -1232,6 +1232,8 @@ Rule 11.5 fires on each such adapter cast.
   `WinsockTcpStream_Send` and `WinsockTcpStream_Read`, `char*`.
 - `Platform/Windows/Source/SolidSyslogWinsockDatagram.c` -
   `WinsockDatagram_SendTo`, `char*`.
+- `Platform/Windows/Source/SolidSyslogWinsockDualStackDatagram.c` -
+  `WinsockDualStackDatagram_SendTo`, `char*`.
 - `Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c` -
   `VxWorks64Datagram_SendTo`, `char*`.
 - `Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c` -
