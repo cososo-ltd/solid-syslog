@@ -29,7 +29,7 @@ struct SolidSyslogAddress* SolidSyslogWinsockAddress_Create(void)
 {
     /* TU-private fallback returned when the pool is exhausted. Sized as
      * a real SolidSyslogWinsockAddress so a Resolver overwrite at the
-     * exhausted-fallback call site is bounded - same sockaddr_in storage
+     * exhausted-fallback call site is bounded - the same storage
      * as any pooled slot. */
     static struct SolidSyslogWinsockAddress fallback;
 

@@ -5,6 +5,7 @@ using namespace CososoTesting;
 
 #include <cstring>
 #include <winsock2.h>
+#include <ws2tcpip.h>
 
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
@@ -66,6 +67,95 @@ TEST(SolidSyslogWinsockAddress, CreateZeroesTheSockaddrFromAnyPriorSlotContents)
 
     struct sockaddr_in zeroes = {};
     MEMCMP_EQUAL(&zeroes, SolidSyslogWinsockAddress_AsConstSockaddrIn(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogWinsockAddress, AsSockaddrIn6RoundTripsBytes)
+{
+    struct sockaddr_in6 expected = {};
+    expected.sin6_family = AF_INET6;
+    expected.sin6_port = htons(514U);
+    expected.sin6_scope_id = 3U;
+    inet_pton(AF_INET6, "2001:db8::1", &expected.sin6_addr);
+
+    *SolidSyslogWinsockAddress_AsSockaddrIn6(address) = expected;
+
+    const struct sockaddr_in6* actual = SolidSyslogWinsockAddress_AsConstSockaddrIn6(address);
+    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+}
+
+TEST(SolidSyslogWinsockAddress, CreateZeroesAnIpv6SockaddrFromAnyPriorSlotContents)
+{
+    struct sockaddr_in6 dirty = {};
+    dirty.sin6_family = AF_INET6;
+    dirty.sin6_port = htons(9999U);
+    dirty.sin6_scope_id = 0xDEADBEEFU;
+    inet_pton(AF_INET6, "2001:db8:dead:beef:dead:beef:dead:beef", &dirty.sin6_addr);
+    *SolidSyslogWinsockAddress_AsSockaddrIn6(address) = dirty;
+    SolidSyslogWinsockAddress_Destroy(address);
+
+    address = SolidSyslogWinsockAddress_Create();
+
+    struct sockaddr_in6 zeroes = {};
+    MEMCMP_EQUAL(&zeroes, SolidSyslogWinsockAddress_AsConstSockaddrIn6(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogWinsockAddress, AnAddressNothingHasBeenWrittenToIsNotIpv6)
+{
+    CHECK_FALSE(SolidSyslogWinsockAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogWinsockAddress, AnAddressHoldingAnIpv4DestinationIsNotIpv6)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    CHECK_FALSE(SolidSyslogWinsockAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogWinsockAddress, AnAddressHoldingAnIpv6DestinationIsIpv6)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    CHECK_TRUE(SolidSyslogWinsockAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogWinsockAddress, TheFamilyOfAnIpv4DestinationIsAfInet)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    LONGS_EQUAL(AF_INET, SolidSyslogWinsockAddress_Family(address));
+}
+
+TEST(SolidSyslogWinsockAddress, TheFamilyOfAnIpv6DestinationIsAfInet6)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(AF_INET6, SolidSyslogWinsockAddress_Family(address));
+}
+
+TEST(SolidSyslogWinsockAddress, TheFamilyOfAnAddressNothingHasBeenWrittenToIsAfInet)
+{
+    LONGS_EQUAL(AF_INET, SolidSyslogWinsockAddress_Family(address));
+}
+
+TEST(SolidSyslogWinsockAddress, TheLengthOfAnIpv4DestinationIsThatOfSockaddrIn)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn(address)->sin_family = AF_INET;
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in), SolidSyslogWinsockAddress_Length(address));
+}
+
+TEST(SolidSyslogWinsockAddress, TheLengthOfAnIpv6DestinationIsThatOfSockaddrIn6)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), SolidSyslogWinsockAddress_Length(address));
+}
+
+TEST(SolidSyslogWinsockAddress, AsConstSockaddrReadsWhicheverFamilyIsHeld)
+{
+    SolidSyslogWinsockAddress_AsSockaddrIn6(address)->sin6_family = AF_INET6;
+
+    LONGS_EQUAL(AF_INET6, SolidSyslogWinsockAddress_AsConstSockaddr(address)->sa_family);
 }
 
 TEST(SolidSyslogWinsockAddress, TheErrorSourceNamesItsDetailsThroughAddressErrors)

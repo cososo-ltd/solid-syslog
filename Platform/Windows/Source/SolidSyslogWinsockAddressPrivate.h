@@ -9,14 +9,19 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogWinsockAddressErrors.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <winsock2.h>
+#include <ws2tcpip.h>
 
 struct SolidSyslogAddress;
 
+/* One slot sized for the larger family. An IPv4 destination is a sockaddr_in
+ * in its leading bytes and an IPv6 one fills it; the family every sockaddr
+ * starts with says which is held, and is zero until a resolver has written. */
 struct SolidSyslogWinsockAddress
 {
-    struct sockaddr_in Sockaddr;
+    struct sockaddr_in6 Sockaddr;
 };
 
 void SolidSyslogWinsockAddress_Initialise(struct SolidSyslogAddress* base);
@@ -24,14 +29,49 @@ void SolidSyslogWinsockAddress_Cleanup(struct SolidSyslogAddress* base);
 
 static inline struct sockaddr_in* SolidSyslogWinsockAddress_AsSockaddrIn(struct SolidSyslogAddress* base)
 {
-    return &((struct SolidSyslogWinsockAddress*) base)->Sockaddr;
+    return (struct sockaddr_in*) &((struct SolidSyslogWinsockAddress*) base)->Sockaddr;
 }
 
 static inline const struct sockaddr_in* SolidSyslogWinsockAddress_AsConstSockaddrIn(
     const struct SolidSyslogAddress* base
 )
 {
+    return (const struct sockaddr_in*) &((const struct SolidSyslogWinsockAddress*) base)->Sockaddr;
+}
+
+static inline struct sockaddr_in6* SolidSyslogWinsockAddress_AsSockaddrIn6(struct SolidSyslogAddress* base)
+{
+    return &((struct SolidSyslogWinsockAddress*) base)->Sockaddr;
+}
+
+static inline const struct sockaddr_in6* SolidSyslogWinsockAddress_AsConstSockaddrIn6(
+    const struct SolidSyslogAddress* base
+)
+{
     return &((const struct SolidSyslogWinsockAddress*) base)->Sockaddr;
+}
+
+/* What connect and sendto take, whichever family is held. */
+static inline const struct sockaddr* SolidSyslogWinsockAddress_AsConstSockaddr(const struct SolidSyslogAddress* base)
+{
+    return (const struct sockaddr*) &((const struct SolidSyslogWinsockAddress*) base)->Sockaddr;
+}
+
+static inline bool SolidSyslogWinsockAddress_IsIpv6(const struct SolidSyslogAddress* base)
+{
+    return SolidSyslogWinsockAddress_AsConstSockaddrIn6(base)->sin6_family == (ADDRESS_FAMILY) AF_INET6;
+}
+
+/* Anything that is not IPv6 is taken as IPv4, so an address no resolver has
+ * written behaves as it did when IPv4 was the only family. */
+static inline int SolidSyslogWinsockAddress_Family(const struct SolidSyslogAddress* base)
+{
+    return SolidSyslogWinsockAddress_IsIpv6(base) ? AF_INET6 : AF_INET;
+}
+
+static inline int SolidSyslogWinsockAddress_Length(const struct SolidSyslogAddress* base)
+{
+    return SolidSyslogWinsockAddress_IsIpv6(base) ? (int) sizeof(struct sockaddr_in6) : (int) sizeof(struct sockaddr_in);
 }
 
 static inline void WinsockAddress_Report(
