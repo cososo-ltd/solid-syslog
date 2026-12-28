@@ -81,6 +81,12 @@ TEST_GROUP(SolidSyslogPosixDualStackResolver)
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
+    int ResultFamily() const
+    {
+        return SolidSyslogPosixAddress_AsConstSockaddr(result)->sa_family;
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     const char* ResultAsString() const
     {
         static char text[INET6_ADDRSTRLEN];
@@ -141,6 +147,26 @@ TEST(SolidSyslogPosixDualStackResolver, ANameIsLookedUpOnceItIsFoundNotToBeALite
 TEST(SolidSyslogPosixDualStackResolver, ALiteralResolvesToItself)
 {
     CHECK_TRUE(ResolveHost(TEST_IPV4_ADDRESS));
+}
+
+TEST(SolidSyslogPosixDualStackResolver, AnIpv4LiteralIsStoredAsItsOwnAddress)
+{
+    ResolveHost(TEST_IPV4_ADDRESS);
+    LONGS_EQUAL(AF_INET, ResultFamily());
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixDualStackResolver, AnIpv6LiteralIsStoredAsItsOwnAddress)
+{
+    ResolveHost(TEST_IPV6_ADDRESS);
+    LONGS_EQUAL(AF_INET6, ResultFamily());
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixDualStackResolver, AZonedLiteralIsStoredWithItsZone)
+{
+    ResolveHost(TEST_ZONED_IPV6_ADDRESS);
+    LONGS_EQUAL(TEST_ZONE, Ipv6Result()->sin6_scope_id);
 }
 
 TEST(SolidSyslogPosixDualStackResolver, AsksForEitherFamily)
