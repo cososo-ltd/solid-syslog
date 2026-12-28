@@ -99,6 +99,34 @@ set_target_properties(SolidSyslogLwipSocketResolverTest PROPERTIES
 
 solidsyslog_add_test(SolidSyslogLwipSocketResolverTest)
 
+
+add_executable(SolidSyslogLwipSocketDualStackResolverTest
+    SolidSyslogLwipSocketDualStackResolverTest.cpp
+    main.cpp
+    ${CMAKE_SOURCE_DIR}/Tests/Support/LwipSocketFakes/Source/LwipNetdbFake.c
+    ${CMAKE_SOURCE_DIR}/Platform/LwipSocket/Source/SolidSyslogLwipSocketAddress.c
+    ${CMAKE_SOURCE_DIR}/Platform/LwipSocket/Source/SolidSyslogLwipSocketAddressStatic.c
+    ${CMAKE_SOURCE_DIR}/Platform/LwipSocket/Source/SolidSyslogLwipSocketDualStackResolver.c
+    ${CMAKE_SOURCE_DIR}/Platform/LwipSocket/Source/SolidSyslogLwipSocketDualStackResolverStatic.c
+)
+
+target_link_libraries(SolidSyslogLwipSocketDualStackResolverTest PRIVATE
+    ${PROJECT_NAME}
+    ConfigLockFake
+    ErrorHandlerFake
+    LwipSocketUpstreamHelpers
+    CppUTest
+    CppUTestExt
+)
+
+target_include_directories(SolidSyslogLwipSocketDualStackResolverTest PRIVATE ${LWIPSOCKET_TEST_INCLUDE_DIRS})
+
+set_target_properties(SolidSyslogLwipSocketDualStackResolverTest PROPERTIES
+    CXX_CPPCHECK ""
+)
+
+solidsyslog_add_test(SolidSyslogLwipSocketDualStackResolverTest)
+
 # ---- SolidSyslogLwipSocketDatagramTest ----
 
 add_executable(SolidSyslogLwipSocketDatagramTest

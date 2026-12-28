@@ -24,6 +24,8 @@ target_sources(SolidSyslogLwipSocket INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/SolidSyslogLwipSocketTcpKeepaliveIdleOnly.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/SolidSyslogLwipSocketResolver.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/SolidSyslogLwipSocketResolverStatic.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/SolidSyslogLwipSocketDualStackResolver.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/SolidSyslogLwipSocketDualStackResolverStatic.c
 )
 
 target_include_directories(SolidSyslogLwipSocket INTERFACE

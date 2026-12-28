@@ -13,6 +13,8 @@ static int lastHintsFamily = 0;
 static int getAddrInfoReturn = 0;
 static int resultFamily = AF_INET;
 static ip4_addr_t resultIp;
+static u8_t resultIp6[16];
+static u32_t resultScopeId = 0U;
 
 static unsigned freeAddrInfoCallCount = 0U;
 static const struct addrinfo* lastFreed = NULL;
@@ -21,7 +23,7 @@ static const struct addrinfo* lastFreed = NULL;
    real lookup allocates. Static rather than allocated so a test that forgets to
    free leaks nothing; the free count is what the tests assert on instead. */
 static struct addrinfo answer;
-static struct sockaddr_in answerSockaddr;
+static struct sockaddr_storage answerSockaddr;
 
 void LwipNetdbFake_Reset(void)
 {
@@ -32,6 +34,8 @@ void LwipNetdbFake_Reset(void)
     getAddrInfoReturn = 0;
     resultFamily = AF_INET;
     ip4_addr_set_zero(&resultIp);
+    (void) memset(resultIp6, 0, sizeof(resultIp6));
+    resultScopeId = 0U;
 
     freeAddrInfoCallCount = 0U;
     lastFreed = NULL;
@@ -43,6 +47,13 @@ void LwipNetdbFake_Reset(void)
 void LwipNetdbFake_SetIpv4Result(const char* literal)
 {
     (void) ip4addr_aton(literal, &resultIp);
+}
+
+void LwipNetdbFake_SetIpv6Result(const uint8_t* address, uint32_t scopeId)
+{
+    (void) memcpy(resultIp6, address, sizeof(resultIp6));
+    resultScopeId = scopeId;
+    resultFamily = AF_INET6;
 }
 
 void LwipNetdbFake_SetResultFamily(int family)
@@ -95,8 +106,20 @@ int lwip_getaddrinfo(const char* nodename, const char* servname, const struct ad
     int result = getAddrInfoReturn;
     if (result == 0)
     {
-        answerSockaddr.sin_family = (u8_t) resultFamily;
-        answerSockaddr.sin_addr.s_addr = resultIp.addr;
+        (void) memset(&answerSockaddr, 0, sizeof(answerSockaddr));
+        if (resultFamily == AF_INET6)
+        {
+            struct sockaddr_in6* sin6 = (struct sockaddr_in6*) &answerSockaddr;
+            sin6->sin6_family = AF_INET6;
+            (void) memcpy(&sin6->sin6_addr, resultIp6, sizeof(resultIp6));
+            sin6->sin6_scope_id = resultScopeId;
+        }
+        else
+        {
+            struct sockaddr_in* sin = (struct sockaddr_in*) &answerSockaddr;
+            sin->sin_family = (u8_t) resultFamily;
+            sin->sin_addr.s_addr = resultIp.addr;
+        }
         answer.ai_family = resultFamily;
         answer.ai_addr = (struct sockaddr*) &answerSockaddr;
         answer.ai_addrlen = sizeof(answerSockaddr);
