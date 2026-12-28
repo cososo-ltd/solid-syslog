@@ -7,6 +7,8 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <stdarg.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
@@ -32,11 +34,14 @@ static char lastBufCopy[SOCKETFAKE_MAX_BUFFER_SIZE];
 static size_t lastLen;
 static int lastFlags;
 static struct sockaddr_in lastAddr;
+static struct sockaddr_in6 lastAddr6;
 static socklen_t lastAddrLen;
 static int lastSendtoFd;
 
 static int ipMtuValue;
 static bool ipMtuLookupFails;
+static int ipv6MtuValue;
+static bool ipv6MtuLookupFails;
 static int getSockOptCallCount;
 static int lastGetSockOptLevel;
 static int lastGetSockOptOptname;
@@ -90,7 +95,9 @@ static bool connectFails;
 static int connectCallCount;
 static int lastConnectFd;
 static struct sockaddr_in lastConnectAddr;
-static char lastConnectAddrString[INET_ADDRSTRLEN];
+static struct sockaddr_in6 lastConnectAddr6;
+static socklen_t lastConnectAddrLen;
+static char lastConnectAddrString[INET6_ADDRSTRLEN];
 
 enum
 {
@@ -115,14 +122,27 @@ static const void* lastRecvBuf;
 static size_t lastRecvLen;
 static int lastRecvFlags;
 
-static char lastAddrString[INET_ADDRSTRLEN];
+static char lastAddrString[INET6_ADDRSTRLEN];
 
 static bool getAddrInfoFails;
 static int getAddrInfoCallCount;
 static char lastGetAddrInfoHostname[256];
 static int lastGetAddrInfoSocktype;
+static int lastGetAddrInfoFamily;
+static int lastGetAddrInfoFlags;
 static struct sockaddr_in fakeResolvedAddr;
 static struct addrinfo fakeAddrInfo;
+
+enum
+{
+    SOCKETFAKE_MAX_ANSWERS = 4
+};
+
+static struct sockaddr_in6 answerAddrs[SOCKETFAKE_MAX_ANSWERS];
+static struct addrinfo answerInfos[SOCKETFAKE_MAX_ANSWERS];
+static size_t answerCount;
+static struct sockaddr_in6 literalAnswerAddr;
+static struct addrinfo literalAnswerInfo;
 static int freeAddrInfoCallCount;
 
 enum
@@ -226,6 +246,7 @@ void SocketFake_Reset(void)
     lastLen = 0;
     lastFlags = 0;
     lastAddr = (struct sockaddr_in) {0};
+    lastAddr6 = (struct sockaddr_in6) {0};
     lastAddrLen = 0;
     lastSendtoFd = -1;
     sendFails = false;
@@ -246,6 +267,8 @@ void SocketFake_Reset(void)
     connectCallCount = 0;
     lastConnectFd = -1;
     lastConnectAddr = (struct sockaddr_in) {0};
+    lastConnectAddr6 = (struct sockaddr_in6) {0};
+    lastConnectAddrLen = 0;
     lastConnectAddrString[0] = '\0';
     setSockOptCallCount = 0;
     lastSetSockOptLevel = 0;
@@ -261,6 +284,8 @@ void SocketFake_Reset(void)
     lastGetSockOptOptname = 0;
     ipMtuValue = 0;
     ipMtuLookupFails = false;
+    ipv6MtuValue = 0;
+    ipv6MtuLookupFails = false;
     soErrorValue = 0;
     soErrorLookupFails = false;
 
@@ -303,6 +328,9 @@ void SocketFake_Reset(void)
     getAddrInfoCallCount = 0;
     lastGetAddrInfoHostname[0] = '\0';
     lastGetAddrInfoSocktype = 0;
+    lastGetAddrInfoFamily = 0;
+    lastGetAddrInfoFlags = 0;
+    answerCount = 0U;
     freeAddrInfoCallCount = 0;
     fakeResolvedAddr = (struct sockaddr_in) {0};
     fakeResolvedAddr.sin_family = AF_INET;
@@ -326,6 +354,16 @@ void SocketFake_FailNextSendtoWithErrno(int errnoValue)
 void SocketFake_SetIpMtu(int mtu)
 {
     ipMtuValue = mtu;
+}
+
+void SocketFake_SetIpv6Mtu(int mtu)
+{
+    ipv6MtuValue = mtu;
+}
+
+void SocketFake_SetIpv6MtuLookupFails(bool fails)
+{
+    ipv6MtuLookupFails = fails;
 }
 
 void SocketFake_SetSoError(int err)
@@ -465,13 +503,25 @@ int SocketFake_LastAddrFamily(void)
 
 int SocketFake_LastPort(void)
 {
-    return ntohs(lastAddr.sin_port);
+    return (lastAddr.sin_family == AF_INET6) ? ntohs(lastAddr6.sin6_port) : ntohs(lastAddr.sin_port);
 }
 
 const char* SocketFake_LastAddrAsString(void)
 {
-    inet_ntop(AF_INET, &lastAddr.sin_addr, lastAddrString, sizeof(lastAddrString));
+    if (lastAddr.sin_family == AF_INET6)
+    {
+        inet_ntop(AF_INET6, &lastAddr6.sin6_addr, lastAddrString, sizeof(lastAddrString));
+    }
+    else
+    {
+        inet_ntop(AF_INET, &lastAddr.sin_addr, lastAddrString, sizeof(lastAddrString));
+    }
     return lastAddrString;
+}
+
+unsigned int SocketFake_LastAddrScopeId(void)
+{
+    return lastAddr6.sin6_scope_id;
 }
 
 socklen_t SocketFake_LastAddrLen(void)
@@ -597,13 +647,36 @@ int SocketFake_LastConnectFd(void)
 
 int SocketFake_LastConnectPort(void)
 {
-    return ntohs(lastConnectAddr.sin_port);
+    return (lastConnectAddr.sin_family == AF_INET6) ? ntohs(lastConnectAddr6.sin6_port)
+                                                    : ntohs(lastConnectAddr.sin_port);
 }
 
 const char* SocketFake_LastConnectAddrAsString(void)
 {
-    inet_ntop(AF_INET, &lastConnectAddr.sin_addr, lastConnectAddrString, sizeof(lastConnectAddrString));
+    if (lastConnectAddr.sin_family == AF_INET6)
+    {
+        inet_ntop(AF_INET6, &lastConnectAddr6.sin6_addr, lastConnectAddrString, sizeof(lastConnectAddrString));
+    }
+    else
+    {
+        inet_ntop(AF_INET, &lastConnectAddr.sin_addr, lastConnectAddrString, sizeof(lastConnectAddrString));
+    }
     return lastConnectAddrString;
+}
+
+int SocketFake_LastConnectAddrFamily(void)
+{
+    return lastConnectAddr.sin_family;
+}
+
+socklen_t SocketFake_LastConnectAddrLen(void)
+{
+    return lastConnectAddrLen;
+}
+
+unsigned int SocketFake_LastConnectScopeId(void)
+{
+    return lastConnectAddr6.sin6_scope_id;
 }
 
 /* setsockopt accessors */
@@ -722,6 +795,80 @@ int SocketFake_LastGetAddrInfoSocktype(void)
     return lastGetAddrInfoSocktype;
 }
 
+int SocketFake_LastGetAddrInfoFamily(void)
+{
+    return lastGetAddrInfoFamily;
+}
+
+int SocketFake_LastGetAddrInfoFlags(void)
+{
+    return lastGetAddrInfoFlags;
+}
+
+void SocketFake_AddGetAddrInfoAnswerOfFamily(int family)
+{
+    if (answerCount < SOCKETFAKE_MAX_ANSWERS)
+    {
+        struct addrinfo* info = &answerInfos[answerCount];
+        answerAddrs[answerCount] = (struct sockaddr_in6) {0};
+        *info = (struct addrinfo) {0};
+        info->ai_family = family;
+        info->ai_addr = (struct sockaddr*) &answerAddrs[answerCount];
+        info->ai_addrlen = sizeof(struct sockaddr);
+        if (answerCount > 0U)
+        {
+            answerInfos[answerCount - 1U].ai_next = info;
+        }
+        answerCount++;
+    }
+}
+
+/* An answer as getaddrinfo gives one for a literal: in the literal's own
+ * family, and for a zoned IPv6 literal with the zone as its scope. */
+static void FillAnswerFromLiteral(struct sockaddr_in6* slot, struct addrinfo* info, const char* literal)
+{
+    *slot = (struct sockaddr_in6) {0};
+    *info = (struct addrinfo) {0};
+    info->ai_addr = (struct sockaddr*) slot;
+    if (strchr(literal, ':') != NULL)
+    {
+        char address[INET6_ADDRSTRLEN];
+        SafeString_Copy(address, sizeof(address), literal);
+        char* zone = strchr(address, '%');
+        if (zone != NULL)
+        {
+            *zone = '\0';
+            slot->sin6_scope_id = (uint32_t) strtoul(zone + 1, NULL, 10);
+        }
+        slot->sin6_family = AF_INET6;
+        inet_pton(AF_INET6, address, &slot->sin6_addr);
+        info->ai_family = AF_INET6;
+        info->ai_addrlen = sizeof(struct sockaddr_in6);
+    }
+    else
+    {
+        struct sockaddr_in* sin = (struct sockaddr_in*) slot;
+        sin->sin_family = AF_INET;
+        inet_pton(AF_INET, literal, &sin->sin_addr);
+        info->ai_family = AF_INET;
+        info->ai_addrlen = sizeof(struct sockaddr_in);
+    }
+}
+
+void SocketFake_AddGetAddrInfoAnswer(const char* literal)
+{
+    if (answerCount < SOCKETFAKE_MAX_ANSWERS)
+    {
+        struct addrinfo* info = &answerInfos[answerCount];
+        FillAnswerFromLiteral(&answerAddrs[answerCount], info, literal);
+        if (answerCount > 0U)
+        {
+            answerInfos[answerCount - 1U].ai_next = info;
+        }
+        answerCount++;
+    }
+}
+
 /* freeaddrinfo accessors */
 
 int SocketFake_FreeAddrInfoCallCount(void)
@@ -764,6 +911,11 @@ ssize_t sendto(int sockfd, const void* buf, size_t len, int flags, const struct 
     lastLen = len;
     lastFlags = flags;
     lastAddr = *(const struct sockaddr_in*) dest_addr;
+    lastAddr6 = (struct sockaddr_in6) {0};
+    if (dest_addr->sa_family == AF_INET6)
+    {
+        lastAddr6 = *(const struct sockaddr_in6*) dest_addr;
+    }
     lastAddrLen = addrlen;
     lastSendtoPath[0] = '\0';
     if (dest_addr->sa_family == AF_UNIX)
@@ -805,6 +957,19 @@ int getsockopt(int sockfd, int level, int optname, void* optval, socklen_t* optl
         if ((optval != NULL) && (optlen != NULL) && (*optlen >= sizeof(int)))
         {
             *(int*) optval = ipMtuValue;
+            *optlen = sizeof(int);
+        }
+        return 0;
+    }
+    if ((level == IPPROTO_IPV6) && (optname == IPV6_MTU))
+    {
+        if (ipv6MtuLookupFails)
+        {
+            return -1;
+        }
+        if ((optval != NULL) && (optlen != NULL) && (*optlen >= sizeof(int)))
+        {
+            *(int*) optval = ipv6MtuValue;
             *optlen = sizeof(int);
         }
         return 0;
@@ -865,10 +1030,15 @@ ssize_t send(int sockfd, const void* buf, size_t len, int flags)
 // NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name) -- POSIX API; parameter names differ from glibc internal names
 int connect(int sockfd, const struct sockaddr* addr, socklen_t addrlen)
 {
-    (void) addrlen;
     connectCallCount++;
     lastConnectFd = sockfd;
     lastConnectAddr = *(const struct sockaddr_in*) addr;
+    lastConnectAddr6 = (struct sockaddr_in6) {0};
+    if (addr->sa_family == AF_INET6)
+    {
+        lastConnectAddr6 = *(const struct sockaddr_in6*) addr;
+    }
+    lastConnectAddrLen = addrlen;
     lastConnectPath[0] = '\0';
     if (addr->sa_family == AF_UNIX)
     {
@@ -1249,6 +1419,20 @@ static int SocketFake_SelectResult(void)
     return result;
 }
 
+/* A literal of either family, an IPv6 one with or without a zone after it. */
+static bool IsNumericHost(const char* node)
+{
+    char address[INET6_ADDRSTRLEN];
+    unsigned char parsed[sizeof(struct in6_addr)];
+    SafeString_Copy(address, sizeof(address), (node != NULL) ? node : "");
+    char* zone = strchr(address, '%');
+    if (zone != NULL)
+    {
+        *zone = '\0';
+    }
+    return (inet_pton(AF_INET, address, parsed) == 1) || (inet_pton(AF_INET6, address, parsed) == 1);
+}
+
 // clang-format off
 // NOLINTNEXTLINE(readability-inconsistent-declaration-parameter-name,bugprone-easily-swappable-parameters) -- POSIX API; parameter names differ from glibc internal names
 int getaddrinfo(const char* node, const char* service, const struct addrinfo* hints, struct addrinfo** res)
@@ -1257,12 +1441,31 @@ int getaddrinfo(const char* node, const char* service, const struct addrinfo* hi
     (void) service;
     getAddrInfoCallCount++;
     lastGetAddrInfoSocktype = hints ? hints->ai_socktype : 0;
+    lastGetAddrInfoFamily = hints ? hints->ai_family : 0;
+    lastGetAddrInfoFlags = hints ? hints->ai_flags : 0;
     SafeString_Copy(lastGetAddrInfoHostname, sizeof(lastGetAddrInfoHostname), node ? node : "");
     if (getAddrInfoFails)
     {
         return EAI_FAIL;
     }
-    inet_pton(AF_INET, node, &fakeResolvedAddr.sin_addr);
+    /* As the real call does when it is asked for a literal and given a name. */
+    if ((hints != NULL) && ((hints->ai_flags & AI_NUMERICHOST) != 0) && !IsNumericHost(node))
+    {
+        return EAI_NONAME;
+    }
+    if (answerCount > 0U)
+    {
+        *res = &answerInfos[0];
+        return 0;
+    }
+    /* With no answer configured, a literal is answered as itself and a name
+     * with the IPv4 default. */
+    if ((node != NULL) && IsNumericHost(node))
+    {
+        FillAnswerFromLiteral(&literalAnswerAddr, &literalAnswerInfo, node);
+        *res = &literalAnswerInfo;
+        return 0;
+    }
     *res = &fakeAddrInfo;
     return 0;
 }

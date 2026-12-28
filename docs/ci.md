@@ -51,6 +51,7 @@ and `bdd-zephyr-logger-syslogng` name what they run where the pack fields would 
 | `unit-linux-gcc-tunables` | `tunable-override-debug` | Builds against a user tunables header to prove `SOLIDSYSLOG_USER_TUNABLES_FILE` overrides the defaults. Also builds the Linux BDD target, for the reason under [`@requires_message_size_1500`](bdd.md#feature-tags) |
 | `bdd-linux-openssl-syslogng` | - | End-to-end BDD test via Docker Compose (`syslog-ng-linux` + `behave-linux`), Linux runner |
 | `bdd-linux-openssl-syslogng-passthrough` | - | The same Linux target under `--buffer passthrough` - no service thread, the logger serviced on the thread that logs, which is what the hardening path's first wiring does. Runs every scenario not tagged `@buffered`, and the `@passthrough` scenarios no other lane can |
+| `bdd-linux-openssl-syslogng-dualstack` | - | The same Linux target under `--addressing dual-stack`, on a network that has IPv6 (`syslog-ng-linux-dualstack` + `behave-linux-dualstack`). Runs every scenario the Linux lane does, sent by name to a collector with an address in each family, and the `@ipv6` scenarios no other lane can |
 | `build-linux-wolfssl` | `tunable-override-wolfssl` | The Linux BDD target over the wolfSSL pack in place of OpenSSL, with the unit tests; uploads the target binary |
 | `bdd-linux-wolfssl-syslogng` | - | The Linux scenarios against that target (`syslog-ng-linux` + `behave-linux-wolfssl`) |
 | `bdd-windows-openssl-otel` | - | Windows-eligible BDD scenarios driven against an OTel Collector oracle |

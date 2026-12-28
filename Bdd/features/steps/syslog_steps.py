@@ -1,4 +1,5 @@
 import glob
+import ipaddress
 import json
 import os
 import queue
@@ -13,10 +14,13 @@ from datetime import datetime, timezone
 from behave import given, when, then
 from environment import (
     RECEIVED_MTLS_LOG,
+    RECEIVED_TCP_IPV6_LOG,
     RECEIVED_TCP_LOG,
     RECEIVED_TLS_B_LOG,
+    RECEIVED_TLS_IPV6_LOG,
     RECEIVED_UDP_B_LOG,
     RECEIVED_TLS_LOG,
+    RECEIVED_UDP_IPV6_LOG,
     RECEIVED_UDP_LOG,
     STORE_FILE_PATH,
     STORE_PATH_PREFIX,
@@ -56,10 +60,24 @@ PER_TRANSPORT_LOG_SYSLOG_NG = {
     # The syslog-ng oracle alone listens here: no lane the OTel oracle serves
     # has a target that is told its collector's port while it runs.
     "udp_b": RECEIVED_UDP_B_LOG,
+    # The same again for the IPv6 listeners: only a lane with the syslog-ng
+    # oracle has a target that reaches a destination of either family.
+    "udp_ipv6": RECEIVED_UDP_IPV6_LOG,
+    "tcp_ipv6": RECEIVED_TCP_IPV6_LOG,
+    "tls_ipv6": RECEIVED_TLS_IPV6_LOG,
 }
 
 # The collector's second UDP port, as Bdd/syslog-ng/syslog-ng.conf has it.
 SECOND_UDP_PORT = 5515
+
+# The name the collector answers to, its ports for a sender on an IPv4 network,
+# and its ports for one on an IPv6 network, as Bdd/syslog-ng/syslog-ng.conf has
+# them. UDP and TCP share a number within a family.
+COLLECTOR_NAME = "syslog-ng"
+IPV4_PORT = 5514
+IPV4_TLS_PORT = 6514
+IPV6_PORT = 5516
+IPV6_TLS_PORT = 6526
 
 # OTel runner writes a per-transport file per receiver (Bdd/otel/config.yaml
 # pipeline `logs/<transport>` → exporter `file/<transport>`). Lets the
@@ -819,6 +837,12 @@ def step_message_body_length(context, length):
     context.message_body = "X" * length
 
 
+@given("the client's message body is an oversize UTF-8 message")
+def step_message_body_oversize_utf8(context):
+    context.message_body = OVERSIZE_UTF8_MESSAGE
+    context.sent_msg = OVERSIZE_UTF8_MESSAGE
+
+
 @given("the halt callback exits the process")
 def step_halt_callback_exits(context):
     context.halt_exit = True
@@ -985,6 +1009,56 @@ def step_client_moves_collector(context, host):
     setting = f"set collector {host}:{SECOND_UDP_PORT}"
     reply = send_command(context.interactive_process, setting)
     assert "set: invalid" not in reply, f"BDD target refused `{setting}`: {reply}"
+
+
+def collector_address(family):
+    """The collector's address in one family, as this lane's network gives it."""
+    answers = socket.getaddrinfo(COLLECTOR_NAME, None, family, socket.SOCK_DGRAM)
+    return answers[0][4][0]
+
+
+def move_collector(context, host, port, tls_port):
+    """Name the collector's host and port, for the plain transports and for TLS.
+
+    Each is a `set` of its own, so the destination is half moved between two of
+    them. Nothing is waiting to be sent while that is so, and a sender looks at
+    its destination only when it has something to send.
+    """
+    settings = (("host", host), ("port", port), ("tls-host", host), ("tls-port", tls_port))
+    for name, value in settings:
+        reply = send_command(context.interactive_process, f"set {name} {value}")
+        assert "set: invalid" not in reply, f"BDD target refused `set {name} {value}`: {reply}"
+
+
+@when("the client names the collector by its IPv6 address")
+def step_client_names_collector_by_ipv6_address(context):
+    move_collector(context, collector_address(socket.AF_INET6), IPV6_PORT, IPV6_TLS_PORT)
+
+
+@when("the client names the collector by its IPv4 address")
+def step_client_names_collector_by_ipv4_address(context):
+    move_collector(context, collector_address(socket.AF_INET), IPV4_PORT, IPV4_TLS_PORT)
+
+
+@then("the message over {transport:w} came from an IPv6 address")
+def step_message_came_from_ipv6_address(context, transport):
+    """The record crossed an IPv6 network, which its port alone does not say.
+
+    The collector's IPv6 listeners take an IPv4 sender too, and report it as an
+    IPv4 address mapped into IPv6. The record is kept as the received message,
+    so a step that reads the message reads this one.
+    """
+    path = per_transport_log(context, transport)
+    baseline = context.lines_before_per_transport.get(transport, 0)
+    records = client_records(
+        read_new_oracle_records(path, context.oracle_format, baseline), context.oracle_format
+    )
+    assert records, f"No {transport} message in {path}"
+    context.fields = parse_oracle_line(records[-1], context.oracle_format)
+    source = ipaddress.ip_address(context.fields.get("SOURCE", ""))
+    assert (source.version == 6) and (source.ipv4_mapped is None), (
+        f"Expected the {transport} message from an IPv6 address, got {source}"
+    )
 
 
 def run_isolated_caller(context, request):
@@ -1219,17 +1293,19 @@ def step_bdd_target_sends_utf8_within_mtu(context):
     run_example(context, ["--message", msg])
 
 
+# A message that overflows the path MTU. The ASCII prefix keeps the
+# prefix-equality assertion robust; the long run of '€' (3 bytes each) ensures
+# the trim point almost certainly lands mid-codepoint, exercising the walk-back
+# to a clean codepoint boundary. ~1600 MSG bytes + ~80 RFC 5424 header = ~1680
+# wire bytes, well above the docker-bridge path MTU's payload limit in either
+# family: 1472 bytes over IPv4 and 1452 over IPv6.
+OVERSIZE_UTF8_MESSAGE = ("X" * 100) + ("€" * 500)
+
+
 @when("the BDD target sends an oversize UTF-8 message")
 def step_bdd_target_sends_oversize_utf8(context):
-    # Build a message that overflows the path MTU. The ASCII prefix keeps
-    # the prefix-equality assertion robust; the long run of '€' (3 bytes
-    # each) ensures the trim point almost certainly lands mid-codepoint,
-    # exercising the walk-back to a clean codepoint boundary.
-    # ~1600 MSG bytes + ~80 RFC 5424 header = ~1680 wire bytes,
-    # well above the docker-bridge path MTU's 1472-byte payload limit.
-    msg = ("X" * 100) + ("€" * 500)
-    context.sent_msg = msg
-    run_example(context, ["--message", msg])
+    context.sent_msg = OVERSIZE_UTF8_MESSAGE
+    run_example(context, ["--message", OVERSIZE_UTF8_MESSAGE])
 
 
 @then("the received message is byte-identical to the sent message")

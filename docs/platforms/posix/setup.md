@@ -36,6 +36,24 @@ instance.
 
 Tear down in reverse order, and destroy everything you created.
 
+## A collector on an IPv6 network
+
+The wiring above reaches an IPv4 collector. Where the collector may have an
+IPv6 address, create the resolver with `SolidSyslogPosixDualStackResolver_Create`
+and, for UDP, the datagram with `SolidSyslogPosixDualStackDatagram_Create`. The
+address and the TCP stream are the ones above. Nothing else changes: the host
+your endpoint callback gives is a name, an IPv4 address or an IPv6 one.
+
+```c
+struct SolidSyslogResolver* resolver = SolidSyslogPosixDualStackResolver_Create();
+struct SolidSyslogDatagram* datagram = SolidSyslogPosixDualStackDatagram_Create();
+```
+
+Wire the two together. The IPv4 datagram sends only to an IPv4 address, so
+beside the dual-stack resolver it fails every send to an IPv6 collector.
+[Which family is used](index.md#a-collector-on-an-ipv6-network-is-reached-by-the-dual-stack-classes)
+has what the pair does with a collector that has both.
+
 ## The callbacks
 
 `SolidSyslogConfig` takes the clock, hostname and process id as callbacks

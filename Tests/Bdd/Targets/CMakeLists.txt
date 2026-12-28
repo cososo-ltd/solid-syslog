@@ -65,8 +65,6 @@ if(SOLIDSYSLOG_POSIX)
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetServiceThread.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetSharedTlsSlot.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetStderrErrorHandler.c
-        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Linux/BddTargetTcpConfig.c
-        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Linux/BddTargetUdpConfig.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetInteractive.c
         ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetSwitchConfig.c
     )

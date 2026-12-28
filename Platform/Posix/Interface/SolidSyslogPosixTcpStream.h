@@ -8,7 +8,9 @@
  *
  *  What the stream does through its vtable is the substance:
  *
- *  - Open connects without blocking: immediate on loopback, otherwise a
+ *  - Open takes its socket in the family of the address it is given, so the
+ *    stream serves an IPv4 and an IPv6 destination alike, and connects without
+ *    blocking: immediate on loopback, otherwise a
  *    select()-bounded wait up to the config's GetConnectTimeoutMs (re-read each
  *    attempt, so a runtime-tunable value applies on the next reconnect); a
  *    refused or unreachable peer fails fast.

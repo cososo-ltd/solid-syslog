@@ -15,7 +15,8 @@ callbacks.
 
 Linux. The pack is written for Linux and tested on it, and is not offered for
 POSIX systems in general. It uses `CLOCK_BOOTTIME`, `IP_MTU`,
-`IP_MTU_DISCOVER` and `TCP_USER_TIMEOUT`, which POSIX does not define, and in
+`IP_MTU_DISCOVER`, `IPV6_MTU`, `IPV6_MTU_DISCOVER` and `TCP_USER_TIMEOUT`,
+which POSIX does not define, and in
 places it relies on what Linux does where POSIX leaves the behaviour open. It
 may serve as a model for a port to another POSIX system. The pack is tested with GNU 14.2.0 and Clang 19.1.7 in CI.
 <!-- tested-with: GNU 14.2.0 -->
@@ -45,6 +46,38 @@ the sender trims the record to the payload just reported - on a UTF-8 codepoint
 boundary - and sends it again. A record longer than the path therefore arrives
 truncated rather than being dropped, and the truncation is visible to the
 collector as a short message rather than as a gap.
+
+### A collector on an IPv6 network is reached by the dual-stack classes
+
+The resolver and the datagram above are IPv4: the resolver asks for an IPv4
+address and nothing else, so a collector with only an IPv6 address does not
+resolve. A device that may sit on an IPv6 network wires
+[`SolidSyslogPosixDualStackResolver`](../../api/SolidSyslogPosixDualStackResolver_8h.md)
+and
+[`SolidSyslogPosixDualStackDatagram`](../../api/SolidSyslogPosixDualStackDatagram_8h.md)
+in their place. The address handle and the TCP stream serve either family as
+they are, so TCP, and TLS over it, need only the resolver changed.
+
+- **IPv4 is used where the collector has both.** The resolver takes the first
+  IPv4 address the lookup returns and an IPv6 one only where there is no IPv4
+  one, so a device that reached its collector over IPv4 goes on doing so. A
+  name is looked up only in the families the device itself has an address in,
+  so a device with no IPv4 address is given the IPv6 answer. An address given
+  as the host is taken as written.
+- **One address is tried, not each in turn.** A collector whose IPv4 address
+  does not answer is not then tried over IPv6. The send fails as it would to
+  any unreachable collector, and the next resolve makes the same choice.
+- **A link-local collector is named with its zone**, `fe80::1%eth0`, and the
+  scope travels with the address.
+- **An over-large record is trimmed over IPv6 as it is over IPv4.** The
+  datagram reports what the path MTU leaves after the IPv6 and UDP headers
+  once it has sent to an IPv6 destination. Until a send has given it a socket
+  it reports 480 octets, and where the kernel does not answer for an IPv6
+  path, 1180, which is what the smallest IPv6 MTU leaves.
+- **A socket that cannot be taken is a failed send, not a failed open.** The
+  datagram takes its socket at the first send, in the family of the
+  destination, because the sender opens it before it has resolved one. The
+  next send tries again.
 
 ### The store file is owner-only; its directory is yours
 
