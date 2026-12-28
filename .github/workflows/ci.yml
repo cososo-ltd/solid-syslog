@@ -1213,6 +1213,7 @@ jobs:
           -DLWIP_TCP_KEEPALIVE=1
           -DLWIP_SOCKET=1
           -DLWIP_SOCKET_SELECT=1
+          -DLWIP_IPV6=1
           -DconfigSUPPORT_STATIC_ALLOCATION=1
           -DconfigUSE_MUTEXES=1
           -DipconfigUSE_TCP=1
@@ -1346,6 +1347,9 @@ jobs:
       # they declare (EMSGSIZE, memory_order_relaxed) is unknown, and Cppcheck
       # 2.17 reports each one as incomplete configuration. It was as blind to
       # them before, without saying so.
+      # LWIP_IPV6 is defined so that the lwIP Sockets pack's dual-stack classes
+      # are scanned as themselves and not as the empty files they are without
+      # it, and its address accessors as the half that tells the families apart.
       # KEEP_PEER_CERT picks which of the wolfSSL stream's anchored-pin bodies
       # is scanned: with no wolfSSL header on the path no flag is defined, and
       # only the refused body would be seen. The after-handshake body calls
@@ -1379,6 +1383,7 @@ jobs:
             -DLWIP_TCP_KEEPALIVE=1 \
             -DLWIP_SOCKET=1 \
             -DLWIP_SOCKET_SELECT=1 \
+            -DLWIP_IPV6=1 \
             -DconfigSUPPORT_STATIC_ALLOCATION=1 \
             -DconfigUSE_MUTEXES=1 \
             -DipconfigUSE_TCP=1 \
@@ -1503,6 +1508,7 @@ jobs:
             -DLWIP_TCP_KEEPALIVE=1 \
             -DLWIP_SOCKET=1 \
             -DLWIP_SOCKET_SELECT=1 \
+            -DLWIP_IPV6=1 \
             -DconfigSUPPORT_STATIC_ALLOCATION=1 \
             -DconfigUSE_MUTEXES=1 \
             -DipconfigUSE_TCP=1 \
