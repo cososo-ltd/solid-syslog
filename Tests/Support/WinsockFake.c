@@ -30,6 +30,8 @@ static SOCKET lastSendtoFd;
 
 static int ipMtuValue;
 static bool ipMtuLookupFails;
+static int ipv6MtuValue;
+static bool ipv6MtuLookupFails;
 static int getSockOptCallCount;
 
 static bool socketFails;
@@ -202,6 +204,8 @@ void WinsockFake_Reset(void)
     getSockOptCallCount = 0;
     ipMtuValue = 0;
     ipMtuLookupFails = false;
+    ipv6MtuValue = 0;
+    ipv6MtuLookupFails = false;
 
     closeCallCount = 0;
     lastClosedFd = INVALID_SOCKET;
@@ -270,6 +274,16 @@ void WinsockFake_SetIpMtu(int mtu)
 void WinsockFake_SetIpMtuLookupFails(bool fails)
 {
     ipMtuLookupFails = fails;
+}
+
+void WinsockFake_SetIpv6Mtu(int mtu)
+{
+    ipv6MtuValue = mtu;
+}
+
+void WinsockFake_SetIpv6MtuLookupFails(bool fails)
+{
+    ipv6MtuLookupFails = fails;
 }
 
 int WinsockFake_GetSockOptCallCount(void)
@@ -901,6 +915,19 @@ int WSAAPI WinsockFake_getsockopt(SOCKET s, int level, int optname, char* optval
         if ((optval != NULL) && (optlen != NULL) && (*optlen >= (int) sizeof(int)))
         {
             *(int*) optval = ipMtuValue;
+            *optlen = (int) sizeof(int);
+        }
+        return 0;
+    }
+    if ((level == IPPROTO_IPV6) && (optname == IPV6_MTU))
+    {
+        if (ipv6MtuLookupFails)
+        {
+            return SOCKET_ERROR;
+        }
+        if ((optval != NULL) && (optlen != NULL) && (*optlen >= (int) sizeof(int)))
+        {
+            *(int*) optval = ipv6MtuValue;
             *optlen = (int) sizeof(int);
         }
         return 0;

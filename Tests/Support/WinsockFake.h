@@ -81,6 +81,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     void WinsockFake_SetIpMtu(int mtu);
     void WinsockFake_SetIpMtuLookupFails(bool fails);
+    void WinsockFake_SetIpv6Mtu(int mtu);
+    void WinsockFake_SetIpv6MtuLookupFails(bool fails);
     /* SOL_SOCKET / SO_ERROR - read by the non-blocking-connect completion
        path. Defaults to 0 (success) until set. */
     void WinsockFake_SetSoError(int err);

@@ -293,6 +293,7 @@ if(SOLIDSYSLOG_WINSOCK)
         SolidSyslogWinsockResolverTest.cpp
         SolidSyslogWinsockDualStackResolverTest.cpp
         SolidSyslogWinsockDatagramTest.cpp
+        SolidSyslogWinsockDualStackDatagramTest.cpp
         SolidSyslogWinsockTcpStreamTest.cpp
     )
 endif()
