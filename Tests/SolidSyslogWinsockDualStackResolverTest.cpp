@@ -143,6 +143,17 @@ TEST(SolidSyslogWinsockDualStackResolver, ALiteralResolvesToItself)
     CHECK_TRUE(ResolveHost(TEST_IPV4_ADDRESS));
 }
 
+TEST(SolidSyslogWinsockDualStackResolver, AnEmptyHostDoesNotResolve)
+{
+    CHECK_FALSE(ResolveHost(""));
+}
+
+TEST(SolidSyslogWinsockDualStackResolver, AnEmptyHostIsNotLookedUp)
+{
+    ResolveHost("");
+    CALLED_FAKE(WinsockFake_GetAddrInfo, NEVER);
+}
+
 TEST(SolidSyslogWinsockDualStackResolver, AsksForEitherFamily)
 {
     Resolve();

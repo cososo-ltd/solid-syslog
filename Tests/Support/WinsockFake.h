@@ -102,7 +102,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * those, in the order they were added and whatever the hints ask for. An
      * answer is a literal of either family; an IPv6 one may carry a numeric
      * scope, "fe80::1%3". A lookup that asks for IPv4 alone is never answered
-     * with the node read as an IPv6 literal. */
+     * with the node read as an IPv6 literal. An empty node that is not asked
+     * for as a literal is answered with an address of this machine's own, as
+     * Winsock answers one. */
     void WinsockFake_AddGetAddrInfoAnswer(const char* literal);
     /* An answer of a family that has no literal, its address left zeroed. */
     void WinsockFake_AddGetAddrInfoAnswerOfFamily(int family);

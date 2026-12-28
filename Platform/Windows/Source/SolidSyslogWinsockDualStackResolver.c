@@ -67,6 +67,7 @@ static bool WinsockDualStackResolver_Resolve(
     uint16_t port,
     struct SolidSyslogAddress* result
 );
+static inline bool WinsockDualStackResolver_NamesAHost(const char* host);
 static bool WinsockDualStackResolver_LookUp(
     enum SolidSyslogTransport transport,
     const char* host,
@@ -121,13 +122,20 @@ static bool WinsockDualStackResolver_Resolve(
     struct addrinfo* answers = NULL;
     bool resolved = false;
 
-    if (WinsockDualStackResolver_LookUp(transport, host, &answers))
+    if (WinsockDualStackResolver_NamesAHost(host) && WinsockDualStackResolver_LookUp(transport, host, &answers))
     {
         resolved = WinsockDualStackResolver_StorePreferred(answers, port, result);
         WinsockDualStackResolver_freeaddrinfo(answers);
     }
 
     return resolved;
+}
+
+/* Winsock answers an empty name with this machine's own addresses, which
+ * would send the records of a device that has no collector yet to itself. */
+static inline bool WinsockDualStackResolver_NamesAHost(const char* host)
+{
+    return host[0] != '\0';
 }
 
 /* A literal is taken as written, by a lookup that is asked for nothing else.

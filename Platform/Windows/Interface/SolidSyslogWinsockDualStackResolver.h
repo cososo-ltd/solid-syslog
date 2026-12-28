@@ -18,8 +18,9 @@
  *  carry a zone, as a link-local destination must: "fe80::1%12".
  *
  *  A failed lookup returns false, so the caller's unresolved-host error path
- *  runs. An answer in neither family also returns false and is reported as
- *  ADDRESS_FAMILY_UNSUPPORTED.
+ *  runs. An empty host returns false without a lookup, which Winsock would
+ *  answer with this machine's own addresses. An answer in neither family also
+ *  returns false and is reported as ADDRESS_FAMILY_UNSUPPORTED.
  *
  *  The address may be of either family, so the transport beside this resolver
  *  must send to both: SolidSyslogWinsockDualStackDatagram for UDP, and

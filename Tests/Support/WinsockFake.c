@@ -110,6 +110,7 @@ static int lastGetAddrInfoFamily;
 static int lastGetAddrInfoFlags;
 static struct sockaddr_in6 fakeResolvedAddr;
 static struct addrinfo fakeAddrInfo;
+static const char* const WINSOCKFAKE_OWN_ADDRESS = "192.0.2.200";
 static struct sockaddr_in6 answerAddrs[WINSOCKFAKE_MAX_ANSWERS];
 static struct addrinfo answerInfos[WINSOCKFAKE_MAX_ANSWERS];
 static size_t answerCount;
@@ -978,6 +979,14 @@ WinsockFake_getaddrinfo(const char* node, const char* service, const struct addr
     if ((hints != NULL) && ((hints->ai_flags & AI_NUMERICHOST) != 0) && !isLiteral)
     {
         return EAI_NONAME;
+    }
+    /* As the real call does with an empty name: it answers this machine's own
+     * addresses. */
+    if (node[0] == '\0')
+    {
+        (void) FillFromLiteral(WINSOCKFAKE_OWN_ADDRESS, &fakeResolvedAddr, &fakeAddrInfo);
+        *res = &fakeAddrInfo;
+        return 0;
     }
     if (answerCount > 0U)
     {
