@@ -30,6 +30,8 @@ if(SOLIDSYSLOG_WINSOCK)
         Source/SolidSyslogWinsockAddressStatic.c
         Source/SolidSyslogWinsockResolver.c
         Source/SolidSyslogWinsockResolverStatic.c
+        Source/SolidSyslogWinsockDualStackResolver.c
+        Source/SolidSyslogWinsockDualStackResolverStatic.c
         Source/SolidSyslogWinsockDatagram.c
         Source/SolidSyslogWinsockDatagramStatic.c
         Source/SolidSyslogWinsockTcpStream.c

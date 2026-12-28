@@ -1,6 +1,7 @@
 #include "WinsockFake.h"
 #include "SafeString.h"
 #include "SolidSyslogTunables.h"
+#include <stdlib.h>
 #include <string.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -11,7 +12,8 @@ enum
     WINSOCKFAKE_MAX_HOSTNAME_SIZE = 256,
     WINSOCKFAKE_MAX_SEND_CALLS = 8,
     WINSOCKFAKE_MAX_SETSOCKOPT_CALLS = 16,
-    WINSOCKFAKE_MAX_FIONBIO_CALLS = 8
+    WINSOCKFAKE_MAX_FIONBIO_CALLS = 8,
+    WINSOCKFAKE_MAX_ANSWERS = 4
 };
 
 static bool sendtoFails;
@@ -102,8 +104,13 @@ static bool getAddrInfoFails;
 static int getAddrInfoCallCount;
 static char lastGetAddrInfoHostname[WINSOCKFAKE_MAX_HOSTNAME_SIZE];
 static int lastGetAddrInfoSocktype;
-static struct sockaddr_in fakeResolvedAddr;
+static int lastGetAddrInfoFamily;
+static int lastGetAddrInfoFlags;
+static struct sockaddr_in6 fakeResolvedAddr;
 static struct addrinfo fakeAddrInfo;
+static struct sockaddr_in6 answerAddrs[WINSOCKFAKE_MAX_ANSWERS];
+static struct addrinfo answerInfos[WINSOCKFAKE_MAX_ANSWERS];
+static size_t answerCount;
 static int freeAddrInfoCallCount;
 
 void WinsockFake_Reset(void)
@@ -205,13 +212,12 @@ void WinsockFake_Reset(void)
     getAddrInfoCallCount = 0;
     lastGetAddrInfoHostname[0] = '\0';
     lastGetAddrInfoSocktype = 0;
+    lastGetAddrInfoFamily = 0;
+    lastGetAddrInfoFlags = 0;
     freeAddrInfoCallCount = 0;
-    fakeResolvedAddr = (struct sockaddr_in) {0};
-    fakeResolvedAddr.sin_family = AF_INET;
+    fakeResolvedAddr = (struct sockaddr_in6) {0};
     fakeAddrInfo = (struct addrinfo) {0};
-    fakeAddrInfo.ai_family = AF_INET;
-    fakeAddrInfo.ai_addr = (struct sockaddr*) &fakeResolvedAddr;
-    fakeAddrInfo.ai_addrlen = sizeof(fakeResolvedAddr);
+    answerCount = 0U;
 }
 
 /* socket configuration */
@@ -653,6 +659,85 @@ int WinsockFake_LastGetAddrInfoSocktype(void)
     return lastGetAddrInfoSocktype;
 }
 
+int WinsockFake_LastGetAddrInfoFamily(void)
+{
+    return lastGetAddrInfoFamily;
+}
+
+int WinsockFake_LastGetAddrInfoFlags(void)
+{
+    return lastGetAddrInfoFlags;
+}
+
+/* Writes the literal into the slot and describes it in info. False where the
+ * text is a literal of neither family. */
+static bool FillFromLiteral(const char* literal, struct sockaddr_in6* slot, struct addrinfo* info)
+{
+    bool filled = true;
+    char address[INET6_ADDRSTRLEN];
+    struct sockaddr_in* sin = (struct sockaddr_in*) slot;
+    SafeString_Copy(address, sizeof(address), (literal != NULL) ? literal : "");
+    char* zone = strchr(address, '%');
+    *slot = (struct sockaddr_in6) {0};
+    *info = (struct addrinfo) {0};
+    info->ai_addr = (struct sockaddr*) slot;
+    if (zone != NULL)
+    {
+        *zone = '\0';
+    }
+    if (inet_pton(AF_INET, address, &sin->sin_addr) == 1)
+    {
+        sin->sin_family = AF_INET;
+        info->ai_family = AF_INET;
+        info->ai_addrlen = sizeof(struct sockaddr_in);
+    }
+    else if (inet_pton(AF_INET6, address, &slot->sin6_addr) == 1)
+    {
+        slot->sin6_family = AF_INET6;
+        slot->sin6_scope_id = (zone != NULL) ? strtoul(zone + 1, NULL, 10) : 0U;
+        info->ai_family = AF_INET6;
+        info->ai_addrlen = sizeof(struct sockaddr_in6);
+    }
+    else
+    {
+        filled = false;
+    }
+    return filled;
+}
+
+static void LinkAnswer(struct addrinfo* info)
+{
+    if (answerCount > 0U)
+    {
+        answerInfos[answerCount - 1U].ai_next = info;
+    }
+    answerCount++;
+}
+
+void WinsockFake_AddGetAddrInfoAnswer(const char* literal)
+{
+    if (answerCount < WINSOCKFAKE_MAX_ANSWERS)
+    {
+        struct addrinfo* info = &answerInfos[answerCount];
+        (void) FillFromLiteral(literal, &answerAddrs[answerCount], info);
+        LinkAnswer(info);
+    }
+}
+
+void WinsockFake_AddGetAddrInfoAnswerOfFamily(int family)
+{
+    if (answerCount < WINSOCKFAKE_MAX_ANSWERS)
+    {
+        struct addrinfo* info = &answerInfos[answerCount];
+        answerAddrs[answerCount] = (struct sockaddr_in6) {0};
+        *info = (struct addrinfo) {0};
+        info->ai_family = family;
+        info->ai_addr = (struct sockaddr*) &answerAddrs[answerCount];
+        info->ai_addrlen = sizeof(struct sockaddr);
+        LinkAnswer(info);
+    }
+}
+
 /* freeaddrinfo accessors */
 
 int WinsockFake_FreeAddrInfoCallCount(void)
@@ -850,6 +935,8 @@ WinsockFake_getaddrinfo(const char* node, const char* service, const struct addr
     (void) service;
     getAddrInfoCallCount++;
     lastGetAddrInfoSocktype = hints ? hints->ai_socktype : 0;
+    lastGetAddrInfoFamily = hints ? hints->ai_family : 0;
+    lastGetAddrInfoFlags = hints ? hints->ai_flags : 0;
     SafeString_Copy(lastGetAddrInfoHostname, sizeof(lastGetAddrInfoHostname), node ? node : "");
     if (getAddrInfoFails)
     {
@@ -859,7 +946,18 @@ WinsockFake_getaddrinfo(const char* node, const char* service, const struct addr
     {
         return EAI_FAIL;
     }
-    if (inet_pton(AF_INET, node, &fakeResolvedAddr.sin_addr) != 1)
+    bool isLiteral = FillFromLiteral(node, &fakeResolvedAddr, &fakeAddrInfo);
+    /* As the real call does when it is asked for a literal and given a name. */
+    if ((hints != NULL) && ((hints->ai_flags & AI_NUMERICHOST) != 0) && !isLiteral)
+    {
+        return EAI_NONAME;
+    }
+    if (answerCount > 0U)
+    {
+        *res = &answerInfos[0];
+        return 0;
+    }
+    if (!isLiteral || ((hints != NULL) && (hints->ai_family == AF_INET) && (fakeAddrInfo.ai_family != AF_INET)))
     {
         return EAI_FAIL;
     }

@@ -95,10 +95,21 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     SOCKET WinsockFake_LastClosedFd(void);
 
     void WinsockFake_SetGetAddrInfoFails(bool fails);
+    /* getaddrinfo answers the node read as a literal, and fails for a node that
+     * is not one, until a test adds answers of its own. From then it answers
+     * those, in the order they were added and whatever the hints ask for. An
+     * answer is a literal of either family; an IPv6 one may carry a numeric
+     * scope, "fe80::1%3". A lookup that asks for IPv4 alone is never answered
+     * with the node read as an IPv6 literal. */
+    void WinsockFake_AddGetAddrInfoAnswer(const char* literal);
+    /* An answer of a family that has no literal, its address left zeroed. */
+    void WinsockFake_AddGetAddrInfoAnswerOfFamily(int family);
 
     int WinsockFake_GetAddrInfoCallCount(void);
     const char* WinsockFake_LastGetAddrInfoHostname(void);
     int WinsockFake_LastGetAddrInfoSocktype(void);
+    int WinsockFake_LastGetAddrInfoFamily(void);
+    int WinsockFake_LastGetAddrInfoFlags(void);
 
     int WinsockFake_FreeAddrInfoCallCount(void);
 
