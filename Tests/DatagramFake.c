@@ -15,6 +15,7 @@ struct DatagramFake
 {
     struct SolidSyslogDatagram Base;
     int OpenCallCount;
+    bool OpenFails;
     int SendCallCount;
     int MaxPayloadCallCount;
     int CloseCallCount;
@@ -70,6 +71,12 @@ void DatagramFake_SetMaxPayload(struct SolidSyslogDatagram* datagram, size_t max
     ((struct DatagramFake*) datagram)->MaxPayload = maxPayload;
 }
 
+void DatagramFake_SetOpenFails(struct SolidSyslogDatagram* datagram, bool fails)
+{
+    struct DatagramFake* fake = (struct DatagramFake*) datagram;
+    fake->OpenFails = fails;
+}
+
 int DatagramFake_OpenCallCount(struct SolidSyslogDatagram* datagram)
 {
     return ((struct DatagramFake*) datagram)->OpenCallCount;
@@ -112,7 +119,7 @@ static bool Open(struct SolidSyslogDatagram* self)
 {
     struct DatagramFake* fake = (struct DatagramFake*) self;
     fake->OpenCallCount++;
-    return true;
+    return !fake->OpenFails;
 }
 
 static enum SolidSyslogDatagramSendResult SendTo(

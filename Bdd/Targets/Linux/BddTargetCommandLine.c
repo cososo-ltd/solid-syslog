@@ -20,8 +20,7 @@ enum
     OPT_SECURITY_POLICY = 263,
     OPT_ERRORS_FATAL = 264,
     OPT_NO_REPORTING = 265,
-    OPT_BUFFER = 266,
-    OPT_ADDRESSING = 267
+    OPT_BUFFER = 266
 };
 
 static bool IsAStoreBehindAPassthroughBuffer(const struct BddTargetOptions* options);
@@ -103,16 +102,6 @@ static int ApplyOption(int opt, const char* name, const char* value, struct BddT
                 options->Buffer = value;
             }
             break;
-        case OPT_ADDRESSING:
-            if ((strcmp(value, "ipv4") != 0) && (strcmp(value, "dual-stack") != 0))
-            {
-                result = 1;
-            }
-            else
-            {
-                options->Addressing = value;
-            }
-            break;
         case OPT_MAX_BLOCKS:
         case OPT_MAX_BLOCK_SIZE:
         case OPT_DISCARD_POLICY:
@@ -149,7 +138,6 @@ int BddTargetCommandLine_Parse(int argc, char* argv[], struct BddTargetOptions* 
     options->Transport = "udp";
     options->Store = "null";
     options->Buffer = "queue";
-    options->Addressing = "ipv4";
     options->ErrorsFatal = "1";
     BddTargetStoreSettings_Reset();
 
@@ -161,7 +149,6 @@ int BddTargetCommandLine_Parse(int argc, char* argv[], struct BddTargetOptions* 
         {"transport", required_argument, NULL, 't'},
         {"store", required_argument, NULL, 'o'},
         {"buffer", required_argument, NULL, OPT_BUFFER},
-        {"addressing", required_argument, NULL, OPT_ADDRESSING},
         {"max-blocks", required_argument, NULL, OPT_MAX_BLOCKS},
         {"max-block-size", required_argument, NULL, OPT_MAX_BLOCK_SIZE},
         {"discard-policy", required_argument, NULL, OPT_DISCARD_POLICY},

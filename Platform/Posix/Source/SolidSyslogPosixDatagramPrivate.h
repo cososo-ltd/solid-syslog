@@ -18,7 +18,12 @@ struct SolidSyslogPosixDatagram
 {
     struct SolidSyslogDatagram Base;
     int Fd;
+    /* Open has been called and Close has not; the socket itself waits for the
+     * first SendTo, so Fd cannot say this. */
+    bool IsOpen;
     bool Connected;
+    /* The family of the destination last sent to, and so of the socket held. */
+    bool IsIpv6;
 };
 
 void SolidSyslogPosixDatagram_Initialise(struct SolidSyslogDatagram* base);
