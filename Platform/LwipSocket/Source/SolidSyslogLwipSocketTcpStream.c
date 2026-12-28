@@ -41,7 +41,7 @@ static inline bool LwipSocketTcpStream_ConfigProvidesGetter(const struct SolidSy
 static bool LwipSocketTcpStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static bool LwipSocketTcpStream_TakeSocketAndConnect(
     struct SolidSyslogLwipSocketTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static bool LwipSocketTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize LwipSocketTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -58,15 +58,18 @@ static bool LwipSocketTcpStream_WroteAllBytes(ssize_t sent, size_t expected);
 static inline bool LwipSocketTcpStream_WouldBlock(int err);
 
 static inline struct SolidSyslogLwipSocketTcpStream* LwipSocketTcpStream_SelfFromBase(struct SolidSyslogStream* base);
-static void LwipSocketTcpStream_TakeSocket(struct SolidSyslogLwipSocketTcpStream* self);
+static void LwipSocketTcpStream_TakeSocket(struct SolidSyslogLwipSocketTcpStream* self, int family);
 static void LwipSocketTcpStream_ApplySocketOptions(int fd);
 static void LwipSocketTcpStream_ReportOptionRefused(void);
 static inline bool LwipSocketTcpStream_IsSocketValid(int fd);
 static bool LwipSocketTcpStream_ConnectOrCloseOnFailure(
     struct SolidSyslogLwipSocketTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
-static bool LwipSocketTcpStream_Connect(struct SolidSyslogLwipSocketTcpStream* self, const struct sockaddr_in* sin);
+static bool LwipSocketTcpStream_Connect(
+    struct SolidSyslogLwipSocketTcpStream* self,
+    const struct SolidSyslogAddress* addr
+);
 static bool LwipSocketTcpStream_WaitForConnectCompletion(
     struct SolidSyslogLwipSocketTcpStream* self,
     long timeoutMicros
@@ -150,22 +153,21 @@ static bool LwipSocketTcpStream_Open(struct SolidSyslogStream* base, const struc
     }
     else
     {
-        connected =
-            LwipSocketTcpStream_TakeSocketAndConnect(self, SolidSyslogLwipSocketAddress_AsConstSockaddrIn(addr));
+        connected = LwipSocketTcpStream_TakeSocketAndConnect(self, addr);
     }
     return connected;
 }
 
 static bool LwipSocketTcpStream_TakeSocketAndConnect(
     struct SolidSyslogLwipSocketTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     bool connected = false;
-    LwipSocketTcpStream_TakeSocket(self);
+    LwipSocketTcpStream_TakeSocket(self, SolidSyslogLwipSocketAddress_Family(addr));
     if (LwipSocketTcpStream_IsSocketValid(self->Fd))
     {
-        connected = LwipSocketTcpStream_ConnectOrCloseOnFailure(self, sin);
+        connected = LwipSocketTcpStream_ConnectOrCloseOnFailure(self, addr);
     }
     if (connected)
     {
@@ -182,9 +184,9 @@ static inline struct SolidSyslogLwipSocketTcpStream* LwipSocketTcpStream_SelfFro
 /* Non-blocking from the start: the connect reports EINPROGRESS, the wait is
  * bounded, and Send and Read never block the service thread on a wedged peer
  * or a full send buffer. */
-static void LwipSocketTcpStream_TakeSocket(struct SolidSyslogLwipSocketTcpStream* self)
+static void LwipSocketTcpStream_TakeSocket(struct SolidSyslogLwipSocketTcpStream* self, int family)
 {
-    self->Fd = lwip_socket(AF_INET, SOCK_STREAM, 0);
+    self->Fd = lwip_socket(family, SOCK_STREAM, 0);
     /* Captured immediately after lwip_socket so the report below satisfies
      * MISRA 22.10 - no intervening library call between the errno-setting
      * function and the read. */
@@ -257,10 +259,10 @@ static inline bool LwipSocketTcpStream_IsSocketValid(int fd)
  * class that keeps one leaks it until Destroy. */
 static bool LwipSocketTcpStream_ConnectOrCloseOnFailure(
     struct SolidSyslogLwipSocketTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
-    bool connected = LwipSocketTcpStream_Connect(self, sin);
+    bool connected = LwipSocketTcpStream_Connect(self, addr);
     if (connected)
     {
         /* After the connection stands, not before: a refused option says the
@@ -275,9 +277,16 @@ static bool LwipSocketTcpStream_ConnectOrCloseOnFailure(
     return connected;
 }
 
-static bool LwipSocketTcpStream_Connect(struct SolidSyslogLwipSocketTcpStream* self, const struct sockaddr_in* sin)
+static bool LwipSocketTcpStream_Connect(
+    struct SolidSyslogLwipSocketTcpStream* self,
+    const struct SolidSyslogAddress* addr
+)
 {
-    int rc = lwip_connect(self->Fd, (const struct sockaddr*) sin, sizeof(*sin));
+    int rc = lwip_connect(
+        self->Fd,
+        SolidSyslogLwipSocketAddress_AsConstSockaddr(addr),
+        SolidSyslogLwipSocketAddress_Length(addr)
+    );
     /* Captured immediately after lwip_connect so the test below satisfies
      * MISRA 22.10 - no intervening library call between the errno-setting
      * function and the read. */

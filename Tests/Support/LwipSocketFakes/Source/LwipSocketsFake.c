@@ -23,7 +23,8 @@ static int lastSendToSocket = 0;
 static char lastSendToPayload[FAKE_PAYLOAD_CAPACITY];
 static size_t lastSendToSize = 0U;
 static int lastSendToFlags = 0;
-static struct sockaddr_in lastSendToAddress;
+/* Storage for either family; the accessors say which a test reads it as. */
+static struct sockaddr_storage lastSendToAddress;
 static socklen_t lastSendToAddressLength = 0;
 
 static int sendToErrno = 0;
@@ -39,7 +40,7 @@ static unsigned connectCallCount = 0U;
 static int connectResult = 0;
 static int connectErrno = 0;
 static int lastConnectSocket = 0;
-static struct sockaddr_in lastConnectAddress;
+static struct sockaddr_storage lastConnectAddress;
 static socklen_t lastConnectAddressLength = 0;
 
 static unsigned sendCallCount = 0U;
@@ -231,7 +232,12 @@ int LwipSocketsFake_LastSendToFlags(void)
 
 const struct sockaddr_in* LwipSocketsFake_LastSendToAddress(void)
 {
-    return &lastSendToAddress;
+    return (const struct sockaddr_in*) &lastSendToAddress;
+}
+
+const struct sockaddr_in6* LwipSocketsFake_LastSendToAddress6(void)
+{
+    return (const struct sockaddr_in6*) &lastSendToAddress;
 }
 
 socklen_t LwipSocketsFake_LastSendToAddressLength(void)
@@ -287,7 +293,12 @@ int LwipSocketsFake_LastConnectSocket(void)
 
 const struct sockaddr_in* LwipSocketsFake_LastConnectAddress(void)
 {
-    return &lastConnectAddress;
+    return (const struct sockaddr_in*) &lastConnectAddress;
+}
+
+const struct sockaddr_in6* LwipSocketsFake_LastConnectAddress6(void)
+{
+    return (const struct sockaddr_in6*) &lastConnectAddress;
 }
 
 socklen_t LwipSocketsFake_LastConnectAddressLength(void)
@@ -480,6 +491,13 @@ int lwip_socket(int domain, int type, int protocol)
     return socketResult;
 }
 
+/* As many bytes as the caller says the address is, and no more than there is
+   room for: an IPv4 destination is shorter than the storage. */
+static size_t CapturedLength(socklen_t length)
+{
+    return ((size_t) length < sizeof(struct sockaddr_storage)) ? (size_t) length : sizeof(struct sockaddr_storage);
+}
+
 ssize_t lwip_sendto(int s, const void* dataptr, size_t size, int flags, const struct sockaddr* to, socklen_t tolen)
 {
     sendToCallCount++;
@@ -493,7 +511,7 @@ ssize_t lwip_sendto(int s, const void* dataptr, size_t size, int flags, const st
     }
     if (to != NULL)
     {
-        (void) memcpy(&lastSendToAddress, to, sizeof(lastSendToAddress));
+        (void) memcpy(&lastSendToAddress, to, CapturedLength(tolen));
     }
 
     ssize_t result = (ssize_t) size;
@@ -533,7 +551,7 @@ int lwip_connect(int s, const struct sockaddr* name, socklen_t namelen)
     lastConnectAddressLength = namelen;
     if (name != NULL)
     {
-        (void) memcpy(&lastConnectAddress, name, sizeof(lastConnectAddress));
+        (void) memcpy(&lastConnectAddress, name, CapturedLength(namelen));
     }
     if (connectResult < 0)
     {

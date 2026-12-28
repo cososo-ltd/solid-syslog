@@ -35,6 +35,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     size_t LwipSocketsFake_LastSendToSize(void);
     int LwipSocketsFake_LastSendToFlags(void);
     const struct sockaddr_in* LwipSocketsFake_LastSendToAddress(void);
+    const struct sockaddr_in6* LwipSocketsFake_LastSendToAddress6(void);
     socklen_t LwipSocketsFake_LastSendToAddressLength(void);
 
     /* What lwip_fcntl answers. Defaults to 0, the command accepted; anything
@@ -57,6 +58,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     unsigned LwipSocketsFake_ConnectCallCount(void);
     int LwipSocketsFake_LastConnectSocket(void);
     const struct sockaddr_in* LwipSocketsFake_LastConnectAddress(void);
+    const struct sockaddr_in6* LwipSocketsFake_LastConnectAddress6(void);
     socklen_t LwipSocketsFake_LastConnectAddressLength(void);
 
     /* What lwip_send answers. Defaults to the whole size written; set a short
