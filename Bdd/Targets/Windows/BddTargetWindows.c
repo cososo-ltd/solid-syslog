@@ -5,6 +5,7 @@
 #include "BddTargetIps.h"
 #include "BddTargetKey.h"
 #include "BddTargetLanguage.h"
+#include "BddTargetMessageSettings.h"
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetServiceThread.h"
 #include "BddTargetStderrErrorHandler.h"
@@ -20,12 +21,10 @@
 #include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogCrc16Policy.h"
-#include "SolidSyslogEndpoint.h"
 #include "SolidSyslogFileBlockDevice.h"
 #include "SolidSyslogNullSecurityPolicy.h"
 #include "SolidSyslogOpenSslAesGcmPolicy.h"
 #include "SolidSyslogOpenSslHmacSha256Policy.h"
-#include "SolidSyslogEndpointHost.h"
 #include "SolidSyslogMetaSd.h"
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogOriginSd.h"
@@ -42,6 +41,8 @@
 #include "SolidSyslogWindowsSysUpTime.h"
 #include "SolidSyslogWinsockAddress.h"
 #include "SolidSyslogWinsockDatagram.h"
+#include "SolidSyslogWinsockDualStackDatagram.h"
+#include "SolidSyslogWinsockDualStackResolver.h"
 #include "SolidSyslogWinsockResolver.h"
 #include "SolidSyslogWinsockTcpStream.h"
 
@@ -57,12 +58,16 @@
 
 enum
 {
-    /* Unprivileged mirror of SOLIDSYSLOG_UDP_DEFAULT_PORT (514) /
-       SOLIDSYSLOG_TCP_DEFAULT_PORT (601). The BDD oracle listens on both
-       UDP and TCP at 5514. */
-    BDD_TARGET_PORT = 5514,
     BDD_TARGET_BUFFER_MESSAGES = 10
 };
+
+/* Where the collector is until a scenario moves it: on this machine, at the
+   port BddTargetMessageSettings starts with. Under IPv4 addressing it is named
+   by address. Under dual-stack addressing it is named, by a name that has an
+   address in both families, so the records that reach the IPv4 listeners show
+   the resolver preferring IPv4 where the lookup offers both. */
+static const char* const IPV4_COLLECTOR_HOST = "127.0.0.1";
+static const char* const DUAL_STACK_COLLECTOR_HOST = "localhost";
 
 /* Store-and-forward backing files. Relative to the working directory; the BDD
    harness runs from the project root and Bdd/output is already a writable
@@ -85,6 +90,9 @@ static struct SolidSyslogDatagram* udpDatagram;
 static struct SolidSyslogAddress* udpAddress;
 static struct SolidSyslogSender* udpSender;
 static struct SolidSyslogSender* switchingSender;
+/* Which resolver and datagram CreateSender wired, so DestroySender releases
+   the same ones. */
+static bool dualStack;
 
 /* Block-store backing - created in CreateStore, released in DestroyStore. */
 static struct SolidSyslogFile* storeFile;
@@ -99,29 +107,6 @@ static struct SolidSyslogSecurityPolicy* securityPolicy;
 static unsigned __stdcall ServiceThreadEntry(void* arg)
 {
     BddTargetServiceThread_Run(solidSyslog, (volatile bool*) arg, SolidSyslogWindows_Sleep);
-    return 0;
-}
-
-static const char* GetHost(void)
-{
-    return "127.0.0.1";
-}
-
-static int GetPort(void)
-{
-    return BDD_TARGET_PORT;
-}
-
-static void GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
-{
-    (void) context;
-    SolidSyslogEndpointHost_String(endpoint->Host, GetHost(), SOLIDSYSLOG_MAX_HOST_SIZE);
-    endpoint->Port = (uint16_t) GetPort();
-}
-
-static uint32_t GetEndpointVersion(void* context)
-{
-    (void) context;
     return 0;
 }
 
@@ -171,20 +156,29 @@ static void OnThresholdCrossed(void* context)
     }
 }
 
+static bool IsDualStack(const struct BddTargetWindowsOptions* options)
+{
+    return strcmp(options->Addressing, "dual-stack") == 0;
+}
+
+/* Under dual-stack addressing the resolver answers in either address family
+   and the datagram sends to either; the address and the TCP stream are the
+   same classes both ways, since they serve both families already. */
 static struct SolidSyslogSender* CreateSender(const struct BddTargetWindowsOptions* options)
 {
     bool mtlsModeActive = (strcmp(options->Transport, "mtls") == 0);
 
-    resolver = SolidSyslogWinsockResolver_Create();
+    dualStack = IsDualStack(options);
+    resolver = dualStack ? SolidSyslogWinsockDualStackResolver_Create() : SolidSyslogWinsockResolver_Create();
 
-    udpDatagram = SolidSyslogWinsockDatagram_Create();
+    udpDatagram = dualStack ? SolidSyslogWinsockDualStackDatagram_Create() : SolidSyslogWinsockDatagram_Create();
     udpAddress = SolidSyslogWinsockAddress_Create();
     static struct SolidSyslogUdpSenderConfig udpConfig = {0};
     udpConfig.Resolver = resolver;
     udpConfig.Datagram = udpDatagram;
     udpConfig.Address = udpAddress;
-    udpConfig.Endpoint = GetEndpoint;
-    udpConfig.EndpointVersion = GetEndpointVersion;
+    udpConfig.Endpoint = BddTargetMessageSettings_GetEndpoint;
+    udpConfig.EndpointVersion = BddTargetMessageSettings_GetEndpointVersion;
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
     plainTcpStream = SolidSyslogWinsockTcpStream_Create(NULL);
@@ -193,8 +187,8 @@ static struct SolidSyslogSender* CreateSender(const struct BddTargetWindowsOptio
     tcpConfig.Resolver = resolver;
     tcpConfig.Stream = plainTcpStream;
     tcpConfig.Address = plainTcpAddress;
-    tcpConfig.Endpoint = GetEndpoint;
-    tcpConfig.EndpointVersion = GetEndpointVersion;
+    tcpConfig.Endpoint = BddTargetMessageSettings_GetEndpoint;
+    tcpConfig.EndpointVersion = BddTargetMessageSettings_GetEndpointVersion;
     plainTcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 
     struct SolidSyslogSender* tlsSender = BddTargetTlsSender_Create(resolver, mtlsModeActive);
@@ -223,8 +217,16 @@ static void DestroySender(void)
     SolidSyslogWinsockTcpStream_Destroy(plainTcpStream);
     SolidSyslogUdpSender_Destroy(udpSender);
     SolidSyslogWinsockAddress_Destroy(udpAddress);
-    SolidSyslogWinsockDatagram_Destroy(udpDatagram);
-    SolidSyslogWinsockResolver_Destroy(resolver);
+    if (dualStack)
+    {
+        SolidSyslogWinsockDualStackDatagram_Destroy(udpDatagram);
+        SolidSyslogWinsockDualStackResolver_Destroy(resolver);
+    }
+    else
+    {
+        SolidSyslogWinsockDatagram_Destroy(udpDatagram);
+        SolidSyslogWinsockResolver_Destroy(resolver);
+    }
 }
 
 static struct SolidSyslogSecurityPolicy* CreateSecurityPolicy(void)
@@ -314,9 +316,17 @@ static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetW
     /* else: NullStore is shared and immutable - nothing to destroy. */
 }
 
+/* The collector's host and port are all this target takes from
+   BddTargetMessageSettings: its message comes from the command line. */
+static bool SetCollector(const char* name, const char* value)
+{
+    bool isCollector = (strcmp(name, "host") == 0) || (strcmp(name, "port") == 0);
+    return isCollector && BddTargetMessageSettings_SetByName(name, value);
+}
+
 /* The owners of `set` names on this target, tried in turn: the error handler's
-   own knob, the demo key, the store's readiness, then everything
-   BddTargetTlsConfig owns. */
+   own knob, the demo key, the store's readiness, the collector's host and
+   port, then everything BddTargetTlsConfig owns. */
 static bool OnSet(const char* name, const char* value)
 {
     bool applied = BddTargetStderrErrorHandler_SetByName(name, value);
@@ -327,6 +337,10 @@ static bool OnSet(const char* name, const char* value)
     if (!applied)
     {
         applied = BddTargetStoreReady_SetByName(name, value);
+    }
+    if (!applied)
+    {
+        applied = SetCollector(name, value);
     }
     if (!applied)
     {
@@ -356,6 +370,7 @@ int BddTargetWindows_Run(int argc, char* argv[])
 
     struct BddTargetWindowsOptions options;
     BddTargetWindowsCommandLine_Parse(argc, argv, &options);
+    BddTargetMessageSettings_Reset(IsDualStack(&options) ? DUAL_STACK_COLLECTOR_HOST : IPV4_COLLECTOR_HOST);
 
     /* Before the store is created, so a scenario expecting an ERROR from its
        Create can say so - a `set` at the prompt arrives too late for that. */

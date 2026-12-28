@@ -105,6 +105,24 @@ TEST(BddTargetWindowsCommandLine, TransportFlagSetsTcp)
     STRCMP_EQUAL("tcp", options.Transport);
 }
 
+TEST(BddTargetWindowsCommandLine, DefaultAddressingIsIpv4)
+{
+    char arg0[] = "test";
+    char* argv[] = {arg0, nullptr};
+    Parse(1, argv);
+    STRCMP_EQUAL("ipv4", options.Addressing);
+}
+
+TEST(BddTargetWindowsCommandLine, AddressingFlagSetsDualStack)
+{
+    char arg0[] = "test";
+    char arg1[] = "--addressing";
+    char arg2[] = "dual-stack";
+    char* argv[] = {arg0, arg1, arg2, nullptr};
+    Parse(3, argv);
+    STRCMP_EQUAL("dual-stack", options.Addressing);
+}
+
 TEST(BddTargetWindowsCommandLine, AllFlagsTogether)
 {
     char arg0[] = "test";
