@@ -1460,7 +1460,7 @@ int getaddrinfo(const char* node, const char* service, const struct addrinfo* hi
     }
     /* With no answer configured, a literal is answered as itself and a name
      * with the IPv4 default. */
-    if (IsNumericHost(node))
+    if ((node != NULL) && IsNumericHost(node))
     {
         FillAnswerFromLiteral(&literalAnswerAddr, &literalAnswerInfo, node);
         *res = &literalAnswerInfo;
