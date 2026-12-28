@@ -141,6 +141,8 @@ enum
 static struct sockaddr_in6 answerAddrs[SOCKETFAKE_MAX_ANSWERS];
 static struct addrinfo answerInfos[SOCKETFAKE_MAX_ANSWERS];
 static size_t answerCount;
+static struct sockaddr_in6 literalAnswerAddr;
+static struct addrinfo literalAnswerInfo;
 static int freeAddrInfoCallCount;
 
 enum
@@ -821,38 +823,44 @@ void SocketFake_AddGetAddrInfoAnswerOfFamily(int family)
     }
 }
 
+/* An answer as getaddrinfo gives one for a literal: in the literal's own
+ * family, and for a zoned IPv6 literal with the zone as its scope. */
+static void FillAnswerFromLiteral(struct sockaddr_in6* slot, struct addrinfo* info, const char* literal)
+{
+    *slot = (struct sockaddr_in6) {0};
+    *info = (struct addrinfo) {0};
+    info->ai_addr = (struct sockaddr*) slot;
+    if (strchr(literal, ':') != NULL)
+    {
+        char address[INET6_ADDRSTRLEN];
+        SafeString_Copy(address, sizeof(address), literal);
+        char* zone = strchr(address, '%');
+        if (zone != NULL)
+        {
+            *zone = '\0';
+            slot->sin6_scope_id = (uint32_t) strtoul(zone + 1, NULL, 10);
+        }
+        slot->sin6_family = AF_INET6;
+        inet_pton(AF_INET6, address, &slot->sin6_addr);
+        info->ai_family = AF_INET6;
+        info->ai_addrlen = sizeof(struct sockaddr_in6);
+    }
+    else
+    {
+        struct sockaddr_in* sin = (struct sockaddr_in*) slot;
+        sin->sin_family = AF_INET;
+        inet_pton(AF_INET, literal, &sin->sin_addr);
+        info->ai_family = AF_INET;
+        info->ai_addrlen = sizeof(struct sockaddr_in);
+    }
+}
+
 void SocketFake_AddGetAddrInfoAnswer(const char* literal)
 {
     if (answerCount < SOCKETFAKE_MAX_ANSWERS)
     {
-        struct sockaddr_in6* slot = &answerAddrs[answerCount];
         struct addrinfo* info = &answerInfos[answerCount];
-        *slot = (struct sockaddr_in6) {0};
-        *info = (struct addrinfo) {0};
-        info->ai_addr = (struct sockaddr*) slot;
-        if (strchr(literal, ':') != NULL)
-        {
-            char address[INET6_ADDRSTRLEN];
-            SafeString_Copy(address, sizeof(address), literal);
-            char* zone = strchr(address, '%');
-            if (zone != NULL)
-            {
-                *zone = '\0';
-                slot->sin6_scope_id = (uint32_t) strtoul(zone + 1, NULL, 10);
-            }
-            slot->sin6_family = AF_INET6;
-            inet_pton(AF_INET6, address, &slot->sin6_addr);
-            info->ai_family = AF_INET6;
-            info->ai_addrlen = sizeof(struct sockaddr_in6);
-        }
-        else
-        {
-            struct sockaddr_in* sin = (struct sockaddr_in*) slot;
-            sin->sin_family = AF_INET;
-            inet_pton(AF_INET, literal, &sin->sin_addr);
-            info->ai_family = AF_INET;
-            info->ai_addrlen = sizeof(struct sockaddr_in);
-        }
+        FillAnswerFromLiteral(&answerAddrs[answerCount], info, literal);
         if (answerCount > 0U)
         {
             answerInfos[answerCount - 1U].ai_next = info;
@@ -1450,7 +1458,14 @@ int getaddrinfo(const char* node, const char* service, const struct addrinfo* hi
         *res = &answerInfos[0];
         return 0;
     }
-    inet_pton(AF_INET, node, &fakeResolvedAddr.sin_addr);
+    /* With no answer configured, a literal is answered as itself and a name
+     * with the IPv4 default. */
+    if ((node != NULL) && IsNumericHost(node))
+    {
+        FillAnswerFromLiteral(&literalAnswerAddr, &literalAnswerInfo, node);
+        *res = &literalAnswerInfo;
+        return 0;
+    }
     *res = &fakeAddrInfo;
     return 0;
 }

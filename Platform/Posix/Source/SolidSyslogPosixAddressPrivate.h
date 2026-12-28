@@ -12,12 +12,13 @@
 #include <netinet/in.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/socket.h>
 
 struct SolidSyslogAddress;
 
-/* One slot sized for the larger family. An IPv4 destination is a sockaddr_in
- * in its leading bytes and an IPv6 one fills it; the family every sockaddr
+/* One slot sized for the larger family. An IPv4 destination is copied into
+ * its leading bytes and an IPv6 one fills it; the family every sockaddr
  * starts with says which is held, and is zero until a resolver has written. */
 struct SolidSyslogPosixAddress
 {
@@ -26,16 +27,6 @@ struct SolidSyslogPosixAddress
 
 void SolidSyslogPosixAddress_Initialise(struct SolidSyslogAddress* base);
 void SolidSyslogPosixAddress_Cleanup(struct SolidSyslogAddress* base);
-
-static inline struct sockaddr_in* SolidSyslogPosixAddress_AsSockaddrIn(struct SolidSyslogAddress* base)
-{
-    return (struct sockaddr_in*) &((struct SolidSyslogPosixAddress*) base)->Sockaddr;
-}
-
-static inline const struct sockaddr_in* SolidSyslogPosixAddress_AsConstSockaddrIn(const struct SolidSyslogAddress* base)
-{
-    return (const struct sockaddr_in*) &((const struct SolidSyslogPosixAddress*) base)->Sockaddr;
-}
 
 static inline struct sockaddr_in6* SolidSyslogPosixAddress_AsSockaddrIn6(struct SolidSyslogAddress* base)
 {
@@ -47,6 +38,18 @@ static inline const struct sockaddr_in6* SolidSyslogPosixAddress_AsConstSockaddr
 )
 {
     return &((const struct SolidSyslogPosixAddress*) base)->Sockaddr;
+}
+
+/* An IPv4 destination is copied in as bytes. The slot is declared as the
+ * larger family's type, and C defines no access to it through an lvalue of
+ * the smaller one; a copy is defined, and leaves the family where every
+ * sockaddr keeps it. */
+static inline void SolidSyslogPosixAddress_SetSockaddrIn(
+    struct SolidSyslogAddress* base,
+    const struct sockaddr_in* value
+)
+{
+    (void) memcpy(SolidSyslogPosixAddress_AsSockaddrIn6(base), value, sizeof(*value));
 }
 
 /* What connect and sendto take, whichever family is held. */
