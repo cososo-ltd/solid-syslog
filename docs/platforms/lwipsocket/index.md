@@ -143,14 +143,16 @@ in their place, on a stack built with `LWIP_IPV6=1`. The address handle and the
 TCP stream serve either family as they are, so TCP, and TLS over it, need only
 the resolver changed.
 
-- **IPv4 is used where the collector has both.** The resolver makes one lookup
-  that states no family, and lwIP answers it with the collector's IPv4 address
-  where it has one and its IPv6 address where it has not. An address given as
-  the host is taken as written.
+- **A name is asked for only in a family the device has an address in**, a
+  link-local or loopback address not counting. With an address in both, or in
+  neither, lwIP is asked for either and answers with the collector's IPv4
+  address where it has one and its IPv6 address where it has not. An address
+  given as the host is taken as written.
+- **The device's addresses are read under lwIP's core lock.** On a stack built
+  with `LWIP_TCPIP_CORE_LOCKING=0` they are not read, and lwIP is always asked
+  for either family.
 - **One address is tried, not each in turn.** lwIP's lookup answers with one
-  address. A collector whose IPv4 address does not answer is not then tried
-  over IPv6: the send fails as it would to any unreachable collector, and the
-  next resolve makes the same choice.
+  address, and the next resolve makes the same choice.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. The scope travels with the address.
 - **An over-large record is trimmed over IPv6 as it is over IPv4.** The stack

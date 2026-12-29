@@ -246,7 +246,7 @@ TEST(SolidSyslogPosixResolver, AnIpv6AnswerKeepsTheZoneItsLiteralNamed)
     LONGS_EQUAL(TEST_ZONE, Ipv6Result()->sin6_scope_id);
 }
 
-TEST(SolidSyslogPosixResolver, Ipv4IsPreferredWhenItIsAnsweredFirst)
+TEST(SolidSyslogPosixResolver, AnIpv4AnswerIsTakenWhenItIsAnsweredFirst)
 {
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
@@ -254,12 +254,12 @@ TEST(SolidSyslogPosixResolver, Ipv4IsPreferredWhenItIsAnsweredFirst)
     STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
 }
 
-TEST(SolidSyslogPosixResolver, Ipv4IsPreferredWhenItIsAnsweredAfterIpv6)
+TEST(SolidSyslogPosixResolver, AnIpv6AnswerIsTakenWhenItIsAnsweredFirst)
 {
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     Resolve();
-    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
 }
 
 TEST(SolidSyslogPosixResolver, TheFirstOfSeveralIpv4AnswersIsTaken)
@@ -274,6 +274,14 @@ TEST(SolidSyslogPosixResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
 {
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    Resolve();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyIsPassedOverForOneThatFollows)
+{
+    SocketFake_AddGetAddrInfoAnswerOfFamily(AF_UNIX);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     Resolve();
     STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
 }

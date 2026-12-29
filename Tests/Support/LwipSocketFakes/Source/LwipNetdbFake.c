@@ -6,7 +6,15 @@
 #include "lwip/ip4_addr.h"
 #include "lwip/sockets.h"
 
+enum
+{
+    MAX_RECORDED_CALLS = 4
+};
+
 static unsigned getAddrInfoCallCount = 0U;
+static int hintsFamilyOfCall[MAX_RECORDED_CALLS];
+static int hintsFlagsOfCall[MAX_RECORDED_CALLS];
+static int numericHostReturn = EAI_NONAME;
 static const char* lastNodename = NULL;
 static const char* lastServname = NULL;
 static int lastHintsFamily = 0;
@@ -28,6 +36,9 @@ static struct sockaddr_storage answerSockaddr;
 void LwipNetdbFake_Reset(void)
 {
     getAddrInfoCallCount = 0U;
+    (void) memset(hintsFamilyOfCall, 0, sizeof(hintsFamilyOfCall));
+    (void) memset(hintsFlagsOfCall, 0, sizeof(hintsFlagsOfCall));
+    numericHostReturn = EAI_NONAME;
     lastNodename = NULL;
     lastServname = NULL;
     lastHintsFamily = 0;
@@ -66,9 +77,24 @@ void LwipNetdbFake_SetReturn(int value)
     getAddrInfoReturn = value;
 }
 
+void LwipNetdbFake_SetNumericHostReturn(int value)
+{
+    numericHostReturn = value;
+}
+
 unsigned LwipNetdbFake_GetAddrInfoCallCount(void)
 {
     return getAddrInfoCallCount;
+}
+
+int LwipNetdbFake_HintsFamilyOfCall(unsigned call)
+{
+    return (call < (unsigned) MAX_RECORDED_CALLS) ? hintsFamilyOfCall[call] : 0;
+}
+
+int LwipNetdbFake_HintsFlagsOfCall(unsigned call)
+{
+    return (call < (unsigned) MAX_RECORDED_CALLS) ? hintsFlagsOfCall[call] : 0;
 }
 
 const char* LwipNetdbFake_LastNodename(void)
@@ -98,12 +124,18 @@ const struct addrinfo* LwipNetdbFake_LastFreed(void)
 
 int lwip_getaddrinfo(const char* nodename, const char* servname, const struct addrinfo* hints, struct addrinfo** res)
 {
+    int flags = (hints != NULL) ? hints->ai_flags : 0;
+    if (getAddrInfoCallCount < (unsigned) MAX_RECORDED_CALLS)
+    {
+        hintsFamilyOfCall[getAddrInfoCallCount] = (hints != NULL) ? hints->ai_family : 0;
+        hintsFlagsOfCall[getAddrInfoCallCount] = flags;
+    }
     getAddrInfoCallCount++;
     lastNodename = nodename;
     lastServname = servname;
     lastHintsFamily = (hints != NULL) ? hints->ai_family : 0;
 
-    int result = getAddrInfoReturn;
+    int result = ((flags & AI_NUMERICHOST) != 0) ? numericHostReturn : getAddrInfoReturn;
     if (result == 0)
     {
         (void) memset(&answerSockaddr, 0, sizeof(answerSockaddr));

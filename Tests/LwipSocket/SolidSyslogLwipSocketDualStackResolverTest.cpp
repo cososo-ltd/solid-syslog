@@ -3,6 +3,7 @@
 
 using namespace CososoTesting;
 
+#include "lwip/ip6_addr.h"
 #include "lwip/sockets.h"
 
 #include <cstdint>
@@ -11,6 +12,7 @@ using namespace CososoTesting;
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
 #include "LwipNetdbFake.h"
+#include "LwipNetifFake.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogTunables.h"
@@ -34,6 +36,12 @@ static const char* const TEST_IPV4            = "192.0.2.10";
 static const uint32_t    TEST_IPV4_HOST_ORDER = 0xC000020AU;
 // 2001:db8::1, in the documentation prefix.
 static const uint8_t     TEST_IPV6_BYTES[16]  = {0x20U, 0x01U, 0x0DU, 0xB8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x01U};
+// The device's own addresses: fe80::20 is link-local and ::1 the loopback.
+static const char* const TEST_OWN_IPV4        = "192.0.2.20";
+static const char* const TEST_LOOPBACK_IPV4   = "127.0.0.1";
+static const uint8_t     TEST_OWN_IPV6[16]    = {0x20U, 0x01U, 0x0DU, 0xB8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x20U};
+static const uint8_t     TEST_LINK_LOCAL[16]  = {0xFEU, 0x80U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x20U};
+static const uint8_t     TEST_LOOPBACK_IPV6[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x01U};
 static const uint32_t    TEST_SCOPE           = 3U;
 static const uint32_t    TEST_NO_SCOPE        = 0U;
 static const int         TEST_OTHER_FAMILY    = 99;
@@ -50,6 +58,7 @@ TEST_GROUP(SolidSyslogLwipSocketDualStackResolver)
     void setup() override
     {
         LwipNetdbFake_Reset();
+        LwipNetifFake_Reset();
         resolver = SolidSyslogLwipSocketDualStackResolver_Create();
         result   = SolidSyslogLwipSocketAddress_Create();
         // Installed after the pool draws above, so an event count starts clean.
@@ -91,14 +100,117 @@ TEST(SolidSyslogLwipSocketDualStackResolver, CreateReturnsNonNull)
     CHECK(resolver != nullptr);
 }
 
-TEST(SolidSyslogLwipSocketDualStackResolver, ResolveAsksForEitherFamilyByNameWithNoServiceName)
+TEST(SolidSyslogLwipSocketDualStackResolver, TheHostIsFirstReadAsAnAddressInEitherFamily)
 {
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
+    LONGS_EQUAL(AI_NUMERICHOST, LwipNetdbFake_HintsFlagsOfCall(0U));
+    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(0U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, AnAddressGivenAsTheHostIsNotLookedUpAsAName)
+{
+    LwipNetdbFake_SetNumericHostReturn(0);
+
+    CHECK_TRUE(Resolve(TEST_IPV4, TEST_PORT));
+
     LONGS_EQUAL(1U, LwipNetdbFake_GetAddrInfoCallCount());
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyWithNoServiceName)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(2U, LwipNetdbFake_GetAddrInfoCallCount());
     STRCMP_EQUAL(TEST_HOST, LwipNetdbFake_LastNodename());
     POINTERS_EQUAL(nullptr, LwipNetdbFake_LastServname());
-    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_LastHintsFamily());
+    LONGS_EQUAL(0, LwipNetdbFake_HintsFlagsOfCall(1U));
+    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForAsIpv4OnADeviceWithOnlyAnIpv4Address)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForAsIpv6OnADeviceWithOnlyAnIpv6Address)
+{
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_INET6, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyOnADeviceWithAnAddressInBoth)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ALinkLocalAddressIsNotAnIpv6AddressToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_LINK_LOCAL, IP6_ADDR_PREFERRED);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AddressNotYetValidIsNotOneToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_TENTATIVE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, TheIpv6LoopbackIsNotAnAddressToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_LOOPBACK_IPV6, IP6_ADDR_PREFERRED);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, TheIpv4LoopbackIsNotAnAddressToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_LOOPBACK_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(AF_INET6, LwipNetdbFake_HintsFamilyOfCall(1U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, TheInterfacesAreReadUnderTheCoreLock)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(1U, LwipNetifFake_CoreLockCount());
+    LONGS_EQUAL(1U, LwipNetifFake_CoreUnlockCount());
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, AnAddressGivenAsTheHostReadsNoInterface)
+{
+    LwipNetdbFake_SetNumericHostReturn(0);
+
+    CHECK_TRUE(Resolve(TEST_IPV4, TEST_PORT));
+
+    LONGS_EQUAL(0U, LwipNetifFake_CoreLockCount());
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv4AnswerIsWrittenAsAnIpv4Endpoint)

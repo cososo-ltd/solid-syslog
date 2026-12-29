@@ -96,9 +96,10 @@ services:
 
   # The Linux target on a network that has both address families. The oracle is a pair of its own because the network
   # is: on it the name `syslog-ng` has an address in each family, which the
-  # other Linux lanes' network must not gain. The lane runs everything
-  # behave-linux does, which shows an IPv4 collector is still reached by name,
-  # and the @ipv6 scenarios, which only it can.
+  # other Linux lanes' network must not gain. The target takes the first
+  # address the system gives for a name, and the runner's gai.conf has the
+  # system put IPv4 first, so the lane runs everything behave-linux does over
+  # IPv4 and the @ipv6 scenarios, which only it can, by address.
   syslog-ng-linux-dualstack:
     image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
     volumes:
@@ -134,6 +135,7 @@ services:
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
+      - ./gai-prefer-ipv4.conf:/etc/gai.conf:ro
       - bdd-output-linux-dualstack:/workspaces/SolidSyslog/Bdd/output
       - syslog-ng-ctl-linux-dualstack:/var/lib/syslog-ng
     working_dir: /workspaces/SolidSyslog
