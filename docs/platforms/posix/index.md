@@ -55,19 +55,17 @@ The resolver answers in either address family, and the datagram and the TCP
 stream send to whichever it answered in. The host an endpoint gives may
 therefore be a name, an IPv4 address or an IPv6 one.
 
-- **IPv4 is used where the collector has both.** The resolver takes the first
-  IPv4 address the lookup returns and an IPv6 one only where there is no IPv4
-  one. A name is looked up only in the families the device itself has an
-  address in, so a device with no IPv4 address is given the IPv6 answer. An
-  address given as the host is taken as written.
+- **The first address the lookup returns is used**, in whichever family it
+  is. A name is looked up only in the families the device itself has an
+  address in. An address given as the host is taken as written.
 - **A relay on the device itself is better named by its address.** The
   loopback address does not count as an address the device has. On a device
   with an IPv6 address and no IPv4 one of its own, the name `localhost`
   therefore resolves to `::1`, which a relay listening on `127.0.0.1` alone
   does not receive.
-- **One address is tried, not each in turn.** A collector whose IPv4 address
-  does not answer is not then tried over IPv6. The send fails as it would to
-  any unreachable collector, and the next resolve makes the same choice.
+- **One address is tried, not each in turn.** A collector whose first address
+  does not answer is not then tried at its next, and the next resolve makes
+  the same choice.
 - **A link-local collector is named with its zone**, `fe80::1%eth0`, and the
   scope travels with the address.
 - **A socket that cannot be taken is a failed send, not a failed open.** The
