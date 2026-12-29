@@ -312,7 +312,7 @@ cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 ./Bdd/otel/bin/otelcol-contrib.exe --config=Bdd/otel/config.yaml &
 
 # 5. Run the Windows-eligible scenarios. BDD_ADDRESSING=dual-stack adds the
-#    @ipv6 ones; leave it out on a machine whose loopback has no IPv6
+#    @ipv6 ones
 BDD_ADDRESSING=dual-stack \
 EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
 RECEIVED_LOG=Bdd/output/received.jsonl \
