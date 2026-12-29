@@ -64,8 +64,8 @@ static inline bool SolidSyslogZephyrAddress_IsIpv6(const struct SolidSyslogAddre
     return SolidSyslogZephyrAddress_AsConstSockaddrIn6(base)->sin6_family == (net_sa_family_t) NET_AF_INET6;
 }
 
-/* Anything that is not IPv6 is taken as IPv4, so an address no resolver has
- * written behaves as it did when IPv4 was the only family. */
+/* Anything that is not IPv6 is taken as IPv4, which is how an address no
+ * resolver has written is treated. */
 static inline int SolidSyslogZephyrAddress_Family(const struct SolidSyslogAddress* base)
 {
     return SolidSyslogZephyrAddress_IsIpv6(base) ? NET_AF_INET6 : NET_AF_INET;

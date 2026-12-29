@@ -239,7 +239,7 @@ static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDat
     {
         int mtu = 0;
         net_socklen_t mtuSize = (net_socklen_t) sizeof(mtu);
-        int level = self->IsIpv6 ? (int) NET_IPPROTO_IPV6 : (int) NET_IPPROTO_IP;
+        int level = self->IsIpv6 ? NET_IPPROTO_IPV6 : NET_IPPROTO_IP;
         int option = self->IsIpv6 ? ZSOCK_IPV6_MTU : ZSOCK_IP_MTU;
         int rc = zsock_getsockopt(self->Fd, level, option, &mtu, &mtuSize);
         if ((rc == 0) && (mtu > 0))
