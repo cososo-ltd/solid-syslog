@@ -98,7 +98,9 @@ target's ELF.
   container QEMU runs in, and sends to the address that comes back.
 - The image built with `boards/mps2_an385-dualstack.conf` has IPv6 beside
   IPv4, with the static address `fec0::15` on the prefix QEMU's user-mode
-  network gives a guest. The harness names the collector to it by address in
+  network gives a guest. Zephyr takes a second address from that prefix by
+  itself, as the network advertises it, so the settings give the interface
+  room for three. The harness names the collector to it by address in
   the scenarios tagged `@ipv6`, where `fec0::2` is the collector over IPv6,
   and by name in the others.
 - Zephyr's driver for the LAN9118 does not receive a full-size frame on this
