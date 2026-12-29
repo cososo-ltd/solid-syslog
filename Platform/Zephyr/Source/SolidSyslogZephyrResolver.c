@@ -78,9 +78,9 @@ static bool ZephyrResolver_Resolve(
     {
         if (ZephyrResolver_IsIpv4(info) == true)
         {
-            struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(result);
-            *sin = *net_sin(info->ai_addr);
-            sin->sin_port = net_htons(port);
+            struct net_sockaddr_in sin = *net_sin(info->ai_addr);
+            sin.sin_port = net_htons(port);
+            SolidSyslogZephyrAddress_SetSockaddrIn(result, &sin);
             resolved = true;
         }
         else

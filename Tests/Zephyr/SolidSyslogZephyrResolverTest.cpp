@@ -64,7 +64,7 @@ TEST_GROUP(SolidSyslogZephyrResolver)
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     const struct net_sockaddr_in* Result() const
     {
-        return SolidSyslogZephyrAddress_AsConstSockaddrIn(result);
+        return net_sin(SolidSyslogZephyrAddress_AsConstSockaddr(result));
     }
 };
 

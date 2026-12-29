@@ -3,6 +3,9 @@
 
 using namespace CososoTesting;
 
+#include <cstdint>
+#include <cstring>
+
 #include <zephyr/net/net_ip.h>
 
 #include "ConfigLockFake.h"
@@ -17,6 +20,8 @@ using namespace CososoTesting;
 #include "SolidSyslogError.h"
 
 // clang-format off
+static const uint8_t TEST_IPV6_BYTES[16] = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+
 TEST_GROUP(SolidSyslogZephyrAddress)
 {
     struct SolidSyslogAddress* address = nullptr;
@@ -30,21 +35,27 @@ TEST_GROUP(SolidSyslogZephyrAddress)
     {
         SolidSyslogZephyrAddress_Destroy(address);
     }
+
+    void HoldAnIpv4Destination() const
+    {
+        struct net_sockaddr_in sin = {};
+        sin.sin_family             = NET_AF_INET;
+        SolidSyslogZephyrAddress_SetSockaddrIn(address, &sin);
+    }
 };
 
 // clang-format on
 
-TEST(SolidSyslogZephyrAddress, AsSockaddrInRoundTripsBytes)
+TEST(SolidSyslogZephyrAddress, SetSockaddrInRoundTripsBytes)
 {
     struct net_sockaddr_in expected = {};
     expected.sin_family = NET_AF_INET;
     expected.sin_port = net_htons(514U);
     expected.sin_addr.s_addr = net_htonl(0x7F000001U);
 
-    *SolidSyslogZephyrAddress_AsSockaddrIn(address) = expected;
+    SolidSyslogZephyrAddress_SetSockaddrIn(address, &expected);
 
-    const struct net_sockaddr_in* actual = SolidSyslogZephyrAddress_AsConstSockaddrIn(address);
-    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+    MEMCMP_EQUAL(&expected, SolidSyslogZephyrAddress_AsConstSockaddr(address), sizeof(expected));
 }
 
 TEST(SolidSyslogZephyrAddress, CreateZeroesTheSockaddrFromAnyPriorSlotContents)
@@ -53,13 +64,90 @@ TEST(SolidSyslogZephyrAddress, CreateZeroesTheSockaddrFromAnyPriorSlotContents)
     dirty.sin_family = NET_AF_INET;
     dirty.sin_port = net_htons(9999U);
     dirty.sin_addr.s_addr = net_htonl(0xDEADBEEFU);
-    *SolidSyslogZephyrAddress_AsSockaddrIn(address) = dirty;
+    SolidSyslogZephyrAddress_SetSockaddrIn(address, &dirty);
     SolidSyslogZephyrAddress_Destroy(address);
 
     address = SolidSyslogZephyrAddress_Create();
 
     struct net_sockaddr_in zeroes = {};
-    MEMCMP_EQUAL(&zeroes, SolidSyslogZephyrAddress_AsConstSockaddrIn(address), sizeof(zeroes));
+    MEMCMP_EQUAL(&zeroes, SolidSyslogZephyrAddress_AsConstSockaddr(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogZephyrAddress, AsSockaddrIn6RoundTripsBytes)
+{
+    struct net_sockaddr_in6 expected = {};
+    expected.sin6_family = NET_AF_INET6;
+    expected.sin6_port = net_htons(514U);
+    expected.sin6_scope_id = 3U;
+    memcpy(expected.sin6_addr.s6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
+
+    *SolidSyslogZephyrAddress_AsSockaddrIn6(address) = expected;
+
+    const struct net_sockaddr_in6* actual = SolidSyslogZephyrAddress_AsConstSockaddrIn6(address);
+    MEMCMP_EQUAL(&expected, actual, sizeof(expected));
+}
+
+TEST(SolidSyslogZephyrAddress, CreateZeroesAnIpv6SockaddrFromAnyPriorSlotContents)
+{
+    struct net_sockaddr_in6 dirty = {};
+    dirty.sin6_family = NET_AF_INET6;
+    dirty.sin6_port = net_htons(9999U);
+    dirty.sin6_scope_id = 0xEFU;
+    memset(dirty.sin6_addr.s6_addr, 0xAD, sizeof(dirty.sin6_addr.s6_addr));
+    *SolidSyslogZephyrAddress_AsSockaddrIn6(address) = dirty;
+    SolidSyslogZephyrAddress_Destroy(address);
+
+    address = SolidSyslogZephyrAddress_Create();
+
+    struct net_sockaddr_in6 zeroes = {};
+    MEMCMP_EQUAL(&zeroes, SolidSyslogZephyrAddress_AsConstSockaddrIn6(address), sizeof(zeroes));
+}
+
+TEST(SolidSyslogZephyrAddress, AnAddressNothingHasBeenWrittenToIsNotIpv6)
+{
+    CHECK_FALSE(SolidSyslogZephyrAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogZephyrAddress, AnAddressHoldingAnIpv4DestinationIsNotIpv6)
+{
+    HoldAnIpv4Destination();
+
+    CHECK_FALSE(SolidSyslogZephyrAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogZephyrAddress, AnAddressHoldingAnIpv6DestinationIsIpv6)
+{
+    SolidSyslogZephyrAddress_AsSockaddrIn6(address)->sin6_family = NET_AF_INET6;
+
+    CHECK_TRUE(SolidSyslogZephyrAddress_IsIpv6(address));
+}
+
+TEST(SolidSyslogZephyrAddress, TheFamilyOfAnIpv4DestinationIsAfInet)
+{
+    HoldAnIpv4Destination();
+
+    LONGS_EQUAL(NET_AF_INET, SolidSyslogZephyrAddress_Family(address));
+}
+
+TEST(SolidSyslogZephyrAddress, TheFamilyOfAnIpv6DestinationIsAfInet6)
+{
+    SolidSyslogZephyrAddress_AsSockaddrIn6(address)->sin6_family = NET_AF_INET6;
+
+    LONGS_EQUAL(NET_AF_INET6, SolidSyslogZephyrAddress_Family(address));
+}
+
+TEST(SolidSyslogZephyrAddress, TheLengthOfAnIpv4DestinationIsThatOfItsSockaddr)
+{
+    HoldAnIpv4Destination();
+
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in), SolidSyslogZephyrAddress_Length(address));
+}
+
+TEST(SolidSyslogZephyrAddress, TheLengthOfAnIpv6DestinationIsThatOfItsSockaddr)
+{
+    SolidSyslogZephyrAddress_AsSockaddrIn6(address)->sin6_family = NET_AF_INET6;
+
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in6), SolidSyslogZephyrAddress_Length(address));
 }
 
 TEST(SolidSyslogZephyrAddress, TheErrorSourceNamesItsDetailsThroughAddressErrors)

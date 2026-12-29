@@ -72,10 +72,11 @@ TEST_GROUP(SolidSyslogZephyrStream)
         FakeGetConnectTimeoutMs_ReturnValue = TEST_CONNECT_TIMEOUT_MS;
         stream  = SolidSyslogZephyrStream_Create(nullptr);
         address = SolidSyslogZephyrAddress_Create();
-        struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(address);
-        sin->sin_family         = NET_AF_INET;
-        sin->sin_port           = net_htons(TEST_PORT);
-        sin->sin_addr.s_addr    = net_htonl(TEST_IPV4);
+        struct net_sockaddr_in sin = {};
+        sin.sin_family             = NET_AF_INET;
+        sin.sin_port               = net_htons(TEST_PORT);
+        sin.sin_addr.s_addr        = net_htonl(TEST_IPV4);
+        SolidSyslogZephyrAddress_SetSockaddrIn(address, &sin);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }

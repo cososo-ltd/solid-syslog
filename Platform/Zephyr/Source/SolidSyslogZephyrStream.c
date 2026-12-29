@@ -56,7 +56,10 @@ static inline bool ZephyrStream_ConfigProvidesGetter(const struct SolidSyslogZep
 static void ZephyrStream_CloseSocket(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_IsSocketValid(int fd);
 static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
-static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static bool ZephyrStream_TakeSocketAndConnect(
+    struct SolidSyslogZephyrStream* self,
+    const struct SolidSyslogAddress* addr
+);
 static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self);
 static void ZephyrStream_ReportConnectFailureWithErrno(
     struct SolidSyslogZephyrStream* self,
@@ -71,7 +74,7 @@ static void ZephyrStream_ReportConnectFailure(
 );
 static bool ZephyrStream_ConnectOrCloseOnFailure(
     struct SolidSyslogZephyrStream* self,
-    const struct net_sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static bool ZephyrStream_InspectionStands(struct SolidSyslogZephyrStream* self);
 static inline bool ZephyrStream_InspectionMustPass(const struct SolidSyslogZephyrStream* self);
@@ -98,7 +101,7 @@ static void ZephyrStream_ReportTlsOpenFailure(
 static bool ZephyrStream_ApplyPeerVerification(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_ApplyPeerName(struct SolidSyslogZephyrStream* self);
 static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self);
-static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin);
+static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct SolidSyslogAddress* addr);
 static inline bool ZephyrStream_IsHandshakeFailure(const struct SolidSyslogZephyrStream* self, int connectErrno);
 static void ZephyrStream_ReportHandshakeFailure(struct SolidSyslogZephyrStream* self, int connectErrno);
 static bool ZephyrStream_WaitForConnectCompletion(struct SolidSyslogZephyrStream* self);
@@ -233,18 +236,21 @@ static bool ZephyrStream_Open(struct SolidSyslogStream* base, const struct Solid
     }
     else
     {
-        connected = ZephyrStream_TakeSocketAndConnect(self, SolidSyslogZephyrAddress_AsConstSockaddrIn(addr));
+        connected = ZephyrStream_TakeSocketAndConnect(self, addr);
     }
     return connected;
 }
 
-static bool ZephyrStream_TakeSocketAndConnect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
+static bool ZephyrStream_TakeSocketAndConnect(
+    struct SolidSyslogZephyrStream* self,
+    const struct SolidSyslogAddress* addr
+)
 {
     bool connected = false;
     ZephyrStream_TakeSocket(self);
     if (ZephyrStream_IsSocketValid(self->Fd))
     {
-        connected = ZephyrStream_ConnectOrCloseOnFailure(self, sin);
+        connected = ZephyrStream_ConnectOrCloseOnFailure(self, addr);
     }
     if (connected)
     {
@@ -338,11 +344,11 @@ static void ZephyrStream_ReportConnectFailure(
  * class that keeps one leaks it until Destroy. */
 static bool ZephyrStream_ConnectOrCloseOnFailure(
     struct SolidSyslogZephyrStream* self,
-    const struct net_sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     bool connected =
-        ZephyrStream_PrepareTls(self) && ZephyrStream_Connect(self, sin) && ZephyrStream_InspectionStands(self);
+        ZephyrStream_PrepareTls(self) && ZephyrStream_Connect(self, addr) && ZephyrStream_InspectionStands(self);
     if (connected)
     {
         ZephyrStream_ApplySocketOptions(self->Fd);
@@ -556,9 +562,10 @@ static bool ZephyrStream_WatchForRefusal(struct SolidSyslogZephyrStream* self)
     return ZephyrStream_SessionTookSetting(self, SolidSyslogZephyrTlsPeerInspection_Watch(self->Fd, &self->Inspection));
 }
 
-static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct net_sockaddr_in* sin)
+static bool ZephyrStream_Connect(struct SolidSyslogZephyrStream* self, const struct SolidSyslogAddress* addr)
 {
-    int rc = zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+    int rc =
+        zsock_connect(self->Fd, SolidSyslogZephyrAddress_AsConstSockaddr(addr), SolidSyslogZephyrAddress_Length(addr));
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int connectErrno = (rc < 0) ? errno : 0;

@@ -46,7 +46,7 @@ static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(stru
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
-    const struct net_sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno);
 static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
@@ -119,15 +119,14 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 )
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
-    ZephyrDatagram_ConnectIfNeeded(self, sin);
+    ZephyrDatagram_ConnectIfNeeded(self, addr);
     ssize_t sent = zsock_sendto(
         self->Fd,
         buffer,
         size,
         ZSOCK_MSG_DONTWAIT,
-        (const struct net_sockaddr*) sin,
-        (net_socklen_t) sizeof(*sin)
+        SolidSyslogZephyrAddress_AsConstSockaddr(addr),
+        SolidSyslogZephyrAddress_Length(addr)
     );
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
@@ -143,12 +142,16 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
-    const struct net_sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     if (!self->Connected)
     {
-        int rc = zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+        int rc = zsock_connect(
+            self->Fd,
+            SolidSyslogZephyrAddress_AsConstSockaddr(addr),
+            SolidSyslogZephyrAddress_Length(addr)
+        );
         self->Connected = (rc == 0);
     }
 }

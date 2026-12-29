@@ -20,8 +20,10 @@ extern "C"
 /* NOLINTBEGIN(cppcoreguidelines-macro-to-enum,modernize-macro-to-enum) */
 #define NET_PF_UNSPEC 0
 #define NET_PF_INET 1
+#define NET_PF_INET6 2
 #define NET_AF_UNSPEC NET_PF_UNSPEC
 #define NET_AF_INET NET_PF_INET
+#define NET_AF_INET6 NET_PF_INET6
 
     /* NOLINTEND(cppcoreguidelines-macro-to-enum,modernize-macro-to-enum) */
 
@@ -30,6 +32,7 @@ extern "C"
         NET_IPPROTO_IP = 0,
         NET_IPPROTO_TCP = 6,
         NET_IPPROTO_UDP = 17,
+        NET_IPPROTO_IPV6 = 41,
         NET_IPPROTO_TLS_1_2 = 258
     };
 
@@ -56,15 +59,36 @@ extern "C"
         struct net_in_addr sin_addr;
     };
 
+    /* Upstream this too is a union of views, onto the same sixteen bytes. */
+    struct net_in6_addr
+    {
+        uint8_t s6_addr[16];
+    };
+
+    /* Declared in every configuration upstream, as here: a build without IPv6
+     * still has the type. */
+    struct net_sockaddr_in6
+    {
+        net_sa_family_t sin6_family;
+        uint16_t sin6_port;
+        struct net_in6_addr sin6_addr;
+        uint8_t sin6_scope_id;
+    };
+
     struct net_sockaddr
     {
         net_sa_family_t sa_family;
-        char data[sizeof(struct net_sockaddr_in) - sizeof(net_sa_family_t)];
+        char data[sizeof(struct net_sockaddr_in6) - sizeof(net_sa_family_t)];
     };
 
     static inline struct net_sockaddr_in* net_sin(const struct net_sockaddr* addr)
     {
         return (struct net_sockaddr_in*) addr;
+    }
+
+    static inline struct net_sockaddr_in6* net_sin6(const struct net_sockaddr* addr)
+    {
+        return (struct net_sockaddr_in6*) addr;
     }
 
     /* Byte-order macros upstream. Functions here, written so that they answer
