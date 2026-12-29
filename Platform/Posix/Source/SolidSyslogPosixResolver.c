@@ -49,12 +49,9 @@ static bool PosixResolver_GetAddrInfo(
     struct addrinfo** answers
 );
 static int PosixResolver_MapTransport(enum SolidSyslogTransport transport);
-static bool PosixResolver_StorePreferred(
-    const struct addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-);
-static const struct addrinfo* PosixResolver_FirstOfFamily(const struct addrinfo* answers, int family);
+static bool PosixResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result);
+static const struct addrinfo* PosixResolver_FirstHeld(const struct addrinfo* answers);
+static inline bool PosixResolver_IsHeldFamily(int family);
 static inline void PosixResolver_StoreIpv4(
     const struct addrinfo* answer,
     uint16_t port,
@@ -93,7 +90,7 @@ static bool PosixResolver_Resolve(
 
     if (PosixResolver_LookUp(transport, host, &answers))
     {
-        resolved = PosixResolver_StorePreferred(answers, port, result);
+        resolved = PosixResolver_StoreFirst(answers, port, result);
         freeaddrinfo(answers);
     }
 
@@ -145,53 +142,50 @@ static int PosixResolver_MapTransport(enum SolidSyslogTransport transport)
     return socktype;
 }
 
-/* IPv4 where the lookup offers it, wherever in the list it sits, so a
- * destination reached over IPv4 before goes on being reached that way; IPv6
- * where it offers nothing else. */
-static bool PosixResolver_StorePreferred(
-    const struct addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-)
+/* The first answer the address can hold, in the order the system gives. */
+static bool PosixResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result)
 {
-    const struct addrinfo* ipv4 = PosixResolver_FirstOfFamily(answers, AF_INET);
-    const struct addrinfo* ipv6 = PosixResolver_FirstOfFamily(answers, AF_INET6);
-    bool stored = true;
+    const struct addrinfo* answer = PosixResolver_FirstHeld(answers);
+    bool stored = (answer != NULL);
 
-    if (ipv4 != NULL)
+    if (!stored)
     {
-        PosixResolver_StoreIpv4(ipv4, port, result);
-    }
-    else if (ipv6 != NULL)
-    {
-        PosixResolver_StoreIpv6(ipv6, port, result);
-    }
-    else
-    {
-        stored = false;
         PosixResolver_Report(
             SOLIDSYSLOG_SEVERITY_ERROR,
             SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
             SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
         );
     }
+    else if (answer->ai_family == AF_INET)
+    {
+        PosixResolver_StoreIpv4(answer, port, result);
+    }
+    else
+    {
+        PosixResolver_StoreIpv6(answer, port, result);
+    }
 
     return stored;
 }
 
-static const struct addrinfo* PosixResolver_FirstOfFamily(const struct addrinfo* answers, int family)
+static const struct addrinfo* PosixResolver_FirstHeld(const struct addrinfo* answers)
 {
     const struct addrinfo* found = NULL;
 
     for (const struct addrinfo* answer = answers; (answer != NULL) && (found == NULL); answer = answer->ai_next)
     {
-        if (answer->ai_family == family)
+        if (PosixResolver_IsHeldFamily(answer->ai_family))
         {
             found = answer;
         }
     }
 
     return found;
+}
+
+static inline bool PosixResolver_IsHeldFamily(int family)
+{
+    return (family == AF_INET) || (family == AF_INET6);
 }
 
 static inline void PosixResolver_StoreIpv4(
