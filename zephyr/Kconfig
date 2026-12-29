@@ -68,12 +68,13 @@ config SOLIDSYSLOG_ZEPHYR_HOSTNAME
 	  Build SolidSyslogZephyr_GetHostname, the HOSTNAME callback.
 
 config SOLIDSYSLOG_ZEPHYR_ADDRESS
-	bool "IPv4 destination address"
+	bool "Destination address"
 	default y
-	depends on NET_IPV4
+	depends on NET_IPV4 || NET_IPV6
 	help
 	  Build SolidSyslogZephyrAddress, the destination a resolver writes and a
-	  transport sends to.
+	  transport sends to. It holds an IPv4 or an IPv6 destination, whichever
+	  families the build has.
 
 config SOLIDSYSLOG_ZEPHYR_RESOLVER
 	bool "Resolver over zsock_getaddrinfo"
