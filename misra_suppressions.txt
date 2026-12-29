@@ -114,6 +114,7 @@ misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64File.c:79
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:34
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:41
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:59
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:36
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:56
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicy.c:79
