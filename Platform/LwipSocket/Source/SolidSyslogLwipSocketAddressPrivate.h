@@ -38,16 +38,11 @@ static inline const struct sockaddr* SolidSyslogLwipSocketAddress_AsConstSockadd
     return (const struct sockaddr*) &((const struct SolidSyslogLwipSocketAddress*) base)->Sockaddr;
 }
 
-/* The stack declares sockaddr_in6 only where it is built for IPv6, and gives
- * AF_INET6 the value of AF_UNSPEC where it is not, so an address nothing has
- * written would compare equal to it. Everything that names the family is
- * therefore conditional on the stack's own option. */
-#if LWIP_IPV6
-
-/* The slot is declared as the larger family's type, and C defines no access to
- * it through an lvalue of the smaller one. An IPv4 destination is therefore
- * built apart and copied in as bytes, which is defined, and leaves the family
- * where every sockaddr keeps it. */
+/* Where the stack is built for IPv6 the slot is declared as that family's
+ * type, and C defines no access to it through an lvalue of the smaller one. An
+ * IPv4 destination is therefore built apart and copied in as bytes, which is
+ * defined whichever type the slot has, and leaves the family where every
+ * sockaddr keeps it. */
 static inline void SolidSyslogLwipSocketAddress_SetIpv4(
     struct SolidSyslogAddress* base,
     const struct sockaddr_in* answer,
@@ -58,6 +53,12 @@ static inline void SolidSyslogLwipSocketAddress_SetIpv4(
     sin.sin_port = lwip_htons(port);
     (void) memcpy(&((struct SolidSyslogLwipSocketAddress*) base)->Sockaddr, &sin, sizeof(sin));
 }
+
+/* The stack declares sockaddr_in6 only where it is built for IPv6, and gives
+ * AF_INET6 the value of AF_UNSPEC where it is not, so an address nothing has
+ * written would compare equal to it. Everything that names the family is
+ * therefore conditional on the stack's own option. */
+#if LWIP_IPV6
 
 /* The whole sockaddr, so the scope a zoned literal named travels with it. */
 static inline void SolidSyslogLwipSocketAddress_SetIpv6(
@@ -83,18 +84,6 @@ static inline socklen_t SolidSyslogLwipSocketAddress_Length(const struct SolidSy
 }
 
 #else
-
-/* The slot is an IPv4 sockaddr, and is written as one. */
-static inline void SolidSyslogLwipSocketAddress_SetIpv4(
-    struct SolidSyslogAddress* base,
-    const struct sockaddr_in* answer,
-    uint16_t port
-)
-{
-    struct sockaddr_in* sin = &((struct SolidSyslogLwipSocketAddress*) base)->Sockaddr;
-    *sin = *answer;
-    sin->sin_port = lwip_htons(port);
-}
 
 static inline bool SolidSyslogLwipSocketAddress_IsIpv6(const struct SolidSyslogAddress* base)
 {
