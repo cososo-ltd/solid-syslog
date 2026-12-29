@@ -152,7 +152,7 @@ the resolver changed.
   with `LWIP_TCPIP_CORE_LOCKING=0` they are not read, and lwIP is always asked
   for either family.
 - **One address is tried, not each in turn.** lwIP's lookup answers with one
-  address, and the next resolve makes the same choice.
+  address.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
   and the scope then travels with the address; an earlier release takes the

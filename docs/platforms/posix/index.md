@@ -64,8 +64,7 @@ therefore be a name, an IPv4 address or an IPv6 one.
   therefore resolves to `::1`, which a relay listening on `127.0.0.1` alone
   does not receive.
 - **One address is tried, not each in turn.** A collector whose first address
-  does not answer is not then tried at its next, and the next resolve makes
-  the same choice.
+  does not answer is not then tried at its next.
 - **A link-local collector is named with its zone**, `fe80::1%eth0`, and the
   scope travels with the address.
 - **A socket that cannot be taken is a failed send, not a failed open.** The
