@@ -35,11 +35,13 @@ stream rather than replacing it.
 ### An over-large record is trimmed to the path, not lost
 
 Once the socket is connected the datagram asks the kernel for the path MTU and
-reports what is left after the IPv4 and UDP headers. Before that, or where the
-kernel does not answer, it reports 480 octets. That is the size RFC 5426 section 3.2
-calls the safest assumption for IPv4 - every destination this adapter can
-reach - and the conservative answer the
-[Datagram](../../api/structSolidSyslogDatagram.md) contract asks for.
+reports what is left after the UDP header and the IP header of the
+destination's family. Until a send has given it a socket it reports 480 octets.
+That is the size RFC 5426 section 3.2 calls the safest assumption for IPv4, the
+smaller of the two families' figures, and the conservative answer the
+[Datagram](../../api/structSolidSyslogDatagram.md) contract asks for. Where the
+kernel does not answer for a connected socket it reports 480 octets on an IPv4
+path and 1180 on an IPv6 one, the same section's figure for IPv6.
 
 A send that exceeds the path is reported as oversize rather than as a failure, so
 the sender trims the record to the payload just reported - on a UTF-8 codepoint
@@ -47,33 +49,27 @@ boundary - and sends it again. A record longer than the path therefore arrives
 truncated rather than being dropped, and the truncation is visible to the
 collector as a short message rather than as a gap.
 
-### A collector on an IPv6 network is reached by the dual-stack classes
+### The collector may be on an IPv4 or an IPv6 network
 
-The resolver and the datagram above are IPv4: the resolver asks for an IPv4
-address and nothing else, so a collector with only an IPv6 address does not
-resolve. A device that may sit on an IPv6 network wires
-[`SolidSyslogPosixDualStackResolver`](../../api/SolidSyslogPosixDualStackResolver_8h.md)
-and
-[`SolidSyslogPosixDualStackDatagram`](../../api/SolidSyslogPosixDualStackDatagram_8h.md)
-in their place. The address handle and the TCP stream serve either family as
-they are, so TCP, and TLS over it, need only the resolver changed.
+The resolver answers in either address family, and the datagram and the TCP
+stream send to whichever it answered in. The host an endpoint gives may
+therefore be a name, an IPv4 address or an IPv6 one.
 
 - **IPv4 is used where the collector has both.** The resolver takes the first
   IPv4 address the lookup returns and an IPv6 one only where there is no IPv4
-  one, so a device that reached its collector over IPv4 goes on doing so. A
-  name is looked up only in the families the device itself has an address in,
-  so a device with no IPv4 address is given the IPv6 answer. An address given
-  as the host is taken as written.
+  one. A name is looked up only in the families the device itself has an
+  address in, so a device with no IPv4 address is given the IPv6 answer. An
+  address given as the host is taken as written.
+- **A relay on the device itself is better named by its address.** The
+  loopback address does not count as an address the device has. On a device
+  with an IPv6 address and no IPv4 one of its own, the name `localhost`
+  therefore resolves to `::1`, which a relay listening on `127.0.0.1` alone
+  does not receive.
 - **One address is tried, not each in turn.** A collector whose IPv4 address
   does not answer is not then tried over IPv6. The send fails as it would to
   any unreachable collector, and the next resolve makes the same choice.
 - **A link-local collector is named with its zone**, `fe80::1%eth0`, and the
   scope travels with the address.
-- **An over-large record is trimmed over IPv6 as it is over IPv4.** The
-  datagram reports what the path MTU leaves after the IPv6 and UDP headers
-  once it has sent to an IPv6 destination. Until a send has given it a socket
-  it reports 480 octets, and where the kernel does not answer for an IPv6
-  path, 1180, which is what the smallest IPv6 MTU leaves.
 - **A socket that cannot be taken is a failed send, not a failed open.** The
   datagram takes its socket at the first send, in the family of the
   destination, because the sender opens it before it has resolved one. The
@@ -225,5 +221,9 @@ refuses a version it does not know.
 The TCP stream's socket is non-blocking once open, so a send returns immediately
 against a wedged peer. The initial connection is the bounded exception, and its
 budget is a tunable. The UDP socket is left blocking: a datagram send is not
-expected to wait, but nothing here bounds it if the kernel's send buffer fills. A deployment with a hard real-time deadline should drive delivery
-from a service thread rather than the calling one.
+expected to wait, but nothing here bounds it if the kernel's send buffer fills.
+Resolving a name is a synchronous `getaddrinfo` call that nothing here bounds
+either: it returns when the system's resolver has answered or given up, and
+the resolver is asked for an address in either family, not for an IPv4 one
+alone. A deployment with a hard real-time deadline should drive delivery from a
+service thread rather than the calling one.

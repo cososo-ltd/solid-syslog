@@ -1,6 +1,7 @@
 #ifndef DATAGRAMFAKE_H
 #define DATAGRAMFAKE_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "SolidSyslogExternC.h"
@@ -25,6 +26,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         enum SolidSyslogDatagramSendResult result
     );
     void DatagramFake_SetMaxPayload(struct SolidSyslogDatagram * datagram, size_t maxPayload);
+    /* Open succeeds until told to fail, as a datagram that takes its socket
+     * at Open does when it cannot have one. */
+    void DatagramFake_SetOpenFails(struct SolidSyslogDatagram * datagram, bool fails);
 
     int DatagramFake_OpenCallCount(struct SolidSyslogDatagram * datagram);
     int DatagramFake_SendCallCount(struct SolidSyslogDatagram * datagram);
