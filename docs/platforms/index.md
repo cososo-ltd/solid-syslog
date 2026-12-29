@@ -35,7 +35,7 @@ The at-rest-crypto column is the keyed policies (HMAC-SHA256, AES-256-GCM); the
 unkeyed CRC-16 policy is Core.
 
 A dot in the Network column is IPv4. Posix also reaches a collector on an IPv6
-network, with classes its page names.
+network, as its page describes.
 
 OS primitives is what a kernel supplies: a mutex, an atomic counter, and the tick
 count an uptime callback reports, though a dot there need not include an atomic

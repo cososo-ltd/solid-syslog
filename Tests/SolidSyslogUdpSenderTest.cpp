@@ -585,14 +585,6 @@ TEST(SolidSyslogUdpSenderFailure, SendReturnsFalseWhenSocketFails)
     CHECK_FALSE(Send());
 }
 
-TEST(SolidSyslogUdpSenderFailure, DoesNotResolveWhenSocketFails)
-{
-    SocketFake_SetSocketFails(true);
-    CreateSender();
-    Send();
-    CALLED_FAKE(SocketFake_GetAddrInfo, NEVER);
-}
-
 TEST(SolidSyslogUdpSenderFailure, SendDoesNotCallSendtoWhenResolverFailed)
 {
     SocketFake_SetGetAddrInfoFails(true);
@@ -614,6 +606,42 @@ TEST(SolidSyslogUdpSenderFailure, SendRecoversAfterTransientResolveFailure)
     CHECK_FALSE(Send());
     SocketFake_SetGetAddrInfoFails(false);
     CHECK_TRUE(Send());
+}
+
+// clang-format off
+TEST_GROUP_BASE(SolidSyslogUdpSenderDatagramDoesNotOpen, UdpSenderTestBase)
+{
+    void setup() override
+    {
+        setupFakesWithDatagramFake();
+        DatagramFake_SetOpenFails(datagram, true);
+        sender = SolidSyslogUdpSender_Create(&config);
+    }
+
+    void teardown() override
+    {
+        SolidSyslogUdpSender_Destroy(sender);
+        teardownFakesWithDatagramFake();
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogUdpSenderDatagramDoesNotOpen, SendReturnsFalse)
+{
+    CHECK_FALSE(Send());
+}
+
+TEST(SolidSyslogUdpSenderDatagramDoesNotOpen, SendDoesNotResolve)
+{
+    Send();
+    CALLED_FAKE(SocketFake_GetAddrInfo, NEVER);
+}
+
+TEST(SolidSyslogUdpSenderDatagramDoesNotOpen, SendDoesNotSend)
+{
+    Send();
+    CALLED_FAKE_ON(DatagramFake_Send, datagram, NEVER);
 }
 
 #define CALLED_DATAGRAM_SEND(times) CALLED_FAKE_ON(DatagramFake_Send, datagram, times)

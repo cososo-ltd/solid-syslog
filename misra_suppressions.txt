@@ -99,8 +99,7 @@ misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressPrivate.h:37
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressStatic.c:37
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixAddressStatic.c:57
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixDatagram.c:67
-misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixDualStackDatagram.c:78
+misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixDatagram.c:74
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressStatic.c:38
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64AddressStatic.c:58
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c:118
@@ -253,7 +252,7 @@ misra-c2012-5.7:Platform/PlusTcp/Source/SolidSyslogPlusTcpTcpStream.c:45
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixDatagram.c:33
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixFile.c:29
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixHostname.c:14
-misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixResolver.c:31
+misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixResolver.c:33
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixSleep.c:11
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixSysUpTime.c:10
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:53

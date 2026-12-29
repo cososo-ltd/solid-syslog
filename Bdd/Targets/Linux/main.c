@@ -47,8 +47,6 @@
 #include "SolidSyslogPosixAddress.h"
 #include "SolidSyslogPosixChannelReceiver.h"
 #include "SolidSyslogPosixDatagram.h"
-#include "SolidSyslogPosixDualStackDatagram.h"
-#include "SolidSyslogPosixDualStackResolver.h"
 #include "SolidSyslogPosixTcpStream.h"
 #include "SolidSyslogSharedScratch.h"
 #include "SolidSyslogSwitchingSender.h"
@@ -82,7 +80,6 @@ static struct SolidSyslogAddress* udpAddress;
 static struct SolidSyslogResolver* sharedResolver;
 /* Which resolver and datagram CreateSender wired, so DestroySender releases
    the same ones. */
-static bool dualStack;
 /* Holds the created at-rest SecurityPolicy handle so DestroyStore can release
  * it. The keyed policies (hmac-sha256, aes-256-gcm) need the handle to destroy;
  * crc16 is dispatched by name to its singleton Destroy, and null needs no
@@ -163,23 +160,14 @@ static void DestroyBuffer(struct SolidSyslogBuffer* buffer, const struct BddTarg
     }
 }
 
-static bool IsDualStack(const struct BddTargetOptions* options)
-{
-    return strcmp(options->Addressing, "dual-stack") == 0;
-}
-
-/* Under dual-stack addressing the resolver answers in either address family
-   and the datagram sends to either; the address and the TCP stream are the
-   same classes both ways, since they serve both families already. */
 static struct SolidSyslogSender* CreateSender(const struct BddTargetOptions* options)
 {
     bool mtlsModeActive = (strcmp(options->Transport, "mtls") == 0);
 
-    dualStack = IsDualStack(options);
-    sharedResolver = dualStack ? SolidSyslogPosixDualStackResolver_Create() : SolidSyslogPosixResolver_Create();
+    sharedResolver = SolidSyslogPosixResolver_Create();
     struct SolidSyslogResolver* resolver = sharedResolver;
 
-    udpDatagram = dualStack ? SolidSyslogPosixDualStackDatagram_Create() : SolidSyslogPosixDatagram_Create();
+    udpDatagram = SolidSyslogPosixDatagram_Create();
     udpAddress = SolidSyslogPosixAddress_Create();
     static struct SolidSyslogUdpSenderConfig udpConfig = {0};
     udpConfig.Resolver = resolver;
@@ -273,16 +261,8 @@ static void DestroySender(void)
     SolidSyslogPosixTcpStream_Destroy(plainTcpStream);
     SolidSyslogUdpSender_Destroy(udpSender);
     SolidSyslogPosixAddress_Destroy(udpAddress);
-    if (dualStack)
-    {
-        SolidSyslogPosixDualStackDatagram_Destroy(udpDatagram);
-        SolidSyslogPosixDualStackResolver_Destroy(sharedResolver);
-    }
-    else
-    {
-        SolidSyslogPosixDatagram_Destroy(udpDatagram);
-        SolidSyslogPosixResolver_Destroy(sharedResolver);
-    }
+    SolidSyslogPosixDatagram_Destroy(udpDatagram);
+    SolidSyslogPosixResolver_Destroy(sharedResolver);
 }
 
 static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetOptions* options)

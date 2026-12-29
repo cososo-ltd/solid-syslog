@@ -49,7 +49,12 @@ static inline bool PosixDatagram_ConnectIfNeeded(
     struct SolidSyslogPosixDatagram* self,
     const struct SolidSyslogAddress* addr
 );
+static inline bool PosixDatagram_TakeSocketIfNeeded(
+    struct SolidSyslogPosixDatagram* self,
+    const struct SolidSyslogAddress* addr
+);
 static inline bool PosixDatagram_IsFileDescriptorValid(int fd);
+static inline void PosixDatagram_EnablePathMtuDiscovery(const struct SolidSyslogPosixDatagram* self);
 
 void SolidSyslogPosixDatagram_Initialise(struct SolidSyslogDatagram* base)
 {
@@ -59,7 +64,9 @@ void SolidSyslogPosixDatagram_Initialise(struct SolidSyslogDatagram* base)
     self->Base.MaxPayload = PosixDatagram_MaxPayload;
     self->Base.Close = PosixDatagram_Close;
     self->Fd = INVALID_FD;
+    self->IsOpen = false;
     self->Connected = false;
+    self->IsIpv6 = false;
 }
 
 static inline struct SolidSyslogPosixDatagram* PosixDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -75,16 +82,13 @@ void SolidSyslogPosixDatagram_Cleanup(struct SolidSyslogDatagram* base)
     *base = *SolidSyslogNullDatagram_Get();
 }
 
-static inline bool PosixDatagram_IsFileDescriptorValid(int fd)
-{
-    return fd >= 0;
-}
-
+/* No socket is taken here. The sender opens its datagram before it resolves
+ * its destination, so the family the socket must be is not yet known. */
 static bool PosixDatagram_Open(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogPosixDatagram* self = PosixDatagram_SelfFromBase(base);
     bool opened = false;
-    if (PosixDatagram_IsFileDescriptorValid(self->Fd))
+    if (self->IsOpen)
     {
         /* Refused by contract, not reconnected: what is held stays as it is. */
         PosixDatagram_Report(
@@ -95,8 +99,8 @@ static bool PosixDatagram_Open(struct SolidSyslogDatagram* base)
     }
     else
     {
-        self->Fd = socket(AF_INET, SOCK_DGRAM, 0);
-        opened = PosixDatagram_IsFileDescriptorValid(self->Fd);
+        self->IsOpen = true;
+        opened = true;
     }
     return opened;
 }
@@ -118,7 +122,7 @@ static enum SolidSyslogDatagramSendResult PosixDatagram_SendTo(
             size,
             0,
             SolidSyslogPosixAddress_AsConstSockaddr(addr),
-            (socklen_t) sizeof(struct sockaddr_in)
+            SolidSyslogPosixAddress_Length(addr)
         );
         /* Capture errno immediately after sendto so the EMSGSIZE test below
          * satisfies MISRA 22.10 - no intervening C-library calls between
@@ -145,31 +149,66 @@ static inline bool PosixDatagram_ConnectIfNeeded(
     const struct SolidSyslogAddress* addr
 )
 {
-    if (!self->Connected)
+    if (!self->Connected && PosixDatagram_TakeSocketIfNeeded(self, addr))
     {
         int connected =
-            connect(self->Fd, SolidSyslogPosixAddress_AsConstSockaddr(addr), (socklen_t) sizeof(struct sockaddr_in));
+            connect(self->Fd, SolidSyslogPosixAddress_AsConstSockaddr(addr), SolidSyslogPosixAddress_Length(addr));
         if (connected == 0)
         {
-            const int pmtu = IP_PMTUDISC_DO;
-            (void) setsockopt(self->Fd, IPPROTO_IP, IP_MTU_DISCOVER, &pmtu, sizeof(pmtu));
+            PosixDatagram_EnablePathMtuDiscovery(self);
             self->Connected = true;
         }
     }
     return self->Connected;
 }
 
+/* The first SendTo is the first call to see the destination, and so its
+ * family. A socket that could not be taken is tried for again on the next. */
+static inline bool PosixDatagram_TakeSocketIfNeeded(
+    struct SolidSyslogPosixDatagram* self,
+    const struct SolidSyslogAddress* addr
+)
+{
+    if (self->IsOpen && !PosixDatagram_IsFileDescriptorValid(self->Fd))
+    {
+        self->IsIpv6 = SolidSyslogPosixAddress_IsIpv6(addr);
+        self->Fd = socket(SolidSyslogPosixAddress_Family(addr), SOCK_DGRAM, 0);
+    }
+    return PosixDatagram_IsFileDescriptorValid(self->Fd);
+}
+
+static inline bool PosixDatagram_IsFileDescriptorValid(int fd)
+{
+    return fd >= 0;
+}
+
+static inline void PosixDatagram_EnablePathMtuDiscovery(const struct SolidSyslogPosixDatagram* self)
+{
+    if (self->IsIpv6)
+    {
+        const int pmtu = IPV6_PMTUDISC_DO;
+        (void) setsockopt(self->Fd, IPPROTO_IPV6, IPV6_MTU_DISCOVER, &pmtu, sizeof(pmtu));
+    }
+    else
+    {
+        const int pmtu = IP_PMTUDISC_DO;
+        (void) setsockopt(self->Fd, IPPROTO_IP, IP_MTU_DISCOVER, &pmtu, sizeof(pmtu));
+    }
+}
+
 static size_t PosixDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogPosixDatagram* self = PosixDatagram_SelfFromBase(base);
-    size_t result = SolidSyslogUdpPayload_UnknownPath(false);
+    size_t result = SolidSyslogUdpPayload_UnknownPath(self->IsIpv6);
     if (self->Connected)
     {
         int mtu = 0;
         socklen_t optlen = sizeof(mtu);
-        if ((getsockopt(self->Fd, IPPROTO_IP, IP_MTU, &mtu, &optlen) == 0) && (mtu > 0))
+        int level = self->IsIpv6 ? IPPROTO_IPV6 : IPPROTO_IP;
+        int option = self->IsIpv6 ? IPV6_MTU : IP_MTU;
+        if ((getsockopt(self->Fd, level, option, &mtu, &optlen) == 0) && (mtu > 0))
         {
-            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
+            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, self->IsIpv6);
         }
     }
     return result;
@@ -182,6 +221,8 @@ static void PosixDatagram_Close(struct SolidSyslogDatagram* base)
     {
         close(self->Fd);
         self->Fd = INVALID_FD;
-        self->Connected = false;
     }
+    self->IsOpen = false;
+    self->Connected = false;
+    self->IsIpv6 = false;
 }

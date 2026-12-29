@@ -32,6 +32,12 @@ TEST(DatagramFake, OpenReturnsTrue)
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
 }
 
+TEST(DatagramFake, OpenReturnsFalseOnceToldToFail)
+{
+    DatagramFake_SetOpenFails(datagram, true);
+    CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
+}
+
 TEST(DatagramFake, SendIncrementsCount)
 {
     const char payload[] = "hi";

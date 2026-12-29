@@ -7,9 +7,8 @@
  *  family.
  *
  *  A Resolver writes the resolved endpoint into it; a Datagram or Stream reads
- *  it back to send. SolidSyslogPosixResolver writes an IPv4 address, and
- *  SolidSyslogPosixDualStackResolver one of either family. It is a value slot
- *  the two sides share, not a vtable object. */
+ *  it back to send. It is a value slot the two sides share, not a vtable
+ *  object. */
 #ifndef SOLIDSYSLOGPOSIXADDRESS_H
 #define SOLIDSYSLOGPOSIXADDRESS_H
 
