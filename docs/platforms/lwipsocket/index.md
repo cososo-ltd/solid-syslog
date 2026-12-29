@@ -158,9 +158,6 @@ the resolver changed.
   its config states for the family it is sending to, and 1180 octets over IPv6
   where none is stated. Until its first send it answers the IPv4 limit.
 
-A stack built with IPv6 and none of these classes wired costs the IPv4 classes
-nothing: they compile to the same code either way.
-
 ## Limits
 
 The pack needs a stack built with IPv4. Its address handle is declared over
