@@ -9,8 +9,12 @@
    IPv6 answer, which the stack has a type for only when built for IPv6. */
 #if LWIP_SOCKET && LWIP_DNS && LWIP_IPV6
 
+#include "lwip/ip4_addr.h"
+#include "lwip/ip6_addr.h"
 #include "lwip/netdb.h"
+#include "lwip/netif.h"
 #include "lwip/sockets.h"
+#include "lwip/tcpip.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -45,7 +49,16 @@ static bool LwipSocketDualStackResolver_Resolve(
     struct SolidSyslogAddress* result
 );
 static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer);
-static bool LwipSocketDualStackResolver_GetAddrInfo(const char* host, int family, int flags, struct addrinfo** answer);
+static inline bool LwipSocketDualStackResolver_GetAddrInfo(
+    const char* host,
+    const struct addrinfo* hints,
+    struct addrinfo** answer
+);
+static int LwipSocketDualStackResolver_FamilyToAsk(void);
+#if LWIP_TCPIP_CORE_LOCKING
+static inline bool LwipSocketDualStackResolver_HasIpv4Address(const struct netif* netif);
+static bool LwipSocketDualStackResolver_HasIpv6Address(const struct netif* netif);
+#endif
 static bool LwipSocketDualStackResolver_Store(
     const struct addrinfo* answer,
     uint16_t port,
@@ -94,27 +107,102 @@ static bool LwipSocketDualStackResolver_Resolve(
     return resolved;
 }
 
-/* An address is taken as written. A name gets the one answer the stack gives. */
+/* An address is taken as written. A name gets the one answer the stack gives,
+ * asked for only in a family the device has an address in. */
 static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer)
 {
-    bool found = LwipSocketDualStackResolver_GetAddrInfo(host, AF_UNSPEC, AI_NUMERICHOST, answer);
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_flags = AI_NUMERICHOST;
+
+    bool found = LwipSocketDualStackResolver_GetAddrInfo(host, &hints, answer);
 
     if (!found)
     {
-        found = LwipSocketDualStackResolver_GetAddrInfo(host, AF_UNSPEC, 0, answer);
+        hints.ai_family = LwipSocketDualStackResolver_FamilyToAsk();
+        hints.ai_flags = 0;
+        found = LwipSocketDualStackResolver_GetAddrInfo(host, &hints, answer);
     }
 
     return found;
 }
 
-static bool LwipSocketDualStackResolver_GetAddrInfo(const char* host, int family, int flags, struct addrinfo** answer)
+static inline bool LwipSocketDualStackResolver_GetAddrInfo(
+    const char* host,
+    const struct addrinfo* hints,
+    struct addrinfo** answer
+)
 {
-    struct addrinfo hints = {0};
-    hints.ai_family = family;
-    hints.ai_flags = flags;
-
-    return lwip_getaddrinfo(host, NULL, &hints, answer) == GETADDRINFO_SUCCESS;
+    return lwip_getaddrinfo(host, NULL, hints, answer) == GETADDRINFO_SUCCESS;
 }
+
+#if LWIP_TCPIP_CORE_LOCKING
+
+/* The one family the device has an address in. With an address in both, or in
+ * neither, the stack's own order stands. */
+static int LwipSocketDualStackResolver_FamilyToAsk(void)
+{
+    bool hasIpv4 = false;
+    bool hasIpv6 = false;
+    const struct netif* netif = NULL;
+
+    LOCK_TCPIP_CORE();
+    NETIF_FOREACH(netif)
+    {
+        if (LwipSocketDualStackResolver_HasIpv4Address(netif))
+        {
+            hasIpv4 = true;
+        }
+        if (LwipSocketDualStackResolver_HasIpv6Address(netif))
+        {
+            hasIpv6 = true;
+        }
+    }
+    UNLOCK_TCPIP_CORE();
+
+    int family = AF_UNSPEC;
+
+    if (hasIpv4 != hasIpv6)
+    {
+        family = hasIpv4 ? AF_INET : AF_INET6;
+    }
+
+    return family;
+}
+
+static inline bool LwipSocketDualStackResolver_HasIpv4Address(const struct netif* netif)
+{
+    const ip4_addr_t* address = netif_ip4_addr(netif);
+
+    return !ip4_addr_isany_val(*address) && !ip4_addr_isloopback(address);
+}
+
+/* An address that leaves the link: valid, and neither link-local nor loopback. */
+static bool LwipSocketDualStackResolver_HasIpv6Address(const struct netif* netif)
+{
+    bool found = false;
+
+    for (size_t i = 0; (i < (size_t) LWIP_IPV6_NUM_ADDRESSES) && !found; i++)
+    {
+        const ip6_addr_t* address = netif_ip6_addr(netif, i);
+
+        found = ip6_addr_isvalid(netif_ip6_addr_state(netif, i)) && !ip6_addr_islinklocal(address) &&
+                !ip6_addr_isloopback(address);
+    }
+
+    return found;
+}
+
+#else
+
+/* The interfaces are not this thread's to read without the core lock, so the
+ * stack's own order stands. */
+static int LwipSocketDualStackResolver_FamilyToAsk(void)
+{
+    return AF_UNSPEC;
+}
+
+#endif /* LWIP_TCPIP_CORE_LOCKING */
 
 static bool LwipSocketDualStackResolver_Store(
     const struct addrinfo* answer,
