@@ -13,12 +13,18 @@
  * A static IPv4 address on the board's network (BddTargetBoardConfig.h). The
  * oracle is addressed by name ("syslog-ng") via SolidSyslogLwipRawDnsResolver;
  * lwIP's DNS_LOCAL_HOSTLIST (see lwipopts.h) maps that name statically to the
- * address the board reaches it at. */
+ * address the board reaches it at.
+ *
+ * Which families the target reaches - IPv4 alone, or IPv4 and IPv6 - is the
+ * stack's build and nothing in the wiring below: the pack's classes serve
+ * whichever families lwIP has. BddTargetLwipAddresses.h gives the interface
+ * whatever addresses it has beyond the IPv4 one. */
 
 #include "BddTargetFatFsMount.h"
 #include "BddTargetBoard.h"
 #include "BddTargetBoardConfig.h"
 #include "BddTargetBoardNetif.h"
+#include "BddTargetLwipAddresses.h"
 #include "BddTargetRtosPipeline.h"
 #include "BddTargetOsPrimitives.h"
 
@@ -161,6 +167,7 @@ static void NetworkBringUp(void* context)
 
     (void
     ) netif_add(&networkInterface, &ipAddress, &netmask, &gatewayAddress, NULL, BddTargetBoardNetif_Init, tcpip_input);
+    BddTargetLwipAddresses_BringUp(&networkInterface);
     netif_set_default(&networkInterface);
     netif_set_up(&networkInterface);
 

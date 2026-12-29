@@ -1,7 +1,6 @@
 #ifndef BDD_TARGET_CMSIS_ADDRESSING_H
 #define BDD_TARGET_CMSIS_ADDRESSING_H
 
-struct netif;
 struct SolidSyslogDatagram;
 struct SolidSyslogResolver;
 
@@ -13,11 +12,7 @@ struct SolidSyslogResolver;
  * dual-stack pair on a stack built with both families.
  *
  * The address and the TCP stream are the same class in both, so they stay in
- * main.c. */
-
-/* Gives the interface whatever addresses this build has beyond the IPv4 one
- * netif_add gave it. Called on the tcpip thread, after netif_add. */
-void BddTargetCmsisAddressing_BringUp(struct netif* networkInterface);
+ * main.c. The addresses the interface has are BddTargetLwipAddresses.h's. */
 
 struct SolidSyslogResolver* BddTargetCmsisAddressing_CreateResolver(void);
 void BddTargetCmsisAddressing_DestroyResolver(struct SolidSyslogResolver* resolver);

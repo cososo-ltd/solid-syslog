@@ -44,7 +44,20 @@
 
 /* --- Protocol surface ------------------------------------------------- */
 #define LWIP_IPV4 1
-#define LWIP_IPV6 0
+/* IPv6 is in the stack only where the build asks for the target that reaches
+ * either family, which defines BDD_TARGET_LWIP_IPV6 as 1 - see CMakeLists.txt.
+ * The board is given its IPv6 address as it is given its IPv4 one, so nothing
+ * takes one from the network: no autoconfiguration. Router solicitation stays
+ * at lwIP's default of on, because nd6.c does not compile under -Werror with
+ * it off; what a router answers is not used for an address. Multicast listener
+ * discovery is off: the target joins no group, and lwIP takes a solicitation
+ * for one of its own addresses without it. */
+#ifndef BDD_TARGET_LWIP_IPV6
+#define BDD_TARGET_LWIP_IPV6 0
+#endif
+#define LWIP_IPV6 BDD_TARGET_LWIP_IPV6
+#define LWIP_IPV6_AUTOCONFIG 0
+#define LWIP_IPV6_MLD 0
 #define LWIP_RAW 1
 #define LWIP_UDP 1
 #define LWIP_TCP 1
@@ -73,8 +86,18 @@
 #define LWIP_DNS 1
 #define DNS_LOCAL_HOSTLIST 1
 #define BDD_TARGET_HOSTLIST_ADDRESS(octets) IPADDR4_INIT_BYTES(octets)
+#if LWIP_IPV6
+/* With both families in the stack the name has an address in each, as a
+ * collector on a dual-stack network does. dns_gethostbyname asks for the IPv4
+ * one first, so that is the one the name answers with. */
+#define BDD_TARGET_HOSTLIST_IPV6_ADDRESS(words) IPADDR6_INIT_HOST(words)
+#define DNS_LOCAL_HOSTLIST_INIT                                                                         \
+    {DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_ADDRESS(BDD_TARGET_BOARD_ORACLE_OCTETS)), \
+     DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_IPV6_ADDRESS(BDD_TARGET_BOARD_ORACLE_IPV6_WORDS))}
+#else
 #define DNS_LOCAL_HOSTLIST_INIT \
     {DNS_LOCAL_HOSTLIST_ELEM("syslog-ng", BDD_TARGET_HOSTLIST_ADDRESS(BDD_TARGET_BOARD_ORACLE_OCTETS))}
+#endif
 
 /* etharp queues the first packet to a destination while ARP resolves it -
  * keep queueing on so the first UDP datagram after boot is not dropped

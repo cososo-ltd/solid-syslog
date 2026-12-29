@@ -170,6 +170,14 @@
             }
         },
         {
+            "name": "freertos-cross-lwip-dualstack",
+            "displayName": "FreeRTOS+lwIP cross BDD target with lwIP built for IPv4 and IPv6 (ARM Cortex-M3, mps2-an385)",
+            "inherits": "freertos-cross-lwip",
+            "cacheVariables": {
+                "SOLIDSYSLOG_BDD_ADDRESSING": "DUAL_STACK"
+            }
+        },
+        {
             "name": "cmsis-cross-lwip",
             "displayName": "CMSIS-RTOS2+lwIP cross BDD target (ARM Cortex-M3, mps2-an385)",
             "binaryDir": "${sourceDir}/build/${presetName}",
@@ -281,6 +289,7 @@
         { "name": "msvc-tunable-override", "configurePreset": "msvc-tunable-override", "configuration": "Debug" },
         { "name": "freertos-cross", "configurePreset": "freertos-cross" },
         { "name": "freertos-cross-lwip", "configurePreset": "freertos-cross-lwip" },
+        { "name": "freertos-cross-lwip-dualstack", "configurePreset": "freertos-cross-lwip-dualstack" },
         { "name": "cmsis-cross-lwip",  "configurePreset": "cmsis-cross-lwip" },
         { "name": "cmsis-cross-lwip-wolfssl", "configurePreset": "cmsis-cross-lwip-wolfssl" },
         { "name": "cmsis-cross-lwip-dualstack", "configurePreset": "cmsis-cross-lwip-dualstack" },
