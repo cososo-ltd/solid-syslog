@@ -143,6 +143,7 @@ misra-c2012-11.5:Core/Source/SolidSyslogUdpSender.c:314
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:98
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:182
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:242
+misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawResolver.c:93
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:191
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:199
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:495
