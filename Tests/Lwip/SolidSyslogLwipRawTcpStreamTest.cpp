@@ -337,6 +337,22 @@ TEST(SolidSyslogLwipRawTcpStream, OpenCallsTcpNew)
     CALLED_FAKE(LwipTcpFake_TcpNew, ONCE);
 }
 
+TEST(SolidSyslogLwipRawTcpStream, OpenToAnIpv4DestinationAsksForAnIpv4Pcb)
+{
+    SolidSyslogStream_Open(stream, address);
+
+    LONGS_EQUAL(IPADDR_TYPE_V4, LwipTcpFake_LastTcpNewType());
+}
+
+TEST(SolidSyslogLwipRawTcpStream, OpenToAnIpv6DestinationAsksForAnIpv6Pcb)
+{
+    ipaddr_aton("2001:db8::1", &SolidSyslogLwipRawAddress_As(address)->Ip);
+
+    SolidSyslogStream_Open(stream, address);
+
+    LONGS_EQUAL(IPADDR_TYPE_V6, LwipTcpFake_LastTcpNewType());
+}
+
 TEST(SolidSyslogLwipRawTcpStream, OpenReturnsTrueOnSuccessfulConnect)
 {
     CHECK_TRUE(SolidSyslogStream_Open(stream, address));

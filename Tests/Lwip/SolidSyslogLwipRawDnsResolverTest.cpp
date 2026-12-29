@@ -85,18 +85,6 @@ static ip_addr_t Address(const char* literal)
     return address;
 }
 
-// Records whether the marshal rail was active when the error handler ran.
-unsigned MarshalSpyingHandler_CallCount = 0U;
-bool MarshalSpyingHandler_SawMarshalActive = false;
-
-extern "C" void MarshalSpyingHandler(void* context, const struct SolidSyslogErrorEvent* event)
-{
-    (void) context;
-    (void) event;
-    MarshalSpyingHandler_CallCount++;
-    MarshalSpyingHandler_SawMarshalActive = MarshalSpyingHandler_SawMarshalActive || LwipFakeMarshalGuard_Active;
-}
-
 static ip_addr_t Ipv6Loopback()
 {
     return Address("::1");
@@ -114,8 +102,6 @@ TEST_GROUP(SolidSyslogLwipRawDnsResolver)
         LwipDnsFake_Reset();
         FakeSleep_Reset();
         Marshal_CallCount = 0;
-        MarshalSpyingHandler_CallCount = 0;
-        MarshalSpyingHandler_SawMarshalActive = false;
         LwipFakeMarshalGuard_Reset();
         SolidSyslogLwipRaw_SetMarshal(CountingTrackingMarshal);
         config.Sleep = FakeSleep;
@@ -186,73 +172,45 @@ TEST(SolidSyslogLwipRawDnsResolver, ResolvePopulatesPortFromArgOnSynchronousHit)
     LONGS_EQUAL(9999, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerIsRefused)
+TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerResolves)
 {
     ArrangeSynchronousAnswer(Ipv6Loopback());
 
-    CHECK_FALSE(Resolve());
+    CHECK_TRUE(Resolve());
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerIsReportedAsUnsupportedFamily)
+TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerIsStored)
 {
-    ErrorHandlerFake_Install(nullptr);
     ArrangeSynchronousAnswer(Ipv6Loopback());
 
     Resolve();
 
-    CHECK_REPORTED(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        SolidSyslogLwipRawDnsResolverErrorSource,
-        SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-        SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-    );
+    STRCMP_EQUAL("::1", ipaddr_ntoa(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerLeavesTheCallersAddressAlone)
+TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerTakesThePortArgument)
 {
-    ArrangeSynchronousAnswer(Address("10.0.2.2"));
-    Resolve(TEST_HOST, TEST_PORT);
     ArrangeSynchronousAnswer(Ipv6Loopback());
 
     Resolve(TEST_HOST, 9999);
 
-    STRCMP_EQUAL("10.0.2.2", ipaddr_ntoa(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
-    LONGS_EQUAL(TEST_PORT, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
+    LONGS_EQUAL(9999, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, AnAsyncIpv6AnswerIsRefused)
+TEST(SolidSyslogLwipRawDnsResolver, AnAsyncIpv6AnswerResolves)
 {
     ArmAsyncAnswer(Ipv6Loopback());
 
-    CHECK_FALSE(Resolve());
+    CHECK_TRUE(Resolve());
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, AnAsyncIpv6AnswerIsReportedAsUnsupportedFamily)
+TEST(SolidSyslogLwipRawDnsResolver, AnAsyncIpv6AnswerIsStored)
 {
-    ErrorHandlerFake_Install(nullptr);
     ArmAsyncAnswer(Ipv6Loopback());
 
     Resolve();
 
-    CHECK_REPORTED(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        SolidSyslogLwipRawDnsResolverErrorSource,
-        SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-        SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-    );
-}
-
-TEST(SolidSyslogLwipRawDnsResolver, AnAsyncIpv6AnswerIsReportedOutsideTheMarshalHop)
-{
-    // The error handler is the integrator's code: it is told on the caller's
-    // thread once the publish hop has returned, never from inside it.
-    SolidSyslog_SetErrorHandler(MarshalSpyingHandler, nullptr);
-    ArmAsyncAnswer(Ipv6Loopback());
-
-    Resolve();
-
-    LONGS_EQUAL(1, MarshalSpyingHandler_CallCount);
-    CHECK_FALSE(MarshalSpyingHandler_SawMarshalActive);
+    STRCMP_EQUAL("::1", ipaddr_ntoa(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
 }
 
 TEST(SolidSyslogLwipRawDnsResolver, ResolveDoesNotSpinOnSynchronousHit)

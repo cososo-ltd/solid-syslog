@@ -7,16 +7,20 @@
  *
  *  What the datagram does through its vtable is the substance:
  *
- *  - Open makes a udp_new pcb; Close removes it. Both run under the
- *    SolidSyslogLwipRaw_Marshal hop, since they touch lwIP core state.
+ *  - Open makes a udp pcb of no one family, which sends to a destination of
+ *    either; Close removes it. Both run under the SolidSyslogLwipRaw_Marshal
+ *    hop, since they touch lwIP core state.
  *  - SendTo runs the whole send - pbuf alloc, udp_sendto, free - in a single
  *    marshal hop, so a NO_SYS=0 integrator pays one tcpip-thread context switch
  *    per Send rather than three. The pbuf is PBUF_REF: lwIP points at the
  *    caller's buffer instead of copying it, safe because the buffer outlives the
  *    synchronous hop. Reports SENT on udp_sendto success, else FAILED. Cache-miss
- *    recovery is left to lwIP's ARP_QUEUEING.
- *  - MaxPayload answers the limit the config states, or the
- *    SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable: the stack exposes no path MTU. */
+ *    recovery is left to lwIP's ARP_QUEUEING, and to LWIP_ND6_QUEUEING over IPv6.
+ *  - MaxPayload answers for the family last sent to, since the stack exposes no
+ *    path MTU. Over IPv4 that is the limit the config states, or the
+ *    SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable. Over IPv6 it is what
+ *    SolidSyslogUdpPayload_UnknownPath answers, 1180 octets, which every IPv6
+ *    path carries. Before any send it is the IPv4 answer. */
 #ifndef SOLIDSYSLOGLWIPRAWDATAGRAM_H
 #define SOLIDSYSLOGLWIPRAWDATAGRAM_H
 

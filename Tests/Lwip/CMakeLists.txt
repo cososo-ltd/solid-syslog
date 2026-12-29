@@ -48,6 +48,7 @@ add_library(LwipUpstreamParser STATIC
     ${SOLIDSYSLOG_LWIP_PATH}/src/core/ip.c
     ${SOLIDSYSLOG_LWIP_PATH}/src/core/def.c
     ${CMAKE_SOURCE_DIR}/Tests/Support/LwipFakes/Source/LwipParserStubs.c
+    ${CMAKE_SOURCE_DIR}/Tests/Support/LwipFakes/Source/LwipNetifFake.c
 )
 target_include_directories(LwipUpstreamParser PRIVATE ${LWIP_TEST_INCLUDE_DIRS})
 # Upstream lwIP is not held to this tree's warning set, and ip6_addr.c does not
@@ -65,6 +66,7 @@ set_target_properties(LwipUpstreamParser PROPERTIES
 add_executable(SolidSyslogLwipRawAddressTest
     SolidSyslogLwipRawAddressTest.cpp
     main.cpp
+    ${CMAKE_SOURCE_DIR}/Tests/Support/LwipFakes/Source/LwipFakeMarshalGuard.cpp
     ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawAddress.c
     ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawAddressStatic.c
 )
@@ -95,8 +97,10 @@ solidsyslog_add_test(SolidSyslogLwipRawAddressTest)
 add_executable(SolidSyslogLwipRawResolverTest
     SolidSyslogLwipRawResolverTest.cpp
     main.cpp
+    ${CMAKE_SOURCE_DIR}/Tests/Support/LwipFakes/Source/LwipFakeMarshalGuard.cpp
     ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawAddress.c
     ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawAddressStatic.c
+    ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawMarshal.c
     ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawResolver.c
     ${CMAKE_SOURCE_DIR}/Platform/LwipRaw/Source/SolidSyslogLwipRawResolverStatic.c
 )

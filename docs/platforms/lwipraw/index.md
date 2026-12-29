@@ -15,7 +15,7 @@ address handle they share. A TLS platform layers over the TCP stream; the
 
 Not a role: [`SolidSyslogLwipRaw_SetMarshal`](../../api/SolidSyslogLwipRawMarshal_8h.md)
 is a process-global seam, not a component you wire into the config. Every lwIP call
-the Datagram and TcpStream make is routed through one marshal hop.
+the resolvers, the Datagram and the TcpStream make is routed through one marshal hop.
 
 - `NO_SYS=1` - bare metal, one execution context. Do nothing; the default
   direct-call marshal is correct.
@@ -49,6 +49,7 @@ Your `lwipopts.h` must enable the features the adapter wraps:
 | `LWIP_UDP=1` | the UDP datagram |
 | `LWIP_TCP=1` | the TCP stream |
 | `LWIP_DNS=1` | the DNS resolver only |
+| `LWIP_IPV6=1` | a collector reached over IPv6; nothing in the pack needs it |
 
 Also set `ARP_QUEUEING=1` and size `ARP_QUEUE_LEN` to the burst you log at
 start-up - see [a burst to an unresolved next hop](#a-burst-to-an-unresolved-next-hop-is-held-up-to-a-bound)
@@ -105,16 +106,22 @@ loses them whatever the depth. TCP does not have this loss: a connection
 waits for resolution and retransmits its opening, so the first records after
 boot are held by the stream rather than dropped by the stack.
 
+Over IPv6 the holding is neighbour discovery's rather than ARP's, under
+`LWIP_ND6_QUEUEING`, which is on by default where the stack has IPv6.
+
 ## What becomes of an over-large record
 
 The datagram cannot tell an over-large datagram from any other send failure,
 which the [Datagram](../../api/structSolidSyslogDatagram.md) contract permits,
-and `MaxPayload` answers the limit the integrator states through the datagram
-config's payload-limit callback, or `SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where
-none is stated, because the stack exposes no path MTU.
+and the stack exposes no path MTU, so `MaxPayload` answers for the family the
+datagram last sent to. Over IPv4 that is the limit the integrator states
+through the datagram config's payload-limit callback, or
+`SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where none is stated. Over IPv6 it is 1180
+octets, which every IPv6 path carries, and there is nothing to state.
 
 A record above that size is offered to lwIP whole, and what happens to that
-first attempt is `IP_FRAG`'s decision rather than the adapter's. Only the
+first attempt is `IP_FRAG`'s decision rather than the adapter's, or
+`LWIP_IPV6_FRAG`'s over IPv6, which lwIP also defaults on. Only the
 outcome where lwIP reports that the send failed is recoverable: the sender then
 recognises a record that could not have fitted, trims it on a UTF-8 codepoint
 boundary and sends again.
@@ -162,11 +169,26 @@ The DNS resolver forwards what lwIP answers. A deployment that cannot trust its
 DNS should give the collector a numeric address, so that no resolution step
 exists to be poisoned.
 
-Give that address in IPv4. The datagram and the stream send only to IPv4, so
-on a build with `LWIP_IPV6` both resolvers refuse an IPv6 answer, whether a
-literal you configured or one the DNS returned, rather than store a destination
-every send would fail to. The refusal is reported as `ERROR` with the detail
-`ADDRESS_FAMILY_UNSUPPORTED`, and asking again will not change it.
+### The collector may be on an IPv4 or an IPv6 network
+
+On a stack built with `LWIP_IPV6=1` both resolvers answer in either address
+family, and the datagram and the TCP stream send to whichever they answered
+in. Nothing is wired differently for it, and on a stack built for IPv4 alone
+nothing changes.
+
+- **Which family a name resolves to is lwIP's choice.** The DNS resolver stores
+  the answer lwIP gives it. lwIP asks in the order `LWIP_DNS_ADDRTYPE_DEFAULT`
+  states, which on a stack built for both is an IPv4 address first and an IPv6
+  one only where the name has no IPv4 address, unless your `lwipopts.h` says
+  otherwise. An address given as the host is taken as written.
+- **One address is tried, not each in turn.** lwIP's lookup answers with one
+  address. A collector whose IPv4 address does not answer is not then tried
+  over IPv6: the send fails as it would to any unreachable collector, and the
+  next resolve makes the same choice.
+- **A link-local collector is named with its zone**, the lwIP interface it is
+  reached through, as in `fe80::1%en0`. The scope travels with the address.
+- **The interface's IPv6 address is yours to give.** The pack configures no
+  address in either family.
 
 ### Pool sizing is yours, and exhaustion is silent at the stack
 

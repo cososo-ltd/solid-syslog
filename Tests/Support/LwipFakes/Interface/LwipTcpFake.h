@@ -17,6 +17,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     unsigned LwipTcpFake_TcpNewCallCount(void);
     struct tcp_pcb* LwipTcpFake_LastTcpNewReturned(void);
+    /* The address type the last pcb was asked for, an lwip_ip_addr_type. */
+    uint8_t LwipTcpFake_LastTcpNewType(void);
 
     /* tcp_arg spy - last (pcb, arg) pair captured */
     unsigned LwipTcpFake_TcpArgCallCount(void);

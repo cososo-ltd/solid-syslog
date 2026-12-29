@@ -169,15 +169,29 @@ endpoint given as an address, or
 for one that may be a name. Each says which fits. The pool sizes and timeouts are
 in [Adding it to your build](../../build-integration.md#tunables).
 
+## A collector on an IPv6 network
+
+Nothing more is wired for one. Build the stack with `LWIP_IPV6=1` and give the
+interface an IPv6 address in your network bring-up. The host your endpoint
+callback gives is then a name, an IPv4 address or an IPv6 one, and
+[which family is used](index.md#the-collector-may-be-on-an-ipv4-or-an-ipv6-network)
+has what the resolvers do with a collector that has both.
+
+A name in the local hostlist takes an entry for each family it should resolve
+in:
+
+```c
+#define DNS_LOCAL_HOSTLIST_INIT \
+    { DNS_LOCAL_HOSTLIST_ELEM("collector", IPADDR4_INIT_BYTES(10, 0, 2, 2)), \
+      DNS_LOCAL_HOSTLIST_ELEM("collector", IPADDR6_INIT_HOST(0xfec00000, 0, 0, 2)) }
+```
+
 ## Limits
 
-The pack is IPv4. Both resolvers refuse an IPv6 answer rather than store a
-destination the datagram and the stream cannot send to, and report through the
-error handler when they do. Neither the datagram nor the TCP stream
-selects an output interface - lwIP's routing table decides - and the datagram
-cannot discover the path maximum transmission unit, so it answers the payload
-limit its config states, or `SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where none is
-stated.
+Neither the datagram nor the TCP stream selects an output interface - lwIP's
+routing table decides - and the datagram cannot discover the path maximum
+transmission unit, so it answers
+[a payload limit for the family it is sending to](index.md#what-becomes-of-an-over-large-record).
 
 ## When it does not work
 

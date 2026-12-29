@@ -5,9 +5,9 @@
 /* Link-time stand-ins for the stack entry points upstream lwIP's address
  * parsers reference but never reach from a parse. ip.c supplies the
  * dual-stack ipaddr_aton alongside ip_input, which dispatches to the two
- * families' input paths; ip6addr_aton looks a zone's interface up by name.
- * No test parses a packet or names a zone, so each stub answers as if the
- * stack were empty. */
+ * families' input paths. No test parses a packet, so each stub answers as if
+ * the stack were empty. The interface lookup a zoned IPv6 literal makes is
+ * reached, and is LwipNetifFake's. */
 
 #include <stddef.h>
 
@@ -29,10 +29,4 @@ err_t ip6_input(struct pbuf* p, struct netif* inp)
     (void) p;
     (void) inp;
     return ERR_IF;
-}
-
-struct netif* netif_find(const char* name)
-{
-    (void) name;
-    return NULL;
 }
