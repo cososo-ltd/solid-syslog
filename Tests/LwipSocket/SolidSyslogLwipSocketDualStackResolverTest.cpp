@@ -49,6 +49,9 @@ static const uint16_t    TEST_PORT            = 6514U;
 static const uint16_t    TEST_ALTERNATE_PORT  = 9999U;
 // clang-format on
 
+// The first lookup reads the host as an address; the second asks for the name.
+#define CHECK_NAME_ASKED_FOR_IN(family) LONGS_EQUAL((family), LwipNetdbFake_HintsFamilyOfCall(1U))
+
 // clang-format off
 TEST_GROUP(SolidSyslogLwipSocketDualStackResolver)
 {
@@ -125,7 +128,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyWithNo
     STRCMP_EQUAL(TEST_HOST, LwipNetdbFake_LastNodename());
     POINTERS_EQUAL(nullptr, LwipNetdbFake_LastServname());
     LONGS_EQUAL(0, LwipNetdbFake_HintsFlagsOfCall(1U));
-    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_UNSPEC);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForAsIpv4OnADeviceWithOnlyAnIpv4Address)
@@ -134,7 +137,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForAsIpv4OnADeviceWithO
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_INET);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForAsIpv6OnADeviceWithOnlyAnIpv6Address)
@@ -143,7 +146,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForAsIpv6OnADeviceWithO
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET6, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_INET6);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyOnADeviceWithAnAddressInBoth)
@@ -153,7 +156,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyOnADev
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_UNSPEC);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, ALinkLocalAddressIsNotAnIpv6AddressToAskFor)
@@ -163,7 +166,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ALinkLocalAddressIsNotAnIpv6Address
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_INET);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AddressNotYetValidIsNotOneToAskFor)
@@ -173,7 +176,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv6AddressNotYetValidIsNotOneToA
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_INET);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, TheIpv6LoopbackIsNotAnAddressToAskFor)
@@ -183,7 +186,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, TheIpv6LoopbackIsNotAnAddressToAskF
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_INET);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, TheIpv4LoopbackIsNotAnAddressToAskFor)
@@ -193,7 +196,7 @@ TEST(SolidSyslogLwipSocketDualStackResolver, TheIpv4LoopbackIsNotAnAddressToAskF
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
-    LONGS_EQUAL(AF_INET6, LwipNetdbFake_HintsFamilyOfCall(1U));
+    CHECK_NAME_ASKED_FOR_IN(AF_INET6);
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, TheInterfacesAreReadUnderTheCoreLock)
