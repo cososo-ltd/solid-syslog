@@ -176,15 +176,14 @@ family, and the datagram and the TCP stream send to whichever they answered
 in. Nothing is wired differently for it, and on a stack built for IPv4 alone
 nothing changes.
 
-- **Which family a name resolves to is lwIP's choice.** The DNS resolver stores
-  the answer lwIP gives it. lwIP asks in the order `LWIP_DNS_ADDRTYPE_DEFAULT`
-  states, which on a stack built for both is an IPv4 address first and an IPv6
-  one only where the name has no IPv4 address, unless your `lwipopts.h` says
-  otherwise. An address given as the host is taken as written.
+- **A name is asked for only in a family the device has an address in**, a
+  link-local or loopback address not counting. With an address in both, or in
+  neither, lwIP asks in the order `LWIP_DNS_ADDRTYPE_DEFAULT` states, which on
+  a stack built for both is an IPv4 address first and an IPv6 one only where
+  the name has no IPv4 address, unless your `lwipopts.h` says otherwise. An
+  address given as the host is taken as written.
 - **One address is tried, not each in turn.** lwIP's lookup answers with one
-  address. A collector whose IPv4 address does not answer is not then tried
-  over IPv6: the send fails as it would to any unreachable collector, and the
-  next resolve makes the same choice.
+  address, and the next resolve makes the same choice.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. The scope travels with the address. A
   zone that names no interface the stack has does not resolve, so a record is

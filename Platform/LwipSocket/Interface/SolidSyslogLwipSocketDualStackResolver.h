@@ -8,10 +8,14 @@
  *
  *  What the resolver does through its vtable is the substance:
  *
- *  - Resolve asks the stack for either family (AF_UNSPEC) and writes the one
- *    address it answers with into the destination SolidSyslogAddress. The
- *    stack looks a name up as IPv4 first, and as IPv6 where that finds
- *    nothing, so a host published in both is reached over IPv4.
+ *  - Resolve writes the one address the stack answers with into the
+ *    destination SolidSyslogAddress. A name is asked for only in a family the
+ *    device has an address in, a link-local or loopback address not counting.
+ *    With an address in both, or in neither, the stack is asked for either
+ *    (AF_UNSPEC), and looks the name up as IPv4 first.
+ *  - The device's addresses are read under lwIP's core lock. Built with
+ *    LWIP_TCPIP_CORE_LOCKING=0 they are not read, and the stack is always
+ *    asked for either family.
  *  - An address given as the host is taken as written, in whichever family it
  *    is. An IPv6 address may carry a zone, as a link-local destination must:
  *    "fe80::1%en0", the zone being the name lwIP gives the interface.

@@ -26,7 +26,10 @@
 #include "SolidSyslogTunables.h"
 #include "lwip/dns.h"
 #include "lwip/err.h"
+#include "lwip/ip4_addr.h"
+#include "lwip/ip6_addr.h"
 #include "lwip/ip_addr.h"
+#include "lwip/netif.h"
 
 const struct SolidSyslogErrorSource SolidSyslogLwipRawDnsResolverErrorSource = {
     "LwipRawDnsResolver",
@@ -35,7 +38,7 @@ const struct SolidSyslogErrorSource SolidSyslogLwipRawDnsResolverErrorSource = {
 
 struct SolidSyslogAddress;
 
-/* Per-resolve parameters carried across the marshal hops. The dns_gethostbyname
+/* Per-resolve parameters carried across the marshal hops. The lookup
  * call runs on the lwIP-owning thread; its immediate return code comes back in
  * Err. The async-completion result is published the same way: DoPublishResult
  * runs on the lwIP thread, copies the resolved address into Destination, and
@@ -65,6 +68,11 @@ static bool LwipRawDnsResolver_Resolve(
 static inline struct SolidSyslogLwipRawDnsResolver* LwipRawDnsResolver_SelfFromBase(struct SolidSyslogResolver* base);
 static inline struct LwipRawDnsResolverCall* LwipRawDnsResolverCallFromContext(void* context);
 static void LwipRawDnsResolver_DoGetHostByName(void* context);
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void);
+#if LWIP_IPV4 && LWIP_IPV6
+static inline bool LwipRawDnsResolver_HasIpv4Address(const struct netif* netif);
+static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif);
+#endif
 static void LwipRawDnsResolver_Publish(struct LwipRawDnsResolverCall* call, const ip_addr_t* answer);
 static void LwipRawDnsResolver_FoundCallback(const char* name, const ip_addr_t* ipaddr, void* arg);
 static bool LwipRawDnsResolver_WaitForCallback(struct SolidSyslogLwipRawDnsResolver* self);
@@ -104,8 +112,8 @@ static bool LwipRawDnsResolver_Resolve(
     self->Done = false;
     self->ResolvedOk = false;
 
-    /* dns_gethostbyname touches lwIP core state, so it must run under the
-     * marshal hop. */
+    /* The lookup touches lwIP core state, so it must run under the marshal
+     * hop. */
     struct LwipRawDnsResolverCall call = {
         .Self = self,
         .Host = host,
@@ -118,8 +126,8 @@ static bool LwipRawDnsResolver_Resolve(
 
     if (call.Err == ERR_OK)
     {
-        /* Synchronous hit: numeric literal, DNS cache, or local hostlist -
-         * dns_gethostbyname wrote ResolvedIp under the marshal hop above and the
+        /* Synchronous hit: an address as written, DNS cache, or local hostlist -
+         * ResolvedIp was written under the marshal hop above and the
          * found_callback never fired, so reading it here (ordered after the
          * marshal returned) is safe and on a single thread. */
         LwipRawDnsResolver_Publish(&call, &self->ResolvedIp);
@@ -159,19 +167,95 @@ static void LwipRawDnsResolver_DoGetHostByName(void* context)
 {
     struct LwipRawDnsResolverCall* call = LwipRawDnsResolverCallFromContext(context);
     struct SolidSyslogLwipRawDnsResolver* self = call->Self;
-    /* A host that is an address is answered by lwIP's own parse, which takes
-     * a zone that names no interface as no zone at all. That host is refused
-     * here, as an argument lwIP should not be given. */
+    /* lwIP's parse takes a zone that names no interface as no zone at all.
+     * That host is refused here, as an argument lwIP should not be given. */
     call->Err = ERR_ARG;
     if (LwipRawZone_IsKnown(call->Host))
     {
-        /* The order the families are asked for is the stack's own,
-         * LWIP_DNS_ADDRTYPE_DEFAULT: where lwIP is built for both and the
-         * option is left alone, an IPv4 address first and an IPv6 one only
-         * where the name has no IPv4 address. */
-        call->Err = dns_gethostbyname(call->Host, &self->ResolvedIp, LwipRawDnsResolver_FoundCallback, self);
+        /* An address is taken as written. */
+        if (ipaddr_aton(call->Host, &self->ResolvedIp) != 0)
+        {
+            call->Err = ERR_OK;
+        }
+        else
+        {
+            call->Err = dns_gethostbyname_addrtype(
+                call->Host,
+                &self->ResolvedIp,
+                LwipRawDnsResolver_FoundCallback,
+                self,
+                LwipRawDnsResolver_AddressTypeToAsk()
+            );
+        }
     }
 }
+
+#if LWIP_IPV4 && LWIP_IPV6
+
+/* The one family the device has an address in. With an address in both, or in
+ * neither, the order is the stack's own, LWIP_DNS_ADDRTYPE_DEFAULT: left
+ * alone, IPv4 first and IPv6 only where the name has no IPv4 address. Runs
+ * under the marshal hop, the interface list being core state. */
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
+{
+    bool hasIpv4 = false;
+    bool hasIpv6 = false;
+    const struct netif* netif = NULL;
+
+    NETIF_FOREACH(netif)
+    {
+        if (LwipRawDnsResolver_HasIpv4Address(netif))
+        {
+            hasIpv4 = true;
+        }
+        if (LwipRawDnsResolver_HasIpv6Address(netif))
+        {
+            hasIpv6 = true;
+        }
+    }
+
+    u8_t type = LWIP_DNS_ADDRTYPE_DEFAULT;
+
+    if (hasIpv4 != hasIpv6)
+    {
+        type = hasIpv4 ? LWIP_DNS_ADDRTYPE_IPV4 : LWIP_DNS_ADDRTYPE_IPV6;
+    }
+
+    return type;
+}
+
+static inline bool LwipRawDnsResolver_HasIpv4Address(const struct netif* netif)
+{
+    const ip4_addr_t* address = netif_ip4_addr(netif);
+
+    return !ip4_addr_isany_val(*address) && !ip4_addr_isloopback(address);
+}
+
+/* An address that leaves the link: valid, and neither link-local nor loopback. */
+static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif)
+{
+    bool found = false;
+
+    for (size_t i = 0; (i < (size_t) LWIP_IPV6_NUM_ADDRESSES) && !found; i++)
+    {
+        const ip6_addr_t* address = netif_ip6_addr(netif, i);
+
+        found = ip6_addr_isvalid(netif_ip6_addr_state(netif, i)) && !ip6_addr_islinklocal(address) &&
+                !ip6_addr_isloopback(address);
+    }
+
+    return found;
+}
+
+#else
+
+/* A stack built for one family has one to ask for. */
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
+{
+    return LWIP_DNS_ADDRTYPE_DEFAULT;
+}
+
+#endif /* LWIP_IPV4 && LWIP_IPV6 */
 
 /* lwIP fires this on the tcpip thread when an async lookup completes. ipaddr is
  * the resolved address, or NULL on failure. Touches no lwIP API, so it needs no
