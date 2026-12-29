@@ -479,8 +479,7 @@ the datagram and the stream each take a socket in that address's family.
   collector's IPv4 address where it has one. An address given as the host is
   taken as written.
 - **One address is tried, not each in turn.** A collector whose first address
-  does not answer is not then tried at its next, and the next resolve makes
-  the same choice.
+  does not answer is not then tried at its next.
 - **A link-local collector cannot be named with a zone.** Zephyr's parser
   takes none, so `fe80::1%eth0` does not resolve.
 - **An address in a family the build does not have fails as a name does.**
