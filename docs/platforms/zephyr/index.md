@@ -478,8 +478,8 @@ the datagram and the stream each take a socket in that address's family.
   the answers and an IPv6 one only where there is no IPv4 one. An address
   given as the host is taken in the family it is written in.
 - **One address is tried, not each in turn.** A collector whose IPv4 address
-  does not answer is not then tried over IPv6. The send fails as it would to
-  any unreachable collector, and the next resolve makes the same choice.
+  does not answer is not then tried over IPv6, and the next resolve makes the
+  same choice.
 - **A link-local collector cannot be named with a zone.** Zephyr's parser
   takes none, so `fe80::1%eth0` does not resolve.
 - **An address in a family the build does not have fails as a name does.**
