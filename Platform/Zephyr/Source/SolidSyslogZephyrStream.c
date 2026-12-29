@@ -60,7 +60,7 @@ static bool ZephyrStream_TakeSocketAndConnect(
     struct SolidSyslogZephyrStream* self,
     const struct SolidSyslogAddress* addr
 );
-static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self);
+static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self, int family);
 static void ZephyrStream_ReportConnectFailureWithErrno(
     struct SolidSyslogZephyrStream* self,
     enum SolidSyslogSeverity severity,
@@ -247,7 +247,7 @@ static bool ZephyrStream_TakeSocketAndConnect(
 )
 {
     bool connected = false;
-    ZephyrStream_TakeSocket(self);
+    ZephyrStream_TakeSocket(self, SolidSyslogZephyrAddress_Family(addr));
     if (ZephyrStream_IsSocketValid(self->Fd))
     {
         connected = ZephyrStream_ConnectOrCloseOnFailure(self, addr);
@@ -259,11 +259,11 @@ static bool ZephyrStream_TakeSocketAndConnect(
     return connected;
 }
 
-/* Non-blocking from the start: the connect reports EINPROGRESS and its wait
- * is bounded, and Read never waits. */
-static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self)
+/* In the destination's family, and non-blocking from the start: the connect
+ * reports EINPROGRESS and its wait is bounded, and Read never waits. */
+static void ZephyrStream_TakeSocket(struct SolidSyslogZephyrStream* self, int family)
 {
-    self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, self->Protocol);
+    self->Fd = zsock_socket(family, NET_SOCK_STREAM, self->Protocol);
     /* Read at once: MISRA 22.10 allows no library call between the function
      * that sets errno and the test of it. */
     int socketErrno = ZephyrStream_IsSocketValid(self->Fd) ? 0 : errno;

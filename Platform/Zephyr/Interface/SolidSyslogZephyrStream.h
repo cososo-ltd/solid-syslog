@@ -8,8 +8,9 @@
  *
  *  What the stream does through its vtable is the substance:
  *
- *  - Open takes a socket, makes it non-blocking, and connects: immediate where
- *    the stack can answer at once, otherwise a bounded wait up to the config's
+ *  - Open takes a socket in the family of the address it is handed, IPv4 or
+ *    IPv6, makes it non-blocking, and connects: immediate where the stack can
+ *    answer at once, otherwise a bounded wait up to the config's
  *    GetConnectTimeoutMs (re-read each attempt, so a runtime-tunable value
  *    applies on the next reconnect), with the deferred result read back
  *    afterwards. Every failure closes the socket and reports which step gave
