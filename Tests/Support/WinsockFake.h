@@ -97,6 +97,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     SOCKET WinsockFake_LastClosedFd(void);
 
     void WinsockFake_SetGetAddrInfoFails(bool fails);
+    /* A lookup whose hints carry any of these flags fails, and one that carries
+     * none of them is answered as it otherwise would be. */
+    void WinsockFake_SetGetAddrInfoRefusesFlags(int flags);
     /* getaddrinfo answers the node read as a literal, and fails for a node that
      * is not one, until a test adds answers of its own. From then it answers
      * those, in the order they were added and whatever the hints ask for. An

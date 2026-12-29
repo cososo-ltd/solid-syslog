@@ -289,9 +289,7 @@ if(SOLIDSYSLOG_WINSOCK)
         WinsockFakeTest.cpp
         SolidSyslogWinsockAddressTest.cpp
         SolidSyslogWinsockResolverTest.cpp
-        SolidSyslogWinsockDualStackResolverTest.cpp
         SolidSyslogWinsockDatagramTest.cpp
-        SolidSyslogWinsockDualStackDatagramTest.cpp
         SolidSyslogWinsockTcpStreamTest.cpp
     )
 endif()

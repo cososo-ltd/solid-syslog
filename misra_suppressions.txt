@@ -134,8 +134,7 @@ misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockAddressStatic.c:57
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsAtomicCounter.c:40
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsFile.c:82
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWindowsMutex.c:42
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:106
-misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockDualStackDatagram.c:128
+misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:114
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:222
 misra-c2012-11.5:Core/Source/SolidSyslogUdpSender.c:314
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:96
@@ -269,7 +268,7 @@ misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsClock.c:25
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsFile.c:35
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsHostname.c:23
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsSysUpTime.c:22
-misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWinsockResolver.c:48
+misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWinsockResolver.c:58
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:113
 
 # D.010 — Rule 20.10: # stringification in SOLIDSYSLOG_STATIC_ASSERT polyfill
@@ -288,8 +287,7 @@ misra-c2012-8.9:Core/Source/SolidSyslogFileBlockDevice.c:27
 # See docs/misra-deviations.md#d013
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:924
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:963
-misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:156
-misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDualStackDatagram.c:175
+misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:161
 misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:617
 misra-c2012-11.5:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:668
 misra-c2012-11.5:Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c:285

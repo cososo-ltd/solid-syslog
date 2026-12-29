@@ -103,6 +103,7 @@ static SOCKET lastClosedFd;
 static char lastAddrString[INET6_ADDRSTRLEN];
 
 static bool getAddrInfoFails;
+static int getAddrInfoRefusedFlags;
 static int getAddrInfoCallCount;
 static char lastGetAddrInfoHostname[WINSOCKFAKE_MAX_HOSTNAME_SIZE];
 static int lastGetAddrInfoSocktype;
@@ -214,6 +215,7 @@ void WinsockFake_Reset(void)
     lastAddrString[0] = '\0';
 
     getAddrInfoFails = false;
+    getAddrInfoRefusedFlags = 0;
     getAddrInfoCallCount = 0;
     lastGetAddrInfoHostname[0] = '\0';
     lastGetAddrInfoSocktype = 0;
@@ -657,6 +659,11 @@ void WinsockFake_SetGetAddrInfoFails(bool fails)
     getAddrInfoFails = fails;
 }
 
+void WinsockFake_SetGetAddrInfoRefusesFlags(int flags)
+{
+    getAddrInfoRefusedFlags = flags;
+}
+
 /* getaddrinfo accessors */
 
 int WinsockFake_GetAddrInfoCallCount(void)
@@ -966,7 +973,7 @@ WinsockFake_getaddrinfo(const char* node, const char* service, const struct addr
     lastGetAddrInfoFamily = hints ? hints->ai_family : 0;
     lastGetAddrInfoFlags = hints ? hints->ai_flags : 0;
     SafeString_Copy(lastGetAddrInfoHostname, sizeof(lastGetAddrInfoHostname), node ? node : "");
-    if (getAddrInfoFails)
+    if (getAddrInfoFails || ((lastGetAddrInfoFlags & getAddrInfoRefusedFlags) != 0))
     {
         return EAI_FAIL;
     }
