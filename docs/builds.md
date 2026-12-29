@@ -354,6 +354,15 @@ it under QEMU. `bdd-zephyr-norflash-syslogng` runs the store's again, with the
 store directly on a flash. `Bdd/Targets/Zephyr/README.md` has the command that
 runs the pair.
 
+The same application builds with IPv6 beside IPv4, from an extra
+configuration file that gives the machine an address in each family. The
+pack's classes are the same ones. `bdd-zephyr-syslogng-dualstack` runs it:
+
+```bash
+west build -b mps2/an385 -d build/zephyr-mps2-an385-dualstack Bdd/Targets/Zephyr \
+    -- -DEXTRA_CONF_FILE=boards/mps2_an385-dualstack.conf
+```
+
 A second application, `Bdd/Targets/ZephyrLogger`, wires nothing: its `prj.conf`
 turns on the logger the Zephyr pack creates. It is built the same way, into a
 directory of its own:

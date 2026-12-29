@@ -627,6 +627,66 @@ services:
       - BDD_TARGET_HOSTNAME=zephyr-bdd-target
     command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls or @isolated_caller)' Bdd/features/
 
+  # The Zephyr pair with Zephyr built for IPv4 and IPv6, by naming the board's
+  # dual-stack configuration file to the build. The pair's network has IPv6,
+  # which gives the shared namespace the loopback address QEMU's user network
+  # sends the guest's IPv6 traffic to, and the collector's IPv6 listeners
+  # somewhere to bind. The lane runs everything behave-zephyr does, which
+  # shows an IPv4 collector is still reached by name, and the @ipv6
+  # scenarios, which only it can.
+  syslog-ng-zephyr-dualstack:
+    image: balabit/syslog-ng@sha256:728cc5b63b9044ad5f18062bac73fd5c30bb7ad256c2aa12799d924d4f6f1e72 # 4.8.2
+    volumes:
+      - ../Bdd/syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf
+      - ../Bdd/syslog-ng/tls:/etc/syslog-ng/tls:ro
+      - bdd-output-zephyr-dualstack:/var/log/syslog-ng
+      - syslog-ng-ctl-zephyr-dualstack:/var/lib/syslog-ng
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        syslog-ng -F &
+        pid=$$!
+        deadline=$$((SECONDS + 30))
+        while [ ! -S /var/lib/syslog-ng/syslog-ng.ctl ]; do
+          kill -0 "$$pid" 2>/dev/null || { echo "syslog-ng exited unexpectedly"; exit 1; }
+          [ "$$SECONDS" -ge "$$deadline" ] && { echo "Timed out waiting for syslog-ng control socket"; kill "$$pid" 2>/dev/null; exit 1; }
+          sleep 0.1
+        done
+        chmod 0777 /var/lib/syslog-ng/syslog-ng.ctl
+        wait
+    networks:
+      zephyr-dualstack:
+        aliases:
+          - syslog-ng
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/lib/syslog-ng/syslog-ng.ctl"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  behave-zephyr-dualstack:
+    # The Zephyr image carries qemu-system-arm + python3 + behave.
+    image: ghcr.io/cososo-ltd/zephyr@sha256:3855b60e55b0ae7abc8238a8ef37a7da1985809e45bf88d190998be9f9eddc44 # sha-2342bfe
+    user: "0"
+    volumes:
+      - ..:/workspaces/SolidSyslog
+      - bdd-output-zephyr-dualstack:/workspaces/SolidSyslog/Bdd/output
+      - syslog-ng-ctl-zephyr-dualstack:/var/lib/syslog-ng
+    working_dir: /workspaces/SolidSyslog
+    network_mode: service:syslog-ng-zephyr-dualstack
+    depends_on:
+      syslog-ng-zephyr-dualstack:
+        condition: service_healthy
+    environment:
+      # The harness drives every image for the board the same way, so only
+      # the binary path differs.
+      - BDD_TARGET=mps2-an385
+      - BDD_ADDRESSING=dual-stack
+      - EXAMPLE_BINARY=build/zephyr-mps2-an385-dualstack/zephyr/zephyr.elf
+      - BDD_TARGET_SET_TIME=1
+      - BDD_TARGET_HOSTNAME=zephyr-bdd-target
+    command: behave --junit --junit-directory Bdd/junit --tags='not @wip and not @no_rtc and not @host_store and not @host_buffer and not @passthrough and not @cipher and (@udp or @tcp or @tls or @mtls or @isolated_caller or @ipv6)' Bdd/features/
+
   # The same image beside the same syslog-ng, with its store directly on a
   # NOR flash and no filesystem. The image keeps its store wherever the path
   # it is given says, so the runner names the path and takes, of the other
@@ -790,6 +850,7 @@ volumes:
   bdd-output-cmsis-lwip-wolfssl:
   bdd-output-cmsis-lwip-norflash:
   bdd-output-zephyr:
+  bdd-output-zephyr-dualstack:
   syslog-ng-ctl-linux:
   syslog-ng-ctl-linux-dualstack:
   syslog-ng-ctl-freertos:
@@ -800,6 +861,7 @@ volumes:
   syslog-ng-ctl-cmsis-lwip-wolfssl:
   syslog-ng-ctl-cmsis-lwip-norflash:
   syslog-ng-ctl-zephyr:
+  syslog-ng-ctl-zephyr-dualstack:
 
 networks:
   linux:
@@ -815,3 +877,5 @@ networks:
   cmsis-lwip-wolfssl:
   cmsis-lwip-norflash:
   zephyr:
+  zephyr-dualstack:
+    enable_ipv6: true
