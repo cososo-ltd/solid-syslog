@@ -27,7 +27,6 @@ void BddTargetWindowsCommandLine_Parse(int argc, char* argv[], struct BddTargetW
     options->Msg = NULL;
     options->AppName = NULL;
     options->Store = "null";
-    options->Addressing = "ipv4";
     options->ErrorsFatal = "1";
     BddTargetStoreSettings_Reset();
 
@@ -64,10 +63,6 @@ void BddTargetWindowsCommandLine_Parse(int argc, char* argv[], struct BddTargetW
         else if (((i + 1) < argc) && (strcmp(argv[i], "--store") == 0))
         {
             options->Store = argv[++i];
-        }
-        else if (((i + 1) < argc) && (strcmp(argv[i], "--addressing") == 0))
-        {
-            options->Addressing = argv[++i];
         }
         else if (((i + 1) < argc) && IsStoreOption(argv[i]) &&
                  BddTargetStoreSettings_SetByName(argv[i] + STORE_OPTION_PREFIX_LENGTH, argv[i + 1]))

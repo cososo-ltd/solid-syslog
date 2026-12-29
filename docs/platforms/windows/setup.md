@@ -52,22 +52,10 @@ instead. Tear down in reverse order, before `WSACleanup`.
 
 ## A collector on an IPv6 network
 
-The wiring above reaches an IPv4 collector. Where the collector may have an
-IPv6 address, create the resolver with
-`SolidSyslogWinsockDualStackResolver_Create` and, for UDP, the datagram with
-`SolidSyslogWinsockDualStackDatagram_Create`. The address and the TCP stream
-are the ones above. Nothing else changes: the host your endpoint callback
-gives is a name, an IPv4 address or an IPv6 one.
-
-```c
-struct SolidSyslogResolver* resolver = SolidSyslogWinsockDualStackResolver_Create();
-struct SolidSyslogDatagram* datagram = SolidSyslogWinsockDualStackDatagram_Create();
-```
-
-Wire the two together. The IPv4 datagram sends only to an IPv4 address, so
-beside the dual-stack resolver it fails every send to an IPv6 collector.
-[Which family is used](index.md#a-collector-on-an-ipv6-network-is-reached-by-the-dual-stack-classes)
-has what the pair does with a collector that has both.
+Nothing more is wired for one. The host your endpoint callback gives is a name,
+an IPv4 address or an IPv6 one, and
+[which family is used](index.md#the-collector-may-be-on-an-ipv4-or-an-ipv6-network)
+has what the resolver does with a collector that has both.
 
 ## The callbacks
 

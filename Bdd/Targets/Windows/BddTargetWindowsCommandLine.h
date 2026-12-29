@@ -15,7 +15,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         const char* Msg;
         const char* AppName; /* --app-name (NULL: derive from argv[0]) */
         const char* Store; /* "null" (default) | "file" - block-store backend */
-        const char* Addressing; /* "ipv4" (default) | "dual-stack" - the latter reaches either address family */
         const char* ErrorsFatal; /* --errors-fatal 1|0 - whether an ERROR ends the target */
     };
 
@@ -29,7 +28,6 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          --transport udp|tcp|tls|mtls    (default: udp)
          --app-name X                    (default: derive from argv[0])
          --store null|file               (default: null)
-         --addressing ipv4|dual-stack    (default: ipv4)
          --errors-fatal 1|0              (default: 1 - an ERROR ends the target)
        The store options (--max-blocks, --max-block-size, --discard-policy,
        --security-policy, --capacity-threshold, --halt-exit, --no-sd) go to

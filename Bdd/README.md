@@ -141,7 +141,7 @@ is in
 | `bdd-zephyr-norflash-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-norflash` (the `@store` scenarios only) |
 | `bdd-zephyr-logger-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-logger`, `behave-zephyr-logger-files` and `behave-zephyr-logger-flash` in turn |
 | `bdd-zephyr-native-sim-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-native-sim`, `behave-zephyr-native-sim-files` and `behave-zephyr-native-sim-flash` in turn |
-| `bdd-windows-openssl-otel` | runner-direct (no compose); spawns `otelcol-contrib.exe` directly, and runs behave twice: every Windows-eligible feature, then `ipv6_collector.feature` under `--addressing dual-stack` |
+| `bdd-windows-openssl-otel` | runner-direct (no compose); spawns `otelcol-contrib.exe` directly, and runs every Windows-eligible feature, the `@ipv6` scenarios included |
 
 Each QEMU job depends on its cross-build job (`build-freertos-plustcp-mbedtls-plusfat`,
 `build-freertos-lwipraw-mbedtls-fatfs`, `build-cmsisrtos-lwipsocket-mbedtls-littlefs`,

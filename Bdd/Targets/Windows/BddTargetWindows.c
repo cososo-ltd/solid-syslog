@@ -41,8 +41,6 @@
 #include "SolidSyslogWindowsSysUpTime.h"
 #include "SolidSyslogWinsockAddress.h"
 #include "SolidSyslogWinsockDatagram.h"
-#include "SolidSyslogWinsockDualStackDatagram.h"
-#include "SolidSyslogWinsockDualStackResolver.h"
 #include "SolidSyslogWinsockResolver.h"
 #include "SolidSyslogWinsockTcpStream.h"
 
@@ -62,12 +60,9 @@ enum
 };
 
 /* Where the collector is until a scenario moves it: on this machine, at the
-   port BddTargetMessageSettings starts with. Under IPv4 addressing it is named
-   by address. Under dual-stack addressing it is named, by a name that has an
-   address in both families, so the records that reach the IPv4 listeners show
-   the resolver preferring IPv4 where the lookup offers both. */
-static const char* const IPV4_COLLECTOR_HOST = "127.0.0.1";
-static const char* const DUAL_STACK_COLLECTOR_HOST = "localhost";
+   port BddTargetMessageSettings starts with. It is named by address, so a run
+   on a machine with no network up does not wait on a lookup. */
+static const char* const COLLECTOR_HOST = "127.0.0.1";
 
 /* Store-and-forward backing files. Relative to the working directory; the BDD
    harness runs from the project root and Bdd/output is already a writable
@@ -90,9 +85,6 @@ static struct SolidSyslogDatagram* udpDatagram;
 static struct SolidSyslogAddress* udpAddress;
 static struct SolidSyslogSender* udpSender;
 static struct SolidSyslogSender* switchingSender;
-/* Which resolver and datagram CreateSender wired, so DestroySender releases
-   the same ones. */
-static bool dualStack;
 
 /* Block-store backing - created in CreateStore, released in DestroyStore. */
 static struct SolidSyslogFile* storeFile;
@@ -156,22 +148,13 @@ static void OnThresholdCrossed(void* context)
     }
 }
 
-static bool IsDualStack(const struct BddTargetWindowsOptions* options)
-{
-    return strcmp(options->Addressing, "dual-stack") == 0;
-}
-
-/* Under dual-stack addressing the resolver answers in either address family
-   and the datagram sends to either; the address and the TCP stream are the
-   same classes both ways, since they serve both families already. */
 static struct SolidSyslogSender* CreateSender(const struct BddTargetWindowsOptions* options)
 {
     bool mtlsModeActive = (strcmp(options->Transport, "mtls") == 0);
 
-    dualStack = IsDualStack(options);
-    resolver = dualStack ? SolidSyslogWinsockDualStackResolver_Create() : SolidSyslogWinsockResolver_Create();
+    resolver = SolidSyslogWinsockResolver_Create();
 
-    udpDatagram = dualStack ? SolidSyslogWinsockDualStackDatagram_Create() : SolidSyslogWinsockDatagram_Create();
+    udpDatagram = SolidSyslogWinsockDatagram_Create();
     udpAddress = SolidSyslogWinsockAddress_Create();
     static struct SolidSyslogUdpSenderConfig udpConfig = {0};
     udpConfig.Resolver = resolver;
@@ -217,16 +200,8 @@ static void DestroySender(void)
     SolidSyslogWinsockTcpStream_Destroy(plainTcpStream);
     SolidSyslogUdpSender_Destroy(udpSender);
     SolidSyslogWinsockAddress_Destroy(udpAddress);
-    if (dualStack)
-    {
-        SolidSyslogWinsockDualStackDatagram_Destroy(udpDatagram);
-        SolidSyslogWinsockDualStackResolver_Destroy(resolver);
-    }
-    else
-    {
-        SolidSyslogWinsockDatagram_Destroy(udpDatagram);
-        SolidSyslogWinsockResolver_Destroy(resolver);
-    }
+    SolidSyslogWinsockDatagram_Destroy(udpDatagram);
+    SolidSyslogWinsockResolver_Destroy(resolver);
 }
 
 static struct SolidSyslogSecurityPolicy* CreateSecurityPolicy(void)
@@ -370,7 +345,7 @@ int BddTargetWindows_Run(int argc, char* argv[])
 
     struct BddTargetWindowsOptions options;
     BddTargetWindowsCommandLine_Parse(argc, argv, &options);
-    BddTargetMessageSettings_Reset(IsDualStack(&options) ? DUAL_STACK_COLLECTOR_HOST : IPV4_COLLECTOR_HOST);
+    BddTargetMessageSettings_Reset(COLLECTOR_HOST);
 
     /* Before the store is created, so a scenario expecting an ERROR from its
        Create can say so - a `set` at the prompt arrives too late for that. */

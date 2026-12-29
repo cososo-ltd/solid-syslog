@@ -154,7 +154,7 @@ OTELCOL_TCP_PORTS = tuple(
     int(port) for port in (os.environ.get("OTELCOL_TCP_PORTS") or "5514,6514,6515").split(",")
 )
 # The TCP ports of its IPv6 listeners, which a run reaches only where
-# BDD_ADDRESSING=dual-stack has its target wired to.
+# BDD_ADDRESSING=dual-stack says the @ipv6 scenarios are to run.
 OTELCOL_IPV6_TCP_PORTS = (5516, 6526)
 
 

@@ -60,8 +60,7 @@ fault-finding tips.
 | Zephyr, with the logger its Kconfig wires | `behave-zephyr-logger` - the application in `Bdd/Targets/ZephyrLogger`, running the `@kconfig_logger` scenarios and no others | `syslog-ng-zephyr` |
 | Zephyr, with the store that logger's Kconfig wires | `behave-zephyr-logger-files` and `behave-zephyr-logger-flash` - the same application built with a store in files and with one on a flash partition, each running the `@kconfig_logger_store` scenarios of its own policy, and the `@kconfig_logger_tls` scenarios over TLS on the first and mutual TLS on the second, and no others | `syslog-ng-zephyr` |
 | Zephyr on `native_sim`, with the logger its Kconfig wires | `behave-zephyr-native-sim`, `behave-zephyr-native-sim-files` and `behave-zephyr-native-sim-flash` - the same application's three builds for Zephyr's `native_sim` board, each a program of the Behave container running the scenarios its build for the emulated board runs | `syslog-ng-zephyr` |
-| Windows | `behave` on the runner | `otelcol-contrib` (no compose; runner-direct) |
-| Windows, dual-stack addressing | `behave` on the runner again, for `ipv6_collector.feature` alone - the same binary with `--addressing dual-stack`, which the `BDD_ADDRESSING` env var selects | The same `otelcol-contrib`, at its listeners on the IPv6 loopback address |
+| Windows | `behave` on the runner. `BDD_ADDRESSING=dual-stack`, which CI sets, adds the `@ipv6` scenarios | `otelcol-contrib` (no compose; runner-direct), which also listens on the IPv6 loopback address |
 | VxWorks 6.4 | `behave` natively on the development machine, driving QEMU on a build machine through the VxWorks 6.4 runner (`Bdd/Targets/VxWorks64/Run-VxWorks64Bdd.ps1`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | FreeRTOS (lwIP Raw API) on the NUCLEO-F767ZI | `behave` natively on the development machine, driving the board over its serial port and resetting it through its debug probe (`Bdd/Targets/Boards/NucleoF767zi/Run-NucleoF767ziBdd.ps1 -Target lwip`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI | The same, with `-Target cmsis` | The same |
@@ -215,7 +214,7 @@ Rollout markers are also used (temporary; remove once the scenario passes):
 | Tag | Meaning |
 | --- | --- |
 | `@wip` | Skip everywhere - work in progress. Not currently in use on any scenario. |
-| `@windows_wip` | Skip on Windows only - should work but not yet verified. Currently on one scenario in `udp_mtu.feature`. |
+| `@windows_wip` | Skip on Windows only - should work but not yet verified. Currently on the oversize scenario in `udp_mtu.feature` and its IPv6 twin in `ipv6_collector.feature`. |
 | `@vxworks64wip` | Skip on the VxWorks 6.4 target only - the scenario needs a capability that target does not have yet, and loses the tag when the story that adds it lands. |
 | `@nucleof767ziwip` | Skip on the NUCLEO-F767ZI only - the scenario needs a capability the board does not have yet, and loses the tag when the story that adds it lands. Not currently in use on any scenario. |
 
@@ -312,18 +311,13 @@ cmake --build --preset msvc-tunable-override --target SolidSyslogBddTarget
 #    and [::1]:5516 udp+tcp, 6526 tls)
 ./Bdd/otel/bin/otelcol-contrib.exe --config=Bdd/otel/config.yaml &
 
-# 5. Run the Windows-eligible scenarios
-EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
-RECEIVED_LOG=Bdd/output/received.jsonl \
-ORACLE_FORMAT=otel-jsonl \
-behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown and not @application_sd' Bdd/features/
-
-# 6. Run the IPv6 feature, which step 5 skipped, over the dual-stack wiring
+# 5. Run the Windows-eligible scenarios. BDD_ADDRESSING=dual-stack adds the
+#    @ipv6 ones; leave it out on a machine whose loopback has no IPv6
 BDD_ADDRESSING=dual-stack \
 EXAMPLE_BINARY=build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe \
 RECEIVED_LOG=Bdd/output/received.jsonl \
 ORACLE_FORMAT=otel-jsonl \
-behave --tags='not @wip and not @windows_wip' Bdd/features/ipv6_collector.feature
+behave --tags='not @wip and not @windows_wip and not @no_rtc and not @passthrough and not @isolated_caller and not @channel_loss and not @collector_unknown and not @application_sd' Bdd/features/
 ```
 
 If port 5514 is busy, stop the dev-container's syslog-ng:
