@@ -29,11 +29,11 @@
  *    so the caller's unresolved-host error path runs.
  *
  *  The answer is stored in whichever family lwIP gives it. On a stack built for
- *  both, a name is asked for only in a family the device has an address in, a
- *  link-local or loopback address not counting. With an address in both, or in
- *  neither, the order is the stack's LWIP_DNS_ADDRTYPE_DEFAULT: left at lwIP's
- *  default, an IPv4 address, and an IPv6 one only where the name has no IPv4
- *  address.
+ *  both, a name is asked for only in a family the device has an address in, an
+ *  IPv6 link-local address or a loopback address not counting. With an address
+ *  in both, or in neither, the order is the stack's LWIP_DNS_ADDRTYPE_DEFAULT:
+ *  left at lwIP's default, an IPv4 address, and an IPv6 one only where the name
+ *  has no IPv4 address.
  *
  *  An IPv6 literal that names its zone, "fe80::1%en0", carries the interface's
  *  index with it. One whose zone names no interface the stack has fails the

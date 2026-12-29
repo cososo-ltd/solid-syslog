@@ -10,9 +10,9 @@
  *
  *  - Resolve writes the one address the stack answers with into the
  *    destination SolidSyslogAddress. A name is asked for only in a family the
- *    device has an address in, a link-local or loopback address not counting.
- *    With an address in both, or in neither, the stack is asked for either
- *    (AF_UNSPEC), and looks the name up as IPv4 first.
+ *    device has an address in, an IPv6 link-local address or a loopback
+ *    address not counting. With an address in both, or in neither, the stack
+ *    is asked for either (AF_UNSPEC), and looks the name up as IPv4 first.
  *  - The device's addresses are read under lwIP's core lock. Built with
  *    LWIP_TCPIP_CORE_LOCKING=0 they are not read, and the stack is always
  *    asked for either family.
