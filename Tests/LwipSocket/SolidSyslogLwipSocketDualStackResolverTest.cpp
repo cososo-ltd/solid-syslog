@@ -91,14 +91,32 @@ TEST(SolidSyslogLwipSocketDualStackResolver, CreateReturnsNonNull)
     CHECK(resolver != nullptr);
 }
 
-TEST(SolidSyslogLwipSocketDualStackResolver, ResolveAsksForEitherFamilyByNameWithNoServiceName)
+TEST(SolidSyslogLwipSocketDualStackResolver, TheHostIsFirstReadAsAnAddressInEitherFamily)
 {
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
+    LONGS_EQUAL(AI_NUMERICHOST, LwipNetdbFake_HintsFlagsOfCall(0U));
+    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(0U));
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, AnAddressGivenAsTheHostIsNotLookedUpAsAName)
+{
+    LwipNetdbFake_SetNumericHostReturn(0);
+
+    CHECK_TRUE(Resolve(TEST_IPV4, TEST_PORT));
+
     LONGS_EQUAL(1U, LwipNetdbFake_GetAddrInfoCallCount());
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyWithNoServiceName)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(2U, LwipNetdbFake_GetAddrInfoCallCount());
     STRCMP_EQUAL(TEST_HOST, LwipNetdbFake_LastNodename());
     POINTERS_EQUAL(nullptr, LwipNetdbFake_LastServname());
-    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_LastHintsFamily());
+    LONGS_EQUAL(0, LwipNetdbFake_HintsFlagsOfCall(1U));
+    LONGS_EQUAL(AF_UNSPEC, LwipNetdbFake_HintsFamilyOfCall(1U));
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, AnIpv4AnswerIsWrittenAsAnIpv4Endpoint)

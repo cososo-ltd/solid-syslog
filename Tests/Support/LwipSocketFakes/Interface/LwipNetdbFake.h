@@ -29,8 +29,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * non-zero value is returned with no result, as upstream does. */
     void LwipNetdbFake_SetReturn(int value);
 
+    /* The value a lookup asking for an address as written (AI_NUMERICHOST)
+     * returns. Defaults to EAI_NONAME: the host is a name. */
+    void LwipNetdbFake_SetNumericHostReturn(int value);
+
     /* lwip_getaddrinfo spy. */
     unsigned LwipNetdbFake_GetAddrInfoCallCount(void);
+    /* The hints of one call, counted from 0. */
+    int LwipNetdbFake_HintsFamilyOfCall(unsigned call);
+    int LwipNetdbFake_HintsFlagsOfCall(unsigned call);
     const char* LwipNetdbFake_LastNodename(void);
     const char* LwipNetdbFake_LastServname(void);
     int LwipNetdbFake_LastHintsFamily(void);

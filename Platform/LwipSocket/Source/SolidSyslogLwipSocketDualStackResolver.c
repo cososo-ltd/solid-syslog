@@ -44,6 +44,8 @@ static bool LwipSocketDualStackResolver_Resolve(
     uint16_t port,
     struct SolidSyslogAddress* result
 );
+static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer);
+static bool LwipSocketDualStackResolver_GetAddrInfo(const char* host, int family, int flags, struct addrinfo** answer);
 static bool LwipSocketDualStackResolver_Store(
     const struct addrinfo* answer,
     uint16_t port,
@@ -76,17 +78,12 @@ static bool LwipSocketDualStackResolver_Resolve(
      * for as a service name. */
     (void) transport;
 
-    /* Either family. The stack takes an address as written, and looks a name
-     * up as IPv4 before IPv6, so it answers with the one address to use. */
-    struct addrinfo hints = {0};
-    hints.ai_family = AF_UNSPEC;
-
     struct addrinfo* answer = NULL;
     bool resolved = false;
 
     /* A failed lookup may answer later, and is left to the sender's delivery
      * reporting. */
-    if (lwip_getaddrinfo(host, NULL, &hints, &answer) == GETADDRINFO_SUCCESS)
+    if (LwipSocketDualStackResolver_LookUp(host, &answer))
     {
         resolved = LwipSocketDualStackResolver_Store(answer, port, result);
         /* Freed on both paths: the answer comes out of a fixed pool, so a
@@ -95,6 +92,28 @@ static bool LwipSocketDualStackResolver_Resolve(
     }
 
     return resolved;
+}
+
+/* An address is taken as written. A name gets the one answer the stack gives. */
+static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer)
+{
+    bool found = LwipSocketDualStackResolver_GetAddrInfo(host, AF_UNSPEC, AI_NUMERICHOST, answer);
+
+    if (!found)
+    {
+        found = LwipSocketDualStackResolver_GetAddrInfo(host, AF_UNSPEC, 0, answer);
+    }
+
+    return found;
+}
+
+static bool LwipSocketDualStackResolver_GetAddrInfo(const char* host, int family, int flags, struct addrinfo** answer)
+{
+    struct addrinfo hints = {0};
+    hints.ai_family = family;
+    hints.ai_flags = flags;
+
+    return lwip_getaddrinfo(host, NULL, &hints, answer) == GETADDRINFO_SUCCESS;
 }
 
 static bool LwipSocketDualStackResolver_Store(
