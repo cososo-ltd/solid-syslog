@@ -279,7 +279,7 @@ TEST(SolidSyslogWinsockResolver, AnIpv6AnswerKeepsTheZoneItsLiteralNamed)
     LONGS_EQUAL(TEST_ZONE, Ipv6Result()->sin6_scope_id);
 }
 
-TEST(SolidSyslogWinsockResolver, Ipv4IsPreferredWhenItIsAnsweredFirst)
+TEST(SolidSyslogWinsockResolver, AnIpv4AnswerIsTakenWhenItIsAnsweredFirst)
 {
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
@@ -287,12 +287,12 @@ TEST(SolidSyslogWinsockResolver, Ipv4IsPreferredWhenItIsAnsweredFirst)
     STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
 }
 
-TEST(SolidSyslogWinsockResolver, Ipv4IsPreferredWhenItIsAnsweredAfterIpv6)
+TEST(SolidSyslogWinsockResolver, AnIpv6AnswerIsTakenWhenItIsAnsweredFirst)
 {
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
     Resolve();
-    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
 }
 
 TEST(SolidSyslogWinsockResolver, TheFirstOfSeveralIpv4AnswersIsTaken)
@@ -307,6 +307,14 @@ TEST(SolidSyslogWinsockResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
 {
     WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    Resolve();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyIsPassedOverForOneThatFollows)
+{
+    WinsockFake_AddGetAddrInfoAnswerOfFamily(AF_IPX);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     Resolve();
     STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
 }
