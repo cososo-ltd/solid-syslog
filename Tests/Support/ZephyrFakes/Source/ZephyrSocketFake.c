@@ -15,7 +15,8 @@ enum
     SOCKET_FAKE_DEFAULT_DESCRIPTOR = 3,
     SOCKET_FAKE_NO_DESCRIPTOR = -1,
     SOCKET_FAKE_PAYLOAD_CAPACITY = 2048,
-    SOCKET_FAKE_OPTION_CAPACITY = 16
+    SOCKET_FAKE_OPTION_CAPACITY = 16,
+    SOCKET_FAKE_ANSWER_CAPACITY = 4
 };
 
 static int socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -36,8 +37,10 @@ static net_socklen_t socketFakeSendToAddressLength;
 static unsigned socketFakeCloseCount;
 static int socketFakeClosedSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 
-static struct net_sockaddr_in socketFakeAnswerAddress;
-static struct zsock_addrinfo socketFakeAnswer;
+/* Wide enough for an answer of either family. */
+static struct net_sockaddr_in6 socketFakeAnswerAddresses[SOCKET_FAKE_ANSWER_CAPACITY];
+static struct zsock_addrinfo socketFakeAnswers[SOCKET_FAKE_ANSWER_CAPACITY];
+static size_t socketFakeAnswerCount;
 static uint32_t socketFakeLookupResult;
 static int socketFakeLookupFamily = NET_AF_INET;
 static int socketFakeLookupReturn;
@@ -126,6 +129,9 @@ static int socketFakeSendAllFlags;
 static int64_t socketFakeSendAllTimeoutMs;
 static bool socketFakeSendAllAskedHowMuchWasSent;
 
+static void SocketFake_AddAnswer(int family, const void* address, size_t size);
+static void SocketFake_AddDefaultAnswer(void);
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -146,6 +152,9 @@ void ZephyrSocketFake_Reset(void)
     socketFakeLookupResult = 0;
     socketFakeLookupFamily = NET_AF_INET;
     socketFakeLookupReturn = 0;
+    (void) memset(socketFakeAnswerAddresses, 0, sizeof(socketFakeAnswerAddresses));
+    (void) memset(socketFakeAnswers, 0, sizeof(socketFakeAnswers));
+    socketFakeAnswerCount = 0;
     socketFakeGetAddrInfoCount = 0;
     socketFakeHost = NULL;
     socketFakeService = NULL;
@@ -220,6 +229,43 @@ void ZephyrSocketFake_SetLookupReturn(int value)
     socketFakeLookupReturn = value;
 }
 
+void ZephyrSocketFake_AddLookupIpv4Answer(uint32_t address)
+{
+    struct net_sockaddr_in sin = {0};
+    sin.sin_family = NET_AF_INET;
+    sin.sin_addr.s_addr = net_htonl(address);
+    SocketFake_AddAnswer(NET_AF_INET, &sin, sizeof(sin));
+}
+
+void ZephyrSocketFake_AddLookupIpv6Answer(const uint8_t* address, uint8_t scope)
+{
+    struct net_sockaddr_in6 sin6 = {0};
+    sin6.sin6_family = NET_AF_INET6;
+    (void) memcpy(sin6.sin6_addr.s6_addr, address, sizeof(sin6.sin6_addr.s6_addr));
+    sin6.sin6_scope_id = scope;
+    SocketFake_AddAnswer(NET_AF_INET6, &sin6, sizeof(sin6));
+}
+
+/* Chained in the order added, as a lookup's answers are. One past the
+ * capacity is dropped: a test that needs more raises the capacity. */
+static void SocketFake_AddAnswer(int family, const void* address, size_t size)
+{
+    if (socketFakeAnswerCount < (size_t) SOCKET_FAKE_ANSWER_CAPACITY)
+    {
+        struct zsock_addrinfo* answer = &socketFakeAnswers[socketFakeAnswerCount];
+        (void) memcpy(&socketFakeAnswerAddresses[socketFakeAnswerCount], address, size);
+        answer->ai_next = NULL;
+        answer->ai_family = family;
+        answer->ai_addrlen = (net_socklen_t) size;
+        answer->ai_addr = (struct net_sockaddr*) &socketFakeAnswerAddresses[socketFakeAnswerCount];
+        if (socketFakeAnswerCount > 0U)
+        {
+            socketFakeAnswers[socketFakeAnswerCount - 1U].ai_next = answer;
+        }
+        socketFakeAnswerCount++;
+    }
+}
+
 unsigned ZephyrSocketFake_GetAddrInfoCallCount(void)
 {
     return socketFakeGetAddrInfoCount;
@@ -281,16 +327,23 @@ int zsock_getaddrinfo(
     *res = NULL;
     if (socketFakeLookupReturn == 0)
     {
-        socketFakeAnswerAddress.sin_family = (net_sa_family_t) socketFakeLookupFamily;
-        socketFakeAnswerAddress.sin_port = 0;
-        socketFakeAnswerAddress.sin_addr.s_addr = net_htonl(socketFakeLookupResult);
-        socketFakeAnswer.ai_next = NULL;
-        socketFakeAnswer.ai_family = socketFakeLookupFamily;
-        socketFakeAnswer.ai_addrlen = sizeof(socketFakeAnswerAddress);
-        socketFakeAnswer.ai_addr = (struct net_sockaddr*) &socketFakeAnswerAddress;
-        *res = &socketFakeAnswer;
+        if (socketFakeAnswerCount == 0U)
+        {
+            SocketFake_AddDefaultAnswer();
+        }
+        *res = &socketFakeAnswers[0];
     }
     return socketFakeLookupReturn;
+}
+
+/* The one IPv4 answer a test that added none is given, stamped with whatever
+ * family it set. */
+static void SocketFake_AddDefaultAnswer(void)
+{
+    struct net_sockaddr_in sin = {0};
+    sin.sin_family = (net_sa_family_t) socketFakeLookupFamily;
+    sin.sin_addr.s_addr = net_htonl(socketFakeLookupResult);
+    SocketFake_AddAnswer(socketFakeLookupFamily, &sin, sizeof(sin));
 }
 
 void zsock_freeaddrinfo(struct zsock_addrinfo* ai)

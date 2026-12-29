@@ -30,9 +30,14 @@ using namespace CososoTesting;
 static const char* const TEST_HOST            = "collector.example.test";
 static const char* const TEST_ALTERNATE_HOST  = "elsewhere.example.test";
 static const uint32_t    TEST_IPV4_HOST_ORDER = 0xC000020AU;
+static const uint32_t    TEST_OTHER_IPV4      = 0xC6336407U;
+static const uint8_t     TEST_IPV6[16]        = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0A};
+static const uint8_t     TEST_OTHER_IPV6[16]  = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0B};
+static const uint8_t     TEST_NO_SCOPE        = 0U;
+static const uint8_t     TEST_SCOPE           = 3U;
 static const uint16_t    TEST_PORT            = 6514U;
 static const uint16_t    TEST_ALTERNATE_PORT  = 9999U;
-static const int         TEST_OTHER_FAMILY    = NET_AF_INET + 1;
+static const int         TEST_OTHER_FAMILY    = NET_AF_INET6 + 1;
 // clang-format on
 
 // clang-format off
@@ -66,9 +71,17 @@ TEST_GROUP(SolidSyslogZephyrResolver)
     {
         return net_sin(SolidSyslogZephyrAddress_AsConstSockaddr(result));
     }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
+    const struct net_sockaddr_in6* Result6() const
+    {
+        return SolidSyslogZephyrAddress_AsConstSockaddrIn6(result);
+    }
 };
 
 // clang-format on
+
+#define CHECK_IPV6_STORED(expected) MEMCMP_EQUAL((expected), Result6()->sin6_addr.s6_addr, sizeof(expected))
 
 TEST(SolidSyslogZephyrResolver, ResolveWritesTheResolvedIpv4Endpoint)
 {
@@ -81,14 +94,20 @@ TEST(SolidSyslogZephyrResolver, ResolveWritesTheResolvedIpv4Endpoint)
     LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
 }
 
-TEST(SolidSyslogZephyrResolver, ResolveAsksForIpv4ByNameWithNoServiceName)
+TEST(SolidSyslogZephyrResolver, ResolveAsksOnceByNameWithNoServiceName)
 {
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
     LONGS_EQUAL(1U, ZephyrSocketFake_GetAddrInfoCallCount());
     STRCMP_EQUAL(TEST_HOST, ZephyrSocketFake_LastHost());
     POINTERS_EQUAL(nullptr, ZephyrSocketFake_LastService());
-    LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastHintsFamily());
+}
+
+TEST(SolidSyslogZephyrResolver, ResolveAsksForEitherFamily)
+{
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(NET_AF_UNSPEC, ZephyrSocketFake_LastHintsFamily());
 }
 
 TEST(SolidSyslogZephyrResolver, ResolveForUdpAsksForADatagramSocket)
@@ -110,6 +129,83 @@ TEST(SolidSyslogZephyrResolver, ResolveFreesTheAnswerItWasGiven)
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
     LONGS_EQUAL(1U, ZephyrSocketFake_FreeAddrInfoCallCount());
+}
+
+TEST(SolidSyslogZephyrResolver, AnIpv6AnswerResolves)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+}
+
+TEST(SolidSyslogZephyrResolver, AnIpv6AnswerIsStoredAsAnIpv6Address)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(NET_AF_INET6, Result6()->sin6_family);
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, AnIpv6AnswerTakesThePortArgument)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(net_htons(TEST_PORT), Result6()->sin6_port);
+}
+
+TEST(SolidSyslogZephyrResolver, AnIpv6AnswerKeepsTheScopeItCameWith)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_SCOPE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(TEST_SCOPE, Result6()->sin6_scope_id);
+}
+
+TEST(SolidSyslogZephyrResolver, Ipv4IsPreferredWhenItIsAnsweredFirst)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(NET_AF_INET, Result()->sin_family);
+    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, Ipv4IsPreferredWhenItIsAnsweredAfterIpv6)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(NET_AF_INET, Result()->sin_family);
+    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, TheFirstOfSeveralIpv4AnswersIsTaken)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_OTHER_IPV4);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
+
+    CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    CHECK_IPV6_STORED(TEST_IPV6);
 }
 
 TEST(SolidSyslogZephyrResolver, AFailedLookupIsRefusedWithoutAnEvent)
@@ -134,7 +230,7 @@ TEST(SolidSyslogZephyrResolver, AFailedLookupLeavesTheCallersAddressAlone)
     LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
 }
 
-TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyIsRefusedAndReported)
+TEST(SolidSyslogZephyrResolver, AnAnswerInNeitherFamilyIsRefusedAndReported)
 {
     ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
 
@@ -148,7 +244,7 @@ TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyIsRefusedAndReported)
     );
 }
 
-TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyIsStillFreed)
+TEST(SolidSyslogZephyrResolver, AnAnswerInNeitherFamilyIsStillFreed)
 {
     ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
 
@@ -157,7 +253,7 @@ TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyIsStillFreed)
     LONGS_EQUAL(1U, ZephyrSocketFake_FreeAddrInfoCallCount());
 }
 
-TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyLeavesTheCallersAddressAlone)
+TEST(SolidSyslogZephyrResolver, AnAnswerInNeitherFamilyLeavesTheCallersAddressAlone)
 {
     ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
 
@@ -167,7 +263,7 @@ TEST(SolidSyslogZephyrResolver, AnAnswerInAnotherFamilyLeavesTheCallersAddressAl
     LONGS_EQUAL(0U, Result()->sin_addr.s_addr);
 }
 
-TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintIsReported)
+TEST(SolidSyslogZephyrResolver, AStackThatServesNeitherFamilyIsReported)
 {
     ZephyrSocketFake_SetLookupReturn(DNS_EAI_ADDRFAMILY);
 
@@ -181,7 +277,7 @@ TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintIsReported)
     );
 }
 
-TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintFreesNothing)
+TEST(SolidSyslogZephyrResolver, AStackThatServesNeitherFamilyFreesNothing)
 {
     ZephyrSocketFake_SetLookupReturn(DNS_EAI_ADDRFAMILY);
 
@@ -192,7 +288,7 @@ TEST(SolidSyslogZephyrResolver, AStackThatWillNotServeTheIpv4HintFreesNothing)
 
 // Zephyr has two codes for a family it will not serve: its DNS resolver
 // answers this one, and its socket layer the one above.
-TEST(SolidSyslogZephyrResolver, AResolverThatWillNotServeTheIpv4HintIsReported)
+TEST(SolidSyslogZephyrResolver, AResolverThatServesNeitherFamilyIsReported)
 {
     ZephyrSocketFake_SetLookupReturn(DNS_EAI_FAMILY);
 

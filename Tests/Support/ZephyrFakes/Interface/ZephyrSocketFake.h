@@ -42,14 +42,20 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     unsigned ZephyrSocketFake_CloseCallCount(void);
     int ZephyrSocketFake_LastClosedSocket(void);
 
-    /* The IPv4 address a successful lookup answers with, in host byte order.
-     * Defaults to 0.0.0.0. */
+    /* The IPv4 address a successful lookup answers with, in host byte order,
+     * where the test has added no answers of its own. Defaults to 0.0.0.0. */
     void ZephyrSocketFake_SetLookupResult(uint32_t address);
 
-    /* The family stamped on the answer, in both ai_family and the socket
-     * address. Defaults to NET_AF_INET. Any other value hands back an answer
-     * the hint did not ask for. */
+    /* The family stamped on that one answer, in both ai_family and the socket
+     * address. Defaults to NET_AF_INET. A value that is neither IPv4 nor IPv6
+     * hands back an answer in a family no adapter can use. */
     void ZephyrSocketFake_SetLookupFamily(int family);
+
+    /* Answers a successful lookup gives in place of that one, in the order
+     * added. An IPv4 address is in host byte order; an IPv6 address is its
+     * sixteen bytes as they go on the wire. */
+    void ZephyrSocketFake_AddLookupIpv4Answer(uint32_t address);
+    void ZephyrSocketFake_AddLookupIpv6Answer(const uint8_t* address, uint8_t scope);
 
     /* The value zsock_getaddrinfo returns. Default 0, a successful lookup; any
      * other value is returned with no answer, as Zephyr does. */
