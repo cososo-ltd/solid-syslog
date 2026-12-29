@@ -480,6 +480,11 @@ the datagram and the stream each take a socket in that address's family.
 - **One address is tried, not each in turn.** A collector whose IPv4 address
   does not answer is not then tried over IPv6, and the next resolve makes the
   same choice.
+- **The choice does not look at the device's own addresses.** A build with
+  both families, on a network that gives the device only an IPv6 address,
+  still takes the IPv4 address of a collector whose name answers in both, and
+  does not reach it. Name that collector by its IPv6 address, or build
+  without `NET_IPV4`.
 - **A link-local collector cannot be named with a zone.** Zephyr's parser
   takes none, so `fe80::1%eth0` does not resolve.
 - **An address in a family the build does not have fails as a name does.**
