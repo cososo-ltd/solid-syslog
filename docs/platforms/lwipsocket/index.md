@@ -143,11 +143,11 @@ in their place, on a stack built with `LWIP_IPV6=1`. The address handle and the
 TCP stream serve either family as they are, so TCP, and TLS over it, need only
 the resolver changed.
 
-- **A name is asked for only in a family the device has an address in**, a
-  link-local or loopback address not counting. With an address in both, or in
-  neither, lwIP is asked for either and answers with the collector's IPv4
-  address where it has one and its IPv6 address where it has not. An address
-  given as the host is taken as written.
+- **A name is asked for only in a family the device has an address in**, an
+  IPv6 link-local address or a loopback address not counting. With an address
+  in both, or in neither, lwIP is asked for either and answers with the
+  collector's IPv4 address where it has one and its IPv6 address where it has
+  not. An address given as the host is taken as written.
 - **The device's addresses are read under lwIP's core lock.** On a stack built
   with `LWIP_TCPIP_CORE_LOCKING=0` they are not read, and lwIP is always asked
   for either family.
