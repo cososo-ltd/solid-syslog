@@ -86,6 +86,8 @@ static void LwipRawResolver_DoParse(void* context)
     call->IsAddress = LwipRawZone_IsKnown(call->Host) && (ipaddr_aton(call->Host, &call->Parsed) != 0);
 }
 
+/* Recovers the call from the void* context the marshal hands back: the one
+ * place this class makes that cast (see D.002). */
 static inline struct LwipRawResolverCall* LwipRawResolverCallFromContext(void* context)
 {
     return (struct LwipRawResolverCall*) context;
