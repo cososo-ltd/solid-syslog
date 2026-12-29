@@ -154,7 +154,9 @@ the resolver changed.
 - **One address is tried, not each in turn.** lwIP's lookup answers with one
   address, and the next resolve makes the same choice.
 - **A link-local collector is named with its zone**, the lwIP interface it is
-  reached through, as in `fe80::1%en0`. The scope travels with the address.
+  reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
+  and the scope then travels with the address; an earlier release takes the
+  address without it.
 - **An over-large record is trimmed over IPv6 as it is over IPv4.** The stack
   has no path MTU to offer for either family, so the datagram answers the limit
   its config states for the family it is sending to, and 1180 octets over IPv6
