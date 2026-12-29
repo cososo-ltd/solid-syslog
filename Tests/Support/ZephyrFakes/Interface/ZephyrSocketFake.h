@@ -62,7 +62,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * other value is returned with no answer, as Zephyr does. */
     void ZephyrSocketFake_SetLookupReturn(int value);
 
+    /* The value a lookup asking for an address as written
+     * (ZSOCK_AI_NUMERICHOST) returns. Defaults to DNS_EAI_FAIL: the host is a
+     * name. */
+    void ZephyrSocketFake_SetNumericHostReturn(int value);
+
     unsigned ZephyrSocketFake_GetAddrInfoCallCount(void);
+    /* The hints of one call, counted from 0. */
+    int ZephyrSocketFake_HintsFamilyOfCall(unsigned call);
+    int ZephyrSocketFake_HintsFlagsOfCall(unsigned call);
     const char* ZephyrSocketFake_LastHost(void);
     const char* ZephyrSocketFake_LastService(void);
     int ZephyrSocketFake_LastHintsFamily(void);

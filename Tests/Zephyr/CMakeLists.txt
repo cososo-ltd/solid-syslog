@@ -139,6 +139,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
             ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
         LIBRARIES
@@ -239,6 +240,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
             ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
         LIBRARIES
@@ -299,6 +301,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
             ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
         LIBRARIES
@@ -359,6 +362,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
             ${CMAKE_SOURCE_DIR}/Tests/Support/SyslogFieldParser.cpp
         LIBRARIES
@@ -427,6 +431,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
         LIBRARIES
             ConfigLockFake
@@ -501,6 +506,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
         LIBRARIES
             ConfigLockFake
@@ -580,6 +586,7 @@ if(NOT MSVC)
             ${ZEPHYR_FAKES}/ZephyrHostnameFake.c
             ${ZEPHYR_FAKES}/ZephyrKernelFake.c
             ${ZEPHYR_FAKES}/ZephyrMutexFake.c
+            ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
             ${ZEPHYR_FAKES}/ZephyrSocketFake.c
         LIBRARIES
             ConfigLockFake
@@ -661,6 +668,7 @@ zephyr_add_test(SolidSyslogZephyrResolverTest
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrResolverStatic.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddress.c
         ${ZEPHYR_SOURCE}/SolidSyslogZephyrAddressStatic.c
+        ${ZEPHYR_FAKES}/ZephyrNetIfFake.c
         ${ZEPHYR_FAKES}/ZephyrSocketFake.c
     LIBRARIES
         ConfigLockFake

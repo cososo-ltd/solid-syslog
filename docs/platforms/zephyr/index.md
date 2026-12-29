@@ -473,18 +473,14 @@ The pack's classes reach a collector over whichever families your build has:
 in it names a family. The resolver stores the address Zephyr answers with, and
 the datagram and the stream each take a socket in that address's family.
 
-- **IPv4 is used where the collector has both.** A name is resolved in the
-  families the build has, and the resolver takes the first IPv4 address among
-  the answers and an IPv6 one only where there is no IPv4 one. An address
-  given as the host is taken in the family it is written in.
-- **One address is tried, not each in turn.** A collector whose IPv4 address
-  does not answer is not then tried over IPv6, and the next resolve makes the
-  same choice.
-- **The choice does not look at the device's own addresses.** A build with
-  both families, on a network that gives the device only an IPv6 address,
-  still takes the IPv4 address of a collector whose name answers in both, and
-  does not reach it. Name that collector by its IPv6 address, or build
-  without `NET_IPV4`.
+- **A name is asked for only in a family the device has an address in**, a
+  preferred global one. With an address in both, or in neither, Zephyr asks
+  for each family the build has, and the first answer is used, which is the
+  collector's IPv4 address where it has one. An address given as the host is
+  taken as written.
+- **One address is tried, not each in turn.** A collector whose first address
+  does not answer is not then tried at its next, and the next resolve makes
+  the same choice.
 - **A link-local collector cannot be named with a zone.** Zephyr's parser
   takes none, so `fe80::1%eth0` does not resolve.
 - **An address in a family the build does not have fails as a name does.**

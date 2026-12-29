@@ -8,12 +8,12 @@
  *
  *  What the resolver does through its vtable is the substance:
  *
- *  - Resolve asks once, for an address in either family and for the socket
- *    type the transport sends through. Zephyr answers in the families the
- *    build has. Where the answers hold an IPv4 address it takes the first of
- *    them, wherever in the list it sits; where they hold none it takes the
- *    first IPv6 address, whole, so a scope the answer carries travels with
- *    it.
+ *  - Resolve first reads the host as an address, in either family, and takes
+ *    it as written. A name is then asked for only in a family the device has
+ *    a preferred global address in; with one in both, or in neither, Zephyr
+ *    asks for each family the build has, IPv4 first.
+ *  - The first answer in either family is taken, whole, so a scope an IPv6
+ *    answer carries travels with it.
  *  - Answers that hold neither family, and a stack that serves neither, are
  *    reported. Every other failed lookup answers false with no report, and
  *    leaves the address it was handed as it was.

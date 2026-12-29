@@ -12,6 +12,7 @@
 enum
 {
     SOCKET_FAKE_NO_HINTS = -1,
+    SOCKET_FAKE_MAX_RECORDED_LOOKUPS = 4,
     SOCKET_FAKE_DEFAULT_DESCRIPTOR = 3,
     SOCKET_FAKE_NO_DESCRIPTOR = -1,
     SOCKET_FAKE_PAYLOAD_CAPACITY = 2048,
@@ -51,6 +52,9 @@ static size_t socketFakeAnswerCount;
 static uint32_t socketFakeLookupResult;
 static int socketFakeLookupFamily = NET_AF_INET;
 static int socketFakeLookupReturn;
+static int socketFakeNumericHostReturn = DNS_EAI_FAIL;
+static int socketFakeHintsFamilyOfCall[SOCKET_FAKE_MAX_RECORDED_LOOKUPS];
+static int socketFakeHintsFlagsOfCall[SOCKET_FAKE_MAX_RECORDED_LOOKUPS];
 
 static unsigned socketFakeGetAddrInfoCount;
 /* A copy: the caller's host is often on a stack that is gone by the time a
@@ -172,6 +176,9 @@ void ZephyrSocketFake_Reset(void)
     socketFakeLookupResult = 0;
     socketFakeLookupFamily = NET_AF_INET;
     socketFakeLookupReturn = 0;
+    socketFakeNumericHostReturn = DNS_EAI_FAIL;
+    (void) memset(socketFakeHintsFamilyOfCall, 0, sizeof(socketFakeHintsFamilyOfCall));
+    (void) memset(socketFakeHintsFlagsOfCall, 0, sizeof(socketFakeHintsFlagsOfCall));
     (void) memset(socketFakeAnswerAddresses, 0, sizeof(socketFakeAnswerAddresses));
     (void) memset(socketFakeAnswers, 0, sizeof(socketFakeAnswers));
     socketFakeAnswerCount = 0;
@@ -248,6 +255,23 @@ void ZephyrSocketFake_SetLookupFamily(int family)
 void ZephyrSocketFake_SetLookupReturn(int value)
 {
     socketFakeLookupReturn = value;
+}
+
+void ZephyrSocketFake_SetNumericHostReturn(int value)
+{
+    socketFakeNumericHostReturn = value;
+}
+
+int ZephyrSocketFake_HintsFamilyOfCall(unsigned call)
+{
+    return (call < (unsigned) SOCKET_FAKE_MAX_RECORDED_LOOKUPS) ? socketFakeHintsFamilyOfCall[call]
+                                                                : SOCKET_FAKE_NO_HINTS;
+}
+
+int ZephyrSocketFake_HintsFlagsOfCall(unsigned call)
+{
+    return (call < (unsigned) SOCKET_FAKE_MAX_RECORDED_LOOKUPS) ? socketFakeHintsFlagsOfCall[call]
+                                                                : SOCKET_FAKE_NO_HINTS;
 }
 
 void ZephyrSocketFake_AddLookupIpv4Answer(uint32_t address)
@@ -329,6 +353,14 @@ int zsock_getaddrinfo(
     struct zsock_addrinfo** res
 )
 {
+    int flags = (hints != NULL) ? hints->ai_flags : 0;
+    if (socketFakeGetAddrInfoCount < (unsigned) SOCKET_FAKE_MAX_RECORDED_LOOKUPS)
+    {
+        socketFakeHintsFamilyOfCall[socketFakeGetAddrInfoCount] =
+            (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
+        socketFakeHintsFlagsOfCall[socketFakeGetAddrInfoCount] = flags;
+    }
+    int lookupReturn = ((flags & ZSOCK_AI_NUMERICHOST) != 0) ? socketFakeNumericHostReturn : socketFakeLookupReturn;
     socketFakeGetAddrInfoCount++;
     socketFakeHost = NULL;
     if (host != NULL)
@@ -346,7 +378,7 @@ int zsock_getaddrinfo(
     socketFakeHintsFamily = (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
     socketFakeHintsSocketType = (hints != NULL) ? hints->ai_socktype : SOCKET_FAKE_NO_HINTS;
     *res = NULL;
-    if (socketFakeLookupReturn == 0)
+    if (lookupReturn == 0)
     {
         if (socketFakeAnswerCount == 0U)
         {
@@ -354,7 +386,7 @@ int zsock_getaddrinfo(
         }
         *res = &socketFakeAnswers[0];
     }
-    return socketFakeLookupReturn;
+    return lookupReturn;
 }
 
 /* The one IPv4 answer a test that added none is given, stamped with whatever
