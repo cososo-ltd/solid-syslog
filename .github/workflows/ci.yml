@@ -1936,9 +1936,10 @@ jobs:
         if: failure()
         run: docker compose -f ci/docker-compose.bdd.yml logs --no-color
 
-  # The same Linux target on a network that has both address families. Everything the Linux lane runs runs on it, sent by
-  # name to a collector that has an address in each family, plus the @ipv6
-  # scenarios, which need the IPv6 network only this lane has.
+  # The same Linux target on a network that has both address families.
+  # Everything the Linux lane runs runs on it, sent by name to a collector that
+  # has an address in each family, plus the @ipv6 scenarios, which need the
+  # IPv6 network only this lane has.
   bdd-linux-openssl-syslogng-dualstack:
     needs: unit-linux-gcc-tunables
     runs-on: ubuntu-latest
