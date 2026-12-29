@@ -60,6 +60,11 @@ therefore be a name, an IPv4 address or an IPv6 one.
   one. A name is looked up only in the families the device itself has an
   address in, so a device with no IPv4 address is given the IPv6 answer. An
   address given as the host is taken as written.
+- **A relay on the device itself is better named by its address.** The
+  loopback address does not count as an address the device has. On a device
+  with an IPv6 address and no IPv4 one of its own, the name `localhost`
+  therefore resolves to `::1`, which a relay listening on `127.0.0.1` alone
+  does not receive.
 - **One address is tried, not each in turn.** A collector whose IPv4 address
   does not answer is not then tried over IPv6. The send fails as it would to
   any unreachable collector, and the next resolve makes the same choice.
@@ -216,5 +221,9 @@ refuses a version it does not know.
 The TCP stream's socket is non-blocking once open, so a send returns immediately
 against a wedged peer. The initial connection is the bounded exception, and its
 budget is a tunable. The UDP socket is left blocking: a datagram send is not
-expected to wait, but nothing here bounds it if the kernel's send buffer fills. A deployment with a hard real-time deadline should drive delivery
-from a service thread rather than the calling one.
+expected to wait, but nothing here bounds it if the kernel's send buffer fills.
+Resolving a name is a synchronous `getaddrinfo` call that nothing here bounds
+either: it returns when the system's resolver has answered or given up, and
+the resolver is asked for an address in either family, not for an IPv4 one
+alone. A deployment with a hard real-time deadline should drive delivery from a
+service thread rather than the calling one.
