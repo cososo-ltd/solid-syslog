@@ -11,6 +11,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#ifndef __cplusplus
+#include <stdalign.h>
+#endif
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -59,10 +63,13 @@ extern "C"
         struct net_in_addr sin_addr;
     };
 
-    /* Upstream this too is a union of views, onto the same sixteen bytes. */
+    /* Upstream this too is a union of views, onto the same sixteen bytes. Its
+     * widest view is of 32-bit words, which is what aligns the type and the
+     * socket address that holds it. The adapters use the one view, so the
+     * alignment is stated here in its place. */
     struct net_in6_addr
     {
-        uint8_t s6_addr[16];
+        alignas(uint32_t) uint8_t s6_addr[16];
     };
 
     /* Declared in every configuration upstream, as here: a build without IPv6
