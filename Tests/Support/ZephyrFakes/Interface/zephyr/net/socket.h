@@ -95,6 +95,8 @@ extern "C"
 
 #define ZSOCK_IP_MTU 14
 
+#define ZSOCK_IPV6_MTU 24
+
 #define ZSOCK_TCP_NODELAY 1
 #define ZSOCK_TCP_KEEPIDLE 2
 #define ZSOCK_TCP_KEEPINTVL 3

@@ -37,6 +37,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     size_t ZephyrSocketFake_LastSendToSize(void);
     int ZephyrSocketFake_LastSendToFlags(void);
     const struct net_sockaddr_in* ZephyrSocketFake_LastSendToAddress(void);
+    const struct net_sockaddr_in6* ZephyrSocketFake_LastSendToIpv6Address(void);
     uint32_t ZephyrSocketFake_LastSendToAddressLength(void);
 
     unsigned ZephyrSocketFake_CloseCallCount(void);
@@ -79,6 +80,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     unsigned ZephyrSocketFake_ConnectCallCount(void);
     int ZephyrSocketFake_LastConnectSocket(void);
     const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void);
+    const struct net_sockaddr_in6* ZephyrSocketFake_LastConnectIpv6Address(void);
     uint32_t ZephyrSocketFake_LastConnectAddressLength(void);
 
     /* What zsock_fcntl answers: its return value and, where that is negative,
@@ -109,6 +111,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void ZephyrSocketFake_SetSocketError(int err);
     /* What ZSOCK_IP_MTU answers for the socket. Defaults to 0. */
     void ZephyrSocketFake_SetIpMtu(int mtu);
+    /* What ZSOCK_IPV6_MTU answers for the socket. Defaults to 0. */
+    void ZephyrSocketFake_SetIpv6Mtu(int mtu);
     /* Makes zsock_getsockopt fail, returning -1 with this errno. */
     void ZephyrSocketFake_SetGetSockOptFailure(int err);
 

@@ -19,7 +19,9 @@ struct SolidSyslogZephyrDatagram
     struct SolidSyslogDatagram Base;
     struct SolidSyslogZephyrDatagramConfig Config;
     int Fd;
+    bool IsOpen;
     bool Connected;
+    bool IsIpv6;
 };
 
 void SolidSyslogZephyrDatagram_Initialise(
