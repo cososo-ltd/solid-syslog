@@ -3,13 +3,23 @@
  */
 
 /** @file
- *  A blocking DNS resolver over POSIX getaddrinfo.
+ *  A blocking DNS resolver over POSIX getaddrinfo that answers in either
+ *  address family, for a device that may sit on an IPv4 or an IPv6 network.
  *
- *  Resolve looks up the endpoint host as an IPv4 address (AF_INET) through a
- *  synchronous getaddrinfo call and writes it into the destination
- *  SolidSyslogAddress; the requested transport selects the socktype hint. A
- *  failed lookup returns false, so the caller's unresolved-host error path
- *  runs. */
+ *  Resolve looks the endpoint host up in both families (AF_UNSPEC) through
+ *  synchronous getaddrinfo and writes one address into the destination
+ *  SolidSyslogAddress: the first IPv4 address the lookup returned, or the first
+ *  IPv6 address where it returned no IPv4 one. An address given as the host is
+ *  taken as written. A name is looked up only in the families the device has
+ *  an address in (AI_ADDRCONFIG), so a device with no IPv4 address is given
+ *  the IPv6 answer for a host published in both; it costs a second getaddrinfo
+ *  call, the first having found the host not to be an address. The requested
+ *  transport selects the socktype hint. An IPv6 address may carry a zone, as a
+ *  link-local destination must: "fe80::1%eth0".
+ *
+ *  A failed lookup returns false, so the caller's unresolved-host error path
+ *  runs. An answer in neither family also returns false and is reported as
+ *  ADDRESS_FAMILY_UNSUPPORTED. */
 #ifndef SOLIDSYSLOGPOSIXRESOLVER_H
 #define SOLIDSYSLOGPOSIXRESOLVER_H
 

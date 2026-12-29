@@ -48,7 +48,7 @@ fault-finding tips.
 |---|---|---|
 | Linux | `behave-linux` | `syslog-ng-linux` |
 | Linux, passthrough wiring | `behave-linux-passthrough` - the same binary with `--buffer passthrough`, which the `BDD_BUFFER` env var selects | `syslog-ng-linux` |
-| Linux, dual-stack addressing | `behave-linux-dualstack` - the same binary with `--addressing dual-stack`, which the `BDD_ADDRESSING` env var selects | `syslog-ng-linux-dualstack`, on a network of its own that has IPv6 |
+| Linux, on a network with IPv6 | `behave-linux-dualstack` - the same binary, with `BDD_ADDRESSING=dual-stack` to say the `@ipv6` scenarios can run | `syslog-ng-linux-dualstack`, on a network of its own that has IPv6 |
 | Linux, wolfSSL | `behave-linux-wolfssl` - the target built over the wolfSSL pack | `syslog-ng-linux` |
 | FreeRTOS (Plus-TCP) | `behave-freertos` (cross image carries QEMU + Behave) | `syslog-ng-freertos` (shared netns; QEMU slirp `10.0.2.2` reaches it on loopback) |
 | FreeRTOS (lwIP Raw API) | `behave-freertos-lwip` | `syslog-ng-freertos-lwip`, same shape |
@@ -113,7 +113,7 @@ a programmed byte can be programmed again.
 | `Bdd/output/` | Shared directory - syslog-ng writes here, Behave reads |
 | `Bdd/features/` | Gherkin feature files and step definitions |
 | `Bdd/junit/stack-hwm.txt` | Written by a FreeRTOS run, under QEMU or on a board: the least stack the logging task and the Service task had left, in bytes, in each scenario that ends by quitting the target, then the least of each over the run. A scenario that shuts the target down or kills it to stand in for a power cut gives no figure. The run prints the same lines as it ends |
-| `Bdd/Targets/Linux/main.c` | Linux BDD target: CircularBuffer + service pthread + SwitchingSender, or under `--buffer passthrough` a PassthroughBuffer with no service thread, the logger serviced on the thread that logs after each record. Under `--addressing dual-stack` its resolver and datagram are the pack's dual-stack ones. Accepts `--facility`, `--severity`, `--transport`, `--buffer`, `--addressing`, `--app-name`, store-config flags, and `set host` / `set port` at its prompt; refuses a file store under passthrough, since nothing the application logs would reach it |
+| `Bdd/Targets/Linux/main.c` | Linux BDD target: CircularBuffer + service pthread + SwitchingSender, or under `--buffer passthrough` a PassthroughBuffer with no service thread, the logger serviced on the thread that logs after each record. Accepts `--facility`, `--severity`, `--transport`, `--buffer`, `--app-name`, store-config flags, and `set host` / `set port` at its prompt; refuses a file store under passthrough, since nothing the application logs would reach it |
 | `Bdd/Targets/CMakeLists.txt` | Builds the BDD target binary, linked against the SolidSyslog library |
 
 ## syslog-ng configuration
@@ -189,7 +189,7 @@ etc.) without rewriting feature tags.
 | `@mtls` | Needs mutual TLS (client cert + key) |
 | `@buffered` | Needs a buffered wiring (CircularBuffer + service thread) beyond the single-task PassthroughBuffer path - a file-backed block store, a switching sender, a buffer to fill, or a record Service holds through an outage. Every target binary carries a buffered wiring; the one runner that excludes it is `behave-linux-passthrough`, which runs everything else over the passthrough wiring. TLS and mTLS do not carry `@buffered`, because the OTel oracle provides TLS receivers (Windows otelcol-contrib listens on 6514 / 6515 with `client_ca_file` for mTLS). |
 | `@passthrough` | Asserts what only the passthrough wiring does: a record the sender could not take is lost, and the logger's report of it lands once the sender recovers. Run on `behave-linux-passthrough` alone; every other runner excludes it. |
-| `@ipv6` | Needs a target wired to reach a destination of either family, and a network between it and the oracle that has IPv6. Run on `behave-linux-dualstack` and by the Windows job's second run. No runner's tag filter names it: `environment.py` skips it wherever `BDD_ADDRESSING` is not `dual-stack`. |
+| `@ipv6` | Needs a target that can reach a destination of either family, and a network between it and the oracle that has IPv6. Run on `behave-linux-dualstack` and by the Windows job. No runner's tag filter names it: `environment.py` skips it wherever `BDD_ADDRESSING` is not `dual-stack`. |
 | `@store` | Needs file-backed `SolidSyslogBlockStore` capability in the target (write blocks to disk, replay across restart, threshold callbacks). Carried alongside `@tcp @buffered` on the store-and-forward / capacity / power-cycle / block-lifecycle features. Run on every target - Linux and Windows over `SolidSyslogPosixFile` / `SolidSyslogWindowsFile`, the QEMU targets over `SolidSyslogPlusFatFile` (FreeRTOS-Plus-TCP), `SolidSyslogFatFsFile` (lwIP Raw API), `SolidSyslogLittleFsFile` (CMSIS-RTOS2) and `SolidSyslogZephyrFsFile` (Zephyr), VxWorks 6.4 over `SolidSyslogVxWorks64File`, and the targets on the NUCLEO-F767ZI, on media the harness wipes before each of these scenarios: FreeRTOS (lwIP Raw API) over `SolidSyslogFatFsFile` and FreeRTOS (FreeRTOS-Plus-TCP) over `SolidSyslogPlusFatFile`, both on a MicroSD card, and CMSIS-RTOS2 over `SolidSyslogLittleFsFile` on a W25Q128 flash. The CMSIS-RTOS2 target is also built with its store directly on NOR flash, over `SolidSyslogNorFlashBlockDevice` and no file class: on the NUCLEO-F767ZI's W25Q128, and under QEMU on [a part the target simulates](#the-raw-flash-store-under-qemu). The Zephyr target keeps its store directly on NOR flash too, in the one image, over the same block device and `SolidSyslogZephyrNorFlash`: under QEMU on the flash Zephyr's semihosting driver keeps. |
 | `@host_store` | Needs the target's store on the host's filesystem, where a step can spoil the store's path before the target starts, or corrupt a stored record between runs. Run on Linux and Windows; excluded on the QEMU targets, VxWorks 6.4 and the NUCLEO-F767ZI, whose store media the harness cannot reach. |
 | `@host_buffer` | Needs a buffer a step can fill from the prompt in one burst while the sender is down, so the discard policy on the buffer, and on the record Service holds, shows at the collector. Run on Linux and Windows; excluded on the QEMU targets, VxWorks 6.4 and the NUCLEO-F767ZI, whose buffers the harness does not fill. |
@@ -357,8 +357,9 @@ docker compose -f .devcontainer/docker-compose.yml run --rm behave-linux \
 docker compose -f .devcontainer/docker-compose.yml run --rm -e BDD_BUFFER=passthrough behave-linux \
     behave Bdd/features/ --tags='not @wip and not @no_rtc and not @buffered and not @caller_memory_fault and not @collector_unknown and not @application_sd'
 
-# The same over the dual-stack wiring. The devcontainer's network has no IPv6,
-# so this is CI's pair, which brings its own oracle and network
+# The same on a network that has IPv6, with the @ipv6 scenarios. The
+# devcontainer's network has none, so this is CI's pair, which brings its own
+# oracle and network
 docker compose -f ci/docker-compose.bdd.yml run --rm behave-linux-dualstack
 ```
 

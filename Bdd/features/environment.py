@@ -226,8 +226,8 @@ def before_all(context):
     # that logs. Every spawn passes it on, and a step that must know which
     # wiring it is running over reads it from here.
     context.buffer_wiring = os.environ.get("BDD_BUFFER", "queue").lower()
-    # BDD_ADDRESSING=dual-stack wires the target with the classes that reach a
-    # destination of either family. Every spawn passes it on, and the @ipv6
+    # BDD_ADDRESSING=dual-stack says the lane's network carries IPv6 as well as
+    # IPv4 and its target can reach a destination of either family. The @ipv6
     # scenarios run only where it is set.
     context.addressing = os.environ.get("BDD_ADDRESSING", "ipv4").lower()
     # The steps drive this board over its serial port and start it with a reset.
@@ -267,8 +267,8 @@ def _skip_if_tunable_too_small(node):
 
 
 def _skip_if_addressing_is_ipv4_only(context, node):
-    """Skip an @ipv6 feature or scenario where the target is wired for IPv4
-    alone, or where its network has no IPv6 to cross."""
+    """Skip an @ipv6 feature or scenario where the lane has not said its
+    target and its network can both carry IPv6."""
     if ("ipv6" in node.tags) and (context.addressing != "dual-stack"):
         node.skip("@ipv6 needs BDD_ADDRESSING=dual-stack")
 
