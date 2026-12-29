@@ -39,6 +39,8 @@ static const char* const TEST_IPV6_ADDRESS_AS_LWIP_PRINTS_IT = "2001:DB8::1";
 static const char* const TEST_INTERFACE          = "en0";
 static const uint8_t     TEST_INTERFACE_INDEX    = 3;
 static const char* const TEST_ZONED_IPV6_ADDRESS = "fe80::1%en0";
+static const char* const TEST_IPV6_ADDRESS_WITH_AN_EMPTY_ZONE = "fe80::1%";
+static const char* const TEST_IPV6_ADDRESS_WITH_A_ONE_CHARACTER_ZONE = "fe80::1%e";
 // clang-format on
 
 // clang-format off
@@ -179,6 +181,30 @@ TEST(SolidSyslogLwipRawResolver, AnInterfaceIsLookedUpOnTheThreadThatOwnsTheStac
     Resolve(TEST_ZONED_IPV6_ADDRESS);
 
     LwipFakeMarshalGuard_CheckNoBreach();
+}
+
+TEST(SolidSyslogLwipRawResolver, AZonedLiteralThatNamesNoInterfaceDoesNotResolve)
+{
+    CHECK_FALSE(Resolve(TEST_ZONED_IPV6_ADDRESS));
+}
+
+TEST(SolidSyslogLwipRawResolver, AnEmptyZoneIsNotLookedUp)
+{
+    Resolve(TEST_IPV6_ADDRESS_WITH_AN_EMPTY_ZONE);
+
+    LONGS_EQUAL(0, LwipNetifFake_NetifFindCallCount());
+}
+
+TEST(SolidSyslogLwipRawResolver, AZoneOfOneCharacterIsNotLookedUp)
+{
+    Resolve(TEST_IPV6_ADDRESS_WITH_A_ONE_CHARACTER_ZONE);
+
+    LONGS_EQUAL(0, LwipNetifFake_NetifFindCallCount());
+}
+
+TEST(SolidSyslogLwipRawResolver, AZoneTooShortToNameAnInterfaceDoesNotResolve)
+{
+    CHECK_FALSE(Resolve(TEST_IPV6_ADDRESS_WITH_A_ONE_CHARACTER_ZONE));
 }
 
 TEST(SolidSyslogLwipRawResolver, TheErrorSourceNamesItsDetailsThroughResolverErrors)

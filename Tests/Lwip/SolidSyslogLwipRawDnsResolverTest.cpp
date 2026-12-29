@@ -10,6 +10,7 @@ using namespace CososoTesting;
 #include "ErrorHandlerFake.h"
 #include "LwipDnsFake.h"
 #include "LwipFakeMarshalGuard.h"
+#include "LwipNetifFake.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogLwipRawAddress.h"
 #include "SolidSyslogLwipRawAddressPrivate.h"
@@ -32,6 +33,9 @@ using namespace CososoTesting;
 
 static const char* const TEST_HOST = "syslog-ng";
 static const uint16_t TEST_PORT = 514;
+static const char* const TEST_INTERFACE = "en0";
+static const uint8_t TEST_INTERFACE_INDEX = 3;
+static const char* const TEST_ZONED_IPV6_ADDRESS = "fe80::1%en0";
 
 unsigned FakeSleep_CallCount = 0U;
 uint32_t FakeSleep_LastMs = 0;
@@ -100,6 +104,7 @@ TEST_GROUP(SolidSyslogLwipRawDnsResolver)
     void setup() override
     {
         LwipDnsFake_Reset();
+        LwipNetifFake_Reset();
         FakeSleep_Reset();
         Marshal_CallCount = 0;
         LwipFakeMarshalGuard_Reset();
@@ -195,6 +200,30 @@ TEST(SolidSyslogLwipRawDnsResolver, ASynchronousIpv6AnswerTakesThePortArgument)
     Resolve(TEST_HOST, 9999);
 
     LONGS_EQUAL(9999, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AZonedLiteralThatNamesNoInterfaceIsNotLookedUp)
+{
+    ArrangeSynchronousAnswer(Ipv6Loopback());
+
+    Resolve(TEST_ZONED_IPV6_ADDRESS);
+
+    LONGS_EQUAL(0, LwipDnsFake_GetHostByNameCallCount());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AZonedLiteralThatNamesNoInterfaceDoesNotResolve)
+{
+    ArrangeSynchronousAnswer(Ipv6Loopback());
+
+    CHECK_FALSE(Resolve(TEST_ZONED_IPV6_ADDRESS));
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AZonedLiteralThatNamesAnInterfaceIsLookedUp)
+{
+    LwipNetifFake_SetInterface(TEST_INTERFACE, TEST_INTERFACE_INDEX);
+    ArrangeSynchronousAnswer(Ipv6Loopback());
+
+    CHECK_TRUE(Resolve(TEST_ZONED_IPV6_ADDRESS));
 }
 
 TEST(SolidSyslogLwipRawDnsResolver, AnAsyncIpv6AnswerResolves)

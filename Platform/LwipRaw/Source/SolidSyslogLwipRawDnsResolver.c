@@ -17,6 +17,7 @@
 #include "SolidSyslogLwipRawDnsResolverErrors.h"
 #include "SolidSyslogLwipRawDnsResolverPrivate.h"
 #include "SolidSyslogLwipRawMarshalPrivate.h"
+#include "SolidSyslogLwipRawZonePrivate.h"
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolverCategories.h"
@@ -103,8 +104,8 @@ static bool LwipRawDnsResolver_Resolve(
     self->Done = false;
     self->ResolvedOk = false;
 
-    /* dns_gethostbyname touches lwIP core state (unlike the numeric resolver's
-     * pure ipaddr_aton parse), so it must run under the marshal hop. */
+    /* dns_gethostbyname touches lwIP core state, so it must run under the
+     * marshal hop. */
     struct LwipRawDnsResolverCall call = {
         .Self = self,
         .Host = host,
@@ -158,11 +159,18 @@ static void LwipRawDnsResolver_DoGetHostByName(void* context)
 {
     struct LwipRawDnsResolverCall* call = LwipRawDnsResolverCallFromContext(context);
     struct SolidSyslogLwipRawDnsResolver* self = call->Self;
-    /* The order the families are asked for is the stack's own,
-     * LWIP_DNS_ADDRTYPE_DEFAULT: where lwIP is built for both and the option
-     * is left alone, an IPv4 address first and an IPv6 one only where the name
-     * has no IPv4 address. */
-    call->Err = dns_gethostbyname(call->Host, &self->ResolvedIp, LwipRawDnsResolver_FoundCallback, self);
+    /* A host that is an address is answered by lwIP's own parse, which takes
+     * a zone that names no interface as no zone at all. That host is refused
+     * here, as an argument lwIP should not be given. */
+    call->Err = ERR_ARG;
+    if (LwipRawZone_IsKnown(call->Host))
+    {
+        /* The order the families are asked for is the stack's own,
+         * LWIP_DNS_ADDRTYPE_DEFAULT: where lwIP is built for both and the
+         * option is left alone, an IPv4 address first and an IPv6 one only
+         * where the name has no IPv4 address. */
+        call->Err = dns_gethostbyname(call->Host, &self->ResolvedIp, LwipRawDnsResolver_FoundCallback, self);
+    }
 }
 
 /* lwIP fires this on the tcpip thread when an async lookup completes. ipaddr is

@@ -186,7 +186,9 @@ nothing changes.
   over IPv6: the send fails as it would to any unreachable collector, and the
   next resolve makes the same choice.
 - **A link-local collector is named with its zone**, the lwIP interface it is
-  reached through, as in `fe80::1%en0`. The scope travels with the address.
+  reached through, as in `fe80::1%en0`. The scope travels with the address. A
+  zone that names no interface the stack has does not resolve, so a record is
+  never sent through an interface the address did not name.
 - **The interface's IPv6 address is yours to give.** The pack configures no
   address in either family.
 

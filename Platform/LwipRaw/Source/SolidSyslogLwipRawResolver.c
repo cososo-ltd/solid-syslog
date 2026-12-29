@@ -10,6 +10,7 @@
 #include "SolidSyslogLwipRawMarshalPrivate.h"
 #include "SolidSyslogLwipRawResolverErrors.h"
 #include "SolidSyslogLwipRawResolverPrivate.h"
+#include "SolidSyslogLwipRawZonePrivate.h"
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolverCategories.h"
@@ -82,7 +83,7 @@ static bool LwipRawResolver_Resolve(
 static void LwipRawResolver_DoParse(void* context)
 {
     struct LwipRawResolverCall* call = LwipRawResolverCallFromContext(context);
-    call->IsAddress = (ipaddr_aton(call->Host, &call->Parsed) != 0);
+    call->IsAddress = LwipRawZone_IsKnown(call->Host) && (ipaddr_aton(call->Host, &call->Parsed) != 0);
 }
 
 static inline struct LwipRawResolverCall* LwipRawResolverCallFromContext(void* context)
