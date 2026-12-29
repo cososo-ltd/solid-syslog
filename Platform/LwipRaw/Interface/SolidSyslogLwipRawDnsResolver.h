@@ -12,12 +12,14 @@
  *  which needs neither LWIP_DNS nor a Sleep. A build wires whichever one its
  *  deployment needs.
  *
- *  Resolve wraps lwIP's asynchronous dns_gethostbyname, which touches lwIP core
- *  state and so runs under the SolidSyslogLwipRaw_Marshal hop. It bridges that
- *  async call to the synchronous Resolve contract on the caller's thread:
+ *  Resolve wraps lwIP's asynchronous dns_gethostbyname_addrtype, which touches
+ *  lwIP core state and so runs under the SolidSyslogLwipRaw_Marshal hop. It
+ *  bridges that async call to the synchronous Resolve contract on the caller's
+ *  thread:
  *
- *  - An ERR_OK synchronous hit (numeric literal, DNS cache, local hostlist)
- *    resolves immediately.
+ *  - An address given as the host is taken as written, with no lookup.
+ *  - An ERR_OK synchronous hit (DNS cache, local hostlist) resolves
+ *    immediately.
  *  - An ERR_INPROGRESS queued query spins on the caller's thread - sleeping via
  *    the config's Sleep so lwIP's DNS timer / RX paths get cycles - until the
  *    dns_found_callback fires or the deadline passes. The authoritative address
@@ -26,10 +28,12 @@
  *  - Any other immediate rejection, or the deadline elapsing, fails the Resolve
  *    so the caller's unresolved-host error path runs.
  *
- *  The answer is stored in whichever family lwIP gives it. Which family it asks
- *  for first is the stack's LWIP_DNS_ADDRTYPE_DEFAULT: on a stack built for both
- *  and left at lwIP's default, an IPv4 address, and an IPv6 one only where the
- *  name has no IPv4 address.
+ *  The answer is stored in whichever family lwIP gives it. On a stack built for
+ *  both, a name is asked for only in a family the device has an address in, a
+ *  link-local or loopback address not counting. With an address in both, or in
+ *  neither, the order is the stack's LWIP_DNS_ADDRTYPE_DEFAULT: left at lwIP's
+ *  default, an IPv4 address, and an IPv6 one only where the name has no IPv4
+ *  address.
  *
  *  An IPv6 literal that names its zone, "fe80::1%en0", carries the interface's
  *  index with it. One whose zone names no interface the stack has fails the

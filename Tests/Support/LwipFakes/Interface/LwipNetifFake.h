@@ -19,6 +19,15 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     unsigned LwipNetifFake_NetifFindCallCount(void);
 
+    /* Adds an interface to the stack's list whose IPv4 address is this dotted
+     * literal. Until one is added the list is empty. */
+    void LwipNetifFake_AddIpv4Interface(const char* literal);
+
+    /* Adds an interface holding this IPv6 address, as a literal, in its last
+     * address slot and in this state: IP6_ADDR_PREFERRED, IP6_ADDR_TENTATIVE
+     * and the rest. */
+    void LwipNetifFake_AddIpv6Interface(const char* literal, uint8_t state);
+
 SOLIDSYSLOG_EXTERN_C_END
 
 #endif /* LWIPNETIFFAKE_H */

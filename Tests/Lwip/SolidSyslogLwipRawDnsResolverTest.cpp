@@ -24,7 +24,9 @@ using namespace CososoTesting;
 #include "SolidSyslogTunables.h"
 #include "SolidSyslogResolverErrors.h"
 #include "SolidSyslogError.h"
+#include "lwip/dns.h"
 #include "lwip/err.h"
+#include "lwip/ip6_addr.h"
 #include "lwip/ip_addr.h"
 
 // Asserts the most recent ErrorHandlerFake call matched (severity, source, code).
@@ -36,6 +38,10 @@ static const uint16_t TEST_PORT = 514;
 static const char* const TEST_INTERFACE = "en0";
 static const uint8_t TEST_INTERFACE_INDEX = 3;
 static const char* const TEST_ZONED_IPV6_ADDRESS = "fe80::1%en0";
+// The device's own addresses.
+static const char* const TEST_OWN_IPV4 = "192.0.2.20";
+static const char* const TEST_OWN_IPV6 = "2001:db8::20";
+static const char* const TEST_OWN_LINK_LOCAL = "fe80::20";
 
 unsigned FakeSleep_CallCount = 0U;
 uint32_t FakeSleep_LastMs = 0;
@@ -218,10 +224,9 @@ TEST(SolidSyslogLwipRawDnsResolver, AZonedLiteralThatNamesNoInterfaceDoesNotReso
     CHECK_FALSE(Resolve(TEST_ZONED_IPV6_ADDRESS));
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, AZonedLiteralThatNamesAnInterfaceIsLookedUp)
+TEST(SolidSyslogLwipRawDnsResolver, AZonedLiteralThatNamesAnInterfaceResolves)
 {
     LwipNetifFake_SetInterface(TEST_INTERFACE, TEST_INTERFACE_INDEX);
-    ArrangeSynchronousAnswer(Ipv6Loopback());
 
     CHECK_TRUE(Resolve(TEST_ZONED_IPV6_ADDRESS));
 }
@@ -417,17 +422,95 @@ TEST(SolidSyslogLwipRawDnsResolver, UdpTransportResolvesIdenticallyToTcp)
     LONGS_EQUAL(udpPort, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
 }
 
-TEST(SolidSyslogLwipRawDnsResolver, ResolveAcceptsNumericLiteralAsSynchronousHit)
+TEST(SolidSyslogLwipRawDnsResolver, AnAddressGivenAsTheHostIsNotLookedUp)
 {
-    // Superset of the numeric resolver: a dotted-quad is handed to
-    // dns_gethostbyname, which resolves it synchronously (ERR_OK) - so numeric
-    // hosts still resolve through this class. Here the fake stands in for that
-    // ERR_OK return; the contract under test is that the literal host string
-    // flows through unchanged and the resolve succeeds.
-    ArrangeSynchronousAnswer(Address("10.0.2.2"));
-
     CHECK_TRUE(Resolve("10.0.2.2"));
-    STRCMP_EQUAL("10.0.2.2", LwipDnsFake_LastHostname());
+
+    LONGS_EQUAL(0, LwipDnsFake_GetHostByNameCallCount());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AnAddressGivenAsTheHostIsStoredAsWritten)
+{
+    LwipDnsFake_SetResult(ERR_ARG);
+
+    Resolve("10.0.2.2");
+
+    STRCMP_EQUAL("10.0.2.2", ipaddr_ntoa(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameIsAskedForInTheStacksOwnOrderOnADeviceWithNoAddress)
+{
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameIsAskedForAsIpv4OnADeviceWithOnlyAnIpv4Address)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameIsAskedForAsIpv6OnADeviceWithOnlyAnIpv6Address)
+{
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV6, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameIsAskedForInTheStacksOwnOrderOnADeviceWithAnAddressInBoth)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ALinkLocalAddressIsNotAnIpv6AddressToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_LINK_LOCAL, IP6_ADDR_PREFERRED);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AnIpv6AddressNotYetValidIsNotOneToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_TENTATIVE);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, TheIpv6LoopbackIsNotAnAddressToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface("::1", IP6_ADDR_PREFERRED);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, TheIpv4LoopbackIsNotAnAddressToAskFor)
+{
+    LwipNetifFake_AddIpv4Interface("127.0.0.1");
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    Resolve();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV6, LwipDnsFake_LastAddrType());
 }
 
 TEST(SolidSyslogLwipRawDnsResolver, TheErrorSourceNamesItsDetailsThroughResolverErrors)
