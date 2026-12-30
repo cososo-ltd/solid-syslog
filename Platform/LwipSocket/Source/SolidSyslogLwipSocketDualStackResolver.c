@@ -182,11 +182,11 @@ static bool LwipSocketDualStackResolver_HasIpv6Address(const struct netif* netif
 {
     bool found = false;
 
-    for (size_t i = 0U; (i < (size_t) LWIP_IPV6_NUM_ADDRESSES) && !found; i++)
+    for (size_t index = 0U; (index < (size_t) LWIP_IPV6_NUM_ADDRESSES) && !found; index++)
     {
-        const ip6_addr_t* address = netif_ip6_addr(netif, i);
+        const ip6_addr_t* address = netif_ip6_addr(netif, index);
 
-        found = ip6_addr_isvalid(netif_ip6_addr_state(netif, i)) && !ip6_addr_islinklocal(address) &&
+        found = ip6_addr_isvalid(netif_ip6_addr_state(netif, index)) && !ip6_addr_islinklocal(address) &&
                 !ip6_addr_isloopback(address);
     }
 
