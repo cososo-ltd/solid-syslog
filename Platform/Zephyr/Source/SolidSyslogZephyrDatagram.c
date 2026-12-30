@@ -275,4 +275,5 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
     self->IsOpen = false;
     self->Connected = false;
     self->IsIpv6 = false;
+    self->LastSendRefusedForSize = false;
 }
