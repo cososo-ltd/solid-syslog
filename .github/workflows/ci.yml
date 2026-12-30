@@ -1774,9 +1774,12 @@ jobs:
           Get-Content Bdd/output/otelcol.err -ErrorAction SilentlyContinue
           exit 1
 
+      # BDD_ADDRESSING says this machine's loopback carries IPv6 and the
+      # collector listens on it, so the @ipv6 scenarios run here too.
       - name: Run BDD tests
         env:
           BDD_TARGET: windows
+          BDD_ADDRESSING: dual-stack
           EXAMPLE_BINARY: build/msvc-tunable-override/Bdd/Targets/Debug/SolidSyslogBddTarget.exe
           RECEIVED_LOG: Bdd/output/received.jsonl
           ORACLE_FORMAT: otel-jsonl

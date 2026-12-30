@@ -124,7 +124,7 @@ static uint32_t WinsockTcpStream_NullConnectTimeoutGetter(void* context);
 static bool WinsockTcpStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
 static bool WinsockTcpStream_TakeSocketAndConnect(
     struct SolidSyslogWinsockTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static bool WinsockTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize WinsockTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -146,18 +146,18 @@ static void WinsockTcpStream_ReportUnfinishedWait(
     int selectLastError
 );
 
-static void WinsockTcpStream_OpenAndConfigureSocket(struct SolidSyslogWinsockTcpStream* self);
+static void WinsockTcpStream_OpenAndConfigureSocket(struct SolidSyslogWinsockTcpStream* self, int family);
 static bool WinsockTcpStream_ConfigureSocket(struct SolidSyslogWinsockTcpStream* self);
 static void WinsockTcpStream_EnableTcpNoDelay(SOCKET fd);
 static void WinsockTcpStream_EnableKeepalive(SOCKET fd);
 static inline bool WinsockTcpStream_IsSocketValid(SOCKET fd);
 static bool WinsockTcpStream_ConnectOrCloseOnFailure(
     struct SolidSyslogWinsockTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static bool WinsockTcpStream_Connect(
     struct SolidSyslogWinsockTcpStream* self,
-    const struct sockaddr_in* sin,
+    const struct SolidSyslogAddress* addr,
     uint32_t connectTimeoutMs
 );
 static bool WinsockTcpStream_SetNonBlocking(struct SolidSyslogWinsockTcpStream* self);
@@ -261,21 +261,22 @@ static bool WinsockTcpStream_Open(struct SolidSyslogStream* base, const struct S
     }
     else
     {
-        connected = WinsockTcpStream_TakeSocketAndConnect(self, SolidSyslogWinsockAddress_AsConstSockaddrIn(addr));
+        connected = WinsockTcpStream_TakeSocketAndConnect(self, addr);
     }
     return connected;
 }
 
+/* The socket is taken in the family of the address it is to reach. */
 static bool WinsockTcpStream_TakeSocketAndConnect(
     struct SolidSyslogWinsockTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     bool connected = false;
-    WinsockTcpStream_OpenAndConfigureSocket(self);
+    WinsockTcpStream_OpenAndConfigureSocket(self, SolidSyslogWinsockAddress_Family(addr));
     if (WinsockTcpStream_IsSocketValid(self->Fd))
     {
-        connected = WinsockTcpStream_ConnectOrCloseOnFailure(self, sin);
+        connected = WinsockTcpStream_ConnectOrCloseOnFailure(self, addr);
     }
     if (connected)
     {
@@ -334,9 +335,9 @@ static void WinsockTcpStream_ReportConnectFailureWithLastError(
 /* Non-blocking from the start: connect() returns WSAEWOULDBLOCK and the wait
  * is bounded via select(); WinsockTcpStream_Send/WinsockTcpStream_Read never block the service thread on a
  * wedged peer or a full kernel send buffer. */
-static void WinsockTcpStream_OpenAndConfigureSocket(struct SolidSyslogWinsockTcpStream* self)
+static void WinsockTcpStream_OpenAndConfigureSocket(struct SolidSyslogWinsockTcpStream* self, int family)
 {
-    self->Fd = WinsockTcpStream_socket(AF_INET, SOCK_STREAM, 0);
+    self->Fd = WinsockTcpStream_socket(family, SOCK_STREAM, 0);
     /* Read the error once, immediately after socket, before any call replaces it. */
     int socketLastError = WinsockTcpStream_IsSocketValid(self->Fd) ? 0 : WinsockTcpStream_WSAGetLastError();
     if (!WinsockTcpStream_IsSocketValid(self->Fd))
@@ -395,11 +396,11 @@ static inline bool WinsockTcpStream_IsSocketValid(SOCKET fd)
 
 static bool WinsockTcpStream_ConnectOrCloseOnFailure(
     struct SolidSyslogWinsockTcpStream* self,
-    const struct sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     uint32_t connectTimeoutMs = WinsockTcpStream_ResolveConnectTimeoutMs(self);
-    bool connected = WinsockTcpStream_Connect(self, sin, connectTimeoutMs);
+    bool connected = WinsockTcpStream_Connect(self, addr, connectTimeoutMs);
     if (!connected)
     {
         WinsockTcpStream_closesocket(self->Fd);
@@ -426,12 +427,16 @@ static uint32_t WinsockTcpStream_ResolveConnectTimeoutMs(struct SolidSyslogWinso
  * stays non-blocking thereafter so WinsockTcpStream_Send/WinsockTcpStream_Read are also fail-fast. */
 static bool WinsockTcpStream_Connect(
     struct SolidSyslogWinsockTcpStream* self,
-    const struct sockaddr_in* sin,
+    const struct SolidSyslogAddress* addr,
     uint32_t connectTimeoutMs
 )
 {
     bool connected = false;
-    int rc = WinsockTcpStream_connect(self->Fd, (const struct sockaddr*) sin, (int) sizeof(*sin));
+    int rc = WinsockTcpStream_connect(
+        self->Fd,
+        SolidSyslogWinsockAddress_AsConstSockaddr(addr),
+        SolidSyslogWinsockAddress_Length(addr)
+    );
     /* Read the error once, immediately after connect, so both tests below see
      * the same value and no intervening call can replace it. */
     int lastError = (rc == SOCKET_ERROR) ? WinsockTcpStream_WSAGetLastError() : 0;

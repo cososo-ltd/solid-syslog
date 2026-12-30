@@ -5,6 +5,7 @@
 #include "BddTargetIps.h"
 #include "BddTargetKey.h"
 #include "BddTargetLanguage.h"
+#include "BddTargetMessageSettings.h"
 #include "BddTargetMtlsConfig.h"
 #include "BddTargetServiceThread.h"
 #include "BddTargetStderrErrorHandler.h"
@@ -20,12 +21,10 @@
 #include "SolidSyslogCircularBuffer.h"
 #include "SolidSyslogConfig.h"
 #include "SolidSyslogCrc16Policy.h"
-#include "SolidSyslogEndpoint.h"
 #include "SolidSyslogFileBlockDevice.h"
 #include "SolidSyslogNullSecurityPolicy.h"
 #include "SolidSyslogOpenSslAesGcmPolicy.h"
 #include "SolidSyslogOpenSslHmacSha256Policy.h"
-#include "SolidSyslogEndpointHost.h"
 #include "SolidSyslogMetaSd.h"
 #include "SolidSyslogNullStore.h"
 #include "SolidSyslogOriginSd.h"
@@ -57,12 +56,13 @@
 
 enum
 {
-    /* Unprivileged mirror of SOLIDSYSLOG_UDP_DEFAULT_PORT (514) /
-       SOLIDSYSLOG_TCP_DEFAULT_PORT (601). The BDD oracle listens on both
-       UDP and TCP at 5514. */
-    BDD_TARGET_PORT = 5514,
     BDD_TARGET_BUFFER_MESSAGES = 10
 };
+
+/* Where the collector is until a scenario moves it: on this machine, at the
+   port BddTargetMessageSettings starts with. It is named by address, so a run
+   on a machine with no network up does not wait on a lookup. */
+static const char* const COLLECTOR_HOST = "127.0.0.1";
 
 /* Store-and-forward backing files. Relative to the working directory; the BDD
    harness runs from the project root and Bdd/output is already a writable
@@ -99,29 +99,6 @@ static struct SolidSyslogSecurityPolicy* securityPolicy;
 static unsigned __stdcall ServiceThreadEntry(void* arg)
 {
     BddTargetServiceThread_Run(solidSyslog, (volatile bool*) arg, SolidSyslogWindows_Sleep);
-    return 0;
-}
-
-static const char* GetHost(void)
-{
-    return "127.0.0.1";
-}
-
-static int GetPort(void)
-{
-    return BDD_TARGET_PORT;
-}
-
-static void GetEndpoint(struct SolidSyslogEndpoint* endpoint, void* context)
-{
-    (void) context;
-    SolidSyslogEndpointHost_String(endpoint->Host, GetHost(), SOLIDSYSLOG_MAX_HOST_SIZE);
-    endpoint->Port = (uint16_t) GetPort();
-}
-
-static uint32_t GetEndpointVersion(void* context)
-{
-    (void) context;
     return 0;
 }
 
@@ -183,8 +160,8 @@ static struct SolidSyslogSender* CreateSender(const struct BddTargetWindowsOptio
     udpConfig.Resolver = resolver;
     udpConfig.Datagram = udpDatagram;
     udpConfig.Address = udpAddress;
-    udpConfig.Endpoint = GetEndpoint;
-    udpConfig.EndpointVersion = GetEndpointVersion;
+    udpConfig.Endpoint = BddTargetMessageSettings_GetEndpoint;
+    udpConfig.EndpointVersion = BddTargetMessageSettings_GetEndpointVersion;
     udpSender = SolidSyslogUdpSender_Create(&udpConfig);
 
     plainTcpStream = SolidSyslogWinsockTcpStream_Create(NULL);
@@ -193,8 +170,8 @@ static struct SolidSyslogSender* CreateSender(const struct BddTargetWindowsOptio
     tcpConfig.Resolver = resolver;
     tcpConfig.Stream = plainTcpStream;
     tcpConfig.Address = plainTcpAddress;
-    tcpConfig.Endpoint = GetEndpoint;
-    tcpConfig.EndpointVersion = GetEndpointVersion;
+    tcpConfig.Endpoint = BddTargetMessageSettings_GetEndpoint;
+    tcpConfig.EndpointVersion = BddTargetMessageSettings_GetEndpointVersion;
     plainTcpSender = SolidSyslogStreamSender_Create(&tcpConfig);
 
     struct SolidSyslogSender* tlsSender = BddTargetTlsSender_Create(resolver, mtlsModeActive);
@@ -314,9 +291,17 @@ static void DestroyStore(struct SolidSyslogStore* store, const struct BddTargetW
     /* else: NullStore is shared and immutable - nothing to destroy. */
 }
 
+/* The collector's host and port are all this target takes from
+   BddTargetMessageSettings: its message comes from the command line. */
+static bool SetCollector(const char* name, const char* value)
+{
+    bool isCollector = (strcmp(name, "host") == 0) || (strcmp(name, "port") == 0);
+    return isCollector && BddTargetMessageSettings_SetByName(name, value);
+}
+
 /* The owners of `set` names on this target, tried in turn: the error handler's
-   own knob, the demo key, the store's readiness, then everything
-   BddTargetTlsConfig owns. */
+   own knob, the demo key, the store's readiness, the collector's host and
+   port, then everything BddTargetTlsConfig owns. */
 static bool OnSet(const char* name, const char* value)
 {
     bool applied = BddTargetStderrErrorHandler_SetByName(name, value);
@@ -327,6 +312,10 @@ static bool OnSet(const char* name, const char* value)
     if (!applied)
     {
         applied = BddTargetStoreReady_SetByName(name, value);
+    }
+    if (!applied)
+    {
+        applied = SetCollector(name, value);
     }
     if (!applied)
     {
@@ -356,6 +345,7 @@ int BddTargetWindows_Run(int argc, char* argv[])
 
     struct BddTargetWindowsOptions options;
     BddTargetWindowsCommandLine_Parse(argc, argv, &options);
+    BddTargetMessageSettings_Reset(COLLECTOR_HOST);
 
     /* Before the store is created, so a scenario expecting an ERROR from its
        Create can say so - a `set` at the prompt arrives too late for that. */
