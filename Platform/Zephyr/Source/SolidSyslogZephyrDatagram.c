@@ -78,6 +78,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->IsOpen = false;
     self->Connected = false;
     self->IsIpv6 = false;
+    self->LastSendRefusedForSize = false;
 }
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -146,6 +147,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
         else if (ZephyrDatagram_IsRefusedForSize(sendErrno))
         {
             result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE;
+            self->LastSendRefusedForSize = true;
         }
         else
         {
@@ -212,7 +214,7 @@ static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrData
     {
         result = ZephyrDatagram_StackLimit(self);
     }
-    if ((result == 0U) && self->Connected)
+    if ((result == 0U) && (self->Connected || self->LastSendRefusedForSize))
     {
         result = SolidSyslogUdpPayload_Stated(NULL, NULL);
     }

@@ -22,6 +22,7 @@ struct SolidSyslogZephyrDatagram
     bool IsOpen;
     bool Connected;
     bool IsIpv6;
+    bool LastSendRefusedForSize;
 };
 
 void SolidSyslogZephyrDatagram_Initialise(
