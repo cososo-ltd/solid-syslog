@@ -2259,7 +2259,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:a593852ff8deb143e93cbeacda09f28100a28b99f009e27cb74ae405826bae80 # sha-fcb8828
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
@@ -2380,7 +2380,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:a593852ff8deb143e93cbeacda09f28100a28b99f009e27cb74ae405826bae80 # sha-fcb8828
       options: --user root
     env:
       GIT_CONFIG_COUNT: 1
