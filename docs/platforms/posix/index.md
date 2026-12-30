@@ -56,14 +56,12 @@ stream send to whichever it answered in. The host an endpoint gives may
 therefore be a name, an IPv4 address or an IPv6 one.
 
 - **The first address the lookup returns is used**, in whichever family it
-  is. A name is looked up in the families the device itself has an address
-  in, a loopback address not counting, and in both where it has none. An
-  address given as the host is taken as written.
-- **A relay on the device itself is better named by its address.** The name
-  `localhost` has an address in each family and the lookup puts `::1` first,
-  so a relay listening on `127.0.0.1` alone receives nothing sent to that
-  name. Only a device with an IPv4 address and no IPv6 one, a link-local
-  address counting, is given `127.0.0.1`.
+  is. Which families a name is looked up in, and the order of the answers,
+  are the system's. An address given as the host is taken as written.
+- **A relay on the device itself is better named by its address.** Where the
+  system gives `localhost` an address in each family, as Linux distributions
+  do, `::1` is commonly the first, and a relay listening on `127.0.0.1` alone
+  then receives nothing sent to that name.
 - **One address is tried, not each in turn.** A collector whose first address
   does not answer is not then tried at its next.
 - **A link-local collector is named with its zone**, `fe80::1%eth0`, and the
