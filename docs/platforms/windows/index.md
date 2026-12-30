@@ -29,17 +29,46 @@ stream rather than replacing it.
 ### An over-large record is trimmed to the path, not lost
 
 Once the socket is connected the datagram asks Winsock for the path MTU and
-reports what is left after the IPv4 and UDP headers. Before that, or where
-Winsock does not answer, it reports 480 octets. That is the size RFC 5426 section 3.2
-calls the safest assumption for IPv4 - every destination this adapter can
-reach - and the conservative answer the
-[Datagram](../../api/structSolidSyslogDatagram.md) contract asks for.
+reports what is left after the UDP header and the IP header of the
+destination's family. Until a send has given it a socket it reports 480 octets.
+That is the size RFC 5426 section 3.2 calls the safest assumption for IPv4, the
+smaller of the two families' figures, and the conservative answer the
+[Datagram](../../api/structSolidSyslogDatagram.md) contract asks for. Where
+Winsock does not answer for a connected socket it reports 480 octets on an IPv4
+path and 1180 on an IPv6 one, the same section's figure for IPv6.
 
 A send that exceeds the path is reported as oversize rather than as a failure, so
 the sender trims the record to the payload just reported - on a UTF-8 codepoint
 boundary - and sends it again. A record longer than the path therefore arrives
 truncated rather than being dropped, and the truncation is visible to the
 collector as a short message rather than as a gap.
+
+### The collector may be on an IPv4 or an IPv6 network
+
+The resolver answers in either address family, and the datagram and the TCP
+stream send to whichever it answered in. The host an endpoint gives may
+therefore be a name, an IPv4 address or an IPv6 one.
+
+- **The first address the lookup returns is used**, in whichever family it
+  is. A name is first looked up in the families the device itself has a global
+  address in. An address given as the host is taken as written.
+- **A name that is not found is looked up a second time, in both families.**
+  The first lookup finds nothing on a device with no global address at all,
+  and the second is what still finds a relay on the device itself by name
+  while the device is off the network. A name that does not resolve therefore
+  waits on two lookups, not one.
+- **One address is tried, not each in turn.** A collector whose first address
+  does not answer is not then tried at its next.
+- **A link-local collector is named with its zone**, `fe80::1%12`, the number
+  being the interface's index, and the scope travels with the address.
+- **An IPv4 address is given in its IPv4 form.** One written as an IPv6
+  address that maps it, `::ffff:192.0.2.1`, is stored as an IPv6 address, and
+  the IPv6 socket it is then given does not reach an IPv4 destination. Every
+  send to it fails.
+- **A socket that cannot be taken is a failed send, not a failed open.** The
+  datagram takes its socket at the first send, in the family of the
+  destination, because the sender opens it before it has resolved one. The
+  next send tries again.
 
 ### Winsock initialisation is yours
 
