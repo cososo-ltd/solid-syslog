@@ -212,7 +212,7 @@ static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrData
     {
         result = ZephyrDatagram_StackLimit(self);
     }
-    if (result == 0U)
+    if ((result == 0U) && self->Connected)
     {
         result = SolidSyslogUdpPayload_Stated(NULL, NULL);
     }
