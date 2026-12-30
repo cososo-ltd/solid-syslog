@@ -14,6 +14,10 @@
 #
 # UDP and TCP share port 5514 — they're separate sockets, so the kernel keeps
 # them apart. TLS and mTLS land on dedicated ports.
+#
+# The IPv6 listeners are on the IPv6 loopback address alone, at ports of their
+# own (5516 for UDP and TCP, 6526 for TLS), and each record they take carries
+# the address it came from. Only a sender on IPv6 can reach them.
 
 receivers:
   # Each syslog receiver instance accepts exactly one of udp: or tcp:, so we
@@ -156,6 +160,31 @@ receivers:
     protocol: rfc5424
     enable_octet_counting: true
 
+  # The same three transports for a sender on IPv6. add_attributes records the
+  # peer's address on each record, which is what a step reads to say the record
+  # crossed IPv6.
+  syslog/udp_ipv6:
+    udp:
+      listen_address: "[::1]:5516"
+      add_attributes: true
+    protocol: rfc5424
+  syslog/tcp_ipv6:
+    tcp:
+      listen_address: "[::1]:5516"
+      add_attributes: true
+    protocol: rfc5424
+    enable_octet_counting: true
+  syslog/tls_ipv6:
+    tcp:
+      listen_address: "[::1]:6526"
+      add_attributes: true
+      tls:
+        cert_file: Bdd/syslog-ng/tls/server.pem
+        key_file: Bdd/syslog-ng/tls/server.key
+        min_version: "1.3"
+    protocol: rfc5424
+    enable_octet_counting: true
+
 exporters:
   # Combined output — every received record lands here regardless of
   # transport. The cross-platform "the syslog oracle receives N message" step
@@ -193,6 +222,21 @@ exporters:
     rotation:
       max_megabytes: 10
       max_backups: 1
+  file/udp_ipv6:
+    path: "Bdd/output/received_udp_ipv6.jsonl"
+    rotation:
+      max_megabytes: 10
+      max_backups: 1
+  file/tcp_ipv6:
+    path: "Bdd/output/received_tcp_ipv6.jsonl"
+    rotation:
+      max_megabytes: 10
+      max_backups: 1
+  file/tls_ipv6:
+    path: "Bdd/output/received_tls_ipv6.jsonl"
+    rotation:
+      max_megabytes: 10
+      max_backups: 1
 
 extensions:
   # How a run that cannot probe a UDP listener knows the collector is ready.
@@ -206,7 +250,7 @@ service:
       level: warn
   pipelines:
     logs:
-      receivers: [syslog/udp, syslog/tcp, syslog/tls, syslog/tls_untrusted, syslog/tls_wrongname, syslog/tls_selfsigned, syslog/tls_chained, syslog/tls_12, syslog/tls_expired, syslog/tls_notyetvalid, syslog/tls_untrusted_expired, syslog/tls_wrongname_expired, syslog/mtls, syslog/tls_b]
+      receivers: [syslog/udp, syslog/tcp, syslog/tls, syslog/tls_untrusted, syslog/tls_wrongname, syslog/tls_selfsigned, syslog/tls_chained, syslog/tls_12, syslog/tls_expired, syslog/tls_notyetvalid, syslog/tls_untrusted_expired, syslog/tls_wrongname_expired, syslog/mtls, syslog/tls_b, syslog/udp_ipv6, syslog/tcp_ipv6, syslog/tls_ipv6]
       exporters: [file]
     logs/udp:
       receivers: [syslog/udp]
@@ -223,3 +267,12 @@ service:
     logs/mtls:
       receivers: [syslog/mtls]
       exporters: [file/mtls]
+    logs/udp_ipv6:
+      receivers: [syslog/udp_ipv6]
+      exporters: [file/udp_ipv6]
+    logs/tcp_ipv6:
+      receivers: [syslog/tcp_ipv6]
+      exporters: [file/tcp_ipv6]
+    logs/tls_ipv6:
+      receivers: [syslog/tls_ipv6]
+      exporters: [file/tls_ipv6]

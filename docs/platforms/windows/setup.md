@@ -50,6 +50,13 @@ struct SolidSyslogSender* sender = SolidSyslogStreamSender_Create(&senderConfig)
 For UDP, build a `SolidSyslogWinsockDatagram` and a `SolidSyslogUdpSender`
 instead. Tear down in reverse order, before `WSACleanup`.
 
+## A collector on an IPv6 network
+
+Nothing more is wired for one. The host your endpoint callback gives is a name,
+an IPv4 address or an IPv6 one, and
+[which family is used](index.md#the-collector-may-be-on-an-ipv4-or-an-ipv6-network)
+has what the resolver does with a collector that has both.
+
 ## The callbacks
 
 `SolidSyslogConfig` takes the clock, hostname and process id as callbacks, and

@@ -23,15 +23,19 @@ using namespace CososoTesting;
 #include <ws2tcpip.h>
 
 // clang-format off
-static const char* const TEST_MESSAGE     = "hello";
-static const size_t      TEST_MESSAGE_LEN = 5;
-static const char* const TEST_ADDRESS     = "127.0.0.1";
-static const int         TEST_PORT        = 514;
+static const char* const TEST_MESSAGE      = "hello";
+static const size_t      TEST_MESSAGE_LEN  = 5;
+static const char* const TEST_IPV4_ADDRESS = "127.0.0.1";
+static const char* const TEST_IPV6_ADDRESS = "2001:db8::1";
+static const unsigned    TEST_IPV6_SCOPE   = 3U;
+static const int         TEST_PORT         = 514;
+static const int         TEST_MTU          = 1500;
 
 TEST_GROUP(SolidSyslogWinsockDatagram)
 {
     struct SolidSyslogDatagram* datagram = nullptr;
-    struct SolidSyslogAddress* addr = nullptr;
+    struct SolidSyslogAddress* ipv4 = nullptr;
+    struct SolidSyslogAddress* ipv6 = nullptr;
 
     void setup() override
     {
@@ -42,18 +46,41 @@ TEST_GROUP(SolidSyslogWinsockDatagram)
         UT_PTR_SET(Winsock_connect, WinsockFake_connect);
         UT_PTR_SET(Winsock_setsockopt, WinsockFake_setsockopt);
         UT_PTR_SET(Winsock_getsockopt, WinsockFake_getsockopt);
-        datagram                = SolidSyslogWinsockDatagram_Create();
-        addr                    = SolidSyslogWinsockAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(addr);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = htons(TEST_PORT);
-        inet_pton(AF_INET, TEST_ADDRESS, &sin->sin_addr);
+        datagram = SolidSyslogWinsockDatagram_Create();
+
+        ipv4                   = SolidSyslogWinsockAddress_Create();
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_port           = htons(TEST_PORT);
+        inet_pton(AF_INET, TEST_IPV4_ADDRESS, &sin.sin_addr);
+        SolidSyslogWinsockAddress_SetSockaddrIn(ipv4, &sin);
+
+        ipv6                      = SolidSyslogWinsockAddress_Create();
+        struct sockaddr_in6* sin6 = SolidSyslogWinsockAddress_AsSockaddrIn6(ipv6);
+        sin6->sin6_family         = AF_INET6;
+        sin6->sin6_port           = htons(TEST_PORT);
+        sin6->sin6_scope_id       = TEST_IPV6_SCOPE;
+        inet_pton(AF_INET6, TEST_IPV6_ADDRESS, &sin6->sin6_addr);
     }
 
     void teardown() override
     {
-        SolidSyslogWinsockAddress_Destroy(addr);
+        SolidSyslogWinsockAddress_Destroy(ipv6);
+        SolidSyslogWinsockAddress_Destroy(ipv4);
         SolidSyslogWinsockDatagram_Destroy(datagram);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- most tests send for the effect, not the result
+    enum SolidSyslogDatagramSendResult SendTo(const struct SolidSyslogAddress* addr) const
+    {
+        return SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- most tests send for the effect, not the result
+    enum SolidSyslogDatagramSendResult OpenAndSendTo(const struct SolidSyslogAddress* addr) const
+    {
+        SolidSyslogDatagram_Open(datagram);
+        return SendTo(addr);
     }
 };
 
@@ -63,122 +90,15 @@ TEST(SolidSyslogWinsockDatagram, CreateDestroyWorksWithoutCrashing)
 {
 }
 
-TEST(SolidSyslogWinsockDatagram, OpenCallsSocketOnce)
-{
-    SolidSyslogDatagram_Open(datagram);
-    CALLED_FAKE(WinsockFake_Socket, ONCE);
-}
-
-TEST(SolidSyslogWinsockDatagram, OpenCallsSocketWithAF_INET)
-{
-    SolidSyslogDatagram_Open(datagram);
-    LONGS_EQUAL(AF_INET, WinsockFake_SocketDomain());
-}
-
-TEST(SolidSyslogWinsockDatagram, OpenCallsSocketWithSOCK_DGRAM)
-{
-    SolidSyslogDatagram_Open(datagram);
-    LONGS_EQUAL(SOCK_DGRAM, WinsockFake_SocketType());
-}
-
-TEST(SolidSyslogWinsockDatagram, OpenReturnsFalseWhenSocketFails)
-{
-    WinsockFake_SetSocketFails(true);
-    CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
-}
-
-TEST(SolidSyslogWinsockDatagram, OpenReturnsTrueOnSuccess)
+TEST(SolidSyslogWinsockDatagram, OpenReturnsTrue)
 {
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
 }
 
-TEST(SolidSyslogWinsockDatagram, SendToCallsSendtoOnce)
+TEST(SolidSyslogWinsockDatagram, OpenTakesNoSocketBecauseTheFamilyIsNotYetKnown)
 {
     SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    CALLED_FAKE(WinsockFake_Sendto, ONCE);
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesBuffer)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    STRCMP_EQUAL(TEST_MESSAGE, WinsockFake_LastBufAsString());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesLength)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    LONGS_EQUAL(TEST_MESSAGE_LEN, WinsockFake_LastLen());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesFlagsZero)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    LONGS_EQUAL(0, WinsockFake_LastFlags());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesSocketFd)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    CHECK(WinsockFake_SocketFd() == WinsockFake_LastSendtoFd());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesAddressPort)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    LONGS_EQUAL(TEST_PORT, WinsockFake_LastPort());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesAddressHost)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    STRCMP_EQUAL(TEST_ADDRESS, WinsockFake_LastAddrAsString());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToPassesAddrlenOfSockaddrIn)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    LONGS_EQUAL((int) sizeof(struct sockaddr_in), WinsockFake_LastAddrLen());
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToReturnsSentOnSuccess)
-{
-    SolidSyslogDatagram_Open(datagram);
-    LONGS_EQUAL(
-        SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT,
-        SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr)
-    );
-}
-
-TEST(SolidSyslogWinsockDatagram, SendToReturnsFailedOnSendtoFailure)
-{
-    SolidSyslogDatagram_Open(datagram);
-    WinsockFake_SetSendtoFails(true);
-    LONGS_EQUAL(
-        SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED,
-        SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr)
-    );
-}
-
-TEST(SolidSyslogWinsockDatagram, CloseCallsCloseOnce)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_Close(datagram);
-    CALLED_FAKE(WinsockFake_Close, ONCE);
-}
-
-TEST(SolidSyslogWinsockDatagram, CloseCalledWithSocketFd)
-{
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_Close(datagram);
-    CHECK(WinsockFake_SocketFd() == WinsockFake_LastClosedFd());
+    CALLED_FAKE(WinsockFake_Socket, NEVER);
 }
 
 TEST(SolidSyslogWinsockDatagram, OpeningADatagramThatIsAlreadyOpenIsRefusedAndReported)
@@ -198,7 +118,7 @@ TEST(SolidSyslogWinsockDatagram, OpeningADatagramThatIsAlreadyOpenIsRefusedAndRe
 
 TEST(SolidSyslogWinsockDatagram, OpeningADatagramThatIsAlreadyOpenLeavesTheSocketItHoldsUntouched)
 {
-    SolidSyslogDatagram_Open(datagram);
+    OpenAndSendTo(ipv4);
 
     SolidSyslogDatagram_Open(datagram);
 
@@ -206,81 +126,341 @@ TEST(SolidSyslogWinsockDatagram, OpeningADatagramThatIsAlreadyOpenLeavesTheSocke
     CALLED_FAKE(WinsockFake_Close, NEVER);
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadFallsBackToUnknownPathPayload)
-{
-    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(false), SolidSyslogDatagram_MaxPayload(datagram));
-}
-
-TEST(SolidSyslogWinsockDatagram, OpenDoesNotConnect)
+TEST(SolidSyslogWinsockDatagram, ADatagramCanBeOpenedAgainOnceClosed)
 {
     SolidSyslogDatagram_Open(datagram);
-    CALLED_FAKE(WinsockFake_Connect, NEVER);
+    SolidSyslogDatagram_Close(datagram);
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
 }
 
-TEST(SolidSyslogWinsockDatagram, SendToConnectsOnFirstCall)
+TEST(SolidSyslogWinsockDatagram, SendToADatagramThatIsNotOpenFails)
 {
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo(ipv4));
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToADatagramThatIsNotOpenTakesNoSocket)
+{
+    SendTo(ipv4);
+    CALLED_FAKE(WinsockFake_Socket, NEVER);
+}
+
+TEST(SolidSyslogWinsockDatagram, TheFirstSendTakesADatagramSocket)
+{
+    OpenAndSendTo(ipv4);
+    CALLED_FAKE(WinsockFake_Socket, ONCE);
+    LONGS_EQUAL(SOCK_DGRAM, WinsockFake_SocketType());
+}
+
+TEST(SolidSyslogWinsockDatagram, TheSocketForAnIpv4DestinationIsAnIpv4One)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(AF_INET, WinsockFake_SocketDomain());
+}
+
+TEST(SolidSyslogWinsockDatagram, TheSocketForAnIpv6DestinationIsAnIpv6One)
+{
+    OpenAndSendTo(ipv6);
+    LONGS_EQUAL(AF_INET6, WinsockFake_SocketDomain());
+}
+
+TEST(SolidSyslogWinsockDatagram, TheSocketIsTakenOnceAcrossSeveralSends)
+{
+    OpenAndSendTo(ipv6);
+    SendTo(ipv6);
+    CALLED_FAKE(WinsockFake_Socket, ONCE);
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToFailsWhenNoSocketCanBeTaken)
+{
+    WinsockFake_SetSocketFails(true);
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, OpenAndSendTo(ipv4));
+    CALLED_FAKE(WinsockFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogWinsockDatagram, ASendAfterOneThatCouldTakeNoSocketTriesForOneAgain)
+{
+    WinsockFake_SetSocketFails(true);
+    OpenAndSendTo(ipv4);
+    WinsockFake_SetSocketFails(false);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo(ipv4));
+}
+
+TEST(SolidSyslogWinsockDatagram, TheFirstSendConnects)
+{
+    OpenAndSendTo(ipv4);
+    CALLED_FAKE(WinsockFake_Connect, ONCE);
+    LONGS_EQUAL(WinsockFake_SocketFd(), WinsockFake_LastConnectFd());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToConnectsOnceAcrossSeveralSends)
+{
+    OpenAndSendTo(ipv4);
+    SendTo(ipv4);
     CALLED_FAKE(WinsockFake_Connect, ONCE);
 }
 
-TEST(SolidSyslogWinsockDatagram, SendToConnectsOnceAcrossMultipleCalls)
+TEST(SolidSyslogWinsockDatagram, AnIpv4DestinationIsConnectedToAsASockaddrIn)
 {
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    CALLED_FAKE(WinsockFake_Connect, ONCE);
+    OpenAndSendTo(ipv4);
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, WinsockFake_LastConnectAddrAsString());
+    LONGS_EQUAL(sizeof(struct sockaddr_in), WinsockFake_LastConnectAddrLen());
 }
 
-TEST(SolidSyslogWinsockDatagram, FirstSendEnablesPmtuDiscovery)
+TEST(SolidSyslogWinsockDatagram, AnIpv6DestinationIsConnectedToAsASockaddrIn6)
 {
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    CHECK_TRUE(WinsockFake_HasSetSockOpt(IPPROTO_IP, IP_MTU_DISCOVER));
+    OpenAndSendTo(ipv6);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, WinsockFake_LastConnectAddrAsString());
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), WinsockFake_LastConnectAddrLen());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToFailsWhenConnectFails)
+{
+    WinsockFake_SetConnectFails(true);
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, OpenAndSendTo(ipv4));
+    CALLED_FAKE(WinsockFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogWinsockDatagram, ASendAfterAFailedConnectConnectsTheSocketItAlreadyHolds)
+{
+    WinsockFake_SetConnectFails(true);
+    OpenAndSendTo(ipv4);
+    WinsockFake_SetConnectFails(false);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo(ipv4));
+
+    CALLED_FAKE(WinsockFake_Socket, ONCE);
+}
+
+TEST(SolidSyslogWinsockDatagram, AnIpv4SocketHasIpv4PathMtuDiscoveryTurnedOn)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(IP_PMTUDISC_DO, WinsockFake_LastSetSockOptValue(IPPROTO_IP, IP_MTU_DISCOVER));
+    CHECK_FALSE(WinsockFake_HasSetSockOpt(IPPROTO_IPV6, IPV6_MTU_DISCOVER));
+}
+
+TEST(SolidSyslogWinsockDatagram, AnIpv6SocketHasIpv6PathMtuDiscoveryTurnedOn)
+{
+    OpenAndSendTo(ipv6);
+    LONGS_EQUAL(IP_PMTUDISC_DO, WinsockFake_LastSetSockOptValue(IPPROTO_IPV6, IPV6_MTU_DISCOVER));
+    CHECK_FALSE(WinsockFake_HasSetSockOpt(IPPROTO_IP, IP_MTU_DISCOVER));
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToCallsSendtoOnce)
+{
+    OpenAndSendTo(ipv4);
+    CALLED_FAKE(WinsockFake_Sendto, ONCE);
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToPassesBuffer)
+{
+    OpenAndSendTo(ipv4);
+    STRCMP_EQUAL(TEST_MESSAGE, WinsockFake_LastBufAsString());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToPassesLength)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(TEST_MESSAGE_LEN, WinsockFake_LastLen());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToPassesFlagsZero)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(0, WinsockFake_LastFlags());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToPassesSocketFd)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(WinsockFake_SocketFd(), WinsockFake_LastSendtoFd());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv4DestinationPassesItsHost)
+{
+    OpenAndSendTo(ipv4);
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, WinsockFake_LastAddrAsString());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv4DestinationPassesItsPort)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(TEST_PORT, WinsockFake_LastPort());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv4DestinationPassesAddrlenOfSockaddrIn)
+{
+    OpenAndSendTo(ipv4);
+    LONGS_EQUAL(sizeof(struct sockaddr_in), WinsockFake_LastAddrLen());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv6DestinationPassesItsHost)
+{
+    OpenAndSendTo(ipv6);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, WinsockFake_LastAddrAsString());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv6DestinationPassesItsPort)
+{
+    OpenAndSendTo(ipv6);
+    LONGS_EQUAL(TEST_PORT, WinsockFake_LastPort());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv6DestinationPassesItsScope)
+{
+    OpenAndSendTo(ipv6);
+    LONGS_EQUAL(TEST_IPV6_SCOPE, WinsockFake_LastAddrScopeId());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToAnIpv6DestinationPassesAddrlenOfSockaddrIn6)
+{
+    OpenAndSendTo(ipv6);
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), WinsockFake_LastAddrLen());
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToReturnsSentOnSuccess)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, OpenAndSendTo(ipv6));
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToReturnsFailedOnSendtoFailure)
+{
+    WinsockFake_SetSendtoFails(true);
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, OpenAndSendTo(ipv6));
 }
 
 TEST(SolidSyslogWinsockDatagram, SendToReturnsOversizeOnWsaemsgsize)
 {
-    SolidSyslogDatagram_Open(datagram);
     WinsockFake_FailNextSendtoWithLastError(WSAEMSGSIZE);
-    LONGS_EQUAL(
-        SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE,
-        SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr)
-    );
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, OpenAndSendTo(ipv6));
 }
 
-TEST(SolidSyslogWinsockDatagram, SendToReturnsFailedWhenConnectFails)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadBeforeAnySendIsTheSmallerUnknownPathPayload)
 {
     SolidSyslogDatagram_Open(datagram);
-    WinsockFake_SetConnectFails(true);
-    LONGS_EQUAL(
-        SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED,
-        SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr)
-    );
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(false), SolidSyslogDatagram_MaxPayload(datagram));
+    CALLED_FAKE(WinsockFake_GetSockOpt, NEVER);
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadAfterConnectQueriesIpMtu)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAConnectedIpv4SocketComesFromItsPathMtu)
 {
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
+    OpenAndSendTo(ipv4);
+    WinsockFake_SetIpMtu(TEST_MTU);
+    LONGS_EQUAL(SolidSyslogUdpPayload_FromMtu(TEST_MTU, false), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAConnectedIpv4SocketAsksForTheIpv4PathMtu)
+{
+    OpenAndSendTo(ipv4);
     SolidSyslogDatagram_MaxPayload(datagram);
     CALLED_FAKE(WinsockFake_GetSockOpt, ONCE);
+    LONGS_EQUAL(IPPROTO_IP, WinsockFake_LastGetSockOptLevel());
+    LONGS_EQUAL(IP_MTU, WinsockFake_LastGetSockOptOptname());
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadConvertsIpMtuViaFromMtu)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAConnectedIpv6SocketComesFromItsPathMtu)
 {
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
-    WinsockFake_SetIpMtu(1500);
-    LONGS_EQUAL(1472, SolidSyslogDatagram_MaxPayload(datagram));
+    OpenAndSendTo(ipv6);
+    WinsockFake_SetIpv6Mtu(TEST_MTU);
+    LONGS_EQUAL(SolidSyslogUdpPayload_FromMtu(TEST_MTU, true), SolidSyslogDatagram_MaxPayload(datagram));
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadFallsBackWhenIpMtuLookupFails)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAConnectedIpv6SocketAsksForTheIpv6PathMtu)
 {
-    SolidSyslogDatagram_Open(datagram);
-    SolidSyslogDatagram_SendTo(datagram, TEST_MESSAGE, TEST_MESSAGE_LEN, addr);
+    OpenAndSendTo(ipv6);
+    SolidSyslogDatagram_MaxPayload(datagram);
+    CALLED_FAKE(WinsockFake_GetSockOpt, ONCE);
+    LONGS_EQUAL(IPPROTO_IPV6, WinsockFake_LastGetSockOptLevel());
+    LONGS_EQUAL(IPV6_MTU, WinsockFake_LastGetSockOptOptname());
+}
+
+TEST(SolidSyslogWinsockDatagram, MaxPayloadFallsBackToTheIpv4UnknownPathPayloadWhenItsLookupFails)
+{
+    OpenAndSendTo(ipv4);
     WinsockFake_SetIpMtuLookupFails(true);
     LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(false), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogWinsockDatagram, MaxPayloadFallsBackToTheIpv6UnknownPathPayloadWhenItsLookupFails)
+{
+    OpenAndSendTo(ipv6);
+    WinsockFake_SetIpv6MtuLookupFails(true);
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogWinsockDatagram, MaxPayloadFallsBackWhenThePathMtuIsNotPositive)
+{
+    OpenAndSendTo(ipv6);
+    WinsockFake_SetIpv6Mtu(0);
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAnIpv6SocketThatCouldNotConnectIsTheIpv6UnknownPathPayload)
+{
+    WinsockFake_SetConnectFails(true);
+    OpenAndSendTo(ipv6);
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
+    CALLED_FAKE(WinsockFake_GetSockOpt, NEVER);
+}
+
+TEST(SolidSyslogWinsockDatagram, CloseClosesTheSocketItHolds)
+{
+    OpenAndSendTo(ipv4);
+    SolidSyslogDatagram_Close(datagram);
+    CALLED_FAKE(WinsockFake_Close, ONCE);
+    LONGS_EQUAL(WinsockFake_SocketFd(), WinsockFake_LastClosedFd());
+}
+
+TEST(SolidSyslogWinsockDatagram, CloseOfADatagramThatTookNoSocketClosesNothing)
+{
+    SolidSyslogDatagram_Open(datagram);
+    SolidSyslogDatagram_Close(datagram);
+    CALLED_FAKE(WinsockFake_Close, NEVER);
+}
+
+TEST(SolidSyslogWinsockDatagram, SendToFailsOnceClosed)
+{
+    OpenAndSendTo(ipv4);
+    SolidSyslogDatagram_Close(datagram);
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo(ipv4));
+}
+
+TEST(SolidSyslogWinsockDatagram, AReopenedDatagramTakesItsSocketInTheFamilyOfItsNewDestination)
+{
+    OpenAndSendTo(ipv4);
+    SolidSyslogDatagram_Close(datagram);
+
+    OpenAndSendTo(ipv6);
+
+    LONGS_EQUAL(2, WinsockFake_SocketCallCount());
+    LONGS_EQUAL(AF_INET6, WinsockFake_SocketDomain());
+}
+
+TEST(SolidSyslogWinsockDatagram, AReopenedDatagramConnectsAgain)
+{
+    OpenAndSendTo(ipv4);
+    SolidSyslogDatagram_Close(datagram);
+
+    OpenAndSendTo(ipv6);
+
+    LONGS_EQUAL(2, WinsockFake_ConnectCallCount());
+}
+
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAClosedDatagramIsTheSmallerUnknownPathPayloadAgain)
+{
+    OpenAndSendTo(ipv6);
+    SolidSyslogDatagram_Close(datagram);
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(false), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogWinsockDatagram, DestroyClosesTheSocketItHolds)
+{
+    OpenAndSendTo(ipv4);
+
+    SolidSyslogWinsockDatagram_Destroy(datagram);
+    datagram = SolidSyslogWinsockDatagram_Create();
+
+    CALLED_FAKE(WinsockFake_Close, ONCE);
 }
 
 TEST(SolidSyslogWinsockDatagram, TheErrorSourceNamesItsDetailsThroughDatagramErrors)
@@ -292,7 +472,7 @@ TEST(SolidSyslogWinsockDatagram, TheErrorSourceNamesItsDetailsThroughDatagramErr
 TEST_GROUP(SolidSyslogWinsockDatagramPool)
 {
     struct SolidSyslogDatagram* pooled[SOLIDSYSLOG_DATAGRAM_POOL_SIZE] = {};
-    struct SolidSyslogDatagram* overflow                                       = nullptr;
+    struct SolidSyslogDatagram* overflow                               = nullptr;
 
     void teardown() override
     {
@@ -345,18 +525,12 @@ TEST(SolidSyslogWinsockDatagramPool, ExhaustedCreateReportsError)
     );
 }
 
-TEST(SolidSyslogWinsockDatagramPool, FallbackSendToIsNoOp)
+TEST(SolidSyslogWinsockDatagramPool, FallbackSendToReturnsSent)
 {
     FillPool();
     overflow = SolidSyslogWinsockDatagram_Create();
-    struct SolidSyslogAddress* nullAddr = SolidSyslogWinsockAddress_Create();
-    struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsSockaddrIn(nullAddr);
-    sin->sin_family = AF_INET;
-    sin->sin_port = htons(514);
 
-    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SolidSyslogDatagram_SendTo(overflow, "x", 1, nullAddr));
-
-    SolidSyslogWinsockAddress_Destroy(nullAddr);
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SolidSyslogDatagram_SendTo(overflow, "x", 1, nullptr));
 }
 
 TEST(SolidSyslogWinsockDatagramPool, CreateAcquiresAndReleasesConfigLockOnFirstFreeSlot)
