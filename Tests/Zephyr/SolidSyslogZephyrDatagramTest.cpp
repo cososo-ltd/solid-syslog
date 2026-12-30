@@ -480,6 +480,17 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroAgainOnceTheDatagramIsClosed)
     LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroAgainOnceADatagramRefusedForSizeIsClosed)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+    ZephyrSocketFake_SetSendToFailure(ENOMEM);
+    (void) SendTo();
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsTheStackMtuLessTheIpv6Headers)
 {
     connectOverIpv6WhereTheStackReportsAnMtuOf(1500);
