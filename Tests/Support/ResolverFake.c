@@ -6,6 +6,8 @@
 #include "SolidSyslogResolverDefinition.h"
 
 static int resolveCallCount;
+static uint8_t lastPosition;
+static bool fails;
 
 static bool Resolve(
     struct SolidSyslogResolver* base,
@@ -21,9 +23,9 @@ static bool Resolve(
     (void) host;
     (void) port;
     (void) result;
-    (void) position;
     resolveCallCount++;
-    return true;
+    lastPosition = position;
+    return !fails;
 }
 
 struct SolidSyslogResolver* ResolverFake_Get(void)
@@ -35,9 +37,21 @@ struct SolidSyslogResolver* ResolverFake_Get(void)
 void ResolverFake_Reset(void)
 {
     resolveCallCount = 0;
+    lastPosition = 0;
+    fails = false;
 }
 
 int ResolverFake_ResolveCallCount(void)
 {
     return resolveCallCount;
+}
+
+uint8_t ResolverFake_LastPosition(void)
+{
+    return lastPosition;
+}
+
+void ResolverFake_SetFails(bool value)
+{
+    fails = value;
 }

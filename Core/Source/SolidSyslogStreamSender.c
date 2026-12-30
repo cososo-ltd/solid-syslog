@@ -51,10 +51,13 @@ static inline bool StreamSender_ConfigurationMoved(
     uint32_t endpointVersion,
     uint32_t streamVersion
 );
+static inline void StreamSender_StartFromFirstAddress(struct SolidSyslogStreamSender* self);
 static inline bool StreamSender_EnsureConnected(struct SolidSyslogStreamSender* self);
 static inline bool StreamSender_Connected(const struct SolidSyslogStreamSender* self);
 static bool StreamSender_Connect(struct SolidSyslogStreamSender* self);
 static bool StreamSender_ResolveDestination(struct SolidSyslogStreamSender* self, struct SolidSyslogAddress* addr);
+static inline bool StreamSender_OpenStream(struct SolidSyslogStreamSender* self, const struct SolidSyslogAddress* addr);
+static inline void StreamSender_MoveToNextAddress(struct SolidSyslogStreamSender* self);
 static inline void StreamSender_CloseStream(struct SolidSyslogStreamSender* self);
 static bool StreamSender_TransmitFramed(struct SolidSyslogStreamSender* self, const void* buffer, size_t size);
 static struct SolidSyslogFormatter* StreamSender_FormatOctetCountingPrefix(
@@ -84,6 +87,7 @@ void SolidSyslogStreamSender_Initialise(
     self->DeliveryHealthy = true;
     self->LastEndpointVersion = 0;
     self->LastStreamVersion = 0;
+    self->AddressPosition = (uint8_t) FIRST_ADDRESS;
 }
 
 void SolidSyslogStreamSender_Cleanup(struct SolidSyslogSender* base)
@@ -128,6 +132,7 @@ static inline void StreamSender_DisconnectIfStale(struct SolidSyslogStreamSender
     if (StreamSender_ConfigurationMoved(self, endpointVersion, streamVersion))
     {
         StreamSender_Disconnect(&self->Base);
+        StreamSender_StartFromFirstAddress(self);
         self->LastEndpointVersion = endpointVersion;
         self->LastStreamVersion = streamVersion;
     }
@@ -140,6 +145,11 @@ static inline bool StreamSender_ConfigurationMoved(
 )
 {
     return (endpointVersion != self->LastEndpointVersion) || (streamVersion != self->LastStreamVersion);
+}
+
+static inline void StreamSender_StartFromFirstAddress(struct SolidSyslogStreamSender* self)
+{
+    self->AddressPosition = (uint8_t) FIRST_ADDRESS;
 }
 
 static inline bool StreamSender_EnsureConnected(struct SolidSyslogStreamSender* self)
@@ -156,9 +166,18 @@ static bool StreamSender_Connect(struct SolidSyslogStreamSender* self)
 {
     struct SolidSyslogAddress* addr = self->Config.Address;
 
-    if (StreamSender_ResolveDestination(self, addr))
+    if (!StreamSender_ResolveDestination(self, addr))
     {
-        self->Connected = SolidSyslogStream_Open(self->Config.Stream, addr);
+        StreamSender_StartFromFirstAddress(self);
+    }
+    else if (!StreamSender_OpenStream(self, addr))
+    {
+        StreamSender_MoveToNextAddress(self);
+    }
+    else
+    {
+        /* Open, and the position stays: a reconnect asks for this address
+         * first. Terminating else per MISRA 15.7. */
     }
 
     return StreamSender_Connected(self);
@@ -179,9 +198,23 @@ static bool StreamSender_ResolveDestination(struct SolidSyslogStreamSender* self
         SOLIDSYSLOG_TRANSPORT_TCP,
         SolidSyslogFormatter_AsFormattedBuffer(hostFormatter),
         endpoint.Port,
-        (uint8_t) FIRST_ADDRESS,
+        self->AddressPosition,
         addr
     );
+}
+
+static inline bool StreamSender_OpenStream(struct SolidSyslogStreamSender* self, const struct SolidSyslogAddress* addr)
+{
+    self->Connected = SolidSyslogStream_Open(self->Config.Stream, addr);
+    return StreamSender_Connected(self);
+}
+
+/* One attempt each Send, so it is the next Send that reaches the next address.
+ * The resolver wraps the position at the end of its own list, so where this
+ * count wraps does not matter. */
+static inline void StreamSender_MoveToNextAddress(struct SolidSyslogStreamSender* self)
+{
+    self->AddressPosition = (uint8_t) (self->AddressPosition + 1U);
 }
 
 static void StreamSender_Disconnect(struct SolidSyslogSender* base)

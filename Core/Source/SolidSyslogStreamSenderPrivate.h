@@ -22,6 +22,7 @@ struct SolidSyslogStreamSender
     bool DeliveryHealthy;
     uint32_t LastEndpointVersion;
     uint32_t LastStreamVersion;
+    uint8_t AddressPosition;
 };
 
 void SolidSyslogStreamSender_Initialise(

@@ -4,8 +4,10 @@
 #include <stdint.h>
 #include <sys/socket.h>
 
+#include "AddressFake.h"
 #include "CppUTest/TestHarness.h"
 #include "ErrorHandlerFake.h"
+#include "ResolverFake.h"
 #include "SocketFake.h"
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHost.h"
@@ -976,4 +978,101 @@ TEST(SolidSyslogStreamSenderStreamVersion, SendStillSucceedsAcrossTheReconnect)
     Send();
     StreamFake_SetVersion(stream, 1);
     CHECK_TRUE(SolidSyslogSender_Send(sender, TEST_MESSAGE, TEST_MESSAGE_LEN));
+}
+
+// A collector's name may have several addresses. The sender asks the resolver
+// for one by position and makes one attempt each Send, so it is the repeated
+// Sends that walk the list. ResolverFake remembers the position it was last
+// asked for.
+
+// clang-format off
+TEST_GROUP(SolidSyslogStreamSenderAddressWalk)
+{
+    struct SolidSyslogStream*            stream = nullptr;
+    struct SolidSyslogStreamSenderConfig config{};
+    struct SolidSyslogSender*            sender = nullptr;
+
+    void setup() override
+    {
+        ResolverFake_Reset();
+        endpointGetHost = GetHost;
+        endpointVersion = 0;
+        endpointGetPort = GetPort;
+        stream = StreamFake_Create();
+        config = {ResolverFake_Get(), stream, AddressFake_Get(), TestEndpoint, TestEndpointVersion, nullptr};
+        sender = SolidSyslogStreamSender_Create(&config);
+    }
+
+    void teardown() override
+    {
+        SolidSyslogStreamSender_Destroy(sender);
+        StreamFake_Destroy(stream);
+    }
+
+    void Send() const
+    {
+        SolidSyslogSender_Send(sender, TEST_MESSAGE, TEST_MESSAGE_LEN);
+    }
+};
+
+// clang-format on
+
+TEST(SolidSyslogStreamSenderAddressWalk, TheSendAfterAFailedOpenAsksForTheNextAddress)
+{
+    StreamFake_SetOpenFails(stream, true);
+    Send();
+    Send();
+    LONGS_EQUAL(1, ResolverFake_LastPosition());
+}
+
+TEST(SolidSyslogStreamSenderAddressWalk, ASenderCreatedInAUsedSlotStartsAtTheFirstAddress)
+{
+    StreamFake_SetOpenFails(stream, true);
+    Send();
+    SolidSyslogStreamSender_Destroy(sender);
+    sender = SolidSyslogStreamSender_Create(&config);
+    Send();
+    LONGS_EQUAL(0, ResolverFake_LastPosition());
+}
+
+TEST(SolidSyslogStreamSenderAddressWalk, AFailedResolveGoesBackToTheFirstAddress)
+{
+    StreamFake_SetOpenFails(stream, true);
+    Send();
+    ResolverFake_SetFails(true);
+    Send();
+    ResolverFake_SetFails(false);
+    Send();
+    LONGS_EQUAL(0, ResolverFake_LastPosition());
+}
+
+TEST(SolidSyslogStreamSenderAddressWalk, AMovedEndpointGoesBackToTheFirstAddress)
+{
+    StreamFake_SetOpenFails(stream, true);
+    Send();
+    endpointVersion++;
+    Send();
+    LONGS_EQUAL(0, ResolverFake_LastPosition());
+}
+
+TEST(SolidSyslogStreamSenderAddressWalk, AMovedStreamVersionGoesBackToTheFirstAddress)
+{
+    StreamFake_SetOpenFails(stream, true);
+    Send();
+    StreamFake_SetVersion(stream, 1);
+    Send();
+    LONGS_EQUAL(0, ResolverFake_LastPosition());
+}
+
+TEST(SolidSyslogStreamSenderAddressWalk, AReconnectAsksAgainForTheAddressThatOpened)
+{
+    StreamFake_SetOpenFails(stream, true);
+    Send();
+    StreamFake_SetOpenFails(stream, false);
+    Send();
+    StreamFake_SetSendFails(stream, true);
+    Send();
+    StreamFake_SetSendFails(stream, false);
+    Send();
+    LONGS_EQUAL(1, ResolverFake_LastPosition());
 }

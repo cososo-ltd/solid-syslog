@@ -47,7 +47,7 @@ misra-c2012-11.3:Core/Source/SolidSyslogNorFlashBlockDevice.c:125
 misra-c2012-11.3:Core/Source/SolidSyslogOriginSd.c:64
 misra-c2012-11.3:Core/Source/SolidSyslogPassthroughBuffer.c:69
 misra-c2012-11.3:Core/Source/SolidSyslogSharedScratch.c:50
-misra-c2012-11.3:Core/Source/SolidSyslogStreamSender.c:199
+misra-c2012-11.3:Core/Source/SolidSyslogStreamSender.c:232
 misra-c2012-11.3:Core/Source/SolidSyslogSwitchingSender.c:77
 misra-c2012-11.3:Core/Source/SolidSyslogTimeQualitySd.c:73
 misra-c2012-11.3:Core/Source/SolidSyslogUdpSender.c:176
@@ -71,7 +71,7 @@ misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDatagram.c:104
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDualStackDatagram.c:86
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketTcpStream.c:181
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:89
-misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:324
+misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:327
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:182
 misra-c2012-11.3:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddress.c:21
 misra-c2012-11.3:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddressPrivate.h:28
@@ -145,9 +145,9 @@ misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:114
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:222
 misra-c2012-11.5:Core/Source/SolidSyslogUdpSender.c:322
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:98
-misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:269
-misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:329
-misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawResolver.c:96
+misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:272
+misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:332
+misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawResolver.c:99
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:191
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:199
 misra-c2012-11.5:Platform/MbedTls/Source/SolidSyslogMbedTlsStream.c:495
@@ -159,7 +159,7 @@ misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1010
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1056
 misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspection_Callback.c:103
-misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrResolver.c:167
+misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrResolver.c:170
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
 # See docs/misra-deviations.md#d003
@@ -193,8 +193,8 @@ misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:253
 misra-c2012-11.8:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:201
 misra-c2012-11.8:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:104
 misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c:285
-misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64Resolver.c:68
-misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64Resolver.c:71
+misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64Resolver.c:69
+misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64Resolver.c:72
 misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:271
 misra-c2012-11.8:Platform/VxWorks64/Source/SolidSyslogVxWorks64File.c:162
 
