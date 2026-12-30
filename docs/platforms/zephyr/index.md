@@ -172,8 +172,9 @@ server to ask, and that is the path CI exercises under QEMU. On
 The thread that calls `SolidSyslog_Service` waits for the answer. Zephyr gives
 up on a server that does not answer after `CONFIG_NET_SOCKETS_DNS_TIMEOUT`,
 two seconds unless you change it and never less than one, and the sender asks
-again on its next pass. A build with both `NET_IPV4` and `NET_IPV6` asks twice
-for a name, for an IPv4 address and then for an IPv6 one, and waits for each.
+again on its next pass. A name asked for in both families can wait twice:
+Zephyr asks for an IPv4 address and then, unless that timed out, for an IPv6
+one.
 
 Zephyr takes the lookup's answer from the kernel heap, and the resolver gives
 it back before it returns. Zephyr sizes the heap for one lookup by itself
