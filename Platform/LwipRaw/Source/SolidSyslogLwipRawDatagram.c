@@ -81,7 +81,7 @@ void SolidSyslogLwipRawDatagram_Initialise(
     self->Base.SendTo = LwipRawDatagram_SendTo;
     self->Base.MaxPayload = LwipRawDatagram_MaxPayload;
     self->Pcb = NULL;
-    self->SendsOverIpv6 = false;
+    self->IsIpv6 = false;
 }
 
 static inline struct SolidSyslogLwipRawDatagram* LwipRawDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -171,7 +171,7 @@ static enum SolidSyslogDatagramSendResult LwipRawDatagram_SendTo(
     /* Noted before the send, whatever comes of it: a sender that is told the
      * send failed asks MaxPayload next, to see whether the record was too
      * large for the family it was sent in. */
-    self->SendsOverIpv6 = (IP_IS_V6(&destination->Ip) != 0);
+    self->IsIpv6 = (IP_IS_V6(&destination->Ip) != 0);
     if (LwipRawDatagram_IsOpen(self))
     {
         struct LwipRawDatagramCall call = {
@@ -215,9 +215,8 @@ static void LwipRawDatagram_DoSendTo(void* context)
 static size_t LwipRawDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogLwipRawDatagram* self = LwipRawDatagram_SelfFromBase(base);
-    return self->SendsOverIpv6
-               ? SolidSyslogUdpPayload_UnknownPath(true)
-               : SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
+    return self->IsIpv6 ? SolidSyslogUdpPayload_UnknownPath(true)
+                        : SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
 }
 
 #else

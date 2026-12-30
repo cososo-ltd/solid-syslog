@@ -12,9 +12,9 @@
  *  the empty string, and other non-address text) fails the Resolve, so the caller's
  *  unresolved-host error path runs. On a stack built with LWIP_IPV6 that is an
  *  IPv6 literal as well as an IPv4 one, and one that names its zone,
- *  "fe80::1%en0", carries the interface's index with it. A zone that names no
- *  interface the stack has fails the Resolve, where ipaddr_aton alone would
- *  take the address and drop the zone. The transport is ignored.
+ *  "fe80::1%en0", carries the interface's index with it from lwIP 2.2.0. A zone
+ *  that names no interface the stack has fails the Resolve, where ipaddr_aton
+ *  alone would take the address and drop the zone. The transport is ignored.
  *
  *  The parse runs under the SolidSyslogLwipRaw_Marshal hop: naming a zone has
  *  lwIP look the interface up, which reads core state.

@@ -194,8 +194,8 @@ static void LwipRawDnsResolver_DoGetHostByName(void* context)
 
 /* The one family the device has an address in. With an address in both, or in
  * neither, the order is the stack's own, LWIP_DNS_ADDRTYPE_DEFAULT: left
- * alone, IPv4 first and IPv6 only where the name has no IPv4 address. Runs
- * under the marshal hop, the interface list being core state. */
+ * alone, IPv4 first. Runs under the marshal hop, the interface list being core
+ * state. */
 static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
 {
     bool hasIpv4 = false;
