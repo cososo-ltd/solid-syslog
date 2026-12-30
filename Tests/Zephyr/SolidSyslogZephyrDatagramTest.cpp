@@ -41,6 +41,14 @@ static const int      TEST_DESCRIPTOR   = 7;
         LONGS_EQUAL(1U, ZephyrSocketFake_CloseCallCount());             \
         LONGS_EQUAL((descriptor), ZephyrSocketFake_LastClosedSocket()); \
     }
+
+#define CHECK_ONE_UDP_SOCKET_TAKEN_IN(family)                                \
+    {                                                                        \
+        LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());                 \
+        LONGS_EQUAL((family), ZephyrSocketFake_LastSocketFamily());          \
+        LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastSocketType());      \
+        LONGS_EQUAL(NET_IPPROTO_UDP, ZephyrSocketFake_LastSocketProtocol()); \
+    }
 // clang-format on
 
 static size_t FakeGetPayloadLimit_ReturnValue;
@@ -147,10 +155,7 @@ TEST(SolidSyslogZephyrDatagram, TheFirstSendToAnIpv4DestinationTakesAnIpv4UdpSoc
 {
     openAndSend();
 
-    LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());
-    LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastSocketFamily());
-    LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastSocketType());
-    LONGS_EQUAL(NET_IPPROTO_UDP, ZephyrSocketFake_LastSocketProtocol());
+    CHECK_ONE_UDP_SOCKET_TAKEN_IN(NET_AF_INET);
 }
 
 TEST(SolidSyslogZephyrDatagram, TheFirstSendToAnIpv6DestinationTakesAnIpv6UdpSocket)
@@ -159,10 +164,7 @@ TEST(SolidSyslogZephyrDatagram, TheFirstSendToAnIpv6DestinationTakesAnIpv6UdpSoc
 
     openAndSend();
 
-    LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());
-    LONGS_EQUAL(NET_AF_INET6, ZephyrSocketFake_LastSocketFamily());
-    LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastSocketType());
-    LONGS_EQUAL(NET_IPPROTO_UDP, ZephyrSocketFake_LastSocketProtocol());
+    CHECK_ONE_UDP_SOCKET_TAKEN_IN(NET_AF_INET6);
 }
 
 TEST(SolidSyslogZephyrDatagram, ASecondSendToTakesNoSecondSocket)

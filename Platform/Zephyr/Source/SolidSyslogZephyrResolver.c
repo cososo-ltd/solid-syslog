@@ -144,7 +144,7 @@ static inline int ZephyrResolver_MapTransport(enum SolidSyslogTransport transpor
 }
 
 /* The one family the device has a global address in. With one in both, or in
- * neither, Zephyr asks for each the build has, IPv4 first. */
+ * neither, the order is Zephyr's. */
 static int ZephyrResolver_FamilyToAsk(void)
 {
     bool hasIpv4 = false;

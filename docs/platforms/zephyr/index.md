@@ -474,9 +474,8 @@ in it names a family. The resolver stores the address Zephyr answers with, and
 the datagram and the stream each take a socket in that address's family.
 
 - **A name is asked for only in a family the device has an address in**, a
-  preferred global one. With an address in both, or in neither, Zephyr asks
-  for each family the build has, and the first answer is used, which is the
-  collector's IPv4 address where it has one. An address given as the host is
+  preferred global one. With an address in both, or in neither, the order is
+  Zephyr's, and the first answer is used. An address given as the host is
   taken as written.
 - **One address is tried, not each in turn.** A collector whose first address
   does not answer is not then tried at its next.

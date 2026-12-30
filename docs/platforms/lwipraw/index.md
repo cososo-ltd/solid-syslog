@@ -171,9 +171,8 @@ exists to be poisoned.
 
 ### The collector may be on an IPv4 or an IPv6 network
 
-On a stack built with `LWIP_IPV6=1` both resolvers answer in either address
-family, and the datagram and the TCP stream send to whichever they answered
-in. Nothing is wired differently for it, and on a stack built for IPv4 alone
+On a stack built for both families both resolvers answer in either, and the
+datagram and the TCP stream send to whichever they answered in. Nothing is wired differently for it, and on a stack built for IPv4 alone
 nothing changes.
 
 - **A name is asked for only in a family the device has an address in**, an

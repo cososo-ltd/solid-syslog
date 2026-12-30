@@ -10,8 +10,8 @@
  *
  *  - Resolve first reads the host as an address, in either family, and takes
  *    it as written. A name is then asked for only in a family the device has
- *    a preferred global address in; with one in both, or in neither, Zephyr
- *    asks for each family the build has, IPv4 first.
+ *    a preferred global address in; with one in both, or in neither, the
+ *    order is Zephyr's.
  *  - The first answer in either family is taken, whole, so a scope an IPv6
  *    answer carries travels with it.
  *  - Answers that hold neither family, and a stack that serves neither, are
