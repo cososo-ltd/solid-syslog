@@ -32,13 +32,12 @@
  *  both, a name is asked for only in a family the device has an address in, an
  *  IPv6 link-local address or a loopback address not counting. With an address
  *  in both, or in neither, the order is the stack's LWIP_DNS_ADDRTYPE_DEFAULT:
- *  left at lwIP's default, an IPv4 address, and an IPv6 one only where the name
- *  has no IPv4 address.
+ *  left at lwIP's default, IPv4 first.
  *
  *  An IPv6 literal that names its zone, "fe80::1%en0", carries the interface's
- *  index with it. One whose zone names no interface the stack has fails the
- *  Resolve without lwIP being asked, which would take the address and drop the
- *  zone.
+ *  index with it from lwIP 2.2.0. One whose zone names no interface the stack
+ *  has fails the Resolve without lwIP being asked, which would take the address
+ *  and drop the zone.
  *
  *  The transport is ignored. Requires LWIP_DNS=1. See docs/platforms/lwipraw/setup.md. */
 #ifndef SOLIDSYSLOGLWIPRAWDNSRESOLVER_H

@@ -46,6 +46,14 @@ static const size_t   TEST_IPV6_LIMIT     = 1300U;
         LONGS_EQUAL(1U, LwipSocketsFake_CloseCallCount());             \
         LONGS_EQUAL((descriptor), LwipSocketsFake_LastClosedSocket()); \
     }
+
+#define CHECK_DATAGRAM_OPENS() CHECK_TRUE(SolidSyslogDatagram_Open(datagram))
+
+#define CHECK_DATAGRAM_OPENS_AND_SENDS()                              \
+    {                                                                 \
+        CHECK_DATAGRAM_OPENS();                                       \
+        LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo()); \
+    }
 // clang-format on
 
 static int ipv4LimitContext;
@@ -126,20 +134,9 @@ TEST_GROUP(SolidSyslogLwipSocketDualStackDatagram)
         datagram = SolidSyslogLwipSocketDualStackDatagram_Create(&tuned);
     }
 
-    void Open() const
-    {
-        CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
-    }
-
     [[nodiscard]] enum SolidSyslogDatagramSendResult SendTo() const
     {
         return SolidSyslogDatagram_SendTo(datagram, TEST_PAYLOAD, TEST_PAYLOAD_SIZE, address);
-    }
-
-    void OpenAndSend() const
-    {
-        Open();
-        LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
     }
 };
 
@@ -147,14 +144,14 @@ TEST_GROUP(SolidSyslogLwipSocketDualStackDatagram)
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, OpenTakesNoSocketBecauseTheFamilyIsNotYetKnown)
 {
-    Open();
+    CHECK_DATAGRAM_OPENS();
 
     LONGS_EQUAL(0U, LwipSocketsFake_SocketCallCount());
 }
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, OpeningADatagramThatIsAlreadyOpenIsRefusedAndReported)
 {
-    Open();
+    CHECK_DATAGRAM_OPENS();
 
     CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
 
@@ -168,7 +165,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, OpeningADatagramThatIsAlreadyOpenIs
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, OpeningADatagramThatIsAlreadyOpenLeavesTheSocketItHoldsUntouched)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
 
@@ -178,7 +175,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, OpeningADatagramThatIsAlreadyOpenLe
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, ADatagramCanBeOpenedAgainOnceClosed)
 {
-    Open();
+    CHECK_DATAGRAM_OPENS();
     SolidSyslogDatagram_Close(datagram);
 
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
@@ -198,7 +195,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToADatagramThatIsNotOpenTakesNo
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, TheSocketForAnIpv4DestinationIsAnIpv4UdpSocket)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(AF_INET, LwipSocketsFake_LastSocketDomain());
     LONGS_EQUAL(SOCK_DGRAM, LwipSocketsFake_LastSocketType());
@@ -209,7 +206,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, TheSocketForAnIpv6DestinationIsAnIp
 {
     UseAnIpv6Destination();
 
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(AF_INET6, LwipSocketsFake_LastSocketDomain());
     LONGS_EQUAL(SOCK_DGRAM, LwipSocketsFake_LastSocketType());
@@ -218,7 +215,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, TheSocketForAnIpv6DestinationIsAnIp
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, TheSocketIsTakenOnceAcrossSeveralSends)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
 
@@ -228,7 +225,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, TheSocketIsTakenOnceAcrossSeveralSe
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToFailsWhenNoSocketCanBeTaken)
 {
     LwipSocketsFake_SetSocketResult(-1);
-    Open();
+    CHECK_DATAGRAM_OPENS();
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo());
 
@@ -238,7 +235,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToFailsWhenNoSocketCanBeTaken)
 TEST(SolidSyslogLwipSocketDualStackDatagram, ASendAfterOneThatCouldTakeNoSocketTriesForOneAgain)
 {
     LwipSocketsFake_SetSocketResult(-1);
-    Open();
+    CHECK_DATAGRAM_OPENS();
     (void) SendTo();
     LwipSocketsFake_SetSocketResult(TEST_DESCRIPTOR);
 
@@ -249,7 +246,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, ASendAfterOneThatCouldTakeNoSocketT
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToWritesThePayloadOnTheSocketItTook)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(1U, LwipSocketsFake_SendToCallCount());
     LONGS_EQUAL(TEST_DESCRIPTOR, LwipSocketsFake_LastSendToSocket());
@@ -260,7 +257,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToWritesThePayloadOnTheSocketIt
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv4DestinationPassesItsAddressAndPort)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(lwip_htons(TEST_PORT), LwipSocketsFake_LastSendToAddress()->sin_port);
     LONGS_EQUAL(lwip_htonl(TEST_IPV4), LwipSocketsFake_LastSendToAddress()->sin_addr.s_addr);
@@ -268,7 +265,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv4DestinationPassesItsAdd
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv4DestinationPassesTheLengthOfSockaddrIn)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(sizeof(struct sockaddr_in), LwipSocketsFake_LastSendToAddressLength());
 }
@@ -277,7 +274,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv6DestinationPassesItsAdd
 {
     UseAnIpv6Destination();
 
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(AF_INET6, LwipSocketsFake_LastSendToAddress6()->sin6_family);
     MEMCMP_EQUAL(TEST_IPV6_BYTES, &LwipSocketsFake_LastSendToAddress6()->sin6_addr, sizeof(TEST_IPV6_BYTES));
@@ -287,7 +284,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv6DestinationPassesItsPor
 {
     UseAnIpv6Destination();
 
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(lwip_htons(TEST_PORT), LwipSocketsFake_LastSendToAddress6()->sin6_port);
 }
@@ -296,7 +293,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv6DestinationPassesItsSco
 {
     UseAnIpv6Destination();
 
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(TEST_IPV6_SCOPE, LwipSocketsFake_LastSendToAddress6()->sin6_scope_id);
 }
@@ -305,14 +302,14 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToAnIpv6DestinationPassesTheLen
 {
     UseAnIpv6Destination();
 
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(sizeof(struct sockaddr_in6), LwipSocketsFake_LastSendToAddressLength());
 }
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToReportsOversizeWhenTheDatagramIsTooLongForTheStack)
 {
-    Open();
+    CHECK_DATAGRAM_OPENS();
     LwipSocketsFake_SetSendToFailure(EMSGSIZE);
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, SendTo());
@@ -320,7 +317,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToReportsOversizeWhenTheDatagra
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToReportsFailureWhenTheStackHasNoBufferForIt)
 {
-    Open();
+    CHECK_DATAGRAM_OPENS();
     LwipSocketsFake_SetSendToFailure(ENOMEM);
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo());
@@ -344,7 +341,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv4DestinationIsWhat
     RecreateWithGetters();
     FakeGetIpv4PayloadLimit_ReturnValue = TEST_IPV4_LIMIT;
     FakeGetIpv6PayloadLimit_ReturnValue = TEST_IPV6_LIMIT;
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(TEST_IPV4_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
@@ -352,7 +349,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv4DestinationIsWhat
 TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv4DestinationFallsToTheTunableWhenTheGetterAnswersZero)
 {
     RecreateWithGetters();
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
@@ -372,7 +369,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadToAnIpv6DestinationIsWhat
     FakeGetIpv4PayloadLimit_ReturnValue = TEST_IPV4_LIMIT;
     FakeGetIpv6PayloadLimit_ReturnValue = TEST_IPV6_LIMIT;
     UseAnIpv6Destination();
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(TEST_IPV6_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
@@ -383,7 +380,7 @@ TEST(
 )
 {
     UseAnIpv6Destination();
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
 }
@@ -395,7 +392,7 @@ TEST(
 {
     RecreateWithGetters();
     UseAnIpv6Destination();
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
 }
@@ -404,7 +401,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadPassesItsContextToTheIpv6
 {
     RecreateWithGetters();
     UseAnIpv6Destination();
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     (void) SolidSyslogDatagram_MaxPayload(datagram);
 
@@ -413,7 +410,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadPassesItsContextToTheIpv6
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, CloseClosesTheSocketItHolds)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     SolidSyslogDatagram_Close(datagram);
 
@@ -422,7 +419,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, CloseClosesTheSocketItHolds)
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, CloseOfADatagramThatTookNoSocketClosesNothing)
 {
-    Open();
+    CHECK_DATAGRAM_OPENS();
 
     SolidSyslogDatagram_Close(datagram);
 
@@ -431,7 +428,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, CloseOfADatagramThatTookNoSocketClo
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, ASecondCloseDoesNotCloseTheDescriptorAgain)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
     SolidSyslogDatagram_Close(datagram);
 
     SolidSyslogDatagram_Close(datagram);
@@ -441,7 +438,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, ASecondCloseDoesNotCloseTheDescript
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, SendToFailsOnceClosed)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
     SolidSyslogDatagram_Close(datagram);
 
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo());
@@ -449,11 +446,11 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, SendToFailsOnceClosed)
 
 TEST(SolidSyslogLwipSocketDualStackDatagram, AReopenedDatagramTakesItsSocketInTheFamilyOfItsNewDestination)
 {
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
     SolidSyslogDatagram_Close(datagram);
     UseAnIpv6Destination();
 
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     LONGS_EQUAL(AF_INET6, LwipSocketsFake_LastSocketDomain());
 }
@@ -461,7 +458,7 @@ TEST(SolidSyslogLwipSocketDualStackDatagram, AReopenedDatagramTakesItsSocketInTh
 TEST(SolidSyslogLwipSocketDualStackDatagram, MaxPayloadOfAClosedDatagramIsTheIpv4LimitAgain)
 {
     UseAnIpv6Destination();
-    OpenAndSend();
+    CHECK_DATAGRAM_OPENS_AND_SENDS();
 
     SolidSyslogDatagram_Close(datagram);
 

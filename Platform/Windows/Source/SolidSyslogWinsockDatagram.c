@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <ws2tcpip.h>
 
+#include "SolidSyslogDatagram.h"
 #include "SolidSyslogDatagramDefinition.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogErrorCategory.h"
@@ -88,7 +89,12 @@ static inline bool WinsockDatagram_ConnectIfNeeded(
     struct SolidSyslogWinsockDatagram* self,
     const struct SolidSyslogAddress* addr
 );
+static inline bool WinsockDatagram_TakeSocketIfNeeded(
+    struct SolidSyslogWinsockDatagram* self,
+    const struct SolidSyslogAddress* addr
+);
 static inline bool WinsockDatagram_IsSocketValid(SOCKET fd);
+static inline void WinsockDatagram_EnablePathMtuDiscovery(const struct SolidSyslogWinsockDatagram* self);
 
 void SolidSyslogWinsockDatagram_Initialise(struct SolidSyslogDatagram* base)
 {
@@ -98,7 +104,9 @@ void SolidSyslogWinsockDatagram_Initialise(struct SolidSyslogDatagram* base)
     self->Base.MaxPayload = WinsockDatagram_MaxPayload;
     self->Base.Close = WinsockDatagram_Close;
     self->Fd = INVALID_SOCKET;
+    self->IsOpen = false;
     self->Connected = false;
+    self->IsIpv6 = false;
 }
 
 static inline struct SolidSyslogWinsockDatagram* WinsockDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -114,16 +122,13 @@ void SolidSyslogWinsockDatagram_Cleanup(struct SolidSyslogDatagram* base)
     *base = *SolidSyslogNullDatagram_Get();
 }
 
-static inline bool WinsockDatagram_IsSocketValid(SOCKET fd)
-{
-    return fd != INVALID_SOCKET;
-}
-
+/* No socket is taken here. The sender opens its datagram before it resolves
+ * its destination, so the family the socket must be is not yet known. */
 static bool WinsockDatagram_Open(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogWinsockDatagram* self = WinsockDatagram_SelfFromBase(base);
     bool opened = false;
-    if (WinsockDatagram_IsSocketValid(self->Fd))
+    if (self->IsOpen)
     {
         /* Refused by contract, not reconnected: what is held stays as it is. */
         WinsockDatagram_Report(
@@ -134,8 +139,8 @@ static bool WinsockDatagram_Open(struct SolidSyslogDatagram* base)
     }
     else
     {
-        self->Fd = Winsock_socket(AF_INET, SOCK_DGRAM, 0);
-        opened = WinsockDatagram_IsSocketValid(self->Fd);
+        self->IsOpen = true;
+        opened = true;
     }
     return opened;
 }
@@ -151,14 +156,13 @@ static enum SolidSyslogDatagramSendResult WinsockDatagram_SendTo(
     enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
     if (WinsockDatagram_ConnectIfNeeded(self, addr))
     {
-        const struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsConstSockaddrIn(addr);
         int sent = Winsock_sendto(
             self->Fd,
             (const char*) buffer,
             (int) size,
             0,
-            (const struct sockaddr*) sin,
-            (int) sizeof(*sin)
+            SolidSyslogWinsockAddress_AsConstSockaddr(addr),
+            SolidSyslogWinsockAddress_Length(addr)
         );
         if (sent != SOCKET_ERROR)
         {
@@ -181,30 +185,66 @@ static inline bool WinsockDatagram_ConnectIfNeeded(
     const struct SolidSyslogAddress* addr
 )
 {
-    if (!self->Connected)
+    if (!self->Connected && WinsockDatagram_TakeSocketIfNeeded(self, addr))
     {
-        const struct sockaddr_in* sin = SolidSyslogWinsockAddress_AsConstSockaddrIn(addr);
-        if (Winsock_connect(self->Fd, (const struct sockaddr*) sin, (int) sizeof(*sin)) != SOCKET_ERROR)
+        int connected = Winsock_connect(
+            self->Fd,
+            SolidSyslogWinsockAddress_AsConstSockaddr(addr),
+            SolidSyslogWinsockAddress_Length(addr)
+        );
+        if (connected != SOCKET_ERROR)
         {
-            const int pmtu = IP_PMTUDISC_DO;
-            (void) Winsock_setsockopt(self->Fd, IPPROTO_IP, IP_MTU_DISCOVER, (const char*) &pmtu, (int) sizeof(pmtu));
+            WinsockDatagram_EnablePathMtuDiscovery(self);
             self->Connected = true;
         }
     }
     return self->Connected;
 }
 
+/* The first SendTo is the first call to see the destination, and so its
+ * family. A socket that could not be taken is tried for again on the next. */
+static inline bool WinsockDatagram_TakeSocketIfNeeded(
+    struct SolidSyslogWinsockDatagram* self,
+    const struct SolidSyslogAddress* addr
+)
+{
+    if (self->IsOpen && !WinsockDatagram_IsSocketValid(self->Fd))
+    {
+        self->IsIpv6 = SolidSyslogWinsockAddress_IsIpv6(addr);
+        self->Fd = Winsock_socket(SolidSyslogWinsockAddress_Family(addr), SOCK_DGRAM, 0);
+    }
+    return WinsockDatagram_IsSocketValid(self->Fd);
+}
+
+static inline bool WinsockDatagram_IsSocketValid(SOCKET fd)
+{
+    return fd != INVALID_SOCKET;
+}
+
+/* One value turns discovery on for either family; the level and the option
+ * are what differ. */
+static inline void WinsockDatagram_EnablePathMtuDiscovery(const struct SolidSyslogWinsockDatagram* self)
+{
+    const int pmtu = IP_PMTUDISC_DO;
+    int level = self->IsIpv6 ? IPPROTO_IPV6 : IPPROTO_IP;
+    int option = self->IsIpv6 ? IPV6_MTU_DISCOVER : IP_MTU_DISCOVER;
+    (void) Winsock_setsockopt(self->Fd, level, option, (const char*) &pmtu, (int) sizeof(pmtu));
+}
+
 static size_t WinsockDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogWinsockDatagram* self = WinsockDatagram_SelfFromBase(base);
-    size_t result = SolidSyslogUdpPayload_UnknownPath(false);
+    size_t result = SolidSyslogUdpPayload_UnknownPath(self->IsIpv6);
     if (self->Connected)
     {
         int mtu = 0;
         int optlen = (int) sizeof(mtu);
-        if ((Winsock_getsockopt(self->Fd, IPPROTO_IP, IP_MTU, (char*) &mtu, &optlen) != SOCKET_ERROR) && (mtu > 0))
+        int level = self->IsIpv6 ? IPPROTO_IPV6 : IPPROTO_IP;
+        int option = self->IsIpv6 ? IPV6_MTU : IP_MTU;
+        int looked = Winsock_getsockopt(self->Fd, level, option, (char*) &mtu, &optlen);
+        if ((looked != SOCKET_ERROR) && (mtu > 0))
         {
-            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
+            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, self->IsIpv6);
         }
     }
     return result;
@@ -217,6 +257,8 @@ static void WinsockDatagram_Close(struct SolidSyslogDatagram* base)
     {
         Winsock_closesocket(self->Fd);
         self->Fd = INVALID_SOCKET;
-        self->Connected = false;
     }
+    self->IsOpen = false;
+    self->Connected = false;
+    self->IsIpv6 = false;
 }

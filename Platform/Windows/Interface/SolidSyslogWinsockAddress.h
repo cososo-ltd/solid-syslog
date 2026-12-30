@@ -3,10 +3,11 @@
  */
 
 /** @file
- *  A Windows destination-address handle wrapping the Winsock struct sockaddr_in.
+ *  A Windows destination-address handle holding one Winsock socket address, of
+ *  either family.
  *
- *  A Resolver writes the resolved IPv4 endpoint into it; a Datagram or Stream
- *  reads it back to send. It is a value slot the two sides share, not a vtable
+ *  A Resolver writes the resolved endpoint into it; a Datagram or Stream reads
+ *  it back to send. It is a value slot the two sides share, not a vtable
  *  object. */
 #ifndef SOLIDSYSLOGWINSOCKADDRESS_H
 #define SOLIDSYSLOGWINSOCKADDRESS_H

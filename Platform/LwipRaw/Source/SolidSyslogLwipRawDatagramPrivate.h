@@ -21,7 +21,7 @@ struct SolidSyslogLwipRawDatagram
     struct SolidSyslogDatagram Base;
     struct SolidSyslogLwipRawDatagramConfig Config;
     struct udp_pcb* Pcb;
-    bool SendsOverIpv6;
+    bool IsIpv6;
 };
 
 void SolidSyslogLwipRawDatagram_Initialise(

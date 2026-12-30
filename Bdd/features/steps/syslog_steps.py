@@ -60,8 +60,7 @@ PER_TRANSPORT_LOG_SYSLOG_NG = {
     # The syslog-ng oracle alone listens here: no lane the OTel oracle serves
     # has a target that is told its collector's port while it runs.
     "udp_b": RECEIVED_UDP_B_LOG,
-    # The same again for the IPv6 listeners: only a lane with the syslog-ng
-    # oracle has a target that reaches a destination of either family.
+    # The collector's IPv6 listeners.
     "udp_ipv6": RECEIVED_UDP_IPV6_LOG,
     "tcp_ipv6": RECEIVED_TCP_IPV6_LOG,
     "tls_ipv6": RECEIVED_TLS_IPV6_LOG,
@@ -70,9 +69,10 @@ PER_TRANSPORT_LOG_SYSLOG_NG = {
 # The collector's second UDP port, as Bdd/syslog-ng/syslog-ng.conf has it.
 SECOND_UDP_PORT = 5515
 
-# The name the collector answers to, its ports for a sender on an IPv4 network,
-# and its ports for one on an IPv6 network, as Bdd/syslog-ng/syslog-ng.conf has
-# them. UDP and TCP share a number within a family.
+# The name the syslog-ng collector answers to, and the ports either oracle
+# listens on for a sender on an IPv4 network and for one on an IPv6 network, as
+# Bdd/syslog-ng/syslog-ng.conf and Bdd/otel/config.yaml have them. UDP and TCP
+# share a number within a family.
 COLLECTOR_NAME = "syslog-ng"
 IPV4_PORT = 5514
 IPV4_TLS_PORT = 6514
@@ -89,7 +89,14 @@ PER_TRANSPORT_LOG_OTEL = {
     "tls":  "Bdd/output/received_tls.jsonl",
     "tls_b": "Bdd/output/received_tls_b.jsonl",
     "mtls": "Bdd/output/received_mtls.jsonl",
+    "udp_ipv6": "Bdd/output/received_udp_ipv6.jsonl",
+    "tcp_ipv6": "Bdd/output/received_tcp_ipv6.jsonl",
+    "tls_ipv6": "Bdd/output/received_tls_ipv6.jsonl",
 }
+
+# The OTel collector runs beside the target, so its address in either family is
+# the loopback one.
+OTEL_COLLECTOR_ADDRESS = {socket.AF_INET: "127.0.0.1", socket.AF_INET6: "::1"}
 
 
 def per_transport_log(context, transport):
@@ -361,6 +368,11 @@ def parse_otel_jsonl_line(line):
     sd = _otel_attribute(attrs, "structured_data")
     if isinstance(sd, dict):
         fields["STRUCTURED_DATA"] = _render_otel_structured_data(sd)
+
+    # Only a receiver told to record its peer has this: the IPv6 listeners.
+    source = _otel_attribute(attrs, "net.peer.ip")
+    if source is not None:
+        fields["SOURCE"] = source
 
     # timeUnixNano -> ISO 8601 string compatible with datetime.fromisoformat.
     # For a record whose TIMESTAMP is NILVALUE the receiver reports only the
@@ -1024,6 +1036,8 @@ def collector_address(context, family):
     """The collector's address in one family, as this lane's network gives it."""
     if context.target == MPS2_AN385:
         return MPS2_AN385_COLLECTOR_ADDRESS[family]
+    if context.oracle_format == "otel-jsonl":
+        return OTEL_COLLECTOR_ADDRESS[family]
     answers = socket.getaddrinfo(COLLECTOR_NAME, None, family, socket.SOCK_DGRAM)
     return answers[0][4][0]
 
@@ -1055,9 +1069,9 @@ def step_client_names_collector_by_ipv4_address(context):
 def step_message_came_from_ipv6_address(context, transport):
     """The record crossed an IPv6 network, which its port alone does not say.
 
-    The collector's IPv6 listeners take an IPv4 sender too, and report it as an
-    IPv4 address mapped into IPv6. The record is kept as the received message,
-    so a step that reads the message reads this one.
+    The syslog-ng collector's IPv6 listeners take an IPv4 sender too, and
+    report it as an IPv4 address mapped into IPv6. The record is kept as the
+    received message, so a step that reads the message reads this one.
     """
     path = per_transport_log(context, transport)
     baseline = context.lines_before_per_transport.get(transport, 0)

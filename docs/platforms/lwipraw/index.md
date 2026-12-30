@@ -179,17 +179,16 @@ nothing changes.
 - **A name is asked for only in a family the device has an address in**, an
   IPv6 link-local address or a loopback address not counting. With an address
   in both, or in neither, lwIP asks in the order `LWIP_DNS_ADDRTYPE_DEFAULT`
-  states, which on a stack built for both is an IPv4 address first and an IPv6
-  one only where the name has no IPv4 address, unless your `lwipopts.h` says
-  otherwise. An address given as the host is taken as written.
+  states, which on a stack built for both is IPv4 first unless your
+  `lwipopts.h` says otherwise. An address given as the host is taken as
+  written.
 - **One address is tried, not each in turn.** lwIP's lookup answers with one
   address.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
   and the scope then travels with the address; an earlier release takes the
   address without it. A zone that names no interface the stack has does not
-  resolve, so from 2.2.0 a record is never sent through an interface the
-  address did not name.
+  resolve.
 - **The interface's IPv6 address is yours to give.** The pack configures no
   address in either family.
 

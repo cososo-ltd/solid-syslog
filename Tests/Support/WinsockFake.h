@@ -30,6 +30,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const char* WinsockFake_LastAddrAsString(void);
     int WinsockFake_LastPort(void);
     int WinsockFake_LastAddrLen(void);
+    /* The scope of the last IPv6 destination, zero for an IPv4 one. */
+    unsigned long WinsockFake_LastAddrScopeId(void);
     SOCKET WinsockFake_LastSendtoFd(void);
 
     void WinsockFake_SetConnectFails(bool fails);
@@ -41,6 +43,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     SOCKET WinsockFake_LastConnectFd(void);
     int WinsockFake_LastConnectPort(void);
     const char* WinsockFake_LastConnectAddrAsString(void);
+    int WinsockFake_LastConnectAddrLen(void);
+    /* The scope of the last IPv6 destination, zero for an IPv4 one. */
+    unsigned long WinsockFake_LastConnectScopeId(void);
 
     void WinsockFake_SetSendFails(bool fails);
     void WinsockFake_SetSendReturn(int value);
@@ -76,6 +81,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     void WinsockFake_SetIpMtu(int mtu);
     void WinsockFake_SetIpMtuLookupFails(bool fails);
+    void WinsockFake_SetIpv6Mtu(int mtu);
+    void WinsockFake_SetIpv6MtuLookupFails(bool fails);
     /* SOL_SOCKET / SO_ERROR - read by the non-blocking-connect completion
        path. Defaults to 0 (success) until set. */
     void WinsockFake_SetSoError(int err);
@@ -90,10 +97,26 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     SOCKET WinsockFake_LastClosedFd(void);
 
     void WinsockFake_SetGetAddrInfoFails(bool fails);
+    /* A lookup whose hints carry any of these flags fails, and one that carries
+     * none of them is answered as it otherwise would be. */
+    void WinsockFake_SetGetAddrInfoRefusesFlags(int flags);
+    /* getaddrinfo answers the node read as a literal, and fails for a node that
+     * is not one, until a test adds answers of its own. From then it answers
+     * those, in the order they were added and whatever the hints ask for. An
+     * answer is a literal of either family; an IPv6 one may carry a numeric
+     * scope, "fe80::1%3". A lookup that asks for IPv4 alone is never answered
+     * with the node read as an IPv6 literal. An empty node that is not asked
+     * for as a literal is answered with an address of this machine's own, as
+     * Winsock answers one. */
+    void WinsockFake_AddGetAddrInfoAnswer(const char* literal);
+    /* An answer of a family that has no literal, its address left zeroed. */
+    void WinsockFake_AddGetAddrInfoAnswerOfFamily(int family);
 
     int WinsockFake_GetAddrInfoCallCount(void);
     const char* WinsockFake_LastGetAddrInfoHostname(void);
     int WinsockFake_LastGetAddrInfoSocktype(void);
+    int WinsockFake_LastGetAddrInfoFamily(void);
+    int WinsockFake_LastGetAddrInfoFlags(void);
 
     int WinsockFake_FreeAddrInfoCallCount(void);
 
