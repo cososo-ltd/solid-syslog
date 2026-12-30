@@ -501,6 +501,18 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6DoesNotAskTheGetter)
     LONGS_EQUAL(1452, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsZeroUntilConnectedWhateverTheGetterStates)
+{
+    recreateWithGetter(nullptr);
+    FakeGetPayloadLimit_ReturnValue = 900U;
+    useAnIpv6Destination();
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetSocketResult(-1);
+    (void) SendTo();
+
+    LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheIpv4AnswerAgainOnceAnIpv6DatagramIsClosed)
 {
     recreateWithGetter(nullptr);
