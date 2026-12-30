@@ -37,25 +37,40 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     size_t ZephyrSocketFake_LastSendToSize(void);
     int ZephyrSocketFake_LastSendToFlags(void);
     const struct net_sockaddr_in* ZephyrSocketFake_LastSendToAddress(void);
+    const struct net_sockaddr_in6* ZephyrSocketFake_LastSendToIpv6Address(void);
     uint32_t ZephyrSocketFake_LastSendToAddressLength(void);
 
     unsigned ZephyrSocketFake_CloseCallCount(void);
     int ZephyrSocketFake_LastClosedSocket(void);
 
-    /* The IPv4 address a successful lookup answers with, in host byte order.
-     * Defaults to 0.0.0.0. */
+    /* The IPv4 address a successful lookup answers with, in host byte order,
+     * where the test has added no answers of its own. Defaults to 0.0.0.0. */
     void ZephyrSocketFake_SetLookupResult(uint32_t address);
 
-    /* The family stamped on the answer, in both ai_family and the socket
-     * address. Defaults to NET_AF_INET. Any other value hands back an answer
-     * the hint did not ask for. */
+    /* The family stamped on that one answer, in both ai_family and the socket
+     * address. Defaults to NET_AF_INET. A value that is neither IPv4 nor IPv6
+     * hands back an answer in a family no adapter can use. */
     void ZephyrSocketFake_SetLookupFamily(int family);
+
+    /* Answers a successful lookup gives in place of that one, in the order
+     * added. An IPv4 address is in host byte order; an IPv6 address is its
+     * sixteen bytes as they go on the wire. */
+    void ZephyrSocketFake_AddLookupIpv4Answer(uint32_t address);
+    void ZephyrSocketFake_AddLookupIpv6Answer(const uint8_t* address, uint8_t scope);
 
     /* The value zsock_getaddrinfo returns. Default 0, a successful lookup; any
      * other value is returned with no answer, as Zephyr does. */
     void ZephyrSocketFake_SetLookupReturn(int value);
 
+    /* The value a lookup asking for an address as written
+     * (ZSOCK_AI_NUMERICHOST) returns. Defaults to DNS_EAI_FAIL: the host is a
+     * name. */
+    void ZephyrSocketFake_SetNumericHostReturn(int value);
+
     unsigned ZephyrSocketFake_GetAddrInfoCallCount(void);
+    /* The hints of one call, counted from 0. */
+    int ZephyrSocketFake_HintsFamilyOfCall(unsigned call);
+    int ZephyrSocketFake_HintsFlagsOfCall(unsigned call);
     const char* ZephyrSocketFake_LastHost(void);
     const char* ZephyrSocketFake_LastService(void);
     int ZephyrSocketFake_LastHintsFamily(void);
@@ -73,6 +88,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     unsigned ZephyrSocketFake_ConnectCallCount(void);
     int ZephyrSocketFake_LastConnectSocket(void);
     const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void);
+    const struct net_sockaddr_in6* ZephyrSocketFake_LastConnectIpv6Address(void);
     uint32_t ZephyrSocketFake_LastConnectAddressLength(void);
 
     /* What zsock_fcntl answers: its return value and, where that is negative,
@@ -103,6 +119,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void ZephyrSocketFake_SetSocketError(int err);
     /* What ZSOCK_IP_MTU answers for the socket. Defaults to 0. */
     void ZephyrSocketFake_SetIpMtu(int mtu);
+    /* What ZSOCK_IPV6_MTU answers for the socket. Defaults to 0. */
+    void ZephyrSocketFake_SetIpv6Mtu(int mtu);
     /* Makes zsock_getsockopt fail, returning -1 with this errno. */
     void ZephyrSocketFake_SetGetSockOptFailure(int err);
 

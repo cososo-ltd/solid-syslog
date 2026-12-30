@@ -33,8 +33,9 @@ misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:33
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:40
 misra-c2012-11.2:Platform/Windows/Source/SolidSyslogWinsockAddressPrivate.h:58
 misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
-misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
-misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
+misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:34
+misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:41
+misra-c2012-11.2:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:59
 misra-c2012-11.3:Core/Source/SolidSyslogFormatter.h:38
 misra-c2012-11.3:Core/Source/SolidSyslogBlockStore.c:94
 misra-c2012-11.3:Core/Source/SolidSyslogCircularBuffer.c:190
@@ -112,20 +113,21 @@ misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64Datagram.c:118
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64TcpStream.c:129
 misra-c2012-11.3:Platform/VxWorks64/Source/SolidSyslogVxWorks64File.c:79
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddress.c:20
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:28
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:35
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:34
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:41
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressPrivate.h:59
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:36
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAddressStatic.c:56
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAesGcmPolicy.c:79
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrAtomicCounter.c:40
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrChannel.c:56
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:77
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrDatagram.c:85
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrFsFile.c:64
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256Policy.c:68
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrNorFlash.c:84
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrSignalBuffer.c:45
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:173
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:176
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixChannel.c:133
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
@@ -157,6 +159,7 @@ misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1010
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1056
 misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspection_Callback.c:103
+misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrResolver.c:164
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
 # See docs/misra-deviations.md#d003

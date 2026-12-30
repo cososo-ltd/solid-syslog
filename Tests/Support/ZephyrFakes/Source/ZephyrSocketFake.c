@@ -12,10 +12,19 @@
 enum
 {
     SOCKET_FAKE_NO_HINTS = -1,
+    SOCKET_FAKE_MAX_RECORDED_LOOKUPS = 4,
     SOCKET_FAKE_DEFAULT_DESCRIPTOR = 3,
     SOCKET_FAKE_NO_DESCRIPTOR = -1,
     SOCKET_FAKE_PAYLOAD_CAPACITY = 2048,
-    SOCKET_FAKE_OPTION_CAPACITY = 16
+    SOCKET_FAKE_OPTION_CAPACITY = 16,
+    SOCKET_FAKE_ANSWER_CAPACITY = 4
+};
+
+/* An address a call was handed, read back as whichever family the test sent. */
+union SocketFakeAddress
+{
+    struct net_sockaddr_in In;
+    struct net_sockaddr_in6 In6;
 };
 
 static int socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -30,17 +39,22 @@ static int socketFakeSendToSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 static uint8_t socketFakeSendToPayload[SOCKET_FAKE_PAYLOAD_CAPACITY];
 static size_t socketFakeSendToSize;
 static int socketFakeSendToFlags;
-static struct net_sockaddr_in socketFakeSendToAddress;
+static union SocketFakeAddress socketFakeSendToAddress;
 static net_socklen_t socketFakeSendToAddressLength;
 
 static unsigned socketFakeCloseCount;
 static int socketFakeClosedSocket = SOCKET_FAKE_NO_DESCRIPTOR;
 
-static struct net_sockaddr_in socketFakeAnswerAddress;
-static struct zsock_addrinfo socketFakeAnswer;
+/* Wide enough for an answer of either family. */
+static struct net_sockaddr_in6 socketFakeAnswerAddresses[SOCKET_FAKE_ANSWER_CAPACITY];
+static struct zsock_addrinfo socketFakeAnswers[SOCKET_FAKE_ANSWER_CAPACITY];
+static size_t socketFakeAnswerCount;
 static uint32_t socketFakeLookupResult;
 static int socketFakeLookupFamily = NET_AF_INET;
 static int socketFakeLookupReturn;
+static int socketFakeNumericHostReturn = DNS_EAI_FAIL;
+static int socketFakeHintsFamilyOfCall[SOCKET_FAKE_MAX_RECORDED_LOOKUPS];
+static int socketFakeHintsFlagsOfCall[SOCKET_FAKE_MAX_RECORDED_LOOKUPS];
 
 static unsigned socketFakeGetAddrInfoCount;
 /* A copy: the caller's host is often on a stack that is gone by the time a
@@ -57,7 +71,7 @@ static int socketFakeConnectResult;
 static int socketFakeConnectErrno;
 static unsigned socketFakeConnectCount;
 static int socketFakeConnectSocket = SOCKET_FAKE_NO_DESCRIPTOR;
-static struct net_sockaddr_in socketFakeConnectAddress;
+static union SocketFakeAddress socketFakeConnectAddress;
 static net_socklen_t socketFakeConnectAddressLength;
 
 static int socketFakeFcntlResult;
@@ -79,6 +93,7 @@ static int socketFakePollTimeoutMs;
 
 static int socketFakeSocketError;
 static int socketFakeIpMtu;
+static int socketFakeIpv6Mtu;
 static int socketFakeGetSockOptErrno;
 static unsigned socketFakeGetSockOptCount;
 static int socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
@@ -126,6 +141,21 @@ static int socketFakeSendAllFlags;
 static int64_t socketFakeSendAllTimeoutMs;
 static bool socketFakeSendAllAskedHowMuchWasSent;
 
+static void SocketFake_AddAnswer(int family, const void* address, size_t size);
+static void SocketFake_AddDefaultAnswer(void);
+
+/* As many bytes as the caller said its address holds, and no more than the
+ * fake has room for. */
+static size_t SocketFake_AddressBytes(net_socklen_t length)
+{
+    size_t bytes = (size_t) length;
+    if (bytes > sizeof(union SocketFakeAddress))
+    {
+        bytes = sizeof(union SocketFakeAddress);
+    }
+    return bytes;
+}
+
 void ZephyrSocketFake_Reset(void)
 {
     socketFakeSocketResult = SOCKET_FAKE_DEFAULT_DESCRIPTOR;
@@ -146,6 +176,12 @@ void ZephyrSocketFake_Reset(void)
     socketFakeLookupResult = 0;
     socketFakeLookupFamily = NET_AF_INET;
     socketFakeLookupReturn = 0;
+    socketFakeNumericHostReturn = DNS_EAI_FAIL;
+    (void) memset(socketFakeHintsFamilyOfCall, 0, sizeof(socketFakeHintsFamilyOfCall));
+    (void) memset(socketFakeHintsFlagsOfCall, 0, sizeof(socketFakeHintsFlagsOfCall));
+    (void) memset(socketFakeAnswerAddresses, 0, sizeof(socketFakeAnswerAddresses));
+    (void) memset(socketFakeAnswers, 0, sizeof(socketFakeAnswers));
+    socketFakeAnswerCount = 0;
     socketFakeGetAddrInfoCount = 0;
     socketFakeHost = NULL;
     socketFakeService = NULL;
@@ -177,6 +213,7 @@ void ZephyrSocketFake_Reset(void)
     socketFakeRecvFlags = 0;
     socketFakeSocketError = 0;
     socketFakeIpMtu = 0;
+    socketFakeIpv6Mtu = 0;
     socketFakeGetSockOptErrno = 0;
     socketFakeGetSockOptCount = 0;
     socketFakeGetSockOptSocket = SOCKET_FAKE_NO_DESCRIPTOR;
@@ -218,6 +255,60 @@ void ZephyrSocketFake_SetLookupFamily(int family)
 void ZephyrSocketFake_SetLookupReturn(int value)
 {
     socketFakeLookupReturn = value;
+}
+
+void ZephyrSocketFake_SetNumericHostReturn(int value)
+{
+    socketFakeNumericHostReturn = value;
+}
+
+int ZephyrSocketFake_HintsFamilyOfCall(unsigned call)
+{
+    return (call < (unsigned) SOCKET_FAKE_MAX_RECORDED_LOOKUPS) ? socketFakeHintsFamilyOfCall[call]
+                                                                : SOCKET_FAKE_NO_HINTS;
+}
+
+int ZephyrSocketFake_HintsFlagsOfCall(unsigned call)
+{
+    return (call < (unsigned) SOCKET_FAKE_MAX_RECORDED_LOOKUPS) ? socketFakeHintsFlagsOfCall[call]
+                                                                : SOCKET_FAKE_NO_HINTS;
+}
+
+void ZephyrSocketFake_AddLookupIpv4Answer(uint32_t address)
+{
+    struct net_sockaddr_in sin = {0};
+    sin.sin_family = NET_AF_INET;
+    sin.sin_addr.s_addr = net_htonl(address);
+    SocketFake_AddAnswer(NET_AF_INET, &sin, sizeof(sin));
+}
+
+void ZephyrSocketFake_AddLookupIpv6Answer(const uint8_t* address, uint8_t scope)
+{
+    struct net_sockaddr_in6 sin6 = {0};
+    sin6.sin6_family = NET_AF_INET6;
+    (void) memcpy(sin6.sin6_addr.s6_addr, address, sizeof(sin6.sin6_addr.s6_addr));
+    sin6.sin6_scope_id = scope;
+    SocketFake_AddAnswer(NET_AF_INET6, &sin6, sizeof(sin6));
+}
+
+/* Chained in the order added, as a lookup's answers are. One past the
+ * capacity is dropped: a test that needs more raises the capacity. */
+static void SocketFake_AddAnswer(int family, const void* address, size_t size)
+{
+    if (socketFakeAnswerCount < (size_t) SOCKET_FAKE_ANSWER_CAPACITY)
+    {
+        struct zsock_addrinfo* answer = &socketFakeAnswers[socketFakeAnswerCount];
+        (void) memcpy(&socketFakeAnswerAddresses[socketFakeAnswerCount], address, size);
+        answer->ai_next = NULL;
+        answer->ai_family = family;
+        answer->ai_addrlen = (net_socklen_t) size;
+        answer->ai_addr = (struct net_sockaddr*) &socketFakeAnswerAddresses[socketFakeAnswerCount];
+        if (socketFakeAnswerCount > 0U)
+        {
+            socketFakeAnswers[socketFakeAnswerCount - 1U].ai_next = answer;
+        }
+        socketFakeAnswerCount++;
+    }
 }
 
 unsigned ZephyrSocketFake_GetAddrInfoCallCount(void)
@@ -262,6 +353,14 @@ int zsock_getaddrinfo(
     struct zsock_addrinfo** res
 )
 {
+    int flags = (hints != NULL) ? hints->ai_flags : 0;
+    if (socketFakeGetAddrInfoCount < (unsigned) SOCKET_FAKE_MAX_RECORDED_LOOKUPS)
+    {
+        socketFakeHintsFamilyOfCall[socketFakeGetAddrInfoCount] =
+            (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
+        socketFakeHintsFlagsOfCall[socketFakeGetAddrInfoCount] = flags;
+    }
+    int lookupReturn = ((flags & ZSOCK_AI_NUMERICHOST) != 0) ? socketFakeNumericHostReturn : socketFakeLookupReturn;
     socketFakeGetAddrInfoCount++;
     socketFakeHost = NULL;
     if (host != NULL)
@@ -279,18 +378,25 @@ int zsock_getaddrinfo(
     socketFakeHintsFamily = (hints != NULL) ? hints->ai_family : SOCKET_FAKE_NO_HINTS;
     socketFakeHintsSocketType = (hints != NULL) ? hints->ai_socktype : SOCKET_FAKE_NO_HINTS;
     *res = NULL;
-    if (socketFakeLookupReturn == 0)
+    if (lookupReturn == 0)
     {
-        socketFakeAnswerAddress.sin_family = (net_sa_family_t) socketFakeLookupFamily;
-        socketFakeAnswerAddress.sin_port = 0;
-        socketFakeAnswerAddress.sin_addr.s_addr = net_htonl(socketFakeLookupResult);
-        socketFakeAnswer.ai_next = NULL;
-        socketFakeAnswer.ai_family = socketFakeLookupFamily;
-        socketFakeAnswer.ai_addrlen = sizeof(socketFakeAnswerAddress);
-        socketFakeAnswer.ai_addr = (struct net_sockaddr*) &socketFakeAnswerAddress;
-        *res = &socketFakeAnswer;
+        if (socketFakeAnswerCount == 0U)
+        {
+            SocketFake_AddDefaultAnswer();
+        }
+        *res = &socketFakeAnswers[0];
     }
-    return socketFakeLookupReturn;
+    return lookupReturn;
+}
+
+/* The one IPv4 answer a test that added none is given, stamped with whatever
+ * family it set. */
+static void SocketFake_AddDefaultAnswer(void)
+{
+    struct net_sockaddr_in sin = {0};
+    sin.sin_family = (net_sa_family_t) socketFakeLookupFamily;
+    sin.sin_addr.s_addr = net_htonl(socketFakeLookupResult);
+    SocketFake_AddAnswer(socketFakeLookupFamily, &sin, sizeof(sin));
 }
 
 void zsock_freeaddrinfo(struct zsock_addrinfo* ai)
@@ -356,7 +462,12 @@ int ZephyrSocketFake_LastSendToFlags(void)
 
 const struct net_sockaddr_in* ZephyrSocketFake_LastSendToAddress(void)
 {
-    return &socketFakeSendToAddress;
+    return &socketFakeSendToAddress.In;
+}
+
+const struct net_sockaddr_in6* ZephyrSocketFake_LastSendToIpv6Address(void)
+{
+    return &socketFakeSendToAddress.In6;
 }
 
 uint32_t ZephyrSocketFake_LastSendToAddressLength(void)
@@ -407,7 +518,7 @@ ssize_t zsock_sendto(
     }
     if (dest_addr != NULL)
     {
-        (void) memcpy(&socketFakeSendToAddress, dest_addr, sizeof(socketFakeSendToAddress));
+        (void) memcpy(&socketFakeSendToAddress, dest_addr, SocketFake_AddressBytes(addrlen));
     }
     ssize_t result = (ssize_t) len;
     if (socketFakeSendToErrno != 0)
@@ -443,7 +554,12 @@ int ZephyrSocketFake_LastConnectSocket(void)
 
 const struct net_sockaddr_in* ZephyrSocketFake_LastConnectAddress(void)
 {
-    return &socketFakeConnectAddress;
+    return &socketFakeConnectAddress.In;
+}
+
+const struct net_sockaddr_in6* ZephyrSocketFake_LastConnectIpv6Address(void)
+{
+    return &socketFakeConnectAddress.In6;
 }
 
 uint32_t ZephyrSocketFake_LastConnectAddressLength(void)
@@ -456,7 +572,7 @@ int zsock_connect(int sock, const struct net_sockaddr* addr, net_socklen_t addrl
     socketFakeConnectCount++;
     socketFakeConnectSocket = sock;
     socketFakeConnectAddressLength = addrlen;
-    (void) memcpy(&socketFakeConnectAddress, addr, sizeof(socketFakeConnectAddress));
+    (void) memcpy(&socketFakeConnectAddress, addr, SocketFake_AddressBytes(addrlen));
     if (socketFakeConnectResult < 0)
     {
         errno = socketFakeConnectErrno;
@@ -576,6 +692,11 @@ void ZephyrSocketFake_SetIpMtu(int mtu)
     socketFakeIpMtu = mtu;
 }
 
+void ZephyrSocketFake_SetIpv6Mtu(int mtu)
+{
+    socketFakeIpv6Mtu = mtu;
+}
+
 void ZephyrSocketFake_SetGetSockOptFailure(int err)
 {
     socketFakeGetSockOptErrno = err;
@@ -615,8 +736,16 @@ int zsock_getsockopt(int sock, int level, int optname, void* optval, net_socklen
     }
     else if (*optlen >= sizeof(int))
     {
-        bool isIpMtu = (level == NET_IPPROTO_IP) && (optname == ZSOCK_IP_MTU);
-        (void) memcpy(optval, isIpMtu ? &socketFakeIpMtu : &socketFakeSocketError, sizeof(int));
+        const int* answer = &socketFakeSocketError;
+        if ((level == NET_IPPROTO_IP) && (optname == ZSOCK_IP_MTU))
+        {
+            answer = &socketFakeIpMtu;
+        }
+        if ((level == NET_IPPROTO_IPV6) && (optname == ZSOCK_IPV6_MTU))
+        {
+            answer = &socketFakeIpv6Mtu;
+        }
+        (void) memcpy(optval, answer, sizeof(int));
         *optlen = sizeof(int);
     }
     else

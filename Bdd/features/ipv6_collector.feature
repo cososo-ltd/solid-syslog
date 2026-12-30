@@ -28,6 +28,7 @@ Feature: A device on an IPv6 network reaches its collector
       | tcp       |
       | tls       |
 
+  @dual_stack
   Scenario: A device moves between an IPv4 and an IPv6 collector while it runs
     Given the syslog oracle is running
     And the BDD target is running with default transport udp

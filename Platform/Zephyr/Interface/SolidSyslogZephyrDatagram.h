@@ -7,19 +7,27 @@
  *
  *  What the datagram does through its vtable is the substance:
  *
- *  - Open takes an IPv4 UDP socket from the stack, and answers false if the
- *    stack will not give one.
+ *  - Open takes no socket: the family it must be is the destination's,
+ *    which the first send is the first call to see. It answers false only
+ *    for a datagram that is already open.
  *  - SendTo writes the whole payload to the address it is handed, without
  *    waiting on the socket, and reports SENT, OVERSIZE where the stack
  *    answers ENOMEM or EMSGSIZE, or FAILED for every other refusal. The
- *    first send after Open connects the socket to that address; a connect
- *    the stack refuses does not stop the send, and is tried again on the
- *    next.
- *  - MaxPayload answers the limit the config states. Where it states none
- *    it answers the MTU the stack reports for the connected socket, less
- *    the IPv4 and UDP headers, and the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
- *    tunable where the stack reports none.
- *  - Close releases the socket, and Destroy closes one still open. */
+ *    first send after Open takes a UDP socket in the family of that address,
+ *    IPv4 or IPv6, and connects it. A socket the stack will not give fails
+ *    the send and is asked for again on the next; a connect the stack
+ *    refuses does not stop the send, and is tried again on the next.
+ *  - MaxPayload over IPv4 answers the limit the config states. Where it
+ *    states none it answers the MTU the stack reports for the connected
+ *    socket, less the IPv4 and UDP headers, and the
+ *    SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable where the stack reports
+ *    none. Over IPv6 it answers the MTU the stack reports less the IPv6 and
+ *    UDP headers, and SolidSyslogUdpPayload_UnknownPath where the stack
+ *    reports none; the limit the config states is an IPv4 payload and is
+ *    not applied. Before the first send it answers as for IPv4.
+ *  - Close releases the socket, and Destroy closes one still open. A
+ *    datagram opened again takes its socket in the family of the next
+ *    destination it is handed. */
 #ifndef SOLIDSYSLOGZEPHYRDATAGRAM_H
 #define SOLIDSYSLOGZEPHYRDATAGRAM_H
 
@@ -30,7 +38,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogDatagram;
 
-    /** States the IPv4 payload the path carries, where the integrator knows it. */
+    /** States the IPv4 payload the path carries, where the integrator knows
+     *  it. A datagram sending over IPv6 does not read it. */
     struct SolidSyslogZephyrDatagramConfig
     {
         /** The payload limit in bytes; NULL, or an answer of zero, leaves the

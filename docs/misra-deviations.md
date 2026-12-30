@@ -293,6 +293,13 @@ what Zephyr found. Zephyr passes the pointer through unchanged, so the
 cast only ever meets the pointer the stream supplied. Accepted under
 S37.08 (#1341).
 
+The Zephyr resolver makes the same round trip with a `bool`. It walks the
+interfaces with `net_if_foreach`, giving it the address of a local as the
+context, and the callback casts the `void*` back to `bool*` to note an
+interface that has an IPv4 address. Zephyr passes the pointer through
+unchanged, so the cast only ever meets the pointer the resolver supplied.
+Raised under S55.05 (#1470).
+
 A second 11.5 sub-case the library leans on is the
 `void* ↔ const uint8_t*` cast in `SolidSyslogUdpSender` when trimming
 codepoint-boundary bytes from the caller's `const void*` buffer, a

@@ -33,7 +33,10 @@ CONFIG_NET_SOCKETS=y
 ```
 
 [What your build must enable](index.md#what-your-build-must-enable) has the
-symbol for each class and what it needs.
+symbol for each class and what it needs. `CONFIG_NET_IPV6=y`, beside
+`CONFIG_NET_IPV4` or in its place, reaches a collector on an IPv6 network with
+the same wiring; [IPv4 and IPv6](index.md#ipv4-and-ipv6) says which address
+is used.
 
 ## A logger from prj.conf
 

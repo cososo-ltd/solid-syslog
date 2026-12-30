@@ -42,7 +42,7 @@ own, which is on wherever what the class needs is on:
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_SYS_UP_TIME` | the uptime callback | `SYS_CLOCK_EXISTS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_CLOCK` | the clock callback | `SYS_CLOCK_EXISTS`, and `MINIMAL_LIBC_TIME` where the C library is Zephyr's minimal one |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_HOSTNAME` | the hostname callback | `NET_HOSTNAME_ENABLE` |
-| `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` | the address handle | `NET_IPV4` |
+| `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` | the address handle | `NET_IPV4` or `NET_IPV6` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_RESOLVER` | the resolver | the address handle and `NET_SOCKETS` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_DATAGRAM` | the UDP datagram | the address handle, `NET_SOCKETS` and `NET_UDP` |
 | `CONFIG_SOLIDSYSLOG_ZEPHYR_STREAM` | the stream | the address handle, `NET_SOCKETS` and `NET_TCP` |
@@ -162,17 +162,19 @@ give.
 
 ## A numeric host needs no DNS server
 
-The resolver hands the host to `zsock_getaddrinfo` and asks for an IPv4
-address. Zephyr resolves a numeric host by itself, with no DNS resolver built
-in. Where Zephyr's own network stack serves the socket, a name is passed to
-Zephyr's DNS resolver, which needs `DNS_RESOLVER` and a server to ask, and
-that is the path CI exercises under QEMU. On [`native_sim`](#native_sim) the
-host resolves it.
+The resolver hands the host to `zsock_getaddrinfo` and asks for an address in
+either family. Zephyr resolves a numeric host, IPv4 or IPv6, by itself, with
+no DNS resolver built in. Where Zephyr's own network stack serves the socket,
+a name is passed to Zephyr's DNS resolver, which needs `DNS_RESOLVER` and a
+server to ask, and that is the path CI exercises under QEMU. On
+[`native_sim`](#native_sim) the host resolves it.
 
 The thread that calls `SolidSyslog_Service` waits for the answer. Zephyr gives
 up on a server that does not answer after `CONFIG_NET_SOCKETS_DNS_TIMEOUT`,
 two seconds unless you change it and never less than one, and the sender asks
-again on its next pass.
+again on its next pass. A name asked for in both families can wait twice:
+Zephyr asks for an IPv4 address and then, unless that timed out, for an IPv6
+one.
 
 Zephyr takes the lookup's answer from the kernel heap, and the resolver gives
 it back before it returns. Zephyr sizes the heap for one lookup by itself
@@ -465,40 +467,65 @@ logged through `SolidSyslog_Log` does not pass through Zephyr's logging
 subsystem, and a Zephyr log message does not pass through SolidSyslog. The two
 can run in one image.
 
+## IPv4 and IPv6
+
+The pack's classes reach a collector over whichever families your build has:
+`NET_IPV4`, `NET_IPV6`, or both. The wiring is the same for each, and nothing
+in it names a family. The resolver stores the address Zephyr answers with, and
+the datagram and the stream each take a socket in that address's family.
+
+- **A name is asked for only in a family the device has an address in**, a
+  preferred global one. With an address in both, or in neither, the order is
+  Zephyr's, and the first answer is used. An address given as the host is
+  taken as written.
+- **One address is tried, not each in turn.** A collector whose first address
+  does not answer is not then tried at its next.
+- **A link-local collector cannot be named with a zone.** Zephyr's parser
+  takes none, so `fe80::1%eth0` does not resolve.
+- **An address in a family the build does not have fails as a name does.**
+  Zephyr does not recognise it as an address.
+- **A socket that cannot be taken is a failed send, not a failed open.** The
+  datagram takes its socket at the first send, in the family of the
+  destination, because the sender opens it before it has resolved one. The
+  next send tries again.
+
 ## Limits
 
-The pack is IPv4. The resolver asks Zephyr for an IPv4 address and nothing
-else, so an IPv6 address given as the host does not resolve. An answer in any
-other family is refused rather than stored as a destination the datagram
-cannot send to, and reported.
-
-`MaxPayload` answers the limit you state through the datagram config's
-payload-limit callback. Where you state none it answers the MTU Zephyr
-reports for the socket, less the IPv4 and UDP headers, and
+Over IPv4 `MaxPayload` answers the limit you state through the datagram
+config's payload-limit callback. Where you state none it answers the MTU
+Zephyr reports for the socket, less the IPv4 and UDP headers, and
 `SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where Zephyr reports none. The datagram
 connects its socket to the destination on the first send so that Zephyr can
 report one, and a connect Zephyr refuses leaves the tunable as the answer
 until a later send connects.
 
-Zephyr reports the MTU of the interface it sends from. With `NET_IPV4_PMTU`
-it reports the path MTU it has discovered for the destination, once it has
-one. It does not refuse a datagram for exceeding a discovered path MTU, so
-that figure is what a record is trimmed to once a send of it has been refused
-or has failed, and nothing more.
+Over IPv6 it answers the MTU Zephyr reports for the socket, less the IPv6 and
+UDP headers, and 1180 bytes where Zephyr reports none, which is the size RFC
+5426 section 3.2 gives as safe on any IPv6 path. The limit you state is an
+IPv4 payload, and a datagram sending over IPv6 does not read it.
+
+Zephyr reports the MTU of the interface it sends from. With `NET_IPV4_PMTU`,
+or `NET_IPV6_PMTU` for an IPv6 destination, it reports the path MTU it has
+discovered for the destination, once it has one. It does not refuse a
+datagram for exceeding a discovered path MTU, so that figure is what a record
+is trimmed to once a send of it has been refused or has failed, and nothing
+more.
 
 Zephyr refuses a datagram longer than the interface carries, unless your
-build fragments IPv4. It answers `ENOMEM` for one, and `EMSGSIZE` on a socket
-set not to fragment, and the datagram reports either as oversize. The sender
-retries the record trimmed to the payload limit. A limit stated above what
-the interface carries defeats that: the trimmed record is refused again, so
-the sender discards it and reports the loss.
+build fragments the family it is sent in. It answers `ENOMEM` for one, and
+`EMSGSIZE` on a socket set not to fragment, and the datagram reports either
+as oversize. The sender retries the record trimmed to the payload limit. A
+limit stated above what the interface carries defeats that: the trimmed
+record is refused again, so the sender discards it and reports the loss.
 
 While Zephyr resolves the link address of a next hop it holds the datagrams
-sent to it, and `zsock_sendto` has already answered success for each. It asks
-once, and if no answer comes within two seconds it drops what it held with
-nothing reported. Records sent to a next hop that does not answer are lost
-that way; one that answers in that time costs none. The datagram does not
-check the cache itself.
+sent to it, and `zsock_sendto` has already answered success for each. Over
+IPv4 it asks once, and if no answer comes within two seconds it drops what it
+held with nothing reported. Over IPv6 it drops the oldest datagram it holds
+each time a solicitation goes unanswered for `CONFIG_NET_IPV6_NS_TIMEOUT`, one
+second unless you change it, and asks again for the next. Records sent to a
+next hop that does not answer are lost that way; one that answers in that time
+costs none. The datagram does not check the cache itself.
 
 A build with two or more transmit traffic classes, or with one and
 `CONFIG_NET_TC_TX_SKIP_FOR_HIGH_PRIO`, has a second such loss. Each class
@@ -518,11 +545,9 @@ one. [Error severity](../../error-severity.md) covers what each level means.
 - **A name Zephyr cannot resolve raises nothing.** The resolve fails and
   reports no event. What you see is the delivery failure the sender raises
   once records stop getting through.
-- **A lookup Zephyr's DNS resolver refuses for its address family raises
-  `ERROR`**, as does an answer in another family. An IPv6 address given as the
-  host is refused that way in a build with both IPv6 and the DNS resolver, and
-  fails as a name does in any other. The destination cannot be served as
-  asked, and retrying will not change that.
+- **A lookup Zephyr refuses for its address family raises `ERROR`**, as do
+  answers that hold neither an IPv4 nor an IPv6 address. The destination
+  cannot be served as asked, and retrying will not change that.
 - **A connect that fails raises one event per run of the same failure**,
   `ERROR` where this device could not obtain or start the connection and
   `WARNING` where the collector answered with something other than a

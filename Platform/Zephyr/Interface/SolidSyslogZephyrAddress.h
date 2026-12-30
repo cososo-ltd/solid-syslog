@@ -3,10 +3,12 @@
  */
 
 /** @file
- *  A Zephyr destination-address handle wrapping struct net_sockaddr_in.
+ *  A Zephyr destination-address handle, holding an IPv4 or an IPv6 socket
+ *  address in storage sized for the larger.
  *
- *  A Resolver writes the resolved IPv4 endpoint into it; a Datagram reads it
- *  back to send. It is a value slot the two sides share, not a vtable object. */
+ *  A Resolver writes the resolved endpoint into it, in whichever family the
+ *  lookup answered; a Datagram or a Stream reads it back to send. It is a
+ *  value slot the two sides share, not a vtable object. */
 #ifndef SOLIDSYSLOGZEPHYRADDRESS_H
 #define SOLIDSYSLOGZEPHYRADDRESS_H
 

@@ -7,6 +7,7 @@ using namespace CososoTesting;
 
 #include <cerrno>
 #include <cstdint>
+#include <cstring>
 
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
@@ -29,6 +30,7 @@ using namespace CososoTesting;
 // bytes and an assertion on the port would hold whichever the adapter wrote.
 static const uint16_t TEST_PORT       = 6514U;
 static const uint32_t TEST_IPV4       = 0xC000020AU;
+static const uint8_t  TEST_IPV6[16]   = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0A};
 static const int      TEST_DESCRIPTOR = 7;
 static const uint32_t TEST_CONNECT_TIMEOUT_MS = 20U;
 static const char     TEST_PAYLOAD[]  = "<14>1 message";
@@ -72,10 +74,11 @@ TEST_GROUP(SolidSyslogZephyrStream)
         FakeGetConnectTimeoutMs_ReturnValue = TEST_CONNECT_TIMEOUT_MS;
         stream  = SolidSyslogZephyrStream_Create(nullptr);
         address = SolidSyslogZephyrAddress_Create();
-        struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(address);
-        sin->sin_family         = NET_AF_INET;
-        sin->sin_port           = net_htons(TEST_PORT);
-        sin->sin_addr.s_addr    = net_htonl(TEST_IPV4);
+        struct net_sockaddr_in sin = {};
+        sin.sin_family             = NET_AF_INET;
+        sin.sin_port               = net_htons(TEST_PORT);
+        sin.sin_addr.s_addr        = net_htonl(TEST_IPV4);
+        SolidSyslogZephyrAddress_SetSockaddrIn(address, &sin);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }
@@ -90,6 +93,16 @@ TEST_GROUP(SolidSyslogZephyrStream)
     {
         return SolidSyslogStream_Open(stream, address);
     }
+
+    /* Point the fixture's address at an IPv6 destination. */
+    void useAnIpv6Destination() const
+    {
+        struct net_sockaddr_in6 sin6 = {};
+        sin6.sin6_family             = NET_AF_INET6;
+        sin6.sin6_port               = net_htons(TEST_PORT);
+        (void) memcpy(sin6.sin6_addr.s6_addr, TEST_IPV6, sizeof(TEST_IPV6));
+        *SolidSyslogZephyrAddress_AsSockaddrIn6(address) = sin6;
+    }
 };
 
 // clang-format on
@@ -102,6 +115,30 @@ TEST(SolidSyslogZephyrStream, OpenTakesAnIpv4TcpSocket)
     LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastSocketFamily());
     LONGS_EQUAL(NET_SOCK_STREAM, ZephyrSocketFake_LastSocketType());
     LONGS_EQUAL(NET_IPPROTO_TCP, ZephyrSocketFake_LastSocketProtocol());
+}
+
+TEST(SolidSyslogZephyrStream, OpenToAnIpv6DestinationTakesAnIpv6TcpSocket)
+{
+    useAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());
+    LONGS_EQUAL(NET_AF_INET6, ZephyrSocketFake_LastSocketFamily());
+    LONGS_EQUAL(NET_SOCK_STREAM, ZephyrSocketFake_LastSocketType());
+    LONGS_EQUAL(NET_IPPROTO_TCP, ZephyrSocketFake_LastSocketProtocol());
+}
+
+TEST(SolidSyslogZephyrStream, OpenToAnIpv6DestinationConnectsToTheWholeIpv6Address)
+{
+    useAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(NET_AF_INET6, ZephyrSocketFake_LastConnectIpv6Address()->sin6_family);
+    LONGS_EQUAL(net_htons(TEST_PORT), ZephyrSocketFake_LastConnectIpv6Address()->sin6_port);
+    MEMCMP_EQUAL(TEST_IPV6, ZephyrSocketFake_LastConnectIpv6Address()->sin6_addr.s6_addr, sizeof(TEST_IPV6));
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in6), ZephyrSocketFake_LastConnectAddressLength());
 }
 
 TEST(SolidSyslogZephyrStream, OpenConnectsToTheAddressOnThatSocket)

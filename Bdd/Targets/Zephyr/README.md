@@ -15,7 +15,11 @@ channel.
 
 The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. `bdd-zephyr-norflash-syslogng` runs the
-same image through the store's scenarios again, with the store on the flash. `build-nucleo-zephyr` builds it for
+same image through the store's scenarios again, with the store on the flash.
+`bdd-zephyr-syslogng-dualstack` runs a second image, built with IPv4 and IPv6,
+through the transport scenarios and those tagged `@ipv6`, and
+`bdd-zephyr-syslogng-ipv6only` a third, built with IPv6 alone, through the
+`@ipv6` scenarios that need one family. `build-nucleo-zephyr` builds it for
 ST's NUCLEO-F767ZI, where it is run by hand.
 [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build) has the build
 commands.
@@ -34,6 +38,8 @@ a linker script or a driver source.
 | `prj.conf` | The Kconfig settings for every board: which parts of Zephyr are built in, such as networking and sockets, and the library with the tunables set for it |
 | `boards/<board>.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
 | `boards/<board>.overlay` | What the target changes in Zephyr's devicetree for one board, found the same way |
+| `boards/mps2_an385-dualstack.conf` | What the emulated board adds to reach a collector over IPv6 as well as IPv4. Zephyr does not find it by name: a build that wants it names it in `EXTRA_CONF_FILE` |
+| `boards/mps2_an385-ipv6only.conf` | What takes IPv4 out of that build, named in `EXTRA_CONF_FILE` after the dual-stack file |
 | `NetworkedBoard.cmake`, `boards/nucleo_f767zi-network.conf` | What this application and the [Kconfig-wired logger](../ZephyrLogger/README.md) both need on a board cabled to a real network: its addresses and the collector's, the settings for the board's network, clock and debug port, and the banner. The board's own `.conf` holds what only this application needs |
 | `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
 | `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, written by polling and received under interrupt, and Zephyr's fatal error handler |
@@ -93,6 +99,19 @@ target's ELF.
 - The collector is addressed by its name, `syslog-ng`. The target asks QEMU's
   DNS server at 10.0.2.3, which passes the question to the resolver of the
   container QEMU runs in, and sends to the address that comes back.
+- The image built with `boards/mps2_an385-dualstack.conf` has IPv6 beside
+  IPv4, with the static address `fec0::15` on the prefix QEMU's user-mode
+  network gives a guest. Zephyr takes a second address from that prefix by
+  itself, as the network advertises it, so the settings give the interface
+  room for three. The harness names the collector to it by address in
+  the scenarios tagged `@ipv6`, where `fec0::2` is the collector over IPv6,
+  and by name in the others.
+- Zephyr's driver for the LAN9118 does not receive a full-size frame on this
+  machine: it reads two bytes more than the stack's buffer holds, discards
+  the frame, and receives nothing after it. QEMU's user-mode network sends
+  one only over IPv6, in a TCP segment of 1440 bytes, so the dual-stack
+  settings hold the TCP receive window below that. A TLS handshake over IPv6
+  times out without it. The settings file says so beside the line.
 - The harness sets the clock with `set time` before a scenario's own
   settings, and expects the HOSTNAME the runner names in
   `BDD_TARGET_HOSTNAME`, which is the target's `CONFIG_NET_HOSTNAME`.
@@ -238,3 +257,10 @@ docker compose -f ci/docker-compose.bdd.yml \
 The run ends with Behave's summary of the scenarios passed, failed and
 skipped. Naming `behave-zephyr-norflash` in place of `behave-zephyr`, in both
 places, runs the store's scenarios with the store on the flash.
+
+The dual-stack image has a pair of its own, `behave-zephyr-dualstack` and
+`syslog-ng-zephyr-dualstack`, on a network that carries IPv6. They run the
+image [built with the dual-stack settings](../../../docs/builds.md#zephyr---west-build),
+from `build/zephyr-mps2-an385-dualstack`. Naming `behave-zephyr-ipv6only` in
+place of `behave-zephyr-dualstack` runs the image built with IPv6 alone, from
+`build/zephyr-mps2-an385-ipv6only`, beside the same collector.

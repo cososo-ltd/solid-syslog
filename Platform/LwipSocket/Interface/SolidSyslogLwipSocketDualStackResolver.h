@@ -18,7 +18,8 @@
  *    asked for either family.
  *  - An address given as the host is taken as written, in whichever family it
  *    is. An IPv6 address may carry a zone, as a link-local destination must:
- *    "fe80::1%en0", the zone being the name lwIP gives the interface.
+ *    "fe80::1%en0", the zone being the name lwIP gives the interface. lwIP
+ *    reads the zone from release 2.2.0.
  *  - The port is applied to the resolved address, so the caller's port rather
  *    than a service name decides it.
  *  - A lookup that reaches the network blocks the calling task for as long as

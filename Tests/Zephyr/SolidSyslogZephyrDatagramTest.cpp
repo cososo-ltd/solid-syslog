@@ -7,6 +7,7 @@ using namespace CososoTesting;
 
 #include <cerrno>
 #include <cstdint>
+#include <cstring>
 
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
@@ -30,6 +31,7 @@ static const char     TEST_PAYLOAD[]    = "<14>1 message";
 static const size_t   TEST_PAYLOAD_SIZE = sizeof(TEST_PAYLOAD) - 1U;
 static const uint16_t TEST_PORT         = 6514U;
 static const uint32_t TEST_IPV4         = 0xC000020AU;
+static const uint8_t  TEST_IPV6[16]     = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0A};
 static const int      TEST_DESCRIPTOR   = 7;
 // clang-format on
 
@@ -38,6 +40,14 @@ static const int      TEST_DESCRIPTOR   = 7;
     {                                                                  \
         LONGS_EQUAL(1U, ZephyrSocketFake_CloseCallCount());             \
         LONGS_EQUAL((descriptor), ZephyrSocketFake_LastClosedSocket()); \
+    }
+
+#define CHECK_ONE_UDP_SOCKET_TAKEN_IN(family)                                \
+    {                                                                        \
+        LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());                 \
+        LONGS_EQUAL((family), ZephyrSocketFake_LastSocketFamily());          \
+        LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastSocketType());      \
+        LONGS_EQUAL(NET_IPPROTO_UDP, ZephyrSocketFake_LastSocketProtocol()); \
     }
 // clang-format on
 
@@ -67,10 +77,11 @@ TEST_GROUP(SolidSyslogZephyrDatagram)
         ZephyrSocketFake_Reset();
         datagram = SolidSyslogZephyrDatagram_Create(nullptr);
         address  = SolidSyslogZephyrAddress_Create();
-        struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsSockaddrIn(address);
-        sin->sin_family         = NET_AF_INET;
-        sin->sin_port           = net_htons(TEST_PORT);
-        sin->sin_addr.s_addr    = net_htonl(TEST_IPV4);
+        struct net_sockaddr_in sin = {};
+        sin.sin_family             = NET_AF_INET;
+        sin.sin_port               = net_htons(TEST_PORT);
+        sin.sin_addr.s_addr        = net_htonl(TEST_IPV4);
+        SolidSyslogZephyrAddress_SetSockaddrIn(address, &sin);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }
@@ -96,29 +107,142 @@ TEST_GROUP(SolidSyslogZephyrDatagram)
         return SolidSyslogDatagram_SendTo(datagram, TEST_PAYLOAD, TEST_PAYLOAD_SIZE, address);
     }
 
-    /* Open the datagram and send once, which connects its socket, on a stack
-       that then reports this MTU for it. */
-    void connectWhereTheStackReportsAnMtuOf(int mtu) const
+    /* Point the fixture's address at an IPv6 destination. */
+    void useAnIpv6Destination() const
+    {
+        struct net_sockaddr_in6 sin6 = {};
+        sin6.sin6_family             = NET_AF_INET6;
+        sin6.sin6_port               = net_htons(TEST_PORT);
+        (void) memcpy(sin6.sin6_addr.s6_addr, TEST_IPV6, sizeof(TEST_IPV6));
+        *SolidSyslogZephyrAddress_AsSockaddrIn6(address) = sin6;
+    }
+
+    /* Open the datagram and send once, which takes its socket and connects
+       it. */
+    void openAndSend() const
     {
         CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
         (void) SendTo();
+    }
+
+    /* The same, on a stack that then reports this MTU for an IPv4 socket. */
+    void connectWhereTheStackReportsAnMtuOf(int mtu) const
+    {
+        openAndSend();
         ZephyrSocketFake_SetIpMtu(mtu);
+    }
+
+    /* The same to an IPv6 destination, on a stack that then reports this MTU
+       for an IPv6 socket. */
+    void connectOverIpv6WhereTheStackReportsAnMtuOf(int mtu) const
+    {
+        useAnIpv6Destination();
+        openAndSend();
+        ZephyrSocketFake_SetIpv6Mtu(mtu);
     }
 };
 
 // clang-format on
 
-TEST(SolidSyslogZephyrDatagram, OpenCreatesAnIpv4UdpSocket)
+TEST(SolidSyslogZephyrDatagram, OpenTakesNoSocket)
 {
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
 
-    LONGS_EQUAL(1U, ZephyrSocketFake_SocketCallCount());
-    LONGS_EQUAL(NET_AF_INET, ZephyrSocketFake_LastSocketFamily());
-    LONGS_EQUAL(NET_SOCK_DGRAM, ZephyrSocketFake_LastSocketType());
-    LONGS_EQUAL(NET_IPPROTO_UDP, ZephyrSocketFake_LastSocketProtocol());
+    CALLED_FAKE(ZephyrSocketFake_Socket, NEVER);
 }
 
-TEST(SolidSyslogZephyrDatagram, SendToWritesThePayloadToTheAddressOnTheOpenSocket)
+TEST(SolidSyslogZephyrDatagram, TheFirstSendToAnIpv4DestinationTakesAnIpv4UdpSocket)
+{
+    openAndSend();
+
+    CHECK_ONE_UDP_SOCKET_TAKEN_IN(NET_AF_INET);
+}
+
+TEST(SolidSyslogZephyrDatagram, TheFirstSendToAnIpv6DestinationTakesAnIpv6UdpSocket)
+{
+    useAnIpv6Destination();
+
+    openAndSend();
+
+    CHECK_ONE_UDP_SOCKET_TAKEN_IN(NET_AF_INET6);
+}
+
+TEST(SolidSyslogZephyrDatagram, ASecondSendToTakesNoSecondSocket)
+{
+    openAndSend();
+
+    (void) SendTo();
+
+    CALLED_FAKE(ZephyrSocketFake_Socket, ONCE);
+}
+
+TEST(SolidSyslogZephyrDatagram, ADatagramReopenedTakesItsSocketInTheFamilyOfTheNextDestination)
+{
+    openAndSend();
+    SolidSyslogDatagram_Close(datagram);
+    useAnIpv6Destination();
+
+    openAndSend();
+
+    CALLED_FAKE(ZephyrSocketFake_Socket, TWICE);
+    LONGS_EQUAL(NET_AF_INET6, ZephyrSocketFake_LastSocketFamily());
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToBeforeOpenFailsAndTakesNoSocket)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo());
+
+    CALLED_FAKE(ZephyrSocketFake_Socket, NEVER);
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToFailsWhenTheStackWillNotGiveASocket)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetSocketResult(-1);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED, SendTo());
+
+    CALLED_FAKE(ZephyrSocketFake_SendTo, NEVER);
+}
+
+TEST(SolidSyslogZephyrDatagram, ASocketTheStackWouldNotGiveIsAskedForAgainOnTheNextSend)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetSocketResult(-1);
+    (void) SendTo();
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
+
+    CALLED_FAKE(ZephyrSocketFake_Socket, TWICE);
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToAnIpv6DestinationWritesToTheWholeIpv6Address)
+{
+    useAnIpv6Destination();
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, SendTo());
+
+    LONGS_EQUAL(NET_AF_INET6, ZephyrSocketFake_LastSendToIpv6Address()->sin6_family);
+    LONGS_EQUAL(net_htons(TEST_PORT), ZephyrSocketFake_LastSendToIpv6Address()->sin6_port);
+    MEMCMP_EQUAL(TEST_IPV6, ZephyrSocketFake_LastSendToIpv6Address()->sin6_addr.s6_addr, sizeof(TEST_IPV6));
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in6), ZephyrSocketFake_LastSendToAddressLength());
+}
+
+TEST(SolidSyslogZephyrDatagram, TheFirstSendToAnIpv6DestinationConnectsToTheWholeIpv6Address)
+{
+    useAnIpv6Destination();
+
+    openAndSend();
+
+    CALLED_FAKE(ZephyrSocketFake_Connect, ONCE);
+    MEMCMP_EQUAL(TEST_IPV6, ZephyrSocketFake_LastConnectIpv6Address()->sin6_addr.s6_addr, sizeof(TEST_IPV6));
+    LONGS_EQUAL(sizeof(struct net_sockaddr_in6), ZephyrSocketFake_LastConnectAddressLength());
+}
+
+TEST(SolidSyslogZephyrDatagram, SendToWritesThePayloadToTheAddressOnTheSocketItTook)
 {
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
@@ -200,10 +324,10 @@ TEST(SolidSyslogZephyrDatagram, SendToStillSendsWhenTheConnectIsRefused)
     CALLED_FAKE(ZephyrSocketFake_SendTo, ONCE);
 }
 
-TEST(SolidSyslogZephyrDatagram, CloseClosesTheOpenSocket)
+TEST(SolidSyslogZephyrDatagram, CloseClosesTheSocketTheDatagramTook)
 {
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
-    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    openAndSend();
 
     SolidSyslogDatagram_Close(datagram);
 
@@ -315,11 +439,55 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadFallsToTheTunableOnceTheDatagramIsClos
     LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
-TEST(SolidSyslogZephyrDatagram, OpenIsRefusedWhenTheStackWillNotGiveASocket)
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsTheStackMtuLessTheIpv6Headers)
 {
-    ZephyrSocketFake_SetSocketResult(-1);
+    connectOverIpv6WhereTheStackReportsAnMtuOf(1500);
 
-    CHECK_FALSE(SolidSyslogDatagram_Open(datagram));
+    LONGS_EQUAL(1452, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6AsksTheStackForTheIpv6Mtu)
+{
+    ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
+    connectOverIpv6WhereTheStackReportsAnMtuOf(1500);
+
+    (void) SolidSyslogDatagram_MaxPayload(datagram);
+
+    LONGS_EQUAL(TEST_DESCRIPTOR, ZephyrSocketFake_LastGetSockOptSocket());
+    LONGS_EQUAL(NET_IPPROTO_IPV6, ZephyrSocketFake_LastGetSockOptLevel());
+    LONGS_EQUAL(ZSOCK_IPV6_MTU, ZephyrSocketFake_LastGetSockOptName());
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsTheSafeSizeWhereTheStackReportsNoMtu)
+{
+    connectOverIpv6WhereTheStackReportsAnMtuOf(0);
+
+    LONGS_EQUAL(1180, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsTheSafeSizeWhereTheStackRefusesTheOption)
+{
+    connectOverIpv6WhereTheStackReportsAnMtuOf(1500);
+    ZephyrSocketFake_SetGetSockOptFailure(ENOPROTOOPT);
+
+    LONGS_EQUAL(1180, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6DoesNotAskTheGetter)
+{
+    recreateWithGetter(nullptr);
+    FakeGetPayloadLimit_ReturnValue = 900U;
+    connectOverIpv6WhereTheStackReportsAnMtuOf(1500);
+
+    LONGS_EQUAL(1452, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheIpv4AnswerAgainOnceAnIpv6DatagramIsClosed)
+{
+    connectOverIpv6WhereTheStackReportsAnMtuOf(1500);
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
 TEST(SolidSyslogZephyrDatagram, SendToReportsOversizeWhenTheDatagramIsTooLongForTheStack)
@@ -353,9 +521,26 @@ TEST(SolidSyslogZephyrDatagram, CloseWithNothingOpenClosesNoDescriptor)
     LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
 }
 
-TEST(SolidSyslogZephyrDatagram, ASecondCloseDoesNotCloseTheDescriptorAgain)
+TEST(SolidSyslogZephyrDatagram, CloseBeforeAnySendClosesNoDescriptor)
 {
     CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+
+    SolidSyslogDatagram_Close(datagram);
+
+    LONGS_EQUAL(0U, ZephyrSocketFake_CloseCallCount());
+}
+
+TEST(SolidSyslogZephyrDatagram, ADatagramClosedBeforeAnySendCanBeOpenedAgain)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    SolidSyslogDatagram_Close(datagram);
+
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+}
+
+TEST(SolidSyslogZephyrDatagram, ASecondCloseDoesNotCloseTheDescriptorAgain)
+{
+    openAndSend();
     SolidSyslogDatagram_Close(datagram);
 
     SolidSyslogDatagram_Close(datagram);
@@ -380,7 +565,7 @@ TEST(SolidSyslogZephyrDatagram, OpeningADatagramThatIsAlreadyOpenIsRefusedAndRep
 
 TEST(SolidSyslogZephyrDatagram, OpeningADatagramThatIsAlreadyOpenLeavesTheSocketItHoldsUntouched)
 {
-    SolidSyslogDatagram_Open(datagram);
+    openAndSend();
 
     SolidSyslogDatagram_Open(datagram);
 
@@ -530,9 +715,11 @@ TEST(SolidSyslogZephyrDatagramPool, DestroyOfStaleHandleReportsWarning)
 TEST(SolidSyslogZephyrDatagramPool, DestroyClosesASocketTheDatagramStillHoldsOpen)
 {
     pooled[0] = SolidSyslogZephyrDatagram_Create(nullptr);
+    address = SolidSyslogZephyrAddress_Create();
     ZephyrSocketFake_Reset();
     ZephyrSocketFake_SetSocketResult(TEST_DESCRIPTOR);
     CHECK_TRUE(SolidSyslogDatagram_Open(pooled[0]));
+    (void) SolidSyslogDatagram_SendTo(pooled[0], TEST_PAYLOAD, TEST_PAYLOAD_SIZE, address);
 
     SolidSyslogZephyrDatagram_Destroy(pooled[0]);
     pooled[0] = nullptr;

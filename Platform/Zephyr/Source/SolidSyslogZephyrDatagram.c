@@ -43,14 +43,20 @@ static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base);
 static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base);
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base);
+static inline bool ZephyrDatagram_TakeSocketIfNeeded(
+    struct SolidSyslogZephyrDatagram* self,
+    const struct SolidSyslogAddress* addr
+);
 static inline bool ZephyrDatagram_IsSocketValid(int fd);
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
-    const struct net_sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 );
 static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno);
+static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
+static inline size_t ZephyrDatagram_Ipv6Limit(const struct SolidSyslogZephyrDatagram* self);
 
 void SolidSyslogZephyrDatagram_Initialise(
     struct SolidSyslogDatagram* base,
@@ -69,7 +75,9 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->Base.MaxPayload = ZephyrDatagram_MaxPayload;
     self->Base.Close = ZephyrDatagram_Close;
     self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
+    self->IsOpen = false;
     self->Connected = false;
+    self->IsIpv6 = false;
 }
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -85,11 +93,13 @@ void SolidSyslogZephyrDatagram_Cleanup(struct SolidSyslogDatagram* base)
     *base = *SolidSyslogNullDatagram_Get();
 }
 
+/* No socket is taken here. The sender opens its datagram before it resolves
+ * its destination, so the family the socket must be is not yet known. */
 static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
     bool opened = false;
-    if (ZephyrDatagram_IsSocketValid(self->Fd))
+    if (self->IsOpen)
     {
         /* Refused by contract, not reconnected: what is held stays as it is. */
         ZephyrDatagram_Report(
@@ -100,15 +110,10 @@ static bool ZephyrDatagram_Open(struct SolidSyslogDatagram* base)
     }
     else
     {
-        self->Fd = zsock_socket(NET_AF_INET, NET_SOCK_DGRAM, NET_IPPROTO_UDP);
-        opened = ZephyrDatagram_IsSocketValid(self->Fd);
+        self->IsOpen = true;
+        opened = true;
     }
     return opened;
-}
-
-static inline bool ZephyrDatagram_IsSocketValid(int fd)
-{
-    return fd >= 0;
 }
 
 static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
@@ -119,36 +124,69 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
 )
 {
     struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
-    const struct net_sockaddr_in* sin = SolidSyslogZephyrAddress_AsConstSockaddrIn(addr);
-    ZephyrDatagram_ConnectIfNeeded(self, sin);
-    ssize_t sent = zsock_sendto(
-        self->Fd,
-        buffer,
-        size,
-        ZSOCK_MSG_DONTWAIT,
-        (const struct net_sockaddr*) sin,
-        (net_socklen_t) sizeof(*sin)
-    );
-    /* Read at once: MISRA 22.10 allows no library call between the function
-     * that sets errno and the test of it. */
-    int sendErrno = (sent < 0) ? errno : 0;
-    enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
-    if (sent < 0)
+    enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
+    if (ZephyrDatagram_TakeSocketIfNeeded(self, addr))
     {
-        result = ZephyrDatagram_IsRefusedForSize(sendErrno) ? SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE
-                                                            : SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
+        ZephyrDatagram_ConnectIfNeeded(self, addr);
+        ssize_t sent = zsock_sendto(
+            self->Fd,
+            buffer,
+            size,
+            ZSOCK_MSG_DONTWAIT,
+            SolidSyslogZephyrAddress_AsConstSockaddr(addr),
+            SolidSyslogZephyrAddress_Length(addr)
+        );
+        /* Read at once: MISRA 22.10 allows no library call between the
+         * function that sets errno and the test of it. */
+        int sendErrno = (sent < 0) ? errno : 0;
+        if (sent >= 0)
+        {
+            result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT;
+        }
+        else if (ZephyrDatagram_IsRefusedForSize(sendErrno))
+        {
+            result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE;
+        }
+        else
+        {
+            /* Any other refusal: the result stays FAILED. */
+        }
     }
     return result;
 }
 
+/* The first SendTo is the first call to see the destination, and so its
+ * family. A socket that could not be taken is tried for again on the next. */
+static inline bool ZephyrDatagram_TakeSocketIfNeeded(
+    struct SolidSyslogZephyrDatagram* self,
+    const struct SolidSyslogAddress* addr
+)
+{
+    if (self->IsOpen && !ZephyrDatagram_IsSocketValid(self->Fd))
+    {
+        self->IsIpv6 = SolidSyslogZephyrAddress_IsIpv6(addr);
+        self->Fd = zsock_socket(SolidSyslogZephyrAddress_Family(addr), NET_SOCK_DGRAM, NET_IPPROTO_UDP);
+    }
+    return ZephyrDatagram_IsSocketValid(self->Fd);
+}
+
+static inline bool ZephyrDatagram_IsSocketValid(int fd)
+{
+    return fd >= 0;
+}
+
 static inline void ZephyrDatagram_ConnectIfNeeded(
     struct SolidSyslogZephyrDatagram* self,
-    const struct net_sockaddr_in* sin
+    const struct SolidSyslogAddress* addr
 )
 {
     if (!self->Connected)
     {
-        int rc = zsock_connect(self->Fd, (const struct net_sockaddr*) sin, (net_socklen_t) sizeof(*sin));
+        int rc = zsock_connect(
+            self->Fd,
+            SolidSyslogZephyrAddress_AsConstSockaddr(addr),
+            SolidSyslogZephyrAddress_Length(addr)
+        );
         self->Connected = (rc == 0);
     }
 }
@@ -163,6 +201,12 @@ static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno)
 static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     const struct SolidSyslogZephyrDatagram* self = ZephyrDatagram_SelfFromBase(base);
+    return self->IsIpv6 ? ZephyrDatagram_Ipv6Limit(self) : ZephyrDatagram_Ipv4Limit(self);
+}
+
+/* What the config states, else what the stack reports, else the tunable. */
+static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrDatagram* self)
+{
     size_t result = ZephyrDatagram_StatedLimit(self);
     if (result == 0U)
     {
@@ -186,7 +230,8 @@ static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDa
     return result;
 }
 
-/* Zero where the stack gives no answer. */
+/* Zero where the stack gives no answer. Each family has an option of its
+ * own, and the stack answers only the one that matches the socket. */
 static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self)
 {
     size_t result = 0U;
@@ -194,11 +239,25 @@ static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDat
     {
         int mtu = 0;
         net_socklen_t mtuSize = (net_socklen_t) sizeof(mtu);
-        int rc = zsock_getsockopt(self->Fd, NET_IPPROTO_IP, ZSOCK_IP_MTU, &mtu, &mtuSize);
+        int level = self->IsIpv6 ? NET_IPPROTO_IPV6 : NET_IPPROTO_IP;
+        int option = self->IsIpv6 ? ZSOCK_IPV6_MTU : ZSOCK_IP_MTU;
+        int rc = zsock_getsockopt(self->Fd, level, option, &mtu, &mtuSize);
         if ((rc == 0) && (mtu > 0))
         {
-            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, false);
+            result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, self->IsIpv6);
         }
+    }
+    return result;
+}
+
+/* What the stack reports, else the size safe on any IPv6 path. The limit the
+ * config states is an IPv4 payload, and is not applied to this family. */
+static inline size_t ZephyrDatagram_Ipv6Limit(const struct SolidSyslogZephyrDatagram* self)
+{
+    size_t result = ZephyrDatagram_StackLimit(self);
+    if (result == 0U)
+    {
+        result = SolidSyslogUdpPayload_UnknownPath(true);
     }
     return result;
 }
@@ -210,6 +269,8 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
     {
         (void) zsock_close(self->Fd);
         self->Fd = ZEPHYR_DATAGRAM_NO_SOCKET;
-        self->Connected = false;
     }
+    self->IsOpen = false;
+    self->Connected = false;
+    self->IsIpv6 = false;
 }

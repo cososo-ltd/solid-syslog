@@ -29,6 +29,7 @@ extern "C"
 #endif
 
 #define ZSOCK_MSG_DONTWAIT 0x40
+#define ZSOCK_AI_NUMERICHOST 0x4
 
     /* Upstream the structure also carries the storage its pointers refer to.
      * The adapters read only the members below. */
@@ -94,6 +95,8 @@ extern "C"
 #define ZSOCK_SO_KEEPALIVE 9
 
 #define ZSOCK_IP_MTU 14
+
+#define ZSOCK_IPV6_MTU 24
 
 #define ZSOCK_TCP_NODELAY 1
 #define ZSOCK_TCP_KEEPIDLE 2
