@@ -257,7 +257,7 @@ static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDat
 static inline size_t ZephyrDatagram_Ipv6Limit(const struct SolidSyslogZephyrDatagram* self)
 {
     size_t result = ZephyrDatagram_StackLimit(self);
-    if ((result == 0U) && self->Connected)
+    if ((result == 0U) && (self->Connected || self->LastSendRefusedForSize))
     {
         result = SolidSyslogUdpPayload_UnknownPath(true);
     }
