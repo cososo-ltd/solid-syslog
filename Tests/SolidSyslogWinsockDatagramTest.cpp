@@ -335,10 +335,10 @@ TEST(SolidSyslogWinsockDatagram, SendToReturnsOversizeOnWsaemsgsize)
     LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE, OpenAndSendTo(ipv6));
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadBeforeAnySendIsTheSmallerUnknownPathPayload)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadBeforeAnySendIsZero)
 {
     SolidSyslogDatagram_Open(datagram);
-    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(false), SolidSyslogDatagram_MaxPayload(datagram));
+    LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
     CALLED_FAKE(WinsockFake_GetSockOpt, NEVER);
 }
 
@@ -395,11 +395,11 @@ TEST(SolidSyslogWinsockDatagram, MaxPayloadFallsBackWhenThePathMtuIsNotPositive)
     LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAnIpv6SocketThatCouldNotConnectIsTheIpv6UnknownPathPayload)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfASocketThatCouldNotConnectIsZero)
 {
     WinsockFake_SetConnectFails(true);
     OpenAndSendTo(ipv6);
-    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
+    LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
     CALLED_FAKE(WinsockFake_GetSockOpt, NEVER);
 }
 
@@ -446,11 +446,11 @@ TEST(SolidSyslogWinsockDatagram, AReopenedDatagramConnectsAgain)
     LONGS_EQUAL(2, WinsockFake_ConnectCallCount());
 }
 
-TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAClosedDatagramIsTheSmallerUnknownPathPayloadAgain)
+TEST(SolidSyslogWinsockDatagram, MaxPayloadOfAClosedDatagramIsZeroAgain)
 {
     OpenAndSendTo(ipv6);
     SolidSyslogDatagram_Close(datagram);
-    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(false), SolidSyslogDatagram_MaxPayload(datagram));
+    LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
 TEST(SolidSyslogWinsockDatagram, DestroyClosesTheSocketItHolds)
