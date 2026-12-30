@@ -147,13 +147,13 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
         else if (ZephyrDatagram_IsRefusedForSize(sendErrno))
         {
             result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE;
-            self->LastSendRefusedForSize = true;
         }
         else
         {
             /* Any other refusal: the result stays FAILED. */
         }
     }
+    self->LastSendRefusedForSize = (result == SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE);
     return result;
 }
 
