@@ -472,6 +472,7 @@ Every non-hidden configure preset `CMakePresets.json` declares.
 | `msvc-tunable-override` | The same override mechanism, and the Windows BDD target |
 | `freertos-cross` | ARM Cortex-M3 cross-build of the FreeRTOS-Plus-TCP BDD target |
 | `freertos-cross-lwip` | The same, over the lwIP Raw API with ChaN FatFs |
+| `freertos-cross-lwip-dualstack` | The same target with lwIP built for IPv4 and IPv6, so it reaches a collector over either |
 | `cmsis-cross-lwip` | The same, over CMSIS-RTOS2, the lwIP Sockets API and LittleFS |
 | `cmsis-cross-lwip-dualstack` | The same target wired to reach a collector over IPv4 or IPv6, with lwIP built for both |
 | `cmsis-cross-lwip-wolfssl` | The same target over the wolfSSL pack, with wolfSSL built from source |

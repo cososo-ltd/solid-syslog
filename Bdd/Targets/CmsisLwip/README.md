@@ -28,8 +28,9 @@ or IPv6. lwIP is built with both families, and the target takes the
 `LwipSocket` pack's dual-stack resolver and datagram in place of its IPv4
 pair. The two builds differ in one place of ours: `CMakeLists.txt` takes
 `BddTargetCmsisAddressing_Ipv4.c` for the first and
-`BddTargetCmsisAddressing_DualStack.c` for the second, which also gives the
-interface its IPv6 addresses.
+`BddTargetCmsisAddressing_DualStack.c` for the second, and beside each the
+`BddTargetLwipAddresses_` file in `Common` of the same suffix, which in the
+second gives the interface its IPv6 addresses.
 
 The collector's name has an address in each family in this build, so every
 scenario that sends by name shows the IPv4 one is still the one used. The

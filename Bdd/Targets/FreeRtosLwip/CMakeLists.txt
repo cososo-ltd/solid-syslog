@@ -41,8 +41,27 @@ configure_file(${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/ffconf.h ${FATFS_STAGE_DIR
 # lwIP ships its source lists as *_SRCS variables via Filelists.cmake. For
 # NO_SYS=0 we consume the IPv4 core set plus the api/ set (tcpip.c, api_lib,
 # api_msg...) - the tcpip thread, timeouts, and tcpip_callback marshal hop
-# live there. No ipv6.
+# live there. The IPv6 core set joins them only in the dual-stack build below.
 include(${LWIP_DIR}/src/Filelists.cmake)
+
+# --- The address families ---------------------------------------------------
+#
+# One target, two reaches: IPv4 alone by default, and IPv4 with IPv6 where the
+# configure sets SOLIDSYSLOG_BDD_ADDRESSING to DUAL_STACK (the
+# freertos-cross-lwip-dualstack preset). The pack's classes are the same in
+# both, so the wiring in main.c does not change. Each branch says which of our
+# sources gives the interface its addresses, which upstream it compiles beyond
+# the IPv4 core, and what the stack and our code are defined with - lwipopts.h
+# reads BDD_TARGET_LWIP_IPV6.
+if(SOLIDSYSLOG_BDD_ADDRESSING STREQUAL "DUAL_STACK")
+    set(BDD_ADDRESSING_SOURCES ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetLwipAddresses_DualStack.c)
+    set(BDD_ADDRESSING_UPSTREAM_SOURCES ${lwipcore6_SRCS})
+    set(BDD_ADDRESSING_DEFINITIONS BDD_TARGET_LWIP_IPV6=1)
+else()
+    set(BDD_ADDRESSING_SOURCES ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetLwipAddresses_Ipv4.c)
+    set(BDD_ADDRESSING_UPSTREAM_SOURCES "")
+    set(BDD_ADDRESSING_DEFINITIONS "")
+endif()
 
 set(LWIP_CONTRIB_FREERTOS_DIR "${LWIP_DIR}/contrib/ports/freertos")
 
@@ -66,6 +85,7 @@ add_library(solid_syslog_freertos_lwip_upstream OBJECT
     ${FREERTOS_KERNEL_PATH}/portable/MemMang/heap_4.c
     ${lwipcore_SRCS}
     ${lwipcore4_SRCS}
+    ${BDD_ADDRESSING_UPSTREAM_SOURCES}
     ${lwipapi_SRCS}
     # etharp (in core4) emits ARP frames via ethernet_output/ethbroadcast/
     # ethzero from netif/ethernet.c - pull that one netif source in (but not
@@ -107,7 +127,10 @@ target_compile_options(solid_syslog_freertos_lwip_upstream PRIVATE
     -Wno-pedantic
 )
 
-target_compile_definitions(solid_syslog_freertos_lwip_upstream PRIVATE ${BDD_BOARD_DEFINITIONS})
+target_compile_definitions(solid_syslog_freertos_lwip_upstream PRIVATE
+    ${BDD_BOARD_DEFINITIONS}
+    ${BDD_ADDRESSING_DEFINITIONS}
+)
 
 target_include_directories(solid_syslog_freertos_lwip_upstream PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}                       # FreeRTOSConfig.h, lwipopts.h
@@ -221,6 +244,7 @@ set(BAKED_PEM_HEADERS
 
 add_executable(SolidSyslogBddTargetLwip
     main.c
+    ${BDD_ADDRESSING_SOURCES}
     ${BDD_BOARD_PROJECT_SOURCES}
     ${BDD_BOARD_DISK_PROJECT_SOURCES}                 # the sector disk under FatFs
     ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/Syscalls.c
@@ -308,6 +332,7 @@ string(TIMESTAMP SOLIDSYSLOG_BDD_BUILD_EPOCH "%s" UTC)
 
 target_compile_definitions(SolidSyslogBddTargetLwip PRIVATE
     ${BDD_BOARD_DEFINITIONS}
+    ${BDD_ADDRESSING_DEFINITIONS}
     MBEDTLS_USER_CONFIG_FILE=${MBEDTLS_USER_CONFIG_HEADER}
     BDD_TARGET_BUILD_EPOCH=${SOLIDSYSLOG_BDD_BUILD_EPOCH}
 )

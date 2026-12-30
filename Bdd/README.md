@@ -35,7 +35,7 @@ Authoritative reference: [`docs/bdd.md`](../docs/bdd.md#feature-tags). Quick rec
 | `@udp` / `@tcp` / `@tls` / `@mtls` | Transport-specific scenario; CI jobs filter by these. |
 | `@buffered` | Needs a buffered wiring (CircularBuffer / service thread) beyond single-task PassthroughBuffer. Excluded only by `behave-linux-passthrough`. |
 | `@passthrough` | Asserts what only the passthrough wiring does. Run by `behave-linux-passthrough` alone. |
-| `@ipv6` | Needs a target that can reach a destination of either family, on a network that has IPv6. Run by `behave-linux-dualstack`, by `behave-cmsis-lwip-dualstack` and by the Windows job; skipped at run time wherever `BDD_ADDRESSING` is not `dual-stack`. |
+| `@ipv6` | Needs a target that can reach a destination of either family, on a network that has IPv6. Run by `behave-linux-dualstack`, `behave-freertos-lwip-dualstack` and `behave-cmsis-lwip-dualstack`, and by the Windows job; skipped at run time wherever `BDD_ADDRESSING` is not `dual-stack`. |
 | `@store` | Needs file-backed `SolidSyslogBlockStore` capability (write blocks, replay, threshold callbacks). Run on every target. |
 | `@requires_message_size_1500` | Needs `SOLIDSYSLOG_MAX_MESSAGE_SIZE >= 1500` — only the UDP path-MTU clipping feature. The authoritative entry names the runners that supply it. |
 | `@windows_wip` | Skipped on the Windows runner (typically OS-specific behaviour the OTel oracle doesn't model). |
@@ -134,6 +134,7 @@ is in
 | `bdd-linux-wolfssl-syslogng` | `syslog-ng-linux` + `behave-linux-wolfssl` (the Linux target over the wolfSSL pack) |
 | `bdd-freertos-plustcp-mbedtls-plusfat-syslogng` | `syslog-ng-freertos` + `behave-freertos` (cross image w/ QEMU + Behave) |
 | `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng` | `syslog-ng-freertos-lwip` + `behave-freertos-lwip` |
+| `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng-dualstack` | `syslog-ng-freertos-lwip-dualstack` + `behave-freertos-lwip-dualstack` (the target on a stack with both families, on a network with IPv6) |
 | `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng` | `syslog-ng-cmsis-lwip` + `behave-cmsis-lwip` |
 | `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack` | `syslog-ng-cmsis-lwip-dualstack` + `behave-cmsis-lwip-dualstack` (the target built to reach either family, on a network with IPv6) |
 | `bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng` | `syslog-ng-cmsis-lwip-wolfssl` + `behave-cmsis-lwip-wolfssl` |
@@ -145,7 +146,8 @@ is in
 | `bdd-windows-openssl-otel` | runner-direct (no compose); spawns `otelcol-contrib.exe` directly, and runs every Windows-eligible feature, the `@ipv6` scenarios included |
 
 Each QEMU job depends on its cross-build job (`build-freertos-plustcp-mbedtls-plusfat`,
-`build-freertos-lwipraw-mbedtls-fatfs`, `build-cmsisrtos-lwipsocket-mbedtls-littlefs`,
+`build-freertos-lwipraw-mbedtls-fatfs`, `build-freertos-lwipraw-mbedtls-fatfs-dualstack`,
+`build-cmsisrtos-lwipsocket-mbedtls-littlefs`,
 `build-cmsisrtos-lwipsocket-mbedtls-littlefs-dualstack`,
 `build-cmsisrtos-lwipsocket-wolfssl-littlefs`,
 `build-cmsisrtos-lwipsocket-mbedtls-norflash`, `build-zephyr`) to upload the BDD target

@@ -2,9 +2,9 @@
 
 The board the three cross BDD targets run on in CI: QEMU's `mps2-an385`
 machine, a Cortex-M3 with CMSDK UARTs and a LAN9118 Ethernet controller. The
-`freertos-cross`, `freertos-cross-lwip`, `cmsis-cross-lwip`,
-`cmsis-cross-lwip-dualstack`, `cmsis-cross-lwip-wolfssl` and
-`cmsis-cross-lwip-norflash` presets select it
+`freertos-cross`, `freertos-cross-lwip`, `freertos-cross-lwip-dualstack`,
+`cmsis-cross-lwip`, `cmsis-cross-lwip-dualstack`, `cmsis-cross-lwip-wolfssl`
+and `cmsis-cross-lwip-norflash` presets select it
 with `SOLIDSYSLOG_BDD_BOARD=Mps2An385`.
 
 This directory is the machine's side of the board seam.

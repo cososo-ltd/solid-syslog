@@ -60,6 +60,7 @@ TEST_BASE(LwipRawDatagramTestBase)
 {
     struct SolidSyslogDatagram* datagram = nullptr;
     struct SolidSyslogAddress* address = nullptr;
+    struct SolidSyslogAddress* ipv6Address = nullptr;
     /* Shared scratch buffer for SendTo tests. Sized to MaxPayload so the
      * largest-length test (sendBytes(SOLIDSYSLOG_UDP_IPV6_SAFE_PAYLOAD))
      * stays in-bounds. Content is irrelevant - payload-pointer-identity
@@ -77,10 +78,15 @@ TEST_BASE(LwipRawDatagramTestBase)
         struct SolidSyslogLwipRawAddress* lwipAddress = SolidSyslogLwipRawAddress_As(address);
         ipaddr_aton("127.0.0.1", &lwipAddress->Ip);
         lwipAddress->Port = TEST_PORT;
+        ipv6Address = SolidSyslogLwipRawAddress_Create();
+        struct SolidSyslogLwipRawAddress* lwipIpv6Address = SolidSyslogLwipRawAddress_As(ipv6Address);
+        ipaddr_aton("2001:db8::1", &lwipIpv6Address->Ip);
+        lwipIpv6Address->Port = TEST_PORT;
     }
 
     void destroyHandlesAndCheckNoLeak() const
     {
+        SolidSyslogLwipRawAddress_Destroy(ipv6Address);
         SolidSyslogLwipRawAddress_Destroy(address);
         SolidSyslogLwipRawDatagram_Destroy(datagram);
         LONGS_EQUAL_TEXT(0, LwipUdpFake_OutstandingPcbCount(), "leaked udp_pcb past teardown");
@@ -104,6 +110,11 @@ TEST_BASE(LwipRawDatagramTestBase)
     enum SolidSyslogDatagramSendResult sendBytes(size_t length = 1U)
     {
         return SolidSyslogDatagram_SendTo(datagram, sendBuffer, length, address);
+    }
+
+    enum SolidSyslogDatagramSendResult sendBytesOverIpv6(size_t length = 1U)
+    {
+        return SolidSyslogDatagram_SendTo(datagram, sendBuffer, length, ipv6Address);
     }
 };
 
@@ -168,6 +179,13 @@ TEST(SolidSyslogLwipRawDatagram, OpenCallsUdpNew)
     SolidSyslogDatagram_Open(datagram);
 
     CALLED_FAKE(LwipUdpFake_UdpNew, ONCE);
+}
+
+TEST(SolidSyslogLwipRawDatagram, OpenAsksForAPcbThatSendsToEitherFamily)
+{
+    SolidSyslogDatagram_Open(datagram);
+
+    LONGS_EQUAL(IPADDR_TYPE_ANY, LwipUdpFake_LastUdpNewType());
 }
 
 TEST(SolidSyslogLwipRawDatagram, CloseWithoutOpenIsNoOp)
@@ -398,6 +416,46 @@ TEST(SolidSyslogLwipRawDatagramOpen, SendToFreesPbufEvenWhenSendtoErrors)
     sendBytes();
 
     CALLED_FAKE(LwipPbufFake_PbufFree, ONCE);
+}
+
+TEST(SolidSyslogLwipRawDatagramOpen, AnIpv6DestinationIsSentTo)
+{
+    LONGS_EQUAL(SOLIDSYSLOG_DATAGRAM_SEND_RESULT_SENT, sendBytesOverIpv6());
+}
+
+TEST(SolidSyslogLwipRawDatagramOpen, MaxPayloadAfterAnIpv6SendIsWhatEveryIpv6PathCarries)
+{
+    sendBytesOverIpv6();
+
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogLwipRawDatagramOpen, MaxPayloadAfterAFailedIpv6SendIsTheIpv6Limit)
+{
+    LwipUdpFake_SetUdpSendtoError(ERR_MEM);
+
+    sendBytesOverIpv6();
+
+    LONGS_EQUAL(SolidSyslogUdpPayload_UnknownPath(true), SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogLwipRawDatagramOpen, MaxPayloadGoesBackToTheIpv4LimitWithAnIpv4Send)
+{
+    sendBytesOverIpv6();
+
+    sendBytes();
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
+TEST(SolidSyslogLwipRawDatagramOpen, ADatagramDrawnAgainFromThePoolAnswersTheIpv4Limit)
+{
+    sendBytesOverIpv6();
+    SolidSyslogLwipRawDatagram_Destroy(datagram);
+
+    datagram = SolidSyslogLwipRawDatagram_Create(nullptr);
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
 // clang-format off

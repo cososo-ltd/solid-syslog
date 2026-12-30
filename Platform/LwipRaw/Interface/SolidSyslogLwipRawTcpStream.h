@@ -10,7 +10,8 @@
  *  lwIP fires back (connected / recv / err) only flip flags, so they stay
  *  unmarshalled. What the stream does through its vtable is the substance:
  *
- *  - Open runs tcp_new + pcb setup + tcp_connect in one marshalled batch, then
+ *  - Open runs tcp_new_ip_type, for a pcb in the destination's address family,
+ *    + pcb setup + tcp_connect in one marshalled batch, then
  *    spins on the caller's thread - sleeping via the config's Sleep so lwIP's
  *    timer / RX paths advance the SYN exchange - until the connected callback
  *    reports success, an error, or the connect deadline (config's

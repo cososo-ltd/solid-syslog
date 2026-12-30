@@ -8,9 +8,12 @@ using namespace CososoTesting;
 
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
+#include "LwipFakeMarshalGuard.h"
+#include "LwipNetifFake.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogLwipRawAddress.h"
 #include "SolidSyslogLwipRawAddressPrivate.h"
+#include "SolidSyslogLwipRawMarshal.h"
 #include "SolidSyslogLwipRawResolver.h"
 #include "SolidSyslogLwipRawResolverErrors.h"
 #include "SolidSyslogPrival.h"
@@ -28,8 +31,17 @@ using namespace CososoTesting;
 #define CHECK_REPORTED(severity, source, expectedCategory, code) \
     CHECK_ERROR_REPORTED_ONCE((severity), &(source), (expectedCategory), (code))
 
-static const char* const TEST_HOST = "127.0.0.1";
-static const uint16_t TEST_PORT = 514;
+// clang-format off
+static const char* const TEST_HOST               = "127.0.0.1";
+static const uint16_t    TEST_PORT               = 514;
+static const char* const TEST_IPV6_ADDRESS       = "2001:db8::1";
+static const char* const TEST_IPV6_ADDRESS_AS_LWIP_PRINTS_IT = "2001:DB8::1";
+static const char* const TEST_INTERFACE          = "en0";
+static const uint8_t     TEST_INTERFACE_INDEX    = 3;
+static const char* const TEST_ZONED_IPV6_ADDRESS = "fe80::1%en0";
+static const char* const TEST_IPV6_ADDRESS_WITH_AN_EMPTY_ZONE = "fe80::1%";
+static const char* const TEST_IPV6_ADDRESS_WITH_A_ONE_CHARACTER_ZONE = "fe80::1%e";
+// clang-format on
 
 // clang-format off
 TEST_GROUP(SolidSyslogLwipRawResolver)
@@ -39,6 +51,9 @@ TEST_GROUP(SolidSyslogLwipRawResolver)
 
     void setup() override
     {
+        LwipNetifFake_Reset();
+        LwipFakeMarshalGuard_Reset();
+        SolidSyslogLwipRaw_SetMarshal(LwipFakeMarshalGuard_TrackingMarshal);
         resolver = SolidSyslogLwipRawResolver_Create();
         addr     = SolidSyslogLwipRawAddress_Create();
     }
@@ -47,6 +62,8 @@ TEST_GROUP(SolidSyslogLwipRawResolver)
     {
         SolidSyslogLwipRawAddress_Destroy(addr);
         SolidSyslogLwipRawResolver_Destroy(resolver);
+        SolidSyslogLwipRaw_SetMarshal(nullptr);
+        LwipFakeMarshalGuard_CheckNoBreach();
     }
 
     bool Resolve(const char* host = TEST_HOST, uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
@@ -121,33 +138,73 @@ TEST(SolidSyslogLwipRawResolver, UdpTransportResolvesIdenticallyToTcp)
     LONGS_EQUAL(udpPort, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
 }
 
-TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralIsRefused)
+TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralResolves)
 {
-    CHECK_FALSE(Resolve("::1"));
+    CHECK_TRUE(Resolve(TEST_IPV6_ADDRESS));
 }
 
-TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralIsReportedAsUnsupportedFamily)
+TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralIsStoredAsAnIpv6Address)
 {
-    ErrorHandlerFake_Install(nullptr);
+    Resolve(TEST_IPV6_ADDRESS);
 
-    Resolve("::1");
-
-    CHECK_REPORTED(
-        SOLIDSYSLOG_SEVERITY_ERROR,
-        SolidSyslogLwipRawResolverErrorSource,
-        SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-        SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-    );
+    CHECK_TRUE(IP_IS_V6(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
 }
 
-TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralLeavesTheCallersAddressAlone)
+TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralIsStoredAsItsOwnAddress)
 {
-    Resolve(TEST_HOST, TEST_PORT);
+    Resolve(TEST_IPV6_ADDRESS);
 
-    Resolve("::1", 9999);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS_AS_LWIP_PRINTS_IT, ipaddr_ntoa(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
+}
 
-    STRCMP_EQUAL(TEST_HOST, ipaddr_ntoa(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip));
-    LONGS_EQUAL(TEST_PORT, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
+TEST(SolidSyslogLwipRawResolver, AnIpv6LiteralTakesThePortArgument)
+{
+    Resolve(TEST_IPV6_ADDRESS, 9999);
+
+    LONGS_EQUAL(9999, SolidSyslogLwipRawAddress_AsConst(addr)->Port);
+}
+
+TEST(SolidSyslogLwipRawResolver, AZonedLiteralKeepsTheIndexOfTheInterfaceItNames)
+{
+    LwipNetifFake_SetInterface(TEST_INTERFACE, TEST_INTERFACE_INDEX);
+
+    Resolve(TEST_ZONED_IPV6_ADDRESS);
+
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access) -- lwIP keeps the zone inside its address union, and its own accessor is the only way to it
+    LONGS_EQUAL(TEST_INTERFACE_INDEX, ip6_addr_zone(ip_2_ip6(&SolidSyslogLwipRawAddress_AsConst(addr)->Ip)));
+}
+
+TEST(SolidSyslogLwipRawResolver, AnInterfaceIsLookedUpOnTheThreadThatOwnsTheStack)
+{
+    LwipNetifFake_SetInterface(TEST_INTERFACE, TEST_INTERFACE_INDEX);
+
+    Resolve(TEST_ZONED_IPV6_ADDRESS);
+
+    LwipFakeMarshalGuard_CheckNoBreach();
+}
+
+TEST(SolidSyslogLwipRawResolver, AZonedLiteralThatNamesNoInterfaceDoesNotResolve)
+{
+    CHECK_FALSE(Resolve(TEST_ZONED_IPV6_ADDRESS));
+}
+
+TEST(SolidSyslogLwipRawResolver, AnEmptyZoneIsNotLookedUp)
+{
+    Resolve(TEST_IPV6_ADDRESS_WITH_AN_EMPTY_ZONE);
+
+    LONGS_EQUAL(0, LwipNetifFake_NetifFindCallCount());
+}
+
+TEST(SolidSyslogLwipRawResolver, AZoneOfOneCharacterIsNotLookedUp)
+{
+    Resolve(TEST_IPV6_ADDRESS_WITH_A_ONE_CHARACTER_ZONE);
+
+    LONGS_EQUAL(0, LwipNetifFake_NetifFindCallCount());
+}
+
+TEST(SolidSyslogLwipRawResolver, AZoneTooShortToNameAnInterfaceDoesNotResolve)
+{
+    CHECK_FALSE(Resolve(TEST_IPV6_ADDRESS_WITH_A_ONE_CHARACTER_ZONE));
 }
 
 TEST(SolidSyslogLwipRawResolver, TheErrorSourceNamesItsDetailsThroughResolverErrors)

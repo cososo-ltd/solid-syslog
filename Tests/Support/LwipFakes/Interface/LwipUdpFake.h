@@ -19,6 +19,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     unsigned LwipUdpFake_UdpNewCallCount(void);
     struct udp_pcb* LwipUdpFake_LastUdpNewReturned(void);
+    /* The address type the last pcb was asked for, an lwip_ip_addr_type. */
+    uint8_t LwipUdpFake_LastUdpNewType(void);
 
     unsigned LwipUdpFake_UdpRemoveCallCount(void);
     struct udp_pcb* LwipUdpFake_LastUdpRemovePcb(void);

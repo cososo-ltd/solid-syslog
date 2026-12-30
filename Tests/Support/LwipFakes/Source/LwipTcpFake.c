@@ -11,6 +11,7 @@
 static unsigned tcpNewCallCount = 0U;
 static struct tcp_pcb fakePcb;
 static struct tcp_pcb* lastTcpNewReturned = NULL;
+static u8_t lastTcpNewType = 0U;
 static bool tcpNewFails = false;
 
 static unsigned tcpArgCallCount = 0U;
@@ -65,6 +66,7 @@ void LwipTcpFake_Reset(void)
      * leak into the current one. */
     fakePcb = (struct tcp_pcb) {0};
     lastTcpNewReturned = NULL;
+    lastTcpNewType = 0U;
     tcpNewFails = false;
 
     tcpArgCallCount = 0;
@@ -126,6 +128,11 @@ unsigned LwipTcpFake_TcpNewCallCount(void)
 struct tcp_pcb* LwipTcpFake_LastTcpNewReturned(void)
 {
     return lastTcpNewReturned;
+}
+
+uint8_t LwipTcpFake_LastTcpNewType(void)
+{
+    return lastTcpNewType;
 }
 
 unsigned LwipTcpFake_TcpArgCallCount(void)
@@ -317,10 +324,11 @@ void LwipTcpFake_NotePcbReleasedByErr(void)
  * lwIP API replacements
  * ----------------------------------------------------------------*/
 
-struct tcp_pcb* tcp_new(void)
+struct tcp_pcb* tcp_new_ip_type(u8_t type)
 {
     LWIP_REQUIRE_MARSHAL_ACTIVE();
     ++tcpNewCallCount;
+    lastTcpNewType = type;
     if (tcpNewFails)
     {
         lastTcpNewReturned = NULL;

@@ -23,11 +23,13 @@
  * address the board reaches it at.
  *
  * Which families the target reaches - IPv4 alone, or IPv4 and IPv6 - is
- * BddTargetCmsisAddressing.h's business: it supplies the resolver, the
- * datagram and whatever addresses the interface has beyond the IPv4 one. */
+ * BddTargetCmsisAddressing.h's business, which supplies the resolver and the
+ * datagram, and BddTargetLwipAddresses.h's, which gives the interface whatever
+ * addresses it has beyond the IPv4 one. */
 
 #include "BddTargetCmsisAddressing.h"
 #include "BddTargetCmsisStore.h"
+#include "BddTargetLwipAddresses.h"
 #include "BddTargetBoard.h"
 #include "BddTargetBoardConfig.h"
 #include "BddTargetBoardNetif.h"
@@ -161,7 +163,7 @@ static void NetworkBringUp(void* context)
 
     (void
     ) netif_add(&networkInterface, &ipAddress, &netmask, &gatewayAddress, NULL, BddTargetBoardNetif_Init, tcpip_input);
-    BddTargetCmsisAddressing_BringUp(&networkInterface);
+    BddTargetLwipAddresses_BringUp(&networkInterface);
     netif_set_default(&networkInterface);
     netif_set_up(&networkInterface);
 

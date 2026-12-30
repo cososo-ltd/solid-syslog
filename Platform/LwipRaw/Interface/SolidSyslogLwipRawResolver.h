@@ -10,11 +10,14 @@
  *  numeric IP literal, writing it into the destination SolidSyslogAddress;
  *  whatever ipaddr_aton accepts is accepted, whatever it rejects (DNS names,
  *  the empty string, and other non-address text) fails the Resolve, so the caller's
- *  unresolved-host error path runs. One parse is refused after the fact: an IPv6
- *  literal on a build with LWIP_IPV6, which the pack's transports cannot send to,
- *  fails the Resolve and is reported as ADDRESS_FAMILY_UNSUPPORTED. The
- *  transport is ignored. The parse touches no lwIP core state, so it takes no
- *  marshal hop.
+ *  unresolved-host error path runs. On a stack built with LWIP_IPV6 that is an
+ *  IPv6 literal as well as an IPv4 one, and one that names its zone,
+ *  "fe80::1%en0", carries the interface's index with it from lwIP 2.2.0. A zone
+ *  that names no interface the stack has fails the Resolve, where ipaddr_aton
+ *  alone would take the address and drop the zone. The transport is ignored.
+ *
+ *  The parse runs under the SolidSyslogLwipRaw_Marshal hop: naming a zone has
+ *  lwIP look the interface up, which reads core state.
  *
  *  Choosing between the two: this one where the endpoint is always an address,
  *  since it needs neither LWIP_DNS nor a Sleep;

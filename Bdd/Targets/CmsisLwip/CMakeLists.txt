@@ -89,11 +89,15 @@ include(${LWIP_DIR}/src/Filelists.cmake)
 # BDD_TARGET_LWIP_IPV6, and the pack's dual-stack classes compile to nothing
 # without the option it sets.
 if(SOLIDSYSLOG_BDD_ADDRESSING STREQUAL "DUAL_STACK")
-    set(BDD_ADDRESSING_SOURCES BddTargetCmsisAddressing_DualStack.c)
+    set(BDD_ADDRESSING_SOURCES
+        BddTargetCmsisAddressing_DualStack.c
+        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetLwipAddresses_DualStack.c)
     set(BDD_ADDRESSING_UPSTREAM_SOURCES ${lwipcore6_SRCS})
     set(BDD_ADDRESSING_DEFINITIONS BDD_TARGET_LWIP_IPV6=1)
 else()
-    set(BDD_ADDRESSING_SOURCES BddTargetCmsisAddressing_Ipv4.c)
+    set(BDD_ADDRESSING_SOURCES
+        BddTargetCmsisAddressing_Ipv4.c
+        ${CMAKE_SOURCE_DIR}/Bdd/Targets/Common/BddTargetLwipAddresses_Ipv4.c)
     set(BDD_ADDRESSING_UPSTREAM_SOURCES "")
     set(BDD_ADDRESSING_DEFINITIONS "")
 endif()

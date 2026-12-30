@@ -19,6 +19,22 @@ docker compose -f ci/docker-compose.bdd.yml up \
   behave-freertos-lwip syslog-ng-freertos-lwip
 ```
 
+## The dual-stack build
+
+The `freertos-cross-lwip-dualstack` preset builds this target with
+`SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK`: lwIP is built with IPv6 as well as
+IPv4. The `LwipRaw` classes are the same ones in both builds, so `main.c`
+wires the two alike. The builds differ in one place of ours: `CMakeLists.txt`
+takes `BddTargetLwipAddresses_Ipv4.c` from `Common` for the first and
+`BddTargetLwipAddresses_DualStack.c` for the second, which gives the interface
+its IPv6 addresses.
+
+The collector's name has an address in each family in this build, so every
+scenario that sends by name shows the IPv4 one is still the one used. The
+`bdd-freertos-lwipraw-mbedtls-fatfs-syslogng-dualstack` lane runs those and
+the `@ipv6` scenarios, on the `behave-freertos-lwip-dualstack` and
+`syslog-ng-freertos-lwip-dualstack` pair, whose network has IPv6.
+
 ## What it does
 
 `main.c` installs a marshal that runs each call under lwIP's core lock with

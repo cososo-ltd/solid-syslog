@@ -5,6 +5,7 @@
 #ifndef SOLIDSYSLOGLWIPRAWDATAGRAMPRIVATE_H
 #define SOLIDSYSLOGLWIPRAWDATAGRAMPRIVATE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "SolidSyslogDatagramDefinition.h"
@@ -20,6 +21,7 @@ struct SolidSyslogLwipRawDatagram
     struct SolidSyslogDatagram Base;
     struct SolidSyslogLwipRawDatagramConfig Config;
     struct udp_pcb* Pcb;
+    bool IsIpv6;
 };
 
 void SolidSyslogLwipRawDatagram_Initialise(

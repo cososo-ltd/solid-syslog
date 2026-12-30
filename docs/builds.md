@@ -221,6 +221,16 @@ cmake --build --preset freertos-cross-lwip --target SolidSyslogBddTargetLwip
 The ELF lands at
 `build/freertos-cross-lwip/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf`.
 
+`freertos-cross-lwip-dualstack` builds the same target with
+`SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK`: lwIP is built with IPv6 as well as
+IPv4, and the interface is given an address in each. It drives the
+`bdd-freertos-lwipraw-mbedtls-fatfs-syslogng-dualstack` CI lane.
+
+```bash
+cmake --preset freertos-cross-lwip-dualstack
+cmake --build --preset freertos-cross-lwip-dualstack --target SolidSyslogBddTargetLwip
+```
+
 ## CMSIS-RTOS2 + lwIP Sockets cross - `cmsis-cross-lwip`
 
 The same ARM Cortex-M3 / mps2-an385 cross-build over a different pack set:

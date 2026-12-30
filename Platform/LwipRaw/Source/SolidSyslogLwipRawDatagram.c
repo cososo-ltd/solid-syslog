@@ -23,6 +23,7 @@
 #include "SolidSyslogUdpPayload.h"
 #include "lwip/arch.h"
 #include "lwip/err.h"
+#include "lwip/ip_addr.h"
 #include "lwip/pbuf.h"
 #include "lwip/udp.h"
 
@@ -80,6 +81,7 @@ void SolidSyslogLwipRawDatagram_Initialise(
     self->Base.SendTo = LwipRawDatagram_SendTo;
     self->Base.MaxPayload = LwipRawDatagram_MaxPayload;
     self->Pcb = NULL;
+    self->IsIpv6 = false;
 }
 
 static inline struct SolidSyslogLwipRawDatagram* LwipRawDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -146,7 +148,9 @@ static bool LwipRawDatagram_Open(struct SolidSyslogDatagram* base)
 static void LwipRawDatagram_DoOpen(void* context)
 {
     struct SolidSyslogLwipRawDatagram* self = LwipRawDatagramCallFromContext(context)->Self;
-    self->Pcb = udp_new();
+    /* Of no one family: the sender opens its datagram before it has resolved
+     * a destination, and one such pcb sends to an address of either. */
+    self->Pcb = udp_new_ip_type(IPADDR_TYPE_ANY);
 }
 
 static inline bool LwipRawDatagram_IsOpen(const struct SolidSyslogLwipRawDatagram* self)
@@ -162,12 +166,17 @@ static enum SolidSyslogDatagramSendResult LwipRawDatagram_SendTo(
 )
 {
     struct SolidSyslogLwipRawDatagram* self = LwipRawDatagram_SelfFromBase(base);
+    const struct SolidSyslogLwipRawAddress* destination = SolidSyslogLwipRawAddress_AsConst(addr);
     enum SolidSyslogDatagramSendResult result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED;
+    /* Noted before the send, whatever comes of it: a sender that is told the
+     * send failed asks MaxPayload next, to see whether the record was too
+     * large for the family it was sent in. */
+    self->IsIpv6 = (IP_IS_V6(&destination->Ip) != 0);
     if (LwipRawDatagram_IsOpen(self))
     {
         struct LwipRawDatagramCall call = {
             .Self = self,
-            .Dst = SolidSyslogLwipRawAddress_AsConst(addr),
+            .Dst = destination,
             .Buffer = buffer,
             .Size = size,
             .Result = SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED,
@@ -199,10 +208,15 @@ static void LwipRawDatagram_DoSendTo(void* context)
     }
 }
 
+/* The stack offers no path MTU for either family. Over IPv4 the answer is the
+ * limit the integrator states. Over IPv6 it is the size every IPv6 path
+ * carries, so there is nothing to state. Until a send has shown the family it
+ * is the IPv4 one. */
 static size_t LwipRawDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogLwipRawDatagram* self = LwipRawDatagram_SelfFromBase(base);
-    return SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
+    return self->IsIpv6 ? SolidSyslogUdpPayload_UnknownPath(true)
+                        : SolidSyslogUdpPayload_Stated(self->Config.GetPayloadLimit, self->Config.PayloadLimitContext);
 }
 
 #else

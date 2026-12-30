@@ -310,7 +310,7 @@ adjust those by hand.
   ```
 
 - `bdd-linux-openssl-syslogng`, `bdd-linux-openssl-syslogng-passthrough`, `bdd-linux-openssl-syslogng-dualstack`, `bdd-linux-wolfssl-syslogng`, `bdd-windows-openssl-otel`, `bdd-freertos-plustcp-mbedtls-plusfat-syslogng`,
-  `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng`, `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng`, `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack`, `bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng`,
+  `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng`, `bdd-freertos-lwipraw-mbedtls-fatfs-syslogng-dualstack`, `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng`, `bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack`, `bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng`,
   `bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng`, `bdd-zephyr-syslogng`, `bdd-zephyr-norflash-syslogng`, `bdd-zephyr-logger-syslogng`, `bdd-zephyr-native-sim-syslogng`:
   heavy multi-container stacks
 

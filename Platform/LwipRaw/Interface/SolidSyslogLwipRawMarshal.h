@@ -6,10 +6,9 @@
  *  The marshal seam that pins the library's lwIP Raw API calls to the
  *  core-owning thread.
  *
- *  Every lwIP call the Datagram and TcpStream adapters make is routed through a
- *  single marshal hop so an integrator can run those calls on the thread that
- *  owns the lwIP core. (The numeric Resolver's ipaddr_aton parse touches no core
- *  state and is intentionally not marshalled.)
+ *  Every lwIP call the resolvers and the Datagram and TcpStream adapters make
+ *  is routed through a single marshal hop so an integrator can run those calls
+ *  on the thread that owns the lwIP core.
  *
  *  - NO_SYS=1 (bare metal, no RTOS): the default direct-call marshal is correct
  *    - one execution context, no core to protect.

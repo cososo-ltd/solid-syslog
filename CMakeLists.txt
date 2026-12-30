@@ -601,7 +601,8 @@ endif()
 # Which address families a cross BDD target reaches: IPV4 alone, or DUAL_STACK
 # for a target wired to reach a collector over IPv4 or IPv6. It is a choice
 # beside the target and not another target, because it changes the network
-# stack's build and two of the target's classes and nothing else.
+# stack's build, the addresses the interface is given, and no more of the
+# target than the classes its pack has one of per reach.
 set(SOLIDSYSLOG_BDD_ADDRESSINGS IPV4 DUAL_STACK)
 if(SOLIDSYSLOG_IS_TOP_LEVEL)
     set(SOLIDSYSLOG_BDD_ADDRESSING "IPV4" CACHE STRING
@@ -702,10 +703,10 @@ if(SOLIDSYSLOG_IS_TOP_LEVEL
     # A target with no dual-stack build would otherwise configure, build and
     # run as an IPv4 one under a name that says it is not.
     if(SOLIDSYSLOG_BDD_ADDRESSING STREQUAL "DUAL_STACK"
-       AND NOT SOLIDSYSLOG_BDD_TARGET MATCHES "^CMSIS_LWIP")
+       AND NOT SOLIDSYSLOG_BDD_TARGET MATCHES "^(CMSIS_LWIP|FREERTOS_LWIP$)")
         message(FATAL_ERROR
             "SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK needs a BDD target with a dual-stack build, "
-            "which CMSIS_LWIP and CMSIS_LWIP_NOR_FLASH have (got: '${SOLIDSYSLOG_BDD_TARGET}').")
+            "which FREERTOS_LWIP, CMSIS_LWIP and CMSIS_LWIP_NOR_FLASH have (got: '${SOLIDSYSLOG_BDD_TARGET}').")
     endif()
     if(SOLIDSYSLOG_BDD_TARGET STREQUAL "NUCLEO_F767ZI_BRINGUP")
         add_subdirectory(Bdd/Targets/Boards/NucleoF767zi/Bringup)

@@ -10,6 +10,7 @@
 static unsigned udpNewCallCount = 0U;
 static struct udp_pcb fakePcb;
 static struct udp_pcb* lastUdpNewReturned = NULL;
+static u8_t lastUdpNewType = 0U;
 static bool udpNewFails = false;
 
 static unsigned udpRemoveCallCount = 0U;
@@ -28,6 +29,7 @@ void LwipUdpFake_Reset(void)
 {
     udpNewCallCount = 0;
     lastUdpNewReturned = NULL;
+    lastUdpNewType = 0U;
     udpNewFails = false;
     udpRemoveCallCount = 0;
     lastUdpRemovePcb = NULL;
@@ -100,10 +102,16 @@ int LwipUdpFake_OutstandingPcbCount(void)
     return outstandingPcbCount;
 }
 
-struct udp_pcb* udp_new(void)
+uint8_t LwipUdpFake_LastUdpNewType(void)
+{
+    return lastUdpNewType;
+}
+
+struct udp_pcb* udp_new_ip_type(u8_t type)
 {
     LWIP_REQUIRE_MARSHAL_ACTIVE();
     ++udpNewCallCount;
+    lastUdpNewType = type;
     if (udpNewFails)
     {
         lastUdpNewReturned = NULL;

@@ -25,6 +25,7 @@
 #include "SolidSyslogTunables.h"
 #include "lwip/arch.h"
 #include "lwip/err.h"
+#include "lwip/ip_addr.h"
 #include "lwip/ip.h"
 #include "lwip/pbuf.h"
 #include "lwip/tcp.h"
@@ -103,7 +104,10 @@ static void LwipRawTcpStream_DoAbort(void* context);
 static void LwipRawTcpStream_DoSend(void* context);
 static void LwipRawTcpStream_DoRead(void* context);
 static void LwipRawTcpStream_DoClose(void* context);
-static struct tcp_pcb* LwipRawTcpStream_OpenAndConfigurePcb(struct SolidSyslogLwipRawTcpStream* self);
+static struct tcp_pcb* LwipRawTcpStream_OpenAndConfigurePcb(
+    struct SolidSyslogLwipRawTcpStream* self,
+    const ip_addr_t* destination
+);
 static bool LwipRawTcpStream_WaitForConnectedCallback(struct SolidSyslogLwipRawTcpStream* self);
 static uint32_t LwipRawTcpStream_ResolveConnectTimeoutMs(struct SolidSyslogLwipRawTcpStream* self);
 static bool LwipRawTcpStream_SendOrCloseOnFailure(
@@ -342,7 +346,7 @@ static void LwipRawTcpStream_DoOpenAndConnect(void* context)
 {
     struct LwipRawTcpStreamCall* call = LwipRawTcpStreamCallFromContext(context);
     struct SolidSyslogLwipRawTcpStream* self = call->Self;
-    self->Pcb = LwipRawTcpStream_OpenAndConfigurePcb(self);
+    self->Pcb = LwipRawTcpStream_OpenAndConfigurePcb(self, &call->Dst->Ip);
     call->PcbCreated = LwipRawTcpStream_IsOpen(self);
     if (call->PcbCreated)
     {
@@ -368,9 +372,16 @@ static inline bool LwipRawTcpStream_RxQueueIsFull(const struct SolidSyslogLwipRa
     return self->RxQueueCount >= SOLIDSYSLOG_LWIP_RAW_TCP_RX_QUEUE_SIZE;
 }
 
-static struct tcp_pcb* LwipRawTcpStream_OpenAndConfigurePcb(struct SolidSyslogLwipRawTcpStream* self)
+/* A TCP pcb is of one family, so it is made in the destination's. */
+static struct tcp_pcb* LwipRawTcpStream_OpenAndConfigurePcb(
+    struct SolidSyslogLwipRawTcpStream* self,
+    const ip_addr_t* destination
+)
 {
-    struct tcp_pcb* pcb = tcp_new();
+    /* Unread where the stack has one family: lwIP's macro then names it
+     * without looking at the address. */
+    (void) destination;
+    struct tcp_pcb* pcb = tcp_new_ip_type(IP_GET_TYPE(destination));
     if (pcb != NULL)
     {
         ip_set_option(pcb, SOF_KEEPALIVE);
