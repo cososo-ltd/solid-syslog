@@ -32,14 +32,19 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *    the integrator states through a SolidSyslogUdpPayloadLimitFunction on
      *    the implementation's config, resolved by SolidSyslogUdpPayload_Stated
      *    to the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT tunable where none is
-     *    stated; where the stack discovers it but has no answer yet, fall back
-     *    to SolidSyslogUdpPayload_UnknownPath for the family rather than
-     *    something larger. The path meant is the destination currently being sent to; an
-     *    implementation serving several at once answers low enough for all of
-     *    them. Zero says the implementation cannot report a limit: the caller
-     *    will not read a failure as oversize on its word, and an OVERSIZE
-     *    returned alongside it discards the record, so answer a real figure
-     *    wherever one exists.
+     *    stated. Where the stack discovers it, answer zero until the
+     *    implementation has a path to report: a send that fails before there
+     *    is one says nothing of the record's size, and a figure would have the
+     *    caller trim a record the path may carry whole. With a path the stack
+     *    gives no figure for, fall back to SolidSyslogUdpPayload_UnknownPath
+     *    for the family rather than something larger. The path meant is the
+     *    destination currently being sent to; an implementation serving
+     *    several at once answers low enough for all of them. Zero says the
+     *    implementation cannot report a limit: the caller will not read a
+     *    failure as oversize on its word, and an OVERSIZE returned alongside
+     *    it discards the record. So keep zero for a send that failed before
+     *    there was a path, and answer a figure, the fallback if need be, for
+     *    one returned as OVERSIZE.
      *  - **Return OVERSIZE where the platform can distinguish it**, so the
      *    caller learns the reason from the result rather than from the size.
      *    Collapsing it into FAILED is permitted for a stack that cannot tell
