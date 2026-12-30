@@ -35,7 +35,8 @@ Authoritative reference: [`docs/bdd.md`](../docs/bdd.md#feature-tags). Quick rec
 | `@udp` / `@tcp` / `@tls` / `@mtls` | Transport-specific scenario; CI jobs filter by these. |
 | `@buffered` | Needs a buffered wiring (CircularBuffer / service thread) beyond single-task PassthroughBuffer. Excluded only by `behave-linux-passthrough`. |
 | `@passthrough` | Asserts what only the passthrough wiring does. Run by `behave-linux-passthrough` alone. |
-| `@ipv6` | Needs a target that can reach a destination of either family, on a network that has IPv6. Run by `behave-linux-dualstack`, `behave-freertos-lwip-dualstack`, `behave-cmsis-lwip-dualstack` and `behave-zephyr-dualstack`, and by the Windows job; skipped at run time wherever `BDD_ADDRESSING` is not `dual-stack`. |
+| `@ipv6` | Needs a target that can reach a destination over IPv6, on a network that has IPv6. Run by `behave-linux-dualstack`, `behave-freertos-lwip-dualstack`, `behave-cmsis-lwip-dualstack`, `behave-zephyr-dualstack` and `behave-zephyr-ipv6only`, and by the Windows job; skipped at run time wherever `BDD_ADDRESSING` is not `dual-stack`. |
+| `@dual_stack` | Needs a target that can reach a destination of either family. Excluded by `behave-zephyr-ipv6only`. |
 | `@store` | Needs file-backed `SolidSyslogBlockStore` capability (write blocks, replay, threshold callbacks). Run on every target. |
 | `@requires_message_size_1500` | Needs `SOLIDSYSLOG_MAX_MESSAGE_SIZE >= 1500` — only the UDP path-MTU clipping feature. The authoritative entry names the runners that supply it. |
 | `@windows_wip` | Skipped on the Windows runner (typically OS-specific behaviour the OTel oracle doesn't model). |
@@ -141,6 +142,7 @@ is in
 | `bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng` | `syslog-ng-cmsis-lwip-norflash` + `behave-cmsis-lwip-norflash` (the `@store` scenarios only) |
 | `bdd-zephyr-syslogng` | `syslog-ng-zephyr` + `behave-zephyr` (the Zephyr image) |
 | `bdd-zephyr-syslogng-dualstack` | `syslog-ng-zephyr-dualstack` + `behave-zephyr-dualstack` (the target built with both families, on a network with IPv6) |
+| `bdd-zephyr-syslogng-ipv6only` | `syslog-ng-zephyr-dualstack` + `behave-zephyr-ipv6only` (the target built with IPv6 alone; the `@ipv6` scenarios that need one family) |
 | `bdd-zephyr-norflash-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-norflash` (the `@store` scenarios only) |
 | `bdd-zephyr-logger-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-logger`, `behave-zephyr-logger-files` and `behave-zephyr-logger-flash` in turn |
 | `bdd-zephyr-native-sim-syslogng` | `syslog-ng-zephyr` + `behave-zephyr-native-sim`, `behave-zephyr-native-sim-files` and `behave-zephyr-native-sim-flash` in turn |

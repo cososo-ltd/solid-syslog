@@ -17,7 +17,9 @@ The `build-zephyr` CI lane builds it and `bdd-zephyr-syslogng` runs it under
 QEMU against its own syslog-ng oracle. `bdd-zephyr-norflash-syslogng` runs the
 same image through the store's scenarios again, with the store on the flash.
 `bdd-zephyr-syslogng-dualstack` runs a second image, built with IPv4 and IPv6,
-through the transport scenarios and those tagged `@ipv6`. `build-nucleo-zephyr` builds it for
+through the transport scenarios and those tagged `@ipv6`, and
+`bdd-zephyr-syslogng-ipv6only` a third, built with IPv6 alone, through the
+`@ipv6` scenarios that need one family. `build-nucleo-zephyr` builds it for
 ST's NUCLEO-F767ZI, where it is run by hand.
 [`docs/builds.md`](../../../docs/builds.md#zephyr---west-build) has the build
 commands.
@@ -37,6 +39,7 @@ a linker script or a driver source.
 | `boards/<board>.conf` | The settings for one board, merged over `prj.conf` when that board is built. Zephyr finds the file by the board's name |
 | `boards/<board>.overlay` | What the target changes in Zephyr's devicetree for one board, found the same way |
 | `boards/mps2_an385-dualstack.conf` | What the emulated board adds to reach a collector over IPv6 as well as IPv4. Zephyr does not find it by name: a build that wants it names it in `EXTRA_CONF_FILE` |
+| `boards/mps2_an385-ipv6only.conf` | What takes IPv4 out of that build, named in `EXTRA_CONF_FILE` after the dual-stack file |
 | `NetworkedBoard.cmake`, `boards/nucleo_f767zi-network.conf` | What this application and the [Kconfig-wired logger](../ZephyrLogger/README.md) both need on a board cabled to a real network: its addresses and the collector's, the settings for the board's network, clock and debug port, and the banner. The board's own `.conf` holds what only this application needs |
 | `main.c` | The sender over the Zephyr pack, and the pack's hostname callback |
 | `BddTargetBoard.c` | The pipeline's board seam over Zephyr: the console, written by polling and received under interrupt, and Zephyr's fatal error handler |
@@ -258,4 +261,6 @@ places, runs the store's scenarios with the store on the flash.
 The dual-stack image has a pair of its own, `behave-zephyr-dualstack` and
 `syslog-ng-zephyr-dualstack`, on a network that carries IPv6. They run the
 image [built with the dual-stack settings](../../../docs/builds.md#zephyr---west-build),
-from `build/zephyr-mps2-an385-dualstack`.
+from `build/zephyr-mps2-an385-dualstack`. Naming `behave-zephyr-ipv6only` in
+place of `behave-zephyr-dualstack` runs the image built with IPv6 alone, from
+`build/zephyr-mps2-an385-ipv6only`, beside the same collector.
