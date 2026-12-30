@@ -79,6 +79,35 @@ Null object, so a sender wired with one delivers nothing. An address drawn past
 its pool is a shared fallback instead; raise `SOLIDSYSLOG_ADDRESS_POOL_SIZE` so
 that no sender draws it.
 
+## A collector on an IPv6 network
+
+The pieces above reach an IPv4 collector. Where the collector may have an IPv6
+address, build the stack with `LWIP_IPV6=1`, and create the resolver with
+`SolidSyslogLwipSocketDualStackResolver_Create` and, for UDP, the datagram with
+`SolidSyslogLwipSocketDualStackDatagram_Create`. The address and the TCP stream
+are the ones above. Nothing else changes: the host your endpoint callback gives
+is a name, an IPv4 address or an IPv6 one.
+
+```c
+#include "SolidSyslogLwipSocketDualStackDatagram.h"
+#include "SolidSyslogLwipSocketDualStackResolver.h"
+
+struct SolidSyslogResolver* resolver = SolidSyslogLwipSocketDualStackResolver_Create();
+
+/* NULL leaves each family's payload limit at its default; the config states
+   one per family where you know what the path carries. */
+struct SolidSyslogDatagram* datagram = SolidSyslogLwipSocketDualStackDatagram_Create(NULL);
+```
+
+Wire the two together. The IPv4 datagram's socket is an IPv4 one, so beside the
+dual-stack resolver it fails every send to an IPv6 collector.
+[Which family is used](index.md#a-collector-on-an-ipv6-network-is-reached-by-the-dual-stack-classes)
+has what the pair does with a collector that has both.
+
+The interface needs an IPv6 address before the first record is sent, which is
+your network bring-up's to give it; the pack configures no address in either
+family.
+
 ## Resolving by name
 
 The resolver takes the destination host as given and asks lwIP for an IPv4

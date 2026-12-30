@@ -7,6 +7,7 @@ using namespace CososoTesting;
 
 #include <cerrno>
 #include <cstdint>
+#include <cstring>
 
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
@@ -31,6 +32,9 @@ static const struct SolidSyslogLwipSocketTcpStreamConfig config = {nullptr, null
 // bytes and an assertion on the port would hold whichever the adapter wrote.
 static const uint16_t TEST_PORT       = 6514U;
 static const uint32_t TEST_IPV4       = 0xC000020AU;
+// 2001:db8::1, in the documentation prefix.
+static const uint8_t  TEST_IPV6_BYTES[16] = {0x20U, 0x01U, 0x0DU, 0xB8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0x01U};
+static const uint32_t TEST_IPV6_SCOPE = 3U;
 static const int      TEST_DESCRIPTOR = 7;
 static const uint32_t TEST_CONNECT_TIMEOUT_MS = 20U;
 static const uint32_t TEST_CONNECT_TIMEOUT_MS_MAX = 300000U;
@@ -75,10 +79,10 @@ TEST_GROUP(SolidSyslogLwipSocketTcpStream)
         FakeGetConnectTimeoutMs_ReturnValue = TEST_CONNECT_TIMEOUT_MS;
         stream  = SolidSyslogLwipSocketTcpStream_Create(&config);
         address = SolidSyslogLwipSocketAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogLwipSocketAddress_AsSockaddrIn(address);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = lwip_htons(TEST_PORT);
-        sin->sin_addr.s_addr    = lwip_htonl(TEST_IPV4);
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_addr.s_addr    = lwip_htonl(TEST_IPV4);
+        SolidSyslogLwipSocketAddress_SetIpv4(address, &sin, TEST_PORT);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }
@@ -93,6 +97,16 @@ TEST_GROUP(SolidSyslogLwipSocketTcpStream)
     {
         return SolidSyslogStream_Open(stream, address);
     }
+
+    /* Replaces the IPv4 destination setup() wrote with an IPv6 one. */
+    void UseAnIpv6Destination() const
+    {
+        struct sockaddr_in6 sin6 = {};
+        sin6.sin6_family         = AF_INET6;
+        sin6.sin6_scope_id       = TEST_IPV6_SCOPE;
+        memcpy(&sin6.sin6_addr, TEST_IPV6_BYTES, sizeof(TEST_IPV6_BYTES));
+        SolidSyslogLwipSocketAddress_SetIpv6(address, &sin6, TEST_PORT);
+    }
 };
 
 // clang-format on
@@ -105,6 +119,52 @@ TEST(SolidSyslogLwipSocketTcpStream, OpenTakesAnIpv4TcpSocket)
     LONGS_EQUAL(AF_INET, LwipSocketsFake_LastSocketDomain());
     LONGS_EQUAL(SOCK_STREAM, LwipSocketsFake_LastSocketType());
     LONGS_EQUAL(0, LwipSocketsFake_LastSocketProtocol());
+}
+
+TEST(SolidSyslogLwipSocketTcpStream, OpenToAnIpv6DestinationTakesAnIpv6Socket)
+{
+    UseAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(AF_INET6, LwipSocketsFake_LastSocketDomain());
+}
+
+TEST(SolidSyslogLwipSocketTcpStream, OpenToAnIpv6DestinationConnectsWithTheLengthOfSockaddrIn6)
+{
+    UseAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(sizeof(struct sockaddr_in6), LwipSocketsFake_LastConnectAddressLength());
+}
+
+TEST(SolidSyslogLwipSocketTcpStream, OpenToAnIpv6DestinationConnectsToThatAddress)
+{
+    UseAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(AF_INET6, LwipSocketsFake_LastConnectAddress6()->sin6_family);
+    MEMCMP_EQUAL(TEST_IPV6_BYTES, &LwipSocketsFake_LastConnectAddress6()->sin6_addr, sizeof(TEST_IPV6_BYTES));
+}
+
+TEST(SolidSyslogLwipSocketTcpStream, OpenToAnIpv6DestinationConnectsToItsPort)
+{
+    UseAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(lwip_htons(TEST_PORT), LwipSocketsFake_LastConnectAddress6()->sin6_port);
+}
+
+TEST(SolidSyslogLwipSocketTcpStream, OpenToAnIpv6DestinationKeepsItsScope)
+{
+    UseAnIpv6Destination();
+
+    CHECK_TRUE(Open());
+
+    LONGS_EQUAL(TEST_IPV6_SCOPE, LwipSocketsFake_LastConnectAddress6()->sin6_scope_id);
 }
 
 TEST(SolidSyslogLwipSocketTcpStream, AStackThatWillNotMakeTheSocketNonBlockingIsReportedAndNothingIsAttempted)

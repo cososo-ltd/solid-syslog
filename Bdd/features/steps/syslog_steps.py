@@ -136,6 +136,15 @@ from solidsyslog_tunables import SOLIDSYSLOG_MAX_MESSAGE_SIZE
 # sync.
 MPS2_AN385_ADDRESS = "10.0.2.15"
 
+# The collector as an image for the emulated board reaches it, in each family:
+# QEMU's user network stands the machine running QEMU at these addresses, and
+# the collector listens on that machine's loopback. The harness cannot ask a
+# resolver for them, because the name it would ask about belongs to a network
+# the guest is not on. Mirrors BDD_TARGET_BOARD_ORACLE_OCTETS and
+# BDD_TARGET_BOARD_ORACLE_IPV6_WORDS in Bdd/Targets/Boards/Mps2An385 - keep
+# them in sync.
+MPS2_AN385_COLLECTOR_ADDRESS = {socket.AF_INET: "10.0.2.2", socket.AF_INET6: "fec0::2"}
+
 # The name the VxWorks 6.4 target gives itself with sethostname at boot (rung 3,
 # "hostname"). Mirrors BddTargetVxWorks64_BringUpNetwork - keep them in sync.
 VXWORKS64_HOSTNAME = "SolidSyslogVxWorks64"
@@ -1025,6 +1034,8 @@ def step_client_moves_collector(context, host):
 
 def collector_address(context, family):
     """The collector's address in one family, as this lane's network gives it."""
+    if context.target == MPS2_AN385:
+        return MPS2_AN385_COLLECTOR_ADDRESS[family]
     if context.oracle_format == "otel-jsonl":
         return OTEL_COLLECTOR_ADDRESS[family]
     answers = socket.getaddrinfo(COLLECTOR_NAME, None, family, socket.SOCK_DGRAM)

@@ -67,10 +67,10 @@ TEST_GROUP(SolidSyslogLwipSocketDatagram)
         LwipSocketsFake_Reset();
         datagram = SolidSyslogLwipSocketDatagram_Create(nullptr);
         address  = SolidSyslogLwipSocketAddress_Create();
-        struct sockaddr_in* sin = SolidSyslogLwipSocketAddress_AsSockaddrIn(address);
-        sin->sin_family         = AF_INET;
-        sin->sin_port           = lwip_htons(TEST_PORT);
-        sin->sin_addr.s_addr    = lwip_htonl(TEST_IPV4);
+        struct sockaddr_in sin = {};
+        sin.sin_family         = AF_INET;
+        sin.sin_addr.s_addr    = lwip_htonl(TEST_IPV4);
+        SolidSyslogLwipSocketAddress_SetIpv4(address, &sin, TEST_PORT);
         // Installed after the pool draws above, so an event count starts clean.
         ErrorHandlerFake_Install(nullptr);
     }

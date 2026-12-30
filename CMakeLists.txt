@@ -598,6 +598,23 @@ if(SOLIDSYSLOG_IS_TOP_LEVEL)
     endif()
 endif()
 
+# Which address families a cross BDD target reaches: IPV4 alone, or DUAL_STACK
+# for a target wired to reach a collector over IPv4 or IPv6. It is a choice
+# beside the target and not another target, because it changes the network
+# stack's build and two of the target's classes and nothing else.
+set(SOLIDSYSLOG_BDD_ADDRESSINGS IPV4 DUAL_STACK)
+if(SOLIDSYSLOG_IS_TOP_LEVEL)
+    set(SOLIDSYSLOG_BDD_ADDRESSING "IPV4" CACHE STRING
+        "Which address families the cross BDD target reaches: IPV4 (default) or DUAL_STACK")
+    set_property(CACHE SOLIDSYSLOG_BDD_ADDRESSING PROPERTY STRINGS ${SOLIDSYSLOG_BDD_ADDRESSINGS})
+    if(NOT SOLIDSYSLOG_BDD_ADDRESSING IN_LIST SOLIDSYSLOG_BDD_ADDRESSINGS)
+        string(REPLACE ";" ", " solidsyslog_bdd_addressing_list "${SOLIDSYSLOG_BDD_ADDRESSINGS}")
+        message(FATAL_ERROR
+            "SOLIDSYSLOG_BDD_ADDRESSING must be one of ${solidsyslog_bdd_addressing_list} "
+            "(got: '${SOLIDSYSLOG_BDD_ADDRESSING}').")
+    endif()
+endif()
+
 # Build-time tunables (E21: Port-Time Configurability). Integrators override
 # library defaults by setting SOLIDSYSLOG_USER_TUNABLES_FILE to the absolute
 # path of their own header containing #define lines for whichever tunables
@@ -682,6 +699,14 @@ if(SOLIDSYSLOG_IS_TOP_LEVEL
     # records which ones for scripts/check_build_provenance.py.
     include(Bdd/Targets/Common/UpstreamTrees.cmake)
     set(solidsyslog_bdd_target "${SOLIDSYSLOG_BDD_TARGET}")
+    # A target with no dual-stack build would otherwise configure, build and
+    # run as an IPv4 one under a name that says it is not.
+    if(SOLIDSYSLOG_BDD_ADDRESSING STREQUAL "DUAL_STACK"
+       AND NOT SOLIDSYSLOG_BDD_TARGET MATCHES "^CMSIS_LWIP")
+        message(FATAL_ERROR
+            "SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK needs a BDD target with a dual-stack build, "
+            "which CMSIS_LWIP and CMSIS_LWIP_NOR_FLASH have (got: '${SOLIDSYSLOG_BDD_TARGET}').")
+    endif()
     if(SOLIDSYSLOG_BDD_TARGET STREQUAL "NUCLEO_F767ZI_BRINGUP")
         add_subdirectory(Bdd/Targets/Boards/NucleoF767zi/Bringup)
     elseif(SOLIDSYSLOG_BDD_TARGET STREQUAL "CMSIS_LWIP" OR SOLIDSYSLOG_BDD_TARGET STREQUAL "CMSIS_LWIP_NOR_FLASH")

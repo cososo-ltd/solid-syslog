@@ -247,6 +247,17 @@ cmake --preset cmsis-cross-lwip-wolfssl
 cmake --build --preset cmsis-cross-lwip-wolfssl --target SolidSyslogBddTargetCmsis
 ```
 
+`cmsis-cross-lwip-dualstack` builds the same target with
+`SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK`: lwIP is built with IPv6 as well as
+IPv4, and the target is wired with the lwIP Sockets pack's dual-stack resolver
+and datagram. It drives the
+`bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack` CI lane.
+
+```bash
+cmake --preset cmsis-cross-lwip-dualstack
+cmake --build --preset cmsis-cross-lwip-dualstack --target SolidSyslogBddTargetCmsis
+```
+
 `cmsis-cross-lwip-norflash` builds the same target with
 `SOLIDSYSLOG_BDD_TARGET=CMSIS_LWIP_NOR_FLASH`: its store is directly on a NOR
 flash, so `SOLIDSYSLOG_PLATFORMS` names `SpiNorFlash` and not `LittleFs`. The

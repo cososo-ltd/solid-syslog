@@ -3,7 +3,8 @@
 The board the three cross BDD targets run on in CI: QEMU's `mps2-an385`
 machine, a Cortex-M3 with CMSDK UARTs and a LAN9118 Ethernet controller. The
 `freertos-cross`, `freertos-cross-lwip`, `cmsis-cross-lwip`,
-`cmsis-cross-lwip-wolfssl` and `cmsis-cross-lwip-norflash` presets select it
+`cmsis-cross-lwip-dualstack`, `cmsis-cross-lwip-wolfssl` and
+`cmsis-cross-lwip-norflash` presets select it
 with `SOLIDSYSLOG_BDD_BOARD=Mps2An385`.
 
 This directory is the machine's side of the board seam.
@@ -78,6 +79,10 @@ bus yields while the pack waits.
 QEMU's user-mode network, slirp. The targets take a static `10.0.2.15`; the
 gateway `10.0.2.2` is routed to the machine QEMU runs on, where the oracle
 listens, and `10.0.2.3` is slirp's DNS forwarder.
+
+slirp gives the same network the IPv6 prefix `fec0::/64`, with the machine
+QEMU runs on at `fec0::2`. A target built to reach either family takes a static
+`fec0::15` and a link-local address beside its IPv4 one.
 
 Under lwIP the controller driver is Arm's, vendored from FreeRTOS-Plus-TCP's
 `MPS2_AN385` network interface (Apache-2.0; copyright and licence headers

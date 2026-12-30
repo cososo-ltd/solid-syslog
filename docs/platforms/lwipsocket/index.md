@@ -26,6 +26,7 @@ feature each class wraps:
 | `LWIP_DNS=1` | the resolver |
 | `LWIP_UDP=1` | the UDP datagram |
 | `LWIP_TCP=1` and `LWIP_SOCKET_SELECT=1` | the TCP stream |
+| `LWIP_IPV6=1` | the dual-stack resolver and datagram, beside the setting above for each |
 
 Asking for a class whose feature is off is a link error rather than a silent
 no-op. `LWIP_SOCKET_SELECT` defaults to on, and the stream's bounded connect is
@@ -45,6 +46,9 @@ dropping what it held. The datagram does not check the cache itself. TCP does
 not have this loss: a connection waits for resolution and retransmits its
 opening, so the first records after boot are held by the stream rather than
 dropped by the stack.
+
+Over IPv6 the holding is neighbour discovery's rather than ARP's, under
+`LWIP_ND6_QUEUEING`, which is on by default where the stack has IPv6.
 
 Your port must also make `errno` and its codes available, because the transports
 read it to tell one refusal from another. lwIP offers three ways to say where it
@@ -126,11 +130,47 @@ thread runs the timer that enforces it.
 Do not call a resolve from the tcpip thread itself. The call waits for that
 thread to answer, so asking it from inside a callback lwIP invoked deadlocks.
 
+## A collector on an IPv6 network is reached by the dual-stack classes
+
+`SolidSyslogLwipSocketResolver` and `SolidSyslogLwipSocketDatagram` are IPv4:
+the resolver asks lwIP for an IPv4 address and nothing else, so a collector
+with only an IPv6 address does not resolve. A device that may sit on an IPv6
+network wires
+[`SolidSyslogLwipSocketDualStackResolver`](../../api/SolidSyslogLwipSocketDualStackResolver_8h.md)
+and
+[`SolidSyslogLwipSocketDualStackDatagram`](../../api/SolidSyslogLwipSocketDualStackDatagram_8h.md)
+in their place, on a stack built with `LWIP_IPV6=1`. The address handle and the
+TCP stream serve either family as they are, so TCP, and TLS over it, need only
+the resolver changed.
+
+- **A name is asked for only in a family the device has an address in**, an
+  IPv6 link-local address or a loopback address not counting. With an address
+  in both, or in neither, lwIP is asked for either and answers with the
+  collector's IPv4 address where it has one and its IPv6 address where it has
+  not. An address given as the host is taken as written.
+- **The device's addresses are read under lwIP's core lock.** On a stack built
+  with `LWIP_TCPIP_CORE_LOCKING=0` they are not read, and lwIP is always asked
+  for either family.
+- **One address is tried, not each in turn.** lwIP's lookup answers with one
+  address.
+- **A link-local collector is named with its zone**, the lwIP interface it is
+  reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
+  and the scope then travels with the address; an earlier release takes the
+  address without it.
+- **An over-large record is trimmed over IPv6 as it is over IPv4.** The stack
+  has no path MTU to offer for either family, so the datagram answers the limit
+  its config states for the family it is sending to, and 1180 octets over IPv6
+  where none is stated. Until its first send it answers the IPv4 limit.
+
 ## Limits
 
-The pack is IPv4. The resolver asks lwIP for an IPv4 address and refuses
-anything else rather than storing a destination a transport cannot send to,
-reporting through the error handler when it does.
+The pack needs a stack built with IPv4. Its address handle is declared over
+lwIP's IPv4 socket address, which the stack declares only under `LWIP_IPV4`,
+so the pack does not compile on a stack that has IPv6 alone.
+
+The IPv4 resolver refuses an answer in any other family rather than storing a
+destination a transport cannot send to, reporting through the error handler
+when it does.
 
 lwIP's sockets layer exposes no path MTU, so the datagram answers the limit
 the integrator states through its config's payload-limit callback, or
@@ -142,10 +182,6 @@ of attempting it whole again. A stated limit above what the stack accepts
 defeats that: a record over the stack's real limit is refused again once
 trimmed, and the sender discards it and reports the loss as
 `SOLIDSYSLOG_CAT_SENDER_RECORDS_LOST`.
-
-On a stack built without IPv4 that request is rejected outright, so every
-resolve fails and reports. A deployment on such a stack needs a different
-resolver, not a different configuration of this one.
 
 ## When it does not work
 

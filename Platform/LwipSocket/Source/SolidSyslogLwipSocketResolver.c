@@ -84,9 +84,7 @@ static bool LwipSocketResolver_Resolve(
     {
         if (LwipSocketResolver_IsIpv4(info) == true)
         {
-            struct sockaddr_in* sin = SolidSyslogLwipSocketAddress_AsSockaddrIn(result);
-            *sin = *(struct sockaddr_in*) info->ai_addr;
-            sin->sin_port = lwip_htons(port);
+            SolidSyslogLwipSocketAddress_SetIpv4(result, (const struct sockaddr_in*) info->ai_addr, port);
             resolved = true;
         }
         else
