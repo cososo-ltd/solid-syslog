@@ -416,6 +416,16 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroWhereAnUnconnectedSendFailsForAR
     LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheTunableWhereAnUnconnectedSendIsRefusedForSize)
+{
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+    ZephyrSocketFake_SetSendToFailure(ENOMEM);
+    (void) SendTo();
+
+    LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsWhatTheGetterStatesWhateverTheStackAnswers)
 {
     recreateWithGetter(nullptr);
