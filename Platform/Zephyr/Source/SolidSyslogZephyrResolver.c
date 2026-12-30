@@ -82,6 +82,7 @@ void SolidSyslogZephyrResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool ZephyrResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -117,6 +118,8 @@ static bool ZephyrResolver_Resolve(
     }
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* An address is taken as written. A name is asked for only in a family the
  * device has an address in. */

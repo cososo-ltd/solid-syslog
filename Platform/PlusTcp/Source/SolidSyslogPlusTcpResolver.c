@@ -56,6 +56,7 @@ void SolidSyslogPlusTcpResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool PlusTcpResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -87,6 +88,8 @@ static bool PlusTcpResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 static BaseType_t PlusTcpResolver_MapTransport(enum SolidSyslogTransport transport)
 {

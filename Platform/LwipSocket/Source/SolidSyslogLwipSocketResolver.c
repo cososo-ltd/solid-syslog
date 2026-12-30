@@ -51,6 +51,7 @@ void SolidSyslogLwipSocketResolver_Initialise(struct SolidSyslogResolver* base)
     base->Resolve = LwipSocketResolver_Resolve;
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool LwipSocketResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -110,6 +111,8 @@ static bool LwipSocketResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 static inline bool LwipSocketResolver_IsIpv4(const struct addrinfo* info)
 {

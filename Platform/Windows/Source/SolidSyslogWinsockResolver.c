@@ -107,6 +107,7 @@ void SolidSyslogWinsockResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool WinsockResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -130,6 +131,8 @@ static bool WinsockResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* Winsock answers an empty name with this machine's own addresses, which
  * would send the records of a device that has no collector yet to itself. */

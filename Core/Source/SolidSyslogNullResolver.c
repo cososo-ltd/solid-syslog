@@ -27,6 +27,7 @@ struct SolidSyslogResolver* SolidSyslogNullResolver_Get(void)
     return &instance;
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 /* Resolve returns false ("could not resolve") so callers' existing
  * unresolved-host error path runs naturally. In the pool-exhausted
  * fallback case the matching Sender is already on NullSender, so the
@@ -48,3 +49,5 @@ static bool NullResolver_Resolve(
     (void) position;
     return false;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)

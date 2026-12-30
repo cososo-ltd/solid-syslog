@@ -76,6 +76,7 @@ void SolidSyslogPosixResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool PosixResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -99,6 +100,8 @@ static bool PosixResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* A literal is taken as written. A name is looked up only in the families the
  * device has an address in, so a device with no IPv4 address is not handed an

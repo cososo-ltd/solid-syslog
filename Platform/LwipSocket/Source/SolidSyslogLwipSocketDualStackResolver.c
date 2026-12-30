@@ -78,6 +78,7 @@ void SolidSyslogLwipSocketDualStackResolver_Cleanup(struct SolidSyslogResolver* 
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool LwipSocketDualStackResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -109,6 +110,8 @@ static bool LwipSocketDualStackResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* An address is taken as written. A name gets the one answer the stack gives,
  * asked for only in a family the device has an address in. */

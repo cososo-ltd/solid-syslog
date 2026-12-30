@@ -57,6 +57,7 @@ void SolidSyslogLwipRawResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
 static bool LwipRawResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
@@ -79,6 +80,8 @@ static bool LwipRawResolver_Resolve(
     }
     return call.IsAddress;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* Parsing is not always the pure string work it looks. An IPv6 literal that
  * names its zone, "fe80::1%en0", has lwIP look the interface up by name, and
