@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <sys/socket.h>
 #include <array>
+#include <cerrno>
 #include <cstdint>
 
 #include "CppUTest/TestHarness.h"
@@ -606,6 +607,16 @@ TEST(SolidSyslogUdpSenderFailure, SendRecoversAfterTransientResolveFailure)
     CHECK_FALSE(Send());
     SocketFake_SetGetAddrInfoFails(false);
     CHECK_TRUE(Send());
+}
+
+TEST(SolidSyslogUdpSenderFailure, ASendThatFailsBeforeTheSocketConnectsIsNotReadAsOversize)
+{
+    std::array<char, 1000> record{};
+    record.fill('A');
+    SocketFake_SetConnectFailsWithErrno(ENETUNREACH);
+    CreateSender();
+    CHECK_FALSE(Send(record.data(), record.size()));
+    CALLED_FAKE(SocketFake_Sendto, NEVER);
 }
 
 // clang-format off
