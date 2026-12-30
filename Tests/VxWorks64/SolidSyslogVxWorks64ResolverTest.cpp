@@ -40,7 +40,7 @@ TEST_GROUP(SolidSyslogVxWorks64Resolver)
 
     bool Resolve(const char* host) const
     {
-        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, 514U, address);
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, 514U, 0U, address);
     }
 
     [[nodiscard]] const struct sockaddr_in* Resolved() const
@@ -61,7 +61,7 @@ TEST(SolidSyslogVxWorks64Resolver, ResolvesADottedLiteral)
 {
     VxWorks64NetFake_SetInetAddrReturn(0x0100007FUL);
 
-    CHECK_TRUE(SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 514U, address));
+    CHECK_TRUE(SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 514U, 0U, address));
 }
 
 TEST(SolidSyslogVxWorks64Resolver, PopulatesAddressFamily)
@@ -97,7 +97,7 @@ TEST(SolidSyslogVxWorks64Resolver, PopulatesThePortInNetworkOrder)
 
     // 6514 rather than 514, whose bytes are equal and so read the same in
     // either order.
-    SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 6514U, address);
+    SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 6514U, 0U, address);
 
     LONGS_EQUAL(htons(6514U), Resolved()->sin_port);
 }
@@ -151,7 +151,7 @@ TEST(SolidSyslogVxWorks64Resolver, ResolveAfterDestroyFails)
     SolidSyslogVxWorks64Resolver_Destroy(resolver);
     resolver = nullptr;
 
-    CHECK_FALSE(SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 514U, address));
+    CHECK_FALSE(SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 514U, 0U, address));
 }
 
 TEST(SolidSyslogVxWorks64Resolver, TheLiteralIsTheHostArgument)
@@ -250,7 +250,8 @@ TEST(SolidSyslogVxWorks64ResolverPool, FallbackResolveReturnsFalse)
     overflow = SolidSyslogVxWorks64Resolver_Create();
 
     struct SolidSyslogAddress* fallbackResult = SolidSyslogVxWorks64Address_Create();
-    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 514U, fallbackResult));
+    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, "127.0.0.1", 514U, 0U, fallbackResult)
+    );
     SolidSyslogVxWorks64Address_Destroy(fallbackResult);
 }
 

@@ -34,7 +34,8 @@ enum
     OCTET_COUNTING_SEPARATOR = 1,
     OCTET_COUNTING_NULL_TERMINATOR = 1,
     OCTET_COUNTING_PREFIX_CAPACITY =
-        UINT32_MAX_DECIMAL_DIGITS + OCTET_COUNTING_SEPARATOR + OCTET_COUNTING_NULL_TERMINATOR
+        UINT32_MAX_DECIMAL_DIGITS + OCTET_COUNTING_SEPARATOR + OCTET_COUNTING_NULL_TERMINATOR,
+    FIRST_ADDRESS = 0
 };
 
 static bool StreamSender_Send(struct SolidSyslogSender* base, const void* buffer, size_t size);
@@ -178,6 +179,7 @@ static bool StreamSender_ResolveDestination(struct SolidSyslogStreamSender* self
         SOLIDSYSLOG_TRANSPORT_TCP,
         SolidSyslogFormatter_AsFormattedBuffer(hostFormatter),
         endpoint.Port,
+        (uint8_t) FIRST_ADDRESS,
         addr
     );
 }

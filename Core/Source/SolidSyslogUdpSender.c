@@ -28,6 +28,13 @@ struct SolidSyslogFormatter;
 
 const struct SolidSyslogErrorSource SolidSyslogUdpSenderErrorSource = {"UdpSender", SolidSyslogUdpSenderErrors_Name};
 
+/* Always the first address a lookup gives: a datagram has no dependable sign
+ * that an address failed, so there is nothing to move on from. */
+enum
+{
+    FIRST_ADDRESS = 0
+};
+
 static bool UdpSender_Send(struct SolidSyslogSender* base, const void* buffer, size_t size);
 static void UdpSender_Disconnect(struct SolidSyslogSender* base);
 
@@ -238,6 +245,7 @@ static bool UdpSender_ResolveDestination(struct SolidSyslogUdpSender* self, cons
         SOLIDSYSLOG_TRANSPORT_UDP,
         host,
         port,
+        (uint8_t) FIRST_ADDRESS,
         UdpSender_Address(self)
     );
 }

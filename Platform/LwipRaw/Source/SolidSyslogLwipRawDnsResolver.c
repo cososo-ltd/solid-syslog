@@ -62,6 +62,7 @@ static bool LwipRawDnsResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 
@@ -103,10 +104,12 @@ static bool LwipRawDnsResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) transport;
+    (void) position;
     struct SolidSyslogLwipRawDnsResolver* self = LwipRawDnsResolver_SelfFromBase(base);
     struct SolidSyslogLwipRawAddress* destination = SolidSyslogLwipRawAddress_As(result);
     self->Done = false;

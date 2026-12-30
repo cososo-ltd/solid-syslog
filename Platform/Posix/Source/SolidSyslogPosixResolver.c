@@ -39,6 +39,7 @@ static bool PosixResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 static bool PosixResolver_LookUp(enum SolidSyslogTransport transport, const char* host, struct addrinfo** answers);
@@ -80,10 +81,12 @@ static bool PosixResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) position;
 
     struct addrinfo* answers = NULL;
     bool resolved = false;

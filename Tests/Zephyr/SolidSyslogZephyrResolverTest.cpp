@@ -65,7 +65,7 @@ TEST_GROUP(SolidSyslogZephyrResolver)
 
     bool Resolve(const char* host, uint16_t port, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -514,7 +514,7 @@ TEST(SolidSyslogZephyrResolverPool, ResolvingAfterDestroyIsASafeNoOp)
     SolidSyslogZephyrResolver_Destroy(stale);
     ZephyrSocketFake_Reset();
 
-    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, address);
+    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, 0U, address);
 
     CHECK_FALSE(resolved);
     LONGS_EQUAL(0U, ZephyrSocketFake_GetAddrInfoCallCount());

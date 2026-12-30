@@ -12,6 +12,7 @@ static bool Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
@@ -20,6 +21,7 @@ static bool Resolve(
     (void) host;
     (void) port;
     (void) result;
+    (void) position;
     resolveCallCount++;
     return true;
 }

@@ -51,7 +51,7 @@ TEST_GROUP(SolidSyslogPlusTcpResolverTest)
 
     bool Resolve(const char* host = TEST_HOST, uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, addr);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, addr);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -197,7 +197,9 @@ TEST(SolidSyslogPlusTcpResolverPoolTest, FallbackResolveReturnsFalse)
     overflow = SolidSyslogPlusTcpResolver_Create();
     struct SolidSyslogAddress* fallbackResult = SolidSyslogPlusTcpAddress_Create();
 
-    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, fallbackResult));
+    CHECK_FALSE(
+        SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, 0U, fallbackResult)
+    );
 
     SolidSyslogPlusTcpAddress_Destroy(fallbackResult);
 }

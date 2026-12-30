@@ -38,6 +38,7 @@ static bool PlusTcpResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 static BaseType_t PlusTcpResolver_MapTransport(enum SolidSyslogTransport transport);
@@ -60,10 +61,12 @@ static bool PlusTcpResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) position;
 
     struct freertos_addrinfo hints = {0};
     hints.ai_family = FREERTOS_AF_INET4;

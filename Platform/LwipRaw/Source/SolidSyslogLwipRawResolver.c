@@ -38,6 +38,7 @@ static bool LwipRawResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 static void LwipRawResolver_DoParse(void* context);
@@ -61,11 +62,13 @@ static bool LwipRawResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
     (void) transport;
+    (void) position;
     struct SolidSyslogLwipRawAddress* self = SolidSyslogLwipRawAddress_As(result);
     struct LwipRawResolverCall call = {.Host = host, .IsAddress = false};
     SolidSyslogLwipRaw_Marshal(LwipRawResolver_DoParse, &call);

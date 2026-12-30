@@ -39,6 +39,7 @@ static bool ZephyrResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 
@@ -86,10 +87,12 @@ static bool ZephyrResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) position;
     struct zsock_addrinfo* answers = NULL;
     bool resolved = false;
     int lookup = ZephyrResolver_LookUp(transport, host, &answers);

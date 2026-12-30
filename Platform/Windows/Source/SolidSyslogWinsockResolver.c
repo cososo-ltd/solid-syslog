@@ -65,6 +65,7 @@ static bool WinsockResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 static inline bool WinsockResolver_NamesAHost(const char* host);
@@ -111,10 +112,12 @@ static bool WinsockResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) position;
 
     struct addrinfo* answers = NULL;
     bool resolved = false;

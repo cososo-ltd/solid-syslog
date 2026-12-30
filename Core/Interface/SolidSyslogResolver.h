@@ -30,6 +30,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  resolver does not. Some resolvers pin a fixed destination and ignore
      *  @p host and/or @p transport.
      *
+     *  @p position chooses among the host's addresses: 0 is the first the
+     *  lookup gives, and a position past the last wraps to the first. A
+     *  resolver with one address to give answers with it at every position.
+     *
      *  @retval false Not resolved; @p result is left untouched and the caller's
      *                unresolved-host path runs (the send is skipped and retried
      *                on a later SolidSyslog_Service). */
@@ -38,6 +42,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         enum SolidSyslogTransport transport,
         const char* host,
         uint16_t port,
+        uint8_t position,
         struct SolidSyslogAddress* result
     );
 

@@ -41,6 +41,7 @@ static bool LwipSocketResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 static inline bool LwipSocketResolver_IsIpv4(const struct addrinfo* info);
@@ -55,10 +56,12 @@ static bool LwipSocketResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) position;
     /* lwIP's getaddrinfo does not act on ai_socktype, so the transport tells the
      * lookup nothing. The port is applied to the answer instead of being asked
      * for as a service name. */

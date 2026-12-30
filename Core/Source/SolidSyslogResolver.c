@@ -16,8 +16,9 @@ bool SolidSyslogResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
-    return resolver->Resolve(resolver, transport, host, port, result);
+    return resolver->Resolve(resolver, transport, host, port, position, result);
 }

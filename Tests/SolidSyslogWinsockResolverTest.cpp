@@ -60,13 +60,13 @@ TEST_GROUP(SolidSyslogWinsockResolver)
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of what was written resolves for that alone
     bool Resolve(uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, TEST_HOST, port, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, TEST_HOST, port, 0U, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the host was looked up resolves for that alone
     bool ResolveHost(const char* host) const
     {
-        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, result);
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, 0U, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -453,7 +453,9 @@ TEST(SolidSyslogWinsockResolverPool, FallbackResolveReturnsFalse)
     overflow = SolidSyslogWinsockResolver_Create();
 
     struct SolidSyslogAddress* fallbackResult = SolidSyslogWinsockAddress_Create();
-    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, fallbackResult));
+    CHECK_FALSE(
+        SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, 0U, fallbackResult)
+    );
     SolidSyslogWinsockAddress_Destroy(fallbackResult);
 }
 

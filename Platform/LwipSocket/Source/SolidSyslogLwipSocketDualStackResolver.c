@@ -46,6 +46,7 @@ static bool LwipSocketDualStackResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 );
 static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer);
@@ -82,10 +83,12 @@ static bool LwipSocketDualStackResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    uint8_t position,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) position;
     /* lwIP's getaddrinfo does not act on ai_socktype, so the transport tells the
      * lookup nothing. The port is applied to the answer instead of being asked
      * for as a service name. */

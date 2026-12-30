@@ -131,7 +131,7 @@ TEST_GROUP(SolidSyslogLwipRawDnsResolver)
 
     bool Resolve(const char* host = TEST_HOST, uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, addr);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, addr);
     }
 
     // dns_gethostbyname answers at once with this address.
@@ -637,7 +637,9 @@ TEST(SolidSyslogLwipRawDnsResolverPool, FallbackResolveReturnsFalse)
     overflow = SolidSyslogLwipRawDnsResolver_Create(&config);
     struct SolidSyslogAddress* fallbackResult = SolidSyslogLwipRawAddress_Create();
 
-    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, fallbackResult));
+    CHECK_FALSE(
+        SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, 0U, fallbackResult)
+    );
 
     SolidSyslogLwipRawAddress_Destroy(fallbackResult);
 }
