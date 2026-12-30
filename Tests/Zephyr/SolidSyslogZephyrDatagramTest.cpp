@@ -523,6 +523,17 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsZeroUntilConnectedWhateverTh
     LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
+TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsTheSafeSizeWhereAnUnconnectedSendIsRefusedForSize)
+{
+    useAnIpv6Destination();
+    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+    ZephyrSocketFake_SetSendToFailure(ENOMEM);
+    (void) SendTo();
+
+    LONGS_EQUAL(1180, SolidSyslogDatagram_MaxPayload(datagram));
+}
+
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheIpv4AnswerAgainOnceAnIpv6DatagramIsClosed)
 {
     recreateWithGetter(nullptr);
