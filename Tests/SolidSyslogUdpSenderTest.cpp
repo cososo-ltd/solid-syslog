@@ -44,6 +44,10 @@ static const int         TEST_ALTERNATE_PORT   = 9999;
 static const size_t      TEST_MAX_MESSAGE_SIZE = SOLIDSYSLOG_MAX_MESSAGE_SIZE;
 // clang-format on
 
+/* Longer than the IPv4 unknown-path payload, so a failed send of it could be
+ * read as oversize. */
+static const size_t TEST_LONG_RECORD_SIZE = 1000;
+
 static int GetDefaultPort()
 {
     return TEST_DEFAULT_PORT;
@@ -553,6 +557,8 @@ TEST(SolidSyslogUdpSenderConfig, SendtoCalledWithResolvedAddress)
 // clang-format off
 TEST_GROUP_BASE(SolidSyslogUdpSenderFailure, UdpSenderTestBase)
 {
+    std::array<char, TEST_LONG_RECORD_SIZE> longRecord{};
+
     void setup() override
     {
         setupFakesWithPosixDatagram();
@@ -567,6 +573,18 @@ TEST_GROUP_BASE(SolidSyslogUdpSenderFailure, UdpSenderTestBase)
     void CreateSender()
     {
         sender = SolidSyslogUdpSender_Create(&config);
+    }
+
+    void CreateSenderWhoseFirstConnectIsRefused()
+    {
+        SocketFake_SetConnectFailsWithErrno(ENETUNREACH);
+        CreateSender();
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of the send after it discards the return
+    bool SendLongRecord() const
+    {
+        return Send(longRecord.data(), longRecord.size());
     }
 };
 
@@ -611,12 +629,20 @@ TEST(SolidSyslogUdpSenderFailure, SendRecoversAfterTransientResolveFailure)
 
 TEST(SolidSyslogUdpSenderFailure, ASendThatFailsBeforeTheSocketConnectsIsNotReadAsOversize)
 {
-    std::array<char, 1000> record{};
-    record.fill('A');
-    SocketFake_SetConnectFailsWithErrno(ENETUNREACH);
-    CreateSender();
-    CHECK_FALSE(Send(record.data(), record.size()));
+    CreateSenderWhoseFirstConnectIsRefused();
+    CHECK_FALSE(SendLongRecord());
     CALLED_FAKE(SocketFake_Sendto, NEVER);
+}
+
+TEST(SolidSyslogUdpSenderFailure, ARecordKeptAfterARefusedConnectGoesOutWholeOnTheNextSend)
+{
+    CreateSenderWhoseFirstConnectIsRefused();
+    SendLongRecord();
+
+    SendLongRecord();
+
+    CALLED_FAKE(SocketFake_Sendto, ONCE);
+    LONGS_EQUAL(longRecord.size(), SocketFake_LastLen());
 }
 
 // clang-format off
