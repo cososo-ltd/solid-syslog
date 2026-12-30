@@ -125,6 +125,16 @@ TEST_GROUP(SolidSyslogZephyrDatagram)
         (void) SendTo();
     }
 
+    /* Open the datagram and send once where the stack refuses the connect
+       and then fails the send itself with this errno. */
+    void sendUnconnectedWhereTheSendFailsWith(int err) const
+    {
+        CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
+        ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
+        ZephyrSocketFake_SetSendToFailure(err);
+        (void) SendTo();
+    }
+
     /* The same, on a stack that then reports this MTU for an IPv4 socket. */
     void connectWhereTheStackReportsAnMtuOf(int mtu) const
     {
@@ -408,30 +418,21 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroWhereTheStackWouldNotGiveASocket
 
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroWhereAnUnconnectedSendFailsForAReasonOtherThanSize)
 {
-    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
-    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
-    ZephyrSocketFake_SetSendToFailure(ENETUNREACH);
-    (void) SendTo();
+    sendUnconnectedWhereTheSendFailsWith(ENETUNREACH);
 
     LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsTheTunableWhereAnUnconnectedSendIsRefusedForSize)
 {
-    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
-    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
-    ZephyrSocketFake_SetSendToFailure(ENOMEM);
-    (void) SendTo();
+    sendUnconnectedWhereTheSendFailsWith(ENOMEM);
 
     LONGS_EQUAL(SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT, SolidSyslogDatagram_MaxPayload(datagram));
 }
 
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroAgainOnceALaterUnconnectedSendFailsForAnotherReason)
 {
-    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
-    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
-    ZephyrSocketFake_SetSendToFailure(ENOMEM);
-    (void) SendTo();
+    sendUnconnectedWhereTheSendFailsWith(ENOMEM);
     ZephyrSocketFake_SetSendToFailure(ENETUNREACH);
     (void) SendTo();
 
@@ -482,10 +483,7 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroAgainOnceTheDatagramIsClosed)
 
 TEST(SolidSyslogZephyrDatagram, MaxPayloadIsZeroAgainOnceADatagramRefusedForSizeIsClosed)
 {
-    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
-    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
-    ZephyrSocketFake_SetSendToFailure(ENOMEM);
-    (void) SendTo();
+    sendUnconnectedWhereTheSendFailsWith(ENOMEM);
     SolidSyslogDatagram_Close(datagram);
 
     LONGS_EQUAL(0, SolidSyslogDatagram_MaxPayload(datagram));
@@ -549,10 +547,7 @@ TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsZeroUntilConnectedWhateverTh
 TEST(SolidSyslogZephyrDatagram, MaxPayloadOverIpv6IsTheSafeSizeWhereAnUnconnectedSendIsRefusedForSize)
 {
     useAnIpv6Destination();
-    CHECK_TRUE(SolidSyslogDatagram_Open(datagram));
-    ZephyrSocketFake_SetConnectResult(-1, ENETUNREACH);
-    ZephyrSocketFake_SetSendToFailure(ENOMEM);
-    (void) SendTo();
+    sendUnconnectedWhereTheSendFailsWith(ENOMEM);
 
     LONGS_EQUAL(1180, SolidSyslogDatagram_MaxPayload(datagram));
 }
