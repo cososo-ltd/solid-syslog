@@ -112,7 +112,7 @@ services:
     command: sleep infinity
 
   freertos-host:
-    image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:ec784ea13a21e9797af172567605bd957365a0712361b2f52fbab18d15847415 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos@sha256:15375d3134c77efcdefe97e479dec7b55f87c99631036fba30d26297f2633db4 # sha-ffbde06
     volumes:
       - ..:/workspaces/SolidSyslog:cached
       - ${SSH_AUTH_SOCK:-/dev/null}:/ssh-agent
@@ -169,7 +169,7 @@ services:
       retries: 10
 
   freertos-target:
-    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:e03f53986637f48fcce8702a2aa3553c64259a8f3cb57d4a23b974c80d1e7aa6 # sha-ffbde06
     volumes:
       - ..:/workspaces/SolidSyslog:cached
       - syslog-ng-ctl-freertos:/var/lib/syslog-ng

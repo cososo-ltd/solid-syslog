@@ -190,7 +190,7 @@ services:
 
   behave-freertos:
     # Cross image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:e03f53986637f48fcce8702a2aa3553c64259a8f3cb57d4a23b974c80d1e7aa6 # sha-ffbde06
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -255,7 +255,7 @@ services:
 
   behave-freertos-lwip:
     # Cross image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:e03f53986637f48fcce8702a2aa3553c64259a8f3cb57d4a23b974c80d1e7aa6 # sha-ffbde06
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -315,7 +315,7 @@ services:
 
   behave-cmsis-lwip:
     # Cross image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:e03f53986637f48fcce8702a2aa3553c64259a8f3cb57d4a23b974c80d1e7aa6 # sha-ffbde06
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -370,7 +370,7 @@ services:
 
   behave-cmsis-lwip-wolfssl:
     # Cross image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:e03f53986637f48fcce8702a2aa3553c64259a8f3cb57d4a23b974c80d1e7aa6 # sha-ffbde06
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
@@ -428,7 +428,7 @@ services:
 
   behave-cmsis-lwip-norflash:
     # Cross image carries qemu-system-arm + python3 + behave.
-    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:04fc9f5283ed599e14f868fb4710a4bb2a9ce0fd54c2f31c604918231970dc00 # sha-c88be0f
+    image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:e03f53986637f48fcce8702a2aa3553c64259a8f3cb57d4a23b974c80d1e7aa6 # sha-ffbde06
     user: "0"
     volumes:
       - ..:/workspaces/SolidSyslog
