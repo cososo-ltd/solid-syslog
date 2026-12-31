@@ -49,16 +49,18 @@ The resolver answers in either address family, and the datagram and the TCP
 stream send to whichever it answered in. The host an endpoint gives may
 therefore be a name, an IPv4 address or an IPv6 one.
 
-- **The first address the lookup returns is used**, in whichever family it
-  is. A name is first looked up in the families the device itself has a global
-  address in. An address given as the host is taken as written.
+- **The first address the lookup returns is used first**, in whichever family
+  it is. A name is first looked up in the families the device itself has a
+  global address in. An address given as the host is taken as written.
 - **A name that is not found is looked up a second time, in both families.**
   The first lookup finds nothing on a device with no global address at all,
   and the second is what still finds a relay on the device itself by name
   while the device is off the network. A name that does not resolve therefore
   waits on two lookups, not one.
-- **One address is tried, not each in turn.** A collector whose first address
-  does not answer is not then tried at its next.
+- **Over TCP and TLS a collector that does not answer at one address is tried
+  at its next.** Each send tries one address, so it is the send after a failed
+  connection that reaches the next, and the sender stays with the address
+  that answered. Over UDP the first address alone is used.
 - **A link-local collector is named with its zone**, `fe80::1%12`, the number
   being the interface's index, and the scope travels with the address.
 - **An IPv4 address is given in its IPv4 form.** One written as an IPv6

@@ -69,6 +69,12 @@ TEST_GROUP(SolidSyslogWinsockResolver)
         return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, 0U, result);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which answer was written resolves for that alone
+    bool ResolveAt(uint8_t position) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, position, result);
+    }
+
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     struct sockaddr_in Ipv4Result() const
     {
@@ -309,6 +315,47 @@ TEST(SolidSyslogWinsockResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
     WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
     Resolve();
     STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TheSecondAnswerIsTakenAtPositionOne)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(1U);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, APositionPastTheLastAnswerWrapsToTheFirst)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(2U);
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, AHostWithOneAddressGivesItAtEveryPosition)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(1U);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyTakesNoPosition)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswerOfFamily(AF_IPX);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(1U);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyIsNotCountedInTheWrap)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswerOfFamily(AF_IPX);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(2U);
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
 }
 
 TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyIsPassedOverForOneThatFollows)

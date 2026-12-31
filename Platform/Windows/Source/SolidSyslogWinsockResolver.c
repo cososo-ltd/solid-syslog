@@ -77,13 +77,11 @@ static bool WinsockResolver_GetAddrInfo(
     struct addrinfo** answers
 );
 static int WinsockResolver_MapTransport(enum SolidSyslogTransport transport);
-static bool WinsockResolver_StoreFirst(
-    const struct addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-);
+static const struct addrinfo* WinsockResolver_HeldAt(const struct addrinfo* answers, uint8_t position);
 static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers);
 static inline bool WinsockResolver_IsHeldFamily(int family);
+static size_t WinsockResolver_CountHeld(const struct addrinfo* answers);
+static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result);
 static inline void WinsockResolver_StoreIpv4(
     const struct addrinfo* answer,
     uint16_t port,
@@ -118,14 +116,13 @@ static bool WinsockResolver_Resolve(
 )
 {
     (void) base;
-    (void) position;
 
     struct addrinfo* answers = NULL;
     bool resolved = false;
 
     if (WinsockResolver_NamesAHost(host) && WinsockResolver_LookUp(transport, host, &answers))
     {
-        resolved = WinsockResolver_StoreFirst(answers, port, result);
+        resolved = WinsockResolver_Store(WinsockResolver_HeldAt(answers, position), port, result);
         Winsock_freeaddrinfo(answers);
     }
 
@@ -194,30 +191,23 @@ static int WinsockResolver_MapTransport(enum SolidSyslogTransport transport)
     return socktype;
 }
 
-/* The first answer the address can hold, in the order the system gives. */
-static bool WinsockResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result)
+/* The answer at a position among those the address can hold, in the order
+ * the system gives and wrapping at the end. None where the lookup gave no
+ * such answer. */
+static const struct addrinfo* WinsockResolver_HeldAt(const struct addrinfo* answers, uint8_t position)
 {
-    const struct addrinfo* answer = WinsockResolver_FirstHeld(answers);
-    bool stored = (answer != NULL);
+    const struct addrinfo* found = WinsockResolver_FirstHeld(answers);
+    size_t heldCount = WinsockResolver_CountHeld(answers);
 
-    if (!stored)
+    if (heldCount > 0U)
     {
-        WinsockResolver_Report(
-            SOLIDSYSLOG_SEVERITY_ERROR,
-            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-        );
-    }
-    else if (answer->ai_family == AF_INET)
-    {
-        WinsockResolver_StoreIpv4(answer, port, result);
-    }
-    else
-    {
-        WinsockResolver_StoreIpv6(answer, port, result);
+        for (size_t step = (size_t) position % heldCount; step > 0U; step--)
+        {
+            found = WinsockResolver_FirstHeld(found->ai_next);
+        }
     }
 
-    return stored;
+    return found;
 }
 
 static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers)
@@ -238,6 +228,45 @@ static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* a
 static inline bool WinsockResolver_IsHeldFamily(int family)
 {
     return (family == AF_INET) || (family == AF_INET6);
+}
+
+static size_t WinsockResolver_CountHeld(const struct addrinfo* answers)
+{
+    size_t count = 0U;
+
+    for (const struct addrinfo* answer = WinsockResolver_FirstHeld(answers); answer != NULL;
+         answer = WinsockResolver_FirstHeld(answer->ai_next))
+    {
+        count++;
+    }
+
+    return count;
+}
+
+/* An answer the address can hold, or none where the lookup gave no such
+ * answer. */
+static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result)
+{
+    bool stored = (answer != NULL);
+
+    if (!stored)
+    {
+        WinsockResolver_Report(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+        );
+    }
+    else if (answer->ai_family == AF_INET)
+    {
+        WinsockResolver_StoreIpv4(answer, port, result);
+    }
+    else
+    {
+        WinsockResolver_StoreIpv6(answer, port, result);
+    }
+
+    return stored;
 }
 
 static inline void WinsockResolver_StoreIpv4(
