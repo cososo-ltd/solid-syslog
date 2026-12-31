@@ -869,6 +869,11 @@ void SocketFake_AddGetAddrInfoAnswer(const char* literal)
     }
 }
 
+void SocketFake_ForgetGetAddrInfoAnswers(void)
+{
+    answerCount = 0U;
+}
+
 /* freeaddrinfo accessors */
 
 int SocketFake_FreeAddrInfoCallCount(void)

@@ -65,7 +65,9 @@ therefore be a name, an IPv4 address or an IPv6 one.
 - **Over TCP and TLS a collector that does not answer at one address is tried
   at its next.** Each send tries one address, so it is the send after a failed
   connection that reaches the next, and the sender stays with the address
-  that answered. Over UDP the first address alone is used.
+  that answered. The next is found from the address just tried, so a name
+  server that gives its answers in a different order each time does not lead
+  back to the same one. Over UDP the first address alone is used.
 - **A relay on the device itself is better named by its address.** Where the
   system gives `localhost` an address in each family, as Linux distributions
   do, `::1` is commonly the first. A relay listening on `127.0.0.1` alone then

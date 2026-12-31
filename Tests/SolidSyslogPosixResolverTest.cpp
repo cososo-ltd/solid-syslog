@@ -9,6 +9,7 @@
 #include "CppUTest/TestHarness.h"
 #include "ErrorHandlerFake.h"
 #include "SocketFake.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogPosixAddress.h"
 #include "SolidSyslogPosixAddressPrivate.h"
@@ -36,6 +37,7 @@ static const char* const TEST_IPV6_ADDRESS        = "2001:db8::1";
 static const char* const TEST_SECOND_IPV6_ADDRESS = "2001:db8::2";
 static const char* const TEST_ZONED_IPV6_ADDRESS  = "fe80::1%3";
 static const unsigned    TEST_ZONE                = 3U;
+static const char* const TEST_SAME_IN_OTHER_ZONE  = "fe80::1%4";
 // clang-format on
 
 // clang-format off
@@ -67,6 +69,23 @@ TEST_GROUP(SolidSyslogPosixResolver)
     bool ResolveHost(const char* host) const
     {
         return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
+    }
+
+    // Against the address the result holds, as a sender asks after it has resolved once.
+    void ResolveNext() const
+    {
+        ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT);
+    }
+
+    void ResolveSame() const
+    {
+        ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which address was written resolves for that alone
+    bool ResolveChoosing(enum SolidSyslogAddressChoice choice) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, choice, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -284,6 +303,113 @@ TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyIsPassedOverForOneThatFoll
     SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
     Resolve();
     STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TheNextAddressIsTheOneAfterTheOneHeld)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TheNextAddressFollowsTheOneHeldWhereverTheLookupNowGivesIt)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    Resolve();
+    SocketFake_ForgetGetAddrInfoAnswers();
+    SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TheNextAddressAfterTheLastIsTheFirst)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TheNextAddressPassesOverAnAnswerThatRepeatsTheOneHeld)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV4_ADDRESS);
+    Resolve();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_SECOND_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TheNextAddressOfAHostWithOneIsThatOne)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    Resolve();
+    CHECK_TRUE(ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT));
+}
+
+TEST(SolidSyslogPosixResolver, TheNextAddressIsTheFirstWhereTheHostNoLongerHasTheOneHeld)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    Resolve();
+    SocketFake_ForgetGetAddrInfoAnswers();
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TwoIpv4AddressesAreToldApart)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV4_ADDRESS);
+    Resolve();
+    ResolveNext();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TwoIpv6AddressesAreToldApart)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, OneIpv6AddressInTwoZonesIsToldApart)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_ZONED_IPV6_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_SAME_IN_OTHER_ZONE);
+    Resolve();
+    ResolveNext();
+    ResolveNext();
+    LONGS_EQUAL(TEST_ZONE, Ipv6Result()->sin6_scope_id);
+}
+
+TEST(SolidSyslogPosixResolver, TheSameAddressIsTheOneHeldWhereTheHostStillHasIt)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    ResolveSame();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyIsNotTakenForTheAddressHeld)
+{
+    SocketFake_AddGetAddrInfoAnswerOfFamily(AF_UNSPEC);
+    CHECK_FALSE(ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME));
 }
 
 TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyDoesNotResolve)
