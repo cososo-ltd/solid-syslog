@@ -79,9 +79,11 @@ static inline bool LwipRawDnsResolver_HasIpv4Address(const struct netif* netif);
 static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif);
 #endif
 static u8_t LwipRawDnsResolver_TypeChosen(u8_t ownOrder, const struct LwipRawDnsResolverCall* call);
+#if LWIP_IPV4 && LWIP_IPV6
 static inline bool LwipRawDnsResolver_IsOneFamily(u8_t type);
 static inline u8_t LwipRawDnsResolver_TypeOf(const ip_addr_t* address);
 static inline u8_t LwipRawDnsResolver_OtherTypeFrom(const ip_addr_t* address);
+#endif
 static void LwipRawDnsResolver_Publish(struct LwipRawDnsResolverCall* call, const ip_addr_t* answer);
 static void LwipRawDnsResolver_FoundCallback(const char* name, const ip_addr_t* ipaddr, void* arg);
 static bool LwipRawDnsResolver_WaitForCallback(struct SolidSyslogLwipRawDnsResolver* self);
@@ -275,16 +277,6 @@ static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif)
     return found;
 }
 
-#else
-
-/* A stack built for one family has one to ask for. */
-static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
-{
-    return LWIP_DNS_ADDRTYPE_DEFAULT;
-}
-
-#endif /* LWIP_IPV4 && LWIP_IPV6 */
-
 /* The stack answers a name with one address, so one family asked for alone
  * stands for an address: the family of the one last given to have it again,
  * the other family to have the next. */
@@ -322,6 +314,23 @@ static inline u8_t LwipRawDnsResolver_OtherTypeFrom(const ip_addr_t* address)
 {
     return IP_IS_V6(address) ? LWIP_DNS_ADDRTYPE_IPV4 : LWIP_DNS_ADDRTYPE_IPV6;
 }
+
+#else
+
+/* A stack built for one family has one to ask for. */
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
+{
+    return LWIP_DNS_ADDRTYPE_DEFAULT;
+}
+
+/* And so whatever the choice. */
+static u8_t LwipRawDnsResolver_TypeChosen(u8_t ownOrder, const struct LwipRawDnsResolverCall* call)
+{
+    (void) call;
+    return ownOrder;
+}
+
+#endif /* LWIP_IPV4 && LWIP_IPV6 */
 
 /* lwIP fires this on the tcpip thread when an async lookup completes. ipaddr is
  * the resolved address, or NULL on failure. Touches no lwIP API, so it needs no
