@@ -57,7 +57,9 @@ image pins them, and the build reads them from `STM32F7_HAL_DRIVER_PATH` and
 |---|---|---|---|---|
 | Bring-up | `nucleo-f767zi-bringup` | `SolidSyslogNucleoF767ziBringup` | `build-nucleo-bringup` | `solid-syslog-nucleo-f767zi-bringup` |
 | [FreeRTOS + lwIP Raw](../../FreeRtosLwip/README.md) | `nucleo-f767zi-lwip` | `SolidSyslogBddTargetLwip` | `build-nucleo-freertos-lwipraw` | `solid-syslog-nucleo-f767zi-freertos-lwip` |
+| [FreeRTOS + lwIP Raw](../../FreeRtosLwip/README.md), IPv4 and IPv6 | `nucleo-f767zi-lwip-dualstack` | `SolidSyslogBddTargetLwip` | `build-nucleo-freertos-lwipraw-dualstack` | `solid-syslog-nucleo-f767zi-freertos-lwip-dualstack` |
 | [CMSIS-RTOS2 + lwIP Sockets](../../CmsisLwip/README.md) | `nucleo-f767zi-cmsis-lwip` | `SolidSyslogBddTargetCmsis` | `build-nucleo-cmsisrtos-lwipsocket` | `solid-syslog-nucleo-f767zi-cmsis-lwip` |
+| [CMSIS-RTOS2 + lwIP Sockets](../../CmsisLwip/README.md), IPv4 and IPv6 | `nucleo-f767zi-cmsis-lwip-dualstack` | `SolidSyslogBddTargetCmsis` | `build-nucleo-cmsisrtos-lwipsocket-dualstack` | `solid-syslog-nucleo-f767zi-cmsis-lwip-dualstack` |
 | [CMSIS-RTOS2 + lwIP Sockets](../../CmsisLwip/README.md), store on raw flash | `nucleo-f767zi-cmsis-lwip-norflash` | `SolidSyslogBddTargetCmsis` | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `solid-syslog-nucleo-f767zi-cmsis-lwip-norflash` |
 | [FreeRTOS-Plus-TCP](../../FreeRtos/README.md) | `nucleo-f767zi-plustcp` | `SolidSyslogBddTarget` | `build-nucleo-freertos-plustcp` | `solid-syslog-nucleo-f767zi-plustcp` |
 | [Zephyr](#the-zephyr-image) | - | - | `build-nucleo-zephyr` | `solid-syslog-nucleo-f767zi-zephyr` |

@@ -288,14 +288,17 @@ cross BDD target the table names, built with
 packs outright. `nucleo-f767zi-cmsis-lwip` names one pack more than
 `cmsis-cross-lwip`, `SpiNorFlash`, the flash under its LittleFS. `nucleo-f767zi-cmsis-lwip-norflash` is that target again with
 `SOLIDSYSLOG_BDD_TARGET=CMSIS_LWIP_NOR_FLASH`: its store is directly on the
-flash, so it names `SpiNorFlash` and not `LittleFs`. `nucleo-f767zi-bringup` is
-the bring-up firmware, which carries no SolidSyslog: `SOLIDSYSLOG_PLATFORMS` is
-empty and the image does not link the library.
+flash, so it names `SpiNorFlash` and not `LittleFs`. Each `-dualstack` preset is
+the one it is named after with `SOLIDSYSLOG_BDD_ADDRESSING=DUAL_STACK`.
+`nucleo-f767zi-bringup` is the bring-up firmware, which carries no SolidSyslog:
+`SOLIDSYSLOG_PLATFORMS` is empty and the image does not link the library.
 
 | Preset | Builds | Build target | ELF |
 |---|---|---|---|
 | `nucleo-f767zi-lwip` | The `freertos-cross-lwip` target | `SolidSyslogBddTargetLwip` | `build/nucleo-f767zi-lwip/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf` |
+| `nucleo-f767zi-lwip-dualstack` | The `freertos-cross-lwip-dualstack` target | `SolidSyslogBddTargetLwip` | `build/nucleo-f767zi-lwip-dualstack/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf` |
 | `nucleo-f767zi-cmsis-lwip` | The `cmsis-cross-lwip` target | `SolidSyslogBddTargetCmsis` | `build/nucleo-f767zi-cmsis-lwip/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf` |
+| `nucleo-f767zi-cmsis-lwip-dualstack` | The `cmsis-cross-lwip-dualstack` target | `SolidSyslogBddTargetCmsis` | `build/nucleo-f767zi-cmsis-lwip-dualstack/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf` |
 | `nucleo-f767zi-cmsis-lwip-norflash` | The `cmsis-cross-lwip` target, with its store on the NOR flash and no filesystem | `SolidSyslogBddTargetCmsis` | `build/nucleo-f767zi-cmsis-lwip-norflash/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf` |
 | `nucleo-f767zi-plustcp` | The `freertos-cross` target | `SolidSyslogBddTarget` | `build/nucleo-f767zi-plustcp/Bdd/Targets/FreeRtos/SolidSyslogBddTarget.elf` |
 | `nucleo-f767zi-bringup` | The bring-up firmware | `SolidSyslogNucleoF767ziBringup` | `build/nucleo-f767zi-bringup/Bdd/Targets/Boards/NucleoF767zi/Bringup/SolidSyslogNucleoF767ziBringup.elf`, with a raw `.bin` beside it |
