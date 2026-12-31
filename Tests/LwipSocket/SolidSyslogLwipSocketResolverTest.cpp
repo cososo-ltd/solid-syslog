@@ -59,7 +59,7 @@ TEST_GROUP(SolidSyslogLwipSocketResolver)
 
     bool Resolve(const char* host, uint16_t port, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -325,7 +325,14 @@ TEST(SolidSyslogLwipSocketResolverPool, ResolvingAfterDestroyIsASafeNoOp)
     SolidSyslogLwipSocketResolver_Destroy(stale);
     LwipNetdbFake_Reset();
 
-    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, address);
+    bool resolved = SolidSyslogResolver_Resolve(
+        stale,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        TEST_HOST,
+        TEST_PORT,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        address
+    );
 
     CHECK_FALSE(resolved);
     LONGS_EQUAL(0U, LwipNetdbFake_GetAddrInfoCallCount());

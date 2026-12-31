@@ -7,6 +7,7 @@
 
 #include "SolidSyslogResolverDefinition.h"
 #include "SolidSyslogResolver.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 struct SolidSyslogAddress;
@@ -16,8 +17,9 @@ bool SolidSyslogResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
-    return resolver->Resolve(resolver, transport, host, port, result);
+    return resolver->Resolve(resolver, transport, host, port, choice, result);
 }

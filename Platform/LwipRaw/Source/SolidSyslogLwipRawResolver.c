@@ -15,6 +15,7 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 #include "lwip/ip_addr.h"
 
@@ -38,6 +39,7 @@ static bool LwipRawResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 static void LwipRawResolver_DoParse(void* context);
@@ -56,16 +58,19 @@ void SolidSyslogLwipRawResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool LwipRawResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
     (void) transport;
+    (void) choice;
     struct SolidSyslogLwipRawAddress* self = SolidSyslogLwipRawAddress_As(result);
     struct LwipRawResolverCall call = {.Host = host, .IsAddress = false};
     SolidSyslogLwipRaw_Marshal(LwipRawResolver_DoParse, &call);
@@ -76,6 +81,8 @@ static bool LwipRawResolver_Resolve(
     }
     return call.IsAddress;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* Parsing is not always the pure string work it looks. An IPv6 literal that
  * names its zone, "fe80::1%en0", has lwIP look the interface up by name, and

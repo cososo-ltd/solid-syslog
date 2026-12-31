@@ -27,6 +27,7 @@
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 const struct SolidSyslogErrorSource SolidSyslogLwipSocketDualStackResolverErrorSource = {
@@ -46,19 +47,38 @@ static bool LwipSocketDualStackResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
-static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer);
+static bool LwipSocketDualStackResolver_LookUp(
+    const char* host,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven,
+    struct addrinfo** answer
+);
 static inline bool LwipSocketDualStackResolver_GetAddrInfo(
     const char* host,
     const struct addrinfo* hints,
     struct addrinfo** answer
 );
+static bool LwipSocketDualStackResolver_LookUpName(
+    const char* host,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven,
+    struct addrinfo** answer
+);
+static inline bool LwipSocketDualStackResolver_AskForName(const char* host, int family, struct addrinfo** answer);
 static int LwipSocketDualStackResolver_FamilyToAsk(void);
 #if LWIP_TCPIP_CORE_LOCKING
 static inline bool LwipSocketDualStackResolver_HasIpv4Address(const struct netif* netif);
 static bool LwipSocketDualStackResolver_HasIpv6Address(const struct netif* netif);
 #endif
+static int LwipSocketDualStackResolver_FamilyChosen(
+    int ownOrder,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven
+);
+static inline int LwipSocketDualStackResolver_OtherFamily(int family);
 static bool LwipSocketDualStackResolver_Store(
     const struct addrinfo* answer,
     uint16_t port,
@@ -77,11 +97,13 @@ void SolidSyslogLwipSocketDualStackResolver_Cleanup(struct SolidSyslogResolver* 
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool LwipSocketDualStackResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
@@ -96,7 +118,7 @@ static bool LwipSocketDualStackResolver_Resolve(
 
     /* A failed lookup may answer later, and is left to the sender's delivery
      * reporting. */
-    if (LwipSocketDualStackResolver_LookUp(host, &answer))
+    if (LwipSocketDualStackResolver_LookUp(host, choice, result, &answer))
     {
         resolved = LwipSocketDualStackResolver_Store(answer, port, result);
         /* Freed on both paths: the answer comes out of a fixed pool, so a
@@ -107,9 +129,15 @@ static bool LwipSocketDualStackResolver_Resolve(
     return resolved;
 }
 
-/* An address is taken as written. A name gets the one answer the stack gives,
- * asked for only in a family the device has an address in. */
-static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer)
+// NOLINTEND(bugprone-easily-swappable-parameters)
+
+/* An address is taken as written. */
+static bool LwipSocketDualStackResolver_LookUp(
+    const char* host,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven,
+    struct addrinfo** answer
+)
 {
     struct addrinfo hints = {0};
     hints.ai_family = AF_UNSPEC;
@@ -119,9 +147,7 @@ static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo
 
     if (!found)
     {
-        hints.ai_family = LwipSocketDualStackResolver_FamilyToAsk();
-        hints.ai_flags = 0;
-        found = LwipSocketDualStackResolver_GetAddrInfo(host, &hints, answer);
+        found = LwipSocketDualStackResolver_LookUpName(host, choice, lastGiven, answer);
     }
 
     return found;
@@ -134,6 +160,37 @@ static inline bool LwipSocketDualStackResolver_GetAddrInfo(
 )
 {
     return lwip_getaddrinfo(host, NULL, hints, answer) == GETADDRINFO_SUCCESS;
+}
+
+/* A name gets the one answer the stack gives, asked for only in a family the
+ * device has an address in. A name with no address in a family it is asked
+ * for in alone is asked for once more in the stack's own order, so a host
+ * with one address gives it whatever the choice. */
+static bool LwipSocketDualStackResolver_LookUpName(
+    const char* host,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven,
+    struct addrinfo** answer
+)
+{
+    int ownOrder = LwipSocketDualStackResolver_FamilyToAsk();
+    int family = LwipSocketDualStackResolver_FamilyChosen(ownOrder, choice, lastGiven);
+    bool found = LwipSocketDualStackResolver_AskForName(host, family, answer);
+
+    if (!found && (family != ownOrder))
+    {
+        found = LwipSocketDualStackResolver_AskForName(host, ownOrder, answer);
+    }
+
+    return found;
+}
+
+static inline bool LwipSocketDualStackResolver_AskForName(const char* host, int family, struct addrinfo** answer)
+{
+    struct addrinfo hints = {0};
+    hints.ai_family = family;
+
+    return LwipSocketDualStackResolver_GetAddrInfo(host, &hints, answer);
 }
 
 #if LWIP_TCPIP_CORE_LOCKING
@@ -203,6 +260,38 @@ static int LwipSocketDualStackResolver_FamilyToAsk(void)
 }
 
 #endif /* LWIP_TCPIP_CORE_LOCKING */
+
+/* The stack answers a name with one address, so one family asked for alone
+ * stands for an address: the family of the one last given to have it again,
+ * the other family to have the next. */
+static int LwipSocketDualStackResolver_FamilyChosen(
+    int ownOrder,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven
+)
+{
+    int family = ownOrder;
+
+    if ((ownOrder != AF_UNSPEC) || (choice == SOLIDSYSLOG_ADDRESS_CHOICE_FIRST))
+    {
+        /* The one family the device can reach, or the stack's own order. */
+    }
+    else if (choice == SOLIDSYSLOG_ADDRESS_CHOICE_SAME)
+    {
+        family = SolidSyslogLwipSocketAddress_Family(lastGiven);
+    }
+    else
+    {
+        family = LwipSocketDualStackResolver_OtherFamily(SolidSyslogLwipSocketAddress_Family(lastGiven));
+    }
+
+    return family;
+}
+
+static inline int LwipSocketDualStackResolver_OtherFamily(int family)
+{
+    return (family == AF_INET) ? AF_INET6 : AF_INET;
+}
 
 static bool LwipSocketDualStackResolver_Store(
     const struct addrinfo* answer,

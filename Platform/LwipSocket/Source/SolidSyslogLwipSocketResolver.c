@@ -22,6 +22,7 @@
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 const struct SolidSyslogErrorSource SolidSyslogLwipSocketResolverErrorSource = {
@@ -41,6 +42,7 @@ static bool LwipSocketResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 static inline bool LwipSocketResolver_IsIpv4(const struct addrinfo* info);
@@ -50,15 +52,18 @@ void SolidSyslogLwipSocketResolver_Initialise(struct SolidSyslogResolver* base)
     base->Resolve = LwipSocketResolver_Resolve;
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool LwipSocketResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) choice;
     /* lwIP's getaddrinfo does not act on ai_socktype, so the transport tells the
      * lookup nothing. The port is applied to the answer instead of being asked
      * for as a service name. */
@@ -107,6 +112,8 @@ static bool LwipSocketResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 static inline bool LwipSocketResolver_IsIpv4(const struct addrinfo* info)
 {

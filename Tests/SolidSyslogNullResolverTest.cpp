@@ -18,5 +18,12 @@ TEST_GROUP(SolidSyslogNullResolver)
 
 TEST(SolidSyslogNullResolver, ResolveReturnsFalse)
 {
-    CHECK_FALSE(SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, "anywhere", 514U, nullptr));
+    CHECK_FALSE(SolidSyslogResolver_Resolve(
+        resolver,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        "anywhere",
+        514U,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        nullptr
+    ));
 }

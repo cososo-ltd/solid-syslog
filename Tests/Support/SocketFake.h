@@ -141,6 +141,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void SocketFake_AddGetAddrInfoAnswer(const char* literal);
     /* An answer of a family that has no literal, its address left zeroed. */
     void SocketFake_AddGetAddrInfoAnswerOfFamily(int family);
+    /* Drops the answers added, for a test whose host answers differently the
+     * next time it is looked up. */
+    void SocketFake_ForgetGetAddrInfoAnswers(void);
 
     int SocketFake_GetAddrInfoCallCount(void);
     const char* SocketFake_LastGetAddrInfoHostname(void);

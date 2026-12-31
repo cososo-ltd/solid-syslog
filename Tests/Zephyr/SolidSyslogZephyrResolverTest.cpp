@@ -36,6 +36,7 @@ static const uint8_t     TEST_IPV6[16]        = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0
 static const uint8_t     TEST_OTHER_IPV6[16]  = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0B};
 static const uint8_t     TEST_NO_SCOPE        = 0U;
 static const uint8_t     TEST_SCOPE           = 3U;
+static const uint8_t     TEST_OTHER_SCOPE     = 4U;
 static const uint16_t    TEST_PORT            = 6514U;
 static const uint16_t    TEST_ALTERNATE_PORT  = 9999U;
 static const int         TEST_OTHER_FAMILY    = NET_AF_INET6 + 1;
@@ -65,7 +66,30 @@ TEST_GROUP(SolidSyslogZephyrResolver)
 
     bool Resolve(const char* host, uint16_t port, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
+    }
+
+    // The host's first address, which leaves the result holding it.
+    void ResolveFirst() const
+    {
+        Resolve(TEST_HOST, TEST_PORT, SOLIDSYSLOG_TRANSPORT_TCP);
+    }
+
+    // Against the address the result holds, as a sender asks after it has resolved once.
+    void ResolveNext() const
+    {
+        ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT);
+    }
+
+    void ResolveSame() const
+    {
+        ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which address was written resolves for that alone
+    bool ResolveChoosing(enum SolidSyslogAddressChoice choice) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, choice, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -296,6 +320,130 @@ TEST(SolidSyslogZephyrResolver, AFailedLookupLeavesTheCallersAddressAlone)
     LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
 }
 
+TEST(SolidSyslogZephyrResolver, TheNextAddressIsTheOneAfterTheOneHeld)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ResolveFirst();
+
+    ResolveNext();
+
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, TheNextAddressFollowsTheOneHeldWhereverTheLookupNowGivesIt)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
+    ResolveFirst();
+    ZephyrSocketFake_ForgetLookupAnswers();
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    ResolveNext();
+
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, TheNextAddressAfterTheLastIsTheFirst)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ResolveFirst();
+    ResolveNext();
+
+    ResolveNext();
+
+    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, TheNextAddressPassesOverAnAnswerThatRepeatsTheOneHeld)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_OTHER_IPV4);
+    ResolveFirst();
+
+    ResolveNext();
+
+    LONGS_EQUAL(net_htonl(TEST_OTHER_IPV4), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, TheNextAddressOfAHostWithOneIsThatOne)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ResolveFirst();
+
+    CHECK_TRUE(ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT));
+}
+
+TEST(SolidSyslogZephyrResolver, TheNextAddressIsTheFirstWhereTheHostNoLongerHasTheOneHeld)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ResolveFirst();
+    ZephyrSocketFake_ForgetLookupAnswers();
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
+
+    ResolveNext();
+
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, TwoIpv4AddressesAreToldApart)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_OTHER_IPV4);
+    ResolveFirst();
+
+    ResolveNext();
+
+    LONGS_EQUAL(net_htonl(TEST_OTHER_IPV4), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, TwoIpv6AddressesAreToldApart)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
+    ResolveFirst();
+
+    ResolveNext();
+
+    CHECK_IPV6_STORED(TEST_OTHER_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, OneIpv6AddressInTwoZonesIsToldApart)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_SCOPE);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_OTHER_SCOPE);
+    ResolveFirst();
+
+    ResolveNext();
+
+    LONGS_EQUAL(TEST_OTHER_SCOPE, Result6()->sin6_scope_id);
+}
+
+TEST(SolidSyslogZephyrResolver, TheSameAddressIsTheOneHeldWhereTheHostStillHasIt)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+    ResolveFirst();
+    ResolveNext();
+
+    ResolveSame();
+
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, AnAnswerInNeitherFamilyIsNotTakenForTheAddressHeld)
+{
+    ZephyrSocketFake_SetLookupFamily(NET_AF_UNSPEC);
+
+    CHECK_FALSE(ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME));
+}
+
 TEST(SolidSyslogZephyrResolver, AnAnswerInNeitherFamilyIsRefusedAndReported)
 {
     ZephyrSocketFake_SetLookupFamily(TEST_OTHER_FAMILY);
@@ -514,7 +662,14 @@ TEST(SolidSyslogZephyrResolverPool, ResolvingAfterDestroyIsASafeNoOp)
     SolidSyslogZephyrResolver_Destroy(stale);
     ZephyrSocketFake_Reset();
 
-    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, address);
+    bool resolved = SolidSyslogResolver_Resolve(
+        stale,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        TEST_HOST,
+        TEST_PORT,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        address
+    );
 
     CHECK_FALSE(resolved);
     LONGS_EQUAL(0U, ZephyrSocketFake_GetAddrInfoCallCount());

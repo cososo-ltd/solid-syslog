@@ -19,6 +19,7 @@
 #include "SolidSyslogPlusTcpResolverErrors.h"
 #include "SolidSyslogPlusTcpResolverPrivate.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 const struct SolidSyslogErrorSource SolidSyslogPlusTcpResolverErrorSource = {
@@ -38,6 +39,7 @@ static bool PlusTcpResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 static BaseType_t PlusTcpResolver_MapTransport(enum SolidSyslogTransport transport);
@@ -55,15 +57,18 @@ void SolidSyslogPlusTcpResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool PlusTcpResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) choice;
 
     struct freertos_addrinfo hints = {0};
     hints.ai_family = FREERTOS_AF_INET4;
@@ -84,6 +89,8 @@ static bool PlusTcpResolver_Resolve(
 
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 static BaseType_t PlusTcpResolver_MapTransport(enum SolidSyslogTransport transport)
 {

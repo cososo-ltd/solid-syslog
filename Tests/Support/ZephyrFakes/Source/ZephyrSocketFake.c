@@ -291,6 +291,11 @@ void ZephyrSocketFake_AddLookupIpv6Answer(const uint8_t* address, uint8_t scope)
     SocketFake_AddAnswer(NET_AF_INET6, &sin6, sizeof(sin6));
 }
 
+void ZephyrSocketFake_ForgetLookupAnswers(void)
+{
+    socketFakeAnswerCount = 0U;
+}
+
 /* Chained in the order added, as a lookup's answers are. One past the
  * capacity is dropped: a test that needs more raises the capacity. */
 static void SocketFake_AddAnswer(int family, const void* address, size_t size)

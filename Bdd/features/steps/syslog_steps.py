@@ -97,6 +97,7 @@ PER_TRANSPORT_LOG_OTEL = {
 # The OTel collector runs beside the target, so its address in either family is
 # the loopback one.
 OTEL_COLLECTOR_ADDRESS = {socket.AF_INET: "127.0.0.1", socket.AF_INET6: "::1"}
+OTEL_COLLECTOR_NAME = "localhost"
 
 
 def per_transport_log(context, transport):
@@ -1065,13 +1066,73 @@ def step_client_names_collector_by_ipv4_address(context):
     move_collector(context, collector_address(context, socket.AF_INET), IPV4_PORT, IPV4_TLS_PORT)
 
 
+def otel_collector_name_addresses():
+    """The loopback name's addresses, in the order the target is given them.
+
+    Asked as the Winsock resolver asks: first in the families the machine has
+    a global address in, then in every family where that finds nothing.
+    """
+    for flags in (socket.AI_ADDRCONFIG, 0):
+        try:
+            answers = socket.getaddrinfo(OTEL_COLLECTOR_NAME, None, type=socket.SOCK_STREAM, flags=flags)
+        except socket.gaierror:
+            continue
+        return [answer[4][0] for answer in answers]
+    return []
+
+
+@when("the client names a collector that answers only at its second address")
+def step_client_names_collector_answering_at_second_address(context):
+    """A name with an address in each family, at listeners in the second alone.
+
+    The syslog-ng collector is named at its IPv6 listeners. The device's system
+    puts the name's IPv4 address first, and the lane's compose file keeps those
+    listeners to IPv6, so a connection to them over IPv4 is refused.
+
+    The OTel collector runs beside the target and is named as the loopback
+    name, at its ordinary listeners, which are on `127.0.0.1` alone. That is
+    the second address only where the system puts `::1` first, so the step
+    says so where it does not.
+    """
+    if context.oracle_format == "otel-jsonl":
+        addresses = otel_collector_name_addresses()
+        assert addresses[:1] == [OTEL_COLLECTOR_ADDRESS[socket.AF_INET6]], (
+            f"{OTEL_COLLECTOR_NAME} gives {addresses}, so the collector does not answer at its second address alone"
+        )
+        assert OTEL_COLLECTOR_ADDRESS[socket.AF_INET] in addresses[1:], (
+            f"{OTEL_COLLECTOR_NAME} gives {addresses}, with no second address for the collector to answer at"
+        )
+        move_collector(context, OTEL_COLLECTOR_NAME, IPV4_PORT, IPV4_TLS_PORT)
+    else:
+        move_collector(context, COLLECTOR_NAME, IPV6_PORT, IPV6_TLS_PORT)
+
+
+@then("the syslog oracle receives {count:d} message at its second address over {transport:w}")
+@then("the syslog oracle receives {count:d} messages at its second address over {transport:w}")
+def step_check_second_address_count(context, count, transport):
+    """Counted at the listener the collector was named at.
+
+    At the syslog-ng collector that is the IPv6 one, and the record was sent
+    from an IPv6 address. The address is what says the first was passed over:
+    a listener that took IPv4 as well would have the record from the first
+    address the name has. The OTel collector's ordinary listener is on its
+    IPv4 address alone, so the count says it.
+    """
+    if context.oracle_format == "otel-jsonl":
+        step_check_per_transport_count(context, count, transport)
+    else:
+        step_check_per_transport_count(context, count, f"{transport}_ipv6")
+        step_message_came_from_ipv6_address(context, f"{transport}_ipv6")
+
+
 @then("the message over {transport:w} came from an IPv6 address")
 def step_message_came_from_ipv6_address(context, transport):
     """The record crossed an IPv6 network, which its port alone does not say.
 
-    The syslog-ng collector's IPv6 listeners take an IPv4 sender too, and
-    report it as an IPv4 address mapped into IPv6. The record is kept as the
-    received message, so a step that reads the message reads this one.
+    A collector's IPv6 listener may take an IPv4 sender too. syslog-ng reports
+    that sender by its IPv4 address, and one written as an IPv4 address mapped
+    into IPv6 is turned away here as well. The record is kept as the received
+    message, so a step that reads the message reads this one.
     """
     path = per_transport_log(context, transport)
     baseline = context.lines_before_per_transport.get(transport, 0)

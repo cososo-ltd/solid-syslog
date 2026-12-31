@@ -4,6 +4,7 @@
 using namespace CososoTesting;
 #include "ConfigLockFake.h"
 #include "ErrorHandlerFake.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogErrorCategory.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolver.h"
@@ -34,6 +35,8 @@ static const char* const TEST_IPV6_ADDRESS        = "2001:db8::1";
 static const char* const TEST_SECOND_IPV6_ADDRESS = "2001:db8::2";
 static const char* const TEST_ZONED_IPV6_ADDRESS  = "fe80::1%3";
 static const unsigned    TEST_ZONE                = 3U;
+static const char* const TEST_SAME_IN_OTHER_ZONE  = "fe80::1%4";
+static const unsigned    TEST_OTHER_ZONE          = 4U;
 // clang-format on
 
 // clang-format off
@@ -60,13 +63,30 @@ TEST_GROUP(SolidSyslogWinsockResolver)
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of what was written resolves for that alone
     bool Resolve(uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, TEST_HOST, port, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, TEST_HOST, port, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the host was looked up resolves for that alone
     bool ResolveHost(const char* host) const
     {
-        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, result);
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
+    }
+
+    // Against the address the result holds, as a sender asks after it has resolved once.
+    void ResolveNext() const
+    {
+        ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT);
+    }
+
+    void ResolveSame() const
+    {
+        ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which address was written resolves for that alone
+    bool ResolveChoosing(enum SolidSyslogAddressChoice choice) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, choice, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -319,6 +339,110 @@ TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyIsPassedOverForOneThatFo
     STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
 }
 
+TEST(SolidSyslogWinsockResolver, TheNextAddressIsTheOneAfterTheOneHeld)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TheNextAddressFollowsTheOneHeldWhereverTheLookupNowGivesIt)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    Resolve();
+    WinsockFake_ForgetGetAddrInfoAnswers();
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TheNextAddressAfterTheLastIsTheFirst)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TheNextAddressPassesOverAnAnswerThatRepeatsTheOneHeld)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV4_ADDRESS);
+    Resolve();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_SECOND_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TheNextAddressOfAHostWithOneIsThatOne)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    Resolve();
+    CHECK_TRUE(ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT));
+}
+
+TEST(SolidSyslogWinsockResolver, TheNextAddressIsTheFirstWhereTheHostNoLongerHasTheOneHeld)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    Resolve();
+    WinsockFake_ForgetGetAddrInfoAnswers();
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    ResolveNext();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TwoIpv4AddressesAreToldApart)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV4_ADDRESS);
+    Resolve();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_SECOND_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, TwoIpv6AddressesAreToldApart)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    STRCMP_EQUAL(TEST_SECOND_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, OneIpv6AddressInTwoZonesIsToldApart)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_ZONED_IPV6_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_SAME_IN_OTHER_ZONE);
+    Resolve();
+    ResolveNext();
+    LONGS_EQUAL(TEST_OTHER_ZONE, Ipv6Result()->sin6_scope_id);
+}
+
+TEST(SolidSyslogWinsockResolver, TheSameAddressIsTheOneHeldWhereTheHostStillHasIt)
+{
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    WinsockFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    Resolve();
+    ResolveNext();
+    ResolveSame();
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyIsNotTakenForTheAddressHeld)
+{
+    WinsockFake_AddGetAddrInfoAnswerOfFamily(AF_UNSPEC);
+    CHECK_FALSE(ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME));
+}
+
 TEST(SolidSyslogWinsockResolver, AnAnswerInNeitherFamilyDoesNotResolve)
 {
     WinsockFake_AddGetAddrInfoAnswerOfFamily(AF_IPX);
@@ -453,7 +577,14 @@ TEST(SolidSyslogWinsockResolverPool, FallbackResolveReturnsFalse)
     overflow = SolidSyslogWinsockResolver_Create();
 
     struct SolidSyslogAddress* fallbackResult = SolidSyslogWinsockAddress_Create();
-    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, fallbackResult));
+    CHECK_FALSE(SolidSyslogResolver_Resolve(
+        overflow,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        TEST_HOST,
+        TEST_PORT,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        fallbackResult
+    ));
     SolidSyslogWinsockAddress_Destroy(fallbackResult);
 }
 

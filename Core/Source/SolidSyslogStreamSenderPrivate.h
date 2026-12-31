@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogError.h"
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogSenderDefinition.h"
@@ -22,6 +23,7 @@ struct SolidSyslogStreamSender
     bool DeliveryHealthy;
     uint32_t LastEndpointVersion;
     uint32_t LastStreamVersion;
+    enum SolidSyslogAddressChoice AddressChoice;
 };
 
 void SolidSyslogStreamSender_Initialise(

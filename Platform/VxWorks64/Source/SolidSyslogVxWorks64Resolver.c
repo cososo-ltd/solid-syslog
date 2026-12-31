@@ -18,6 +18,7 @@
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 #include "SolidSyslogVxWorks64AddressPrivate.h"
 #include "SolidSyslogVxWorks64ResolverErrors.h"
@@ -35,6 +36,7 @@ static bool VxWorks64Resolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 
@@ -51,16 +53,19 @@ void SolidSyslogVxWorks64Resolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool VxWorks64Resolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
     (void) transport;
+    (void) choice;
     /* inetLib and hostLib take a non-const string they only read (D.006). */
     uint32_t found = (uint32_t) inet_addr((char*) host);
     if (VxWorks64Resolver_IsUnresolved(found) == true)
@@ -78,6 +83,8 @@ static bool VxWorks64Resolver_Resolve(
     }
     return resolved;
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
 
 static inline bool VxWorks64Resolver_IsUnresolved(uint32_t address)
 {

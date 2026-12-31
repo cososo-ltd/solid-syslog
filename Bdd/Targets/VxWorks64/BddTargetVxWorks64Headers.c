@@ -11,6 +11,7 @@
 
 #include "SolidSyslog.h"
 #include "SolidSyslogAddress.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogAddressErrors.h"
 #include "SolidSyslogAesGcmPolicyErrors.h"
 #include "SolidSyslogAtomicCounter.h"

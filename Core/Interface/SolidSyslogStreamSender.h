@@ -8,11 +8,14 @@
  *  plain TCP, TLS, or a caller-supplied byte transport. It resolves the endpoint
  *  and opens the stream lazily on the first Send, reconnecting when the endpoint
  *  version changes or after any send failure (a short or failed write closes the
- *  stream so the next Send reconnects). Repeated delivery failures and the
- *  recovery after them are reported once each via SolidSyslog_Error
- *  (DELIVERY_FAILED / DELIVERY_RESTORED), so a flapping link is not a log storm.
- *  Destroy closes the stream but does not free the injected Resolver, Stream, or
- *  Address. */
+ *  stream so the next Send reconnects). Where the host has more than one
+ *  address, the Send after a failed open tries the next, and a reconnect tries
+ *  first the address that last opened; a host that does not resolve, or an
+ *  endpoint or stream configuration that has changed, starts again from the
+ *  first. Repeated delivery failures and the recovery after them are reported
+ *  once each via SolidSyslog_Error (DELIVERY_FAILED / DELIVERY_RESTORED), so a
+ *  flapping link is not a log storm. Destroy closes the stream but does not
+ *  free the injected Resolver, Stream, or Address. */
 #ifndef SOLIDSYSLOG_STREAM_SENDER_H
 #define SOLIDSYSLOG_STREAM_SENDER_H
 

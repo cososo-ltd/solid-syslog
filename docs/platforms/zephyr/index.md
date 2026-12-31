@@ -476,10 +476,14 @@ the datagram and the stream each take a socket in that address's family.
 
 - **A name is asked for only in a family the device has an address in**, a
   preferred global one. With an address in both, or in neither, the order is
-  Zephyr's, and the first answer is used. An address given as the host is
-  taken as written.
-- **One address is tried, not each in turn.** A collector whose first address
-  does not answer is not then tried at its next.
+  Zephyr's, and the first answer is used first. An address given as the host
+  is taken as written.
+- **Over TCP and TLS a collector that does not answer at one address is tried
+  at its next.** Each send tries one address, so it is the send after a failed
+  connection that reaches the next, and the sender stays with the address
+  that answered. The next is found from the address just tried, so a name
+  server that gives its answers in a different order each time does not lead
+  back to the same one. Over UDP the first address alone is used.
 - **A link-local collector cannot be named with a zone.** Zephyr's parser
   takes none, so `fe80::1%eth0` does not resolve.
 - **An address in a family the build does not have fails as a name does.**

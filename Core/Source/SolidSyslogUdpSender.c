@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogDatagram.h"
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHostPrivate.h"
@@ -231,6 +232,8 @@ static inline bool UdpSender_OpenSocket(struct SolidSyslogUdpSender* self)
     return SolidSyslogDatagram_Open(self->Config.Datagram);
 }
 
+/* Always the first address a lookup gives: a datagram has no dependable sign
+ * that an address failed, so there is nothing to move on from. */
 static bool UdpSender_ResolveDestination(struct SolidSyslogUdpSender* self, const char* host, uint16_t port)
 {
     return SolidSyslogResolver_Resolve(
@@ -238,6 +241,7 @@ static bool UdpSender_ResolveDestination(struct SolidSyslogUdpSender* self, cons
         SOLIDSYSLOG_TRANSPORT_UDP,
         host,
         port,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
         UdpSender_Address(self)
     );
 }

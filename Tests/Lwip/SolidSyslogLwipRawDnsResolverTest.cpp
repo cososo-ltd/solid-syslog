@@ -131,7 +131,34 @@ TEST_GROUP(SolidSyslogLwipRawDnsResolver)
 
     bool Resolve(const char* host = TEST_HOST, uint16_t port = TEST_PORT, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, addr);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, addr);
+    }
+
+    // Against the address held, as a sender asks after it has resolved once.
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the name was asked for resolves for that alone
+    bool ResolveNext(const char* host = TEST_HOST) const
+    {
+        return ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT, host);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the name was asked for resolves for that alone
+    bool ResolveSame(const char* host = TEST_HOST) const
+    {
+        return ResolveChoosing(SOLIDSYSLOG_ADDRESS_CHOICE_SAME, host);
+    }
+
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the name was asked for resolves for that alone
+    bool ResolveChoosing(enum SolidSyslogAddressChoice choice, const char* host) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, host, TEST_PORT, choice, addr);
+    }
+
+    // dns_gethostbyname queues the query; the first Sleep delivers that the name has no address.
+    static void ArmAsyncNoAddress()
+    {
+        LwipDnsFake_SetResult(ERR_INPROGRESS);
+        FakeSleep_FireArmed = true;
+        FakeSleep_FireWithAddr = false;
     }
 
     // dns_gethostbyname answers at once with this address.
@@ -513,6 +540,88 @@ TEST(SolidSyslogLwipRawDnsResolver, TheIpv4LoopbackIsNotAnAddressToAskFor)
     LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV6, LwipDnsFake_LastAddrType());
 }
 
+TEST(SolidSyslogLwipRawDnsResolver, TheNextAddressAfterAnIpv4OneIsAskedForAsIpv6)
+{
+    ArrangeSynchronousAnswer(Address("10.0.2.2"));
+    Resolve();
+
+    ResolveNext();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV6, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, TheNextAddressAfterAnIpv6OneIsAskedForAsIpv4)
+{
+    ArrangeSynchronousAnswer(Address("fec0::2"));
+    Resolve();
+
+    ResolveNext();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, TheSameAddressIsAskedForInItsOwnFamily)
+{
+    ArrangeSynchronousAnswer(Address("fec0::2"));
+    Resolve();
+
+    ResolveSame();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV6, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameWithNoAddressInTheFamilyAskedForAloneIsAskedForInTheStacksOwnOrder)
+{
+    ArrangeSynchronousAnswer(Address("10.0.2.2"));
+    Resolve();
+    ArmAsyncNoAddress();
+
+    ResolveNext();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameAskedForInOneFamilyAloneThatTimesOutIsAskedForInTheStacksOwnOrder)
+{
+    ArrangeSynchronousAnswer(Address("10.0.2.2"));
+    Resolve();
+    LwipDnsFake_SetResult(ERR_INPROGRESS); // callback never fires
+
+    ResolveNext();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ANameAskedForInOneFamilyAloneThatIsRefusedIsAskedForInTheStacksOwnOrder)
+{
+    ArrangeSynchronousAnswer(Address("10.0.2.2"));
+    Resolve();
+    LwipDnsFake_SetResult(ERR_VAL);
+
+    ResolveNext();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ADeviceWithAnAddressInOneFamilyAsksForItWhateverTheChoice)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    Resolve();
+
+    ResolveNext();
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AnAddressGivenAsTheHostIsItselfWhateverTheChoice)
+{
+    Resolve("10.0.2.2");
+
+    CHECK_TRUE(ResolveNext("10.0.2.2"));
+
+    LONGS_EQUAL(0, LwipDnsFake_GetHostByNameCallCount());
+}
+
 TEST(SolidSyslogLwipRawDnsResolver, TheErrorSourceNamesItsDetailsThroughResolverErrors)
 {
     CHECK(SolidSyslogResolverErrors_Name == SolidSyslogLwipRawDnsResolverErrorSource.DetailName);
@@ -637,7 +746,14 @@ TEST(SolidSyslogLwipRawDnsResolverPool, FallbackResolveReturnsFalse)
     overflow = SolidSyslogLwipRawDnsResolver_Create(&config);
     struct SolidSyslogAddress* fallbackResult = SolidSyslogLwipRawAddress_Create();
 
-    CHECK_FALSE(SolidSyslogResolver_Resolve(overflow, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, fallbackResult));
+    CHECK_FALSE(SolidSyslogResolver_Resolve(
+        overflow,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        TEST_HOST,
+        TEST_PORT,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        fallbackResult
+    ));
 
     SolidSyslogLwipRawAddress_Destroy(fallbackResult);
 }
