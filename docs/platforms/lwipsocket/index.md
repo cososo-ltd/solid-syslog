@@ -155,9 +155,9 @@ the resolver changed.
   at its address in the other family.** lwIP's lookup answers with one
   address, so where lwIP was asked for either family the send after a failed
   connection asks for the name's address in the other family alone, and a
-  reconnect asks in the family that answered. A name with no address in the
-  other family is looked up once more as it was the first time. Over UDP the
-  first address alone is used.
+  reconnect asks in the family that answered. A lookup in one family alone
+  that fails is made once more as it was the first time, so that resolve can
+  wait on the stack twice. Over UDP the first address alone is used.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
   and the scope then travels with the address; an earlier release takes the
@@ -169,13 +169,13 @@ the resolver changed.
 
 ## Limits
 
-The pack needs a stack built with IPv4. Its address handle is declared over
-lwIP's IPv4 socket address, which the stack declares only under `LWIP_IPV4`,
-so the pack does not compile on a stack that has IPv6 alone.
+The pack needs a stack built with IPv4. Its classes name lwIP's IPv4 socket
+address, which the stack declares only under `LWIP_IPV4`, so the pack does not
+compile on a stack that has IPv6 alone.
 
 The IPv4 resolver refuses an answer in any other family rather than storing a
-destination a transport cannot send to, reporting through the error handler
-when it does.
+destination the IPv4 datagram cannot send to, reporting through the error
+handler when it does.
 
 lwIP's sockets layer exposes no path MTU, so the datagram answers the limit
 the integrator states through its config's payload-limit callback, or

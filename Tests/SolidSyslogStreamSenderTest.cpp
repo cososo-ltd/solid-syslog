@@ -981,9 +981,9 @@ TEST(SolidSyslogStreamSenderStreamVersion, SendStillSucceedsAcrossTheReconnect)
 }
 
 // A collector's name may have several addresses. The sender asks the resolver
-// for one by position and makes one attempt each Send, so it is the repeated
-// Sends that walk the list. ResolverFake remembers the position it was last
-// asked for.
+// for the first, the same again or the next, and makes one attempt each Send,
+// so it is the repeated Sends that walk the list. ResolverFake remembers the
+// choice it was last asked for.
 
 // clang-format off
 TEST_GROUP(SolidSyslogStreamSenderAddressWalk)

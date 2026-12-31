@@ -147,7 +147,7 @@ and receive path under load.
 
 The DNS resolver bridges lwIP's asynchronous `dns_gethostbyname` to the
 synchronous resolve contract the same way the TCP stream bridges connect: a
-cache or hostlist hit returns immediately, and anything else spins on your
+cache or hostlist hit returns immediately, and a query lwIP sends spins on your
 thread - never lwIP's - sleeping via your `Sleep` until the answer arrives or
 the deadline passes. It needs `LWIP_DNS=1` and a `Sleep`; without one it falls
 back to the Null resolver.
@@ -203,5 +203,3 @@ says what each level is telling you.
   unparseable literal, an unknown name or a rejected query fails the resolve
   and reports no event; what you see is the delivery failure the sender raises
   once records stop getting through.
-- **A lookup refused for its address family raises `ERROR`.** The destination
-  cannot be served as asked, and retrying will not change that.

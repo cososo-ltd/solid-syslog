@@ -9,9 +9,9 @@
  *  What the resolver does through its vtable is the substance:
  *
  *  - Resolve asks for an IPv4 address and refuses anything else. A result in
- *    another family is reported rather than returned, because the Datagram and
- *    Stream beside it send to a sockaddr_in and an address they cannot use would
- *    resolve, never deliver, and never say why.
+ *    another family is reported rather than returned, because
+ *    SolidSyslogLwipSocketDatagram beside it sends to a sockaddr_in, and an
+ *    address it cannot use would resolve, never deliver, and never say why.
  *  - The port is applied to the resolved address, so the caller's port rather
  *    than a service name decides it.
  *  - A lookup that reaches the network blocks the calling task for as long as

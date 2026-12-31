@@ -67,6 +67,11 @@ therefore be a name, an IPv4 address or an IPv6 one.
   that answered. The next is found from the address just tried, so a name
   server that gives its answers in a different order each time does not lead
   back to the same one. Over UDP the first address alone is used.
+- **A relay on the device itself is better named by its address.** Windows
+  commonly answers `localhost` with `::1` ahead of `127.0.0.1`. A relay
+  listening on `127.0.0.1` alone then receives nothing sent to that name over
+  UDP, and over TCP or TLS is reached only after a first connection that fails
+  and is reported.
 - **A link-local collector is named with its zone**, `fe80::1%12`, the number
   being the interface's index, and the scope travels with the address.
 - **An IPv4 address is given in its IPv4 form.** One written as an IPv6

@@ -162,9 +162,8 @@ give.
 
 ## A numeric host needs no DNS server
 
-The resolver hands the host to `zsock_getaddrinfo` and asks for an address in
-either family. Zephyr resolves a numeric host, IPv4 or IPv6, by itself, with
-no DNS resolver built in. Where Zephyr's own network stack serves the socket,
+The resolver hands the host to `zsock_getaddrinfo`. Zephyr resolves a numeric
+host, IPv4 or IPv6, by itself, with no DNS resolver built in. Where Zephyr's own network stack serves the socket,
 a name is passed to Zephyr's DNS resolver, which needs `DNS_RESOLVER` and a
 server to ask, and that is the path CI exercises under QEMU. On
 [`native_sim`](#native_sim) the host resolves it.

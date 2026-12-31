@@ -125,9 +125,10 @@ the stream closes itself so the sender reconnects.
 
 ### Resolution is by literal, then by host library
 
-The [resolver](../../api/SolidSyslogVxWorks64Resolver_8h.md) may block on a
-lookup by name while a DNS query is outstanding. A failed lookup fails that
-send, and the sender resolves again on its next one.
+The [resolver](../../api/SolidSyslogVxWorks64Resolver_8h.md) answers an IPv4
+address, so a collector is reached over IPv4 alone. It may block on a lookup
+by name while a DNS query is outstanding. A failed lookup fails that send, and
+the sender resolves again on its next one.
 
 `inet_addr` and `hostGetByName` answer all ones for a host they cannot
 resolve, so `255.255.255.255` cannot be used as a collector address.
