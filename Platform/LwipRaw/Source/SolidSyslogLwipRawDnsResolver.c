@@ -54,6 +54,8 @@ struct LwipRawDnsResolverCall
     const char* Host;
     struct SolidSyslogLwipRawAddress* Destination;
     uint16_t Port;
+    enum SolidSyslogAddressChoice Choice;
+    bool AskedOutOfOrder;
     err_t Err;
     bool Resolved;
 };
@@ -69,12 +71,17 @@ static bool LwipRawDnsResolver_Resolve(
 
 static inline struct SolidSyslogLwipRawDnsResolver* LwipRawDnsResolver_SelfFromBase(struct SolidSyslogResolver* base);
 static inline struct LwipRawDnsResolverCall* LwipRawDnsResolverCallFromContext(void* context);
+static void LwipRawDnsResolver_LookUp(struct LwipRawDnsResolverCall* call);
 static void LwipRawDnsResolver_DoGetHostByName(void* context);
 static u8_t LwipRawDnsResolver_AddressTypeToAsk(void);
 #if LWIP_IPV4 && LWIP_IPV6
 static inline bool LwipRawDnsResolver_HasIpv4Address(const struct netif* netif);
 static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif);
 #endif
+static u8_t LwipRawDnsResolver_TypeChosen(u8_t ownOrder, const struct LwipRawDnsResolverCall* call);
+static inline bool LwipRawDnsResolver_IsOneFamily(u8_t type);
+static inline u8_t LwipRawDnsResolver_TypeOf(const ip_addr_t* address);
+static inline u8_t LwipRawDnsResolver_OtherTypeFrom(const ip_addr_t* address);
 static void LwipRawDnsResolver_Publish(struct LwipRawDnsResolverCall* call, const ip_addr_t* answer);
 static void LwipRawDnsResolver_FoundCallback(const char* name, const ip_addr_t* ipaddr, void* arg);
 static bool LwipRawDnsResolver_WaitForCallback(struct SolidSyslogLwipRawDnsResolver* self);
@@ -111,33 +118,53 @@ static bool LwipRawDnsResolver_Resolve(
 )
 {
     (void) transport;
-    (void) choice;
-    struct SolidSyslogLwipRawDnsResolver* self = LwipRawDnsResolver_SelfFromBase(base);
-    struct SolidSyslogLwipRawAddress* destination = SolidSyslogLwipRawAddress_As(result);
+
+    struct LwipRawDnsResolverCall call = {
+        .Self = LwipRawDnsResolver_SelfFromBase(base),
+        .Host = host,
+        .Destination = SolidSyslogLwipRawAddress_As(result),
+        .Port = port,
+        .Choice = choice,
+        .AskedOutOfOrder = false,
+        .Err = ERR_OK,
+        .Resolved = false,
+    };
+
+    LwipRawDnsResolver_LookUp(&call);
+
+    /* A name not found in a family it is asked for in alone is asked for once
+     * more in the stack's own order, so a host with one address gives it
+     * whatever the choice. */
+    if (!call.Resolved && call.AskedOutOfOrder)
+    {
+        call.Choice = SOLIDSYSLOG_ADDRESS_CHOICE_FIRST;
+        LwipRawDnsResolver_LookUp(&call);
+    }
+
+    return call.Resolved;
+}
+
+// NOLINTEND(bugprone-easily-swappable-parameters)
+
+static void LwipRawDnsResolver_LookUp(struct LwipRawDnsResolverCall* call)
+{
+    struct SolidSyslogLwipRawDnsResolver* self = call->Self;
     self->Done = false;
     self->ResolvedOk = false;
 
     /* The lookup touches lwIP core state, so it must run under the marshal
      * hop. */
-    struct LwipRawDnsResolverCall call = {
-        .Self = self,
-        .Host = host,
-        .Destination = destination,
-        .Port = port,
-        .Err = ERR_OK,
-        .Resolved = false,
-    };
-    SolidSyslogLwipRaw_Marshal(LwipRawDnsResolver_DoGetHostByName, &call);
+    SolidSyslogLwipRaw_Marshal(LwipRawDnsResolver_DoGetHostByName, call);
 
-    if (call.Err == ERR_OK)
+    if (call->Err == ERR_OK)
     {
         /* Synchronous hit: an address as written, DNS cache, or local hostlist -
          * ResolvedIp was written under the marshal hop above and the
          * found_callback never fired, so reading it here (ordered after the
          * marshal returned) is safe and on a single thread. */
-        LwipRawDnsResolver_Publish(&call, &self->ResolvedIp);
+        LwipRawDnsResolver_Publish(call, &self->ResolvedIp);
     }
-    else if (call.Err == ERR_INPROGRESS)
+    else if (call->Err == ERR_INPROGRESS)
     {
         /* Query queued: bound-spin on the caller's thread until the
          * dns_found_callback signals completion via the volatile Done flag (or
@@ -147,7 +174,7 @@ static bool LwipRawDnsResolver_Resolve(
          * on the caller's thread, which would be an unsynchronised data race. */
         if (LwipRawDnsResolver_WaitForCallback(self))
         {
-            SolidSyslogLwipRaw_Marshal(LwipRawDnsResolver_DoPublishResult, &call);
+            SolidSyslogLwipRaw_Marshal(LwipRawDnsResolver_DoPublishResult, call);
         }
     }
     else
@@ -155,11 +182,7 @@ static bool LwipRawDnsResolver_Resolve(
         /* ERR_ARG / any other immediate rejection - Resolved stays false.
          * Terminating else per MISRA 15.7. */
     }
-
-    return call.Resolved;
 }
-
-// NOLINTEND(bugprone-easily-swappable-parameters)
 
 /* Whichever family lwIP answered in: the datagram and the stream send to
  * either. */
@@ -186,13 +209,11 @@ static void LwipRawDnsResolver_DoGetHostByName(void* context)
         }
         else
         {
-            call->Err = dns_gethostbyname_addrtype(
-                call->Host,
-                &self->ResolvedIp,
-                LwipRawDnsResolver_FoundCallback,
-                self,
-                LwipRawDnsResolver_AddressTypeToAsk()
-            );
+            u8_t ownOrder = LwipRawDnsResolver_AddressTypeToAsk();
+            u8_t type = LwipRawDnsResolver_TypeChosen(ownOrder, call);
+            call->AskedOutOfOrder = (type != ownOrder);
+            call->Err =
+                dns_gethostbyname_addrtype(call->Host, &self->ResolvedIp, LwipRawDnsResolver_FoundCallback, self, type);
         }
     }
 }
@@ -263,6 +284,44 @@ static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
 }
 
 #endif /* LWIP_IPV4 && LWIP_IPV6 */
+
+/* The stack answers a name with one address, so one family asked for alone
+ * stands for an address: the family of the one last given to have it again,
+ * the other family to have the next. */
+static u8_t LwipRawDnsResolver_TypeChosen(u8_t ownOrder, const struct LwipRawDnsResolverCall* call)
+{
+    u8_t type = ownOrder;
+
+    if (LwipRawDnsResolver_IsOneFamily(ownOrder) || (call->Choice == SOLIDSYSLOG_ADDRESS_CHOICE_FIRST))
+    {
+        /* The one family there is to ask for, or the stack's own order. */
+    }
+    else if (call->Choice == SOLIDSYSLOG_ADDRESS_CHOICE_SAME)
+    {
+        type = LwipRawDnsResolver_TypeOf(&call->Destination->Ip);
+    }
+    else
+    {
+        type = LwipRawDnsResolver_OtherTypeFrom(&call->Destination->Ip);
+    }
+
+    return type;
+}
+
+static inline bool LwipRawDnsResolver_IsOneFamily(u8_t type)
+{
+    return (type == LWIP_DNS_ADDRTYPE_IPV4) || (type == LWIP_DNS_ADDRTYPE_IPV6);
+}
+
+static inline u8_t LwipRawDnsResolver_TypeOf(const ip_addr_t* address)
+{
+    return IP_IS_V6(address) ? LWIP_DNS_ADDRTYPE_IPV6 : LWIP_DNS_ADDRTYPE_IPV4;
+}
+
+static inline u8_t LwipRawDnsResolver_OtherTypeFrom(const ip_addr_t* address)
+{
+    return IP_IS_V6(address) ? LWIP_DNS_ADDRTYPE_IPV4 : LWIP_DNS_ADDRTYPE_IPV6;
+}
 
 /* lwIP fires this on the tcpip thread when an async lookup completes. ipaddr is
  * the resolved address, or NULL on failure. Touches no lwIP API, so it needs no
