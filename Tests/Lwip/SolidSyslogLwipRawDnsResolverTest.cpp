@@ -134,6 +134,12 @@ TEST_GROUP(SolidSyslogLwipRawDnsResolver)
         return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, addr);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the name was asked for resolves for that alone
+    bool ResolveAt(uint8_t position, const char* host = TEST_HOST) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, host, TEST_PORT, position, addr);
+    }
+
     // dns_gethostbyname answers at once with this address.
     static void ArrangeSynchronousAnswer(const ip_addr_t& answer)
     {
@@ -471,6 +477,42 @@ TEST(SolidSyslogLwipRawDnsResolver, ANameIsAskedForInTheStacksOwnOrderOnADeviceW
     Resolve();
 
     LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, TheSecondAddressOfANameIsAskedForAsIpv6)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    ResolveAt(1U);
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV6, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ThePositionPastTheSecondAddressIsTheFirstAgain)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    ResolveAt(2U);
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_DEFAULT, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, ADeviceWithAnAddressInOneFamilyAsksForItAtEveryPosition)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+
+    ResolveAt(1U);
+
+    LONGS_EQUAL(LWIP_DNS_ADDRTYPE_IPV4, LwipDnsFake_LastAddrType());
+}
+
+TEST(SolidSyslogLwipRawDnsResolver, AnAddressGivenAsTheHostIsItselfAtEveryPosition)
+{
+    CHECK_TRUE(ResolveAt(1U, "10.0.2.2"));
+
+    LONGS_EQUAL(0, LwipDnsFake_GetHostByNameCallCount());
 }
 
 TEST(SolidSyslogLwipRawDnsResolver, ALinkLocalAddressIsNotAnIpv6AddressToAskFor)
