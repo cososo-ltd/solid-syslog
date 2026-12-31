@@ -8,13 +8,13 @@
  *
  *  Resolve looks the endpoint host up in both families (AF_UNSPEC) through
  *  synchronous getaddrinfo and writes one address into the destination
- *  SolidSyslogAddress: the first the lookup returned, in whichever family that
- *  is. An address given as the host is taken as written. A name is first
- *  looked up in the families the device has a global address in
- *  (AI_ADDRCONFIG); it costs a second getaddrinfo call, the first having found
- *  the host not to be an address. The requested transport selects the socktype
- *  hint. An IPv6 address may carry a zone, as a link-local destination must:
- *  "fe80::1%12".
+ *  SolidSyslogAddress: the one asked for among those the lookup returned, in
+ *  the order it returned them and in whichever family that is. An address
+ *  given as the host is taken as written. A name is first looked up in the
+ *  families the device has a global address in (AI_ADDRCONFIG); it costs a
+ *  second getaddrinfo call, the first having found the host not to be an
+ *  address. The requested transport selects the socktype hint. An IPv6 address
+ *  may carry a zone, as a link-local destination must: "fe80::1%12".
  *
  *  A failed lookup returns false, so the caller's unresolved-host error path
  *  runs. An empty host returns false without a lookup, which Winsock would

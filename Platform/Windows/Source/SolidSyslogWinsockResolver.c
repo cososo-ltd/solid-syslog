@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "SolidSyslogError.h"
 #include "SolidSyslogNullResolver.h"
@@ -78,13 +79,36 @@ static bool WinsockResolver_GetAddrInfo(
     struct addrinfo** answers
 );
 static int WinsockResolver_MapTransport(enum SolidSyslogTransport transport);
-static bool WinsockResolver_StoreFirst(
+static const struct addrinfo* WinsockResolver_Chosen(
     const struct addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven
 );
 static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers);
 static inline bool WinsockResolver_IsHeldFamily(int family);
+static const struct addrinfo* WinsockResolver_AnswerLastGiven(
+    const struct addrinfo* answers,
+    const struct SolidSyslogAddress* lastGiven
+);
+static bool WinsockResolver_IsAddress(const struct addrinfo* answer, const struct SolidSyslogAddress* address);
+static inline bool WinsockResolver_IsIpv4Address(
+    const struct addrinfo* answer,
+    const struct SolidSyslogAddress* address
+);
+static inline bool WinsockResolver_IsIpv6Address(
+    const struct addrinfo* answer,
+    const struct SolidSyslogAddress* address
+);
+static const struct addrinfo* WinsockResolver_AnswerAfter(
+    const struct addrinfo* answers,
+    const struct addrinfo* answer,
+    const struct SolidSyslogAddress* lastGiven
+);
+static const struct addrinfo* WinsockResolver_FirstOther(
+    const struct addrinfo* answers,
+    const struct SolidSyslogAddress* address
+);
+static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result);
 static inline void WinsockResolver_StoreIpv4(
     const struct addrinfo* answer,
     uint16_t port,
@@ -119,14 +143,13 @@ static bool WinsockResolver_Resolve(
 )
 {
     (void) base;
-    (void) choice;
 
     struct addrinfo* answers = NULL;
     bool resolved = false;
 
     if (WinsockResolver_NamesAHost(host) && WinsockResolver_LookUp(transport, host, &answers))
     {
-        resolved = WinsockResolver_StoreFirst(answers, port, result);
+        resolved = WinsockResolver_Store(WinsockResolver_Chosen(answers, choice, result), port, result);
         Winsock_freeaddrinfo(answers);
     }
 
@@ -195,30 +218,37 @@ static int WinsockResolver_MapTransport(enum SolidSyslogTransport transport)
     return socktype;
 }
 
-/* The first answer the address can hold, in the order the system gives. */
-static bool WinsockResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result)
+/* The answer a choice asks for, among those the address can hold and in the
+ * order the system gives them. None where the lookup gave no such answer. */
+static const struct addrinfo* WinsockResolver_Chosen(
+    const struct addrinfo* answers,
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven
+)
 {
-    const struct addrinfo* answer = WinsockResolver_FirstHeld(answers);
-    bool stored = (answer != NULL);
+    const struct addrinfo* chosen = WinsockResolver_FirstHeld(answers);
+    const struct addrinfo* same = NULL;
 
-    if (!stored)
+    if (choice != SOLIDSYSLOG_ADDRESS_CHOICE_FIRST)
     {
-        WinsockResolver_Report(
-            SOLIDSYSLOG_SEVERITY_ERROR,
-            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-        );
+        same = WinsockResolver_AnswerLastGiven(answers, lastGiven);
     }
-    else if (answer->ai_family == AF_INET)
+
+    if (same == NULL)
     {
-        WinsockResolver_StoreIpv4(answer, port, result);
+        /* The first: it was asked for, or the host no longer has the address
+         * last given. */
+    }
+    else if (choice == SOLIDSYSLOG_ADDRESS_CHOICE_NEXT)
+    {
+        chosen = WinsockResolver_AnswerAfter(answers, same, lastGiven);
     }
     else
     {
-        WinsockResolver_StoreIpv6(answer, port, result);
+        chosen = same;
     }
 
-    return stored;
+    return chosen;
 }
 
 static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers)
@@ -239,6 +269,141 @@ static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* a
 static inline bool WinsockResolver_IsHeldFamily(int family)
 {
     return (family == AF_INET) || (family == AF_INET6);
+}
+
+static const struct addrinfo* WinsockResolver_AnswerLastGiven(
+    const struct addrinfo* answers,
+    const struct SolidSyslogAddress* lastGiven
+)
+{
+    const struct addrinfo* found = NULL;
+
+    for (const struct addrinfo* answer = WinsockResolver_FirstHeld(answers); (answer != NULL) && (found == NULL);
+         answer = WinsockResolver_FirstHeld(answer->ai_next))
+    {
+        if (WinsockResolver_IsAddress(answer, lastGiven))
+        {
+            found = answer;
+        }
+    }
+
+    return found;
+}
+
+/* The port aside: it is the caller's, and the same in every answer. */
+static bool WinsockResolver_IsAddress(const struct addrinfo* answer, const struct SolidSyslogAddress* address)
+{
+    bool same = (answer->ai_family == (int) SolidSyslogWinsockAddress_AsConstSockaddr(address)->sa_family);
+
+    if (!same)
+    {
+        /* Another family, or one the address cannot hold. */
+    }
+    else if (answer->ai_family == AF_INET)
+    {
+        same = WinsockResolver_IsIpv4Address(answer, address);
+    }
+    else
+    {
+        same = WinsockResolver_IsIpv6Address(answer, address);
+    }
+
+    return same;
+}
+
+static inline bool WinsockResolver_IsIpv4Address(
+    const struct addrinfo* answer,
+    const struct SolidSyslogAddress* address
+)
+{
+    struct sockaddr_in answered;
+    struct sockaddr_in given;
+    (void) memcpy(&answered, answer->ai_addr, sizeof(answered));
+    (void) memcpy(&given, SolidSyslogWinsockAddress_AsConstSockaddrIn6(address), sizeof(given));
+
+    return answered.sin_addr.s_addr == given.sin_addr.s_addr;
+}
+
+static inline bool WinsockResolver_IsIpv6Address(
+    const struct addrinfo* answer,
+    const struct SolidSyslogAddress* address
+)
+{
+    struct sockaddr_in6 answered;
+    (void) memcpy(&answered, answer->ai_addr, sizeof(answered));
+    const struct sockaddr_in6* given = SolidSyslogWinsockAddress_AsConstSockaddrIn6(address);
+
+    return (memcmp(&answered.sin6_addr, &given->sin6_addr, sizeof(answered.sin6_addr)) == 0) &&
+           (answered.sin6_scope_id == given->sin6_scope_id);
+}
+
+/* The first follows the last. An answer that repeats the address last given
+ * is passed over, as a hosts file that names it twice would have it, and a
+ * host with no other address gives that one. */
+static const struct addrinfo* WinsockResolver_AnswerAfter(
+    const struct addrinfo* answers,
+    const struct addrinfo* answer,
+    const struct SolidSyslogAddress* lastGiven
+)
+{
+    const struct addrinfo* next = WinsockResolver_FirstOther(answer->ai_next, lastGiven);
+
+    if (next == NULL)
+    {
+        next = WinsockResolver_FirstOther(answers, lastGiven);
+    }
+
+    if (next == NULL)
+    {
+        next = answer;
+    }
+
+    return next;
+}
+
+static const struct addrinfo* WinsockResolver_FirstOther(
+    const struct addrinfo* answers,
+    const struct SolidSyslogAddress* address
+)
+{
+    const struct addrinfo* found = NULL;
+
+    for (const struct addrinfo* answer = WinsockResolver_FirstHeld(answers); (answer != NULL) && (found == NULL);
+         answer = WinsockResolver_FirstHeld(answer->ai_next))
+    {
+        if (!WinsockResolver_IsAddress(answer, address))
+        {
+            found = answer;
+        }
+    }
+
+    return found;
+}
+
+/* An answer the address can hold, or none where the lookup gave no such
+ * answer. */
+static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result)
+{
+    bool stored = (answer != NULL);
+
+    if (!stored)
+    {
+        WinsockResolver_Report(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+        );
+    }
+    else if (answer->ai_family == AF_INET)
+    {
+        WinsockResolver_StoreIpv4(answer, port, result);
+    }
+    else
+    {
+        WinsockResolver_StoreIpv6(answer, port, result);
+    }
+
+    return stored;
 }
 
 static inline void WinsockResolver_StoreIpv4(

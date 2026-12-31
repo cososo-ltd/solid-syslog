@@ -111,6 +111,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     void WinsockFake_AddGetAddrInfoAnswer(const char* literal);
     /* An answer of a family that has no literal, its address left zeroed. */
     void WinsockFake_AddGetAddrInfoAnswerOfFamily(int family);
+    /* Drops the answers added, for a test whose host answers differently the
+     * next time it is looked up. */
+    void WinsockFake_ForgetGetAddrInfoAnswers(void);
 
     int WinsockFake_GetAddrInfoCallCount(void);
     const char* WinsockFake_LastGetAddrInfoHostname(void);

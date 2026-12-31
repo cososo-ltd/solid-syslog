@@ -760,6 +760,11 @@ void WinsockFake_AddGetAddrInfoAnswerOfFamily(int family)
     }
 }
 
+void WinsockFake_ForgetGetAddrInfoAnswers(void)
+{
+    answerCount = 0U;
+}
+
 /* freeaddrinfo accessors */
 
 int WinsockFake_FreeAddrInfoCallCount(void)
