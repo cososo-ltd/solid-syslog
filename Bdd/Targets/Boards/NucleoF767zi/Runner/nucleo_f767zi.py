@@ -35,6 +35,7 @@ _LINK_UP = b"[board] link up"
 _BANNER = re.compile(r"NUCLEO-F767ZI, image (\S+), commit (\S+)")
 _STORE_REPORT = re.compile(r"\[store\] flash: erases (\d+), programs (\d+), reads (\d+)")
 _CACHED_ADDRESS = re.compile(r"^SOLIDSYSLOG_BDD_BOARD_IP:\w+=(\S+)$", re.MULTILINE)
+_CACHED_COLLECTOR_ADDRESS = re.compile(r"^SOLIDSYSLOG_BDD_BOARD_ORACLE:\w+=(\S+)$", re.MULTILINE)
 
 
 # Resets the board and returns its console. The port is opened before the
@@ -349,6 +350,24 @@ def board_address_in(cache):
     if not address:
         raise RuntimeError("SOLIDSYSLOG_BDD_BOARD_IP is not in the build's CMakeCache.txt")
     return address.group(1)
+
+
+# Returns the address the board reaches the collector at over IPv4, which is
+# the one the image was built with, read from the build's CMakeCache.txt.
+def collector_address_in(cache):
+    address = _CACHED_COLLECTOR_ADDRESS.search(cache)
+    if not address:
+        raise RuntimeError("SOLIDSYSLOG_BDD_BOARD_ORACLE is not in the build's CMakeCache.txt")
+    return address.group(1)
+
+
+# Returns the address the board reaches the collector at over IPv6. No build
+# holds it: it is this machine's own on the board's network, so the run names
+# it.
+def collector_ipv6_address():
+    return _named_by_the_run(
+        "NUCLEO_F767ZI_COLLECTOR_IPV6_ADDRESS", "the address the board reaches the collector at over IPv6"
+    )
 
 
 # Returns the HOSTNAME the image sends, given its build's CMakeCache.txt: the

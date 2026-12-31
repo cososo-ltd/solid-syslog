@@ -35,6 +35,7 @@ from target_driver import (
     NUCLEO_F767ZI,
     apply_extra_args,
     assert_binary_present,
+    nucleo_f767zi_collector_address,
     spawn_example_process,
     stop_example_process,
 )
@@ -1037,6 +1038,8 @@ def collector_address(context, family):
     """The collector's address in one family, as this lane's network gives it."""
     if context.target == MPS2_AN385:
         return MPS2_AN385_COLLECTOR_ADDRESS[family]
+    if context.target == NUCLEO_F767ZI:
+        return nucleo_f767zi_collector_address(family)
     if context.oracle_format == "otel-jsonl":
         return OTEL_COLLECTOR_ADDRESS[family]
     answers = socket.getaddrinfo(COLLECTOR_NAME, None, family, socket.SOCK_DGRAM)

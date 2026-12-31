@@ -17,7 +17,9 @@
 #
 # The IPv6 listeners are on the IPv6 loopback address alone, at ports of their
 # own (5516 for UDP and TCP, 6526 for TLS), and each record they take carries
-# the address it came from. Only a sender on IPv6 can reach them.
+# the address it came from. Only a sender on IPv6 can reach them. They are on
+# OTELCOL_IPV6_LISTEN_HOST where a run sets it, as the others are on
+# OTELCOL_LISTEN_HOST.
 
 receivers:
   # Each syslog receiver instance accepts exactly one of udp: or tcp:, so we
@@ -165,18 +167,18 @@ receivers:
   # crossed IPv6.
   syslog/udp_ipv6:
     udp:
-      listen_address: "[::1]:5516"
+      listen_address: "[${env:OTELCOL_IPV6_LISTEN_HOST:-::1}]:5516"
       add_attributes: true
     protocol: rfc5424
   syslog/tcp_ipv6:
     tcp:
-      listen_address: "[::1]:5516"
+      listen_address: "[${env:OTELCOL_IPV6_LISTEN_HOST:-::1}]:5516"
       add_attributes: true
     protocol: rfc5424
     enable_octet_counting: true
   syslog/tls_ipv6:
     tcp:
-      listen_address: "[::1]:6526"
+      listen_address: "[${env:OTELCOL_IPV6_LISTEN_HOST:-::1}]:6526"
       add_attributes: true
       tls:
         cert_file: Bdd/syslog-ng/tls/server.pem
