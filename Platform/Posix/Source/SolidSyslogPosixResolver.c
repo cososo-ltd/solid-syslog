@@ -50,9 +50,11 @@ static bool PosixResolver_GetAddrInfo(
     struct addrinfo** answers
 );
 static int PosixResolver_MapTransport(enum SolidSyslogTransport transport);
-static bool PosixResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result);
+static const struct addrinfo* PosixResolver_HeldAt(const struct addrinfo* answers, uint8_t position);
 static const struct addrinfo* PosixResolver_FirstHeld(const struct addrinfo* answers);
 static inline bool PosixResolver_IsHeldFamily(int family);
+static size_t PosixResolver_CountHeld(const struct addrinfo* answers);
+static bool PosixResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result);
 static inline void PosixResolver_StoreIpv4(
     const struct addrinfo* answer,
     uint16_t port,
@@ -87,14 +89,13 @@ static bool PosixResolver_Resolve(
 )
 {
     (void) base;
-    (void) position;
 
     struct addrinfo* answers = NULL;
     bool resolved = false;
 
     if (PosixResolver_LookUp(transport, host, &answers))
     {
-        resolved = PosixResolver_StoreFirst(answers, port, result);
+        resolved = PosixResolver_Store(PosixResolver_HeldAt(answers, position), port, result);
         freeaddrinfo(answers);
     }
 
@@ -148,30 +149,23 @@ static int PosixResolver_MapTransport(enum SolidSyslogTransport transport)
     return socktype;
 }
 
-/* The first answer the address can hold, in the order the system gives. */
-static bool PosixResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result)
+/* The answer at a position among those the address can hold, in the order
+ * the system gives and wrapping at the end. None where the lookup gave no
+ * such answer. */
+static const struct addrinfo* PosixResolver_HeldAt(const struct addrinfo* answers, uint8_t position)
 {
-    const struct addrinfo* answer = PosixResolver_FirstHeld(answers);
-    bool stored = (answer != NULL);
+    const struct addrinfo* found = PosixResolver_FirstHeld(answers);
+    size_t heldCount = PosixResolver_CountHeld(answers);
 
-    if (!stored)
+    if (heldCount > 0U)
     {
-        PosixResolver_Report(
-            SOLIDSYSLOG_SEVERITY_ERROR,
-            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-        );
-    }
-    else if (answer->ai_family == AF_INET)
-    {
-        PosixResolver_StoreIpv4(answer, port, result);
-    }
-    else
-    {
-        PosixResolver_StoreIpv6(answer, port, result);
+        for (size_t step = (size_t) position % heldCount; step > 0U; step--)
+        {
+            found = PosixResolver_FirstHeld(found->ai_next);
+        }
     }
 
-    return stored;
+    return found;
 }
 
 static const struct addrinfo* PosixResolver_FirstHeld(const struct addrinfo* answers)
@@ -192,6 +186,45 @@ static const struct addrinfo* PosixResolver_FirstHeld(const struct addrinfo* ans
 static inline bool PosixResolver_IsHeldFamily(int family)
 {
     return (family == AF_INET) || (family == AF_INET6);
+}
+
+static size_t PosixResolver_CountHeld(const struct addrinfo* answers)
+{
+    size_t count = 0U;
+
+    for (const struct addrinfo* answer = PosixResolver_FirstHeld(answers); answer != NULL;
+         answer = PosixResolver_FirstHeld(answer->ai_next))
+    {
+        count++;
+    }
+
+    return count;
+}
+
+/* An answer the address can hold, or none where the lookup gave no such
+ * answer. */
+static bool PosixResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result)
+{
+    bool stored = (answer != NULL);
+
+    if (!stored)
+    {
+        PosixResolver_Report(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+        );
+    }
+    else if (answer->ai_family == AF_INET)
+    {
+        PosixResolver_StoreIpv4(answer, port, result);
+    }
+    else
+    {
+        PosixResolver_StoreIpv6(answer, port, result);
+    }
+
+    return stored;
 }
 
 static inline void PosixResolver_StoreIpv4(

@@ -69,6 +69,12 @@ TEST_GROUP(SolidSyslogPosixResolver)
         return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_UDP, host, TEST_PORT, 0U, result);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which answer was written resolves for that alone
+    bool ResolveAt(uint8_t position) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, position, result);
+    }
+
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     struct sockaddr_in Ipv4Result() const
     {
@@ -276,6 +282,47 @@ TEST(SolidSyslogPosixResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
     SocketFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
     Resolve();
     STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, TheSecondAnswerIsTakenAtPositionOne)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(1U);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, APositionPastTheLastAnswerWrapsToTheFirst)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(2U);
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, AHostWithOneAddressGivesItAtEveryPosition)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(1U);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyTakesNoPosition)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswerOfFamily(AF_UNIX);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(1U);
+    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+}
+
+TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyIsNotCountedInTheWrap)
+{
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV4_ADDRESS);
+    SocketFake_AddGetAddrInfoAnswerOfFamily(AF_UNIX);
+    SocketFake_AddGetAddrInfoAnswer(TEST_IPV6_ADDRESS);
+    ResolveAt(2U);
+    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
 }
 
 TEST(SolidSyslogPosixResolver, AnAnswerInNeitherFamilyIsPassedOverForOneThatFollows)

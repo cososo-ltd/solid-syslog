@@ -55,15 +55,18 @@ The resolver answers in either address family, and the datagram and the TCP
 stream send to whichever it answered in. The host an endpoint gives may
 therefore be a name, an IPv4 address or an IPv6 one.
 
-- **The first address the lookup returns is used**, in whichever family it
-  is. Which families a name is looked up in, and the order of the answers,
+- **The first address the lookup returns is used first**, in whichever family
+  it is. Which families a name is looked up in, and the order of the answers,
   are the system's. An address given as the host is taken as written.
+- **Over TCP and TLS a collector that does not answer at one address is tried
+  at its next.** Each send tries one address, so it is the send after a failed
+  connection that reaches the next, and the sender stays with the address
+  that answered. Over UDP the first address alone is used.
 - **A relay on the device itself is better named by its address.** Where the
   system gives `localhost` an address in each family, as Linux distributions
-  do, `::1` is commonly the first, and a relay listening on `127.0.0.1` alone
-  then receives nothing sent to that name.
-- **One address is tried, not each in turn.** A collector whose first address
-  does not answer is not then tried at its next.
+  do, `::1` is commonly the first. A relay listening on `127.0.0.1` alone then
+  receives nothing sent to that name over UDP, and over TCP or TLS is reached
+  only after a first connection that fails and is reported.
 - **A link-local collector is named with its zone**, `fe80::1%eth0`, and the
   scope travels with the address.
 - **A socket that cannot be taken is a failed send, not a failed open.** The
