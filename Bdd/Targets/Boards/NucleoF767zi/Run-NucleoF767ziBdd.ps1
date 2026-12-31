@@ -55,7 +55,8 @@ scenarios do not. A scenario tagged @nucleof767ziwip is waiting on a capability
 the board does not have yet.
 
 lwip-dualstack and cmsis-dualstack run the scenarios of
-Bdd/features/ipv6_collector.feature and no others. The board reaches the
+Bdd/features/ipv6_collector.feature and no others. One of them sends over TLS
+and carries no tag for the filter to exclude it by. The board reaches the
 collector over IPv6 at the link-local address of this machine's interface on
 the test network, which the run reads from the interface, so neither end is
 given an IPv6 address. Their collector is the one with the TLS listeners,

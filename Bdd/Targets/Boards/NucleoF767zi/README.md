@@ -555,8 +555,9 @@ no DNS server to look it up. The run sets the board's clock, so it runs the
 `@rtc` scenarios and not the `@no_rtc` ones. The script holds the tag filter.
 
 The two images built for IPv4 and IPv6 run `ipv6_collector.feature` and no
-other: a record sent to the collector at its IPv6 address over each transport,
-and a device moved between an IPv4 and an IPv6 collector. The script reads the
+other: a record sent to the collector at its IPv6 address over UDP, TCP and
+TLS, and a device moved between an IPv4 and an IPv6 collector. Its TLS scenario
+carries no tag for the filter to leave it out by. The script reads the
 address the board reaches this machine at over IPv6 from the interface that
 holds `-CollectorAddress`. The scenario that reaches a collector at its second
 address is not run, because it names the collector by a name.
