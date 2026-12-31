@@ -1065,13 +1065,37 @@ def step_client_names_collector_by_ipv4_address(context):
     move_collector(context, collector_address(context, socket.AF_INET), IPV4_PORT, IPV4_TLS_PORT)
 
 
+@when("the client names a collector that answers only at its second address")
+def step_client_names_collector_answering_at_second_address(context):
+    """The collector's own name, at its IPv6 listeners.
+
+    The name has an address in each family and the device's system puts the
+    IPv4 one first. The lane's compose file keeps the collector's IPv6
+    listeners to IPv6, so a connection to them over IPv4 is refused.
+    """
+    move_collector(context, COLLECTOR_NAME, IPV6_PORT, IPV6_TLS_PORT)
+
+
+@then("the syslog oracle receives {count:d} message at its second address over {transport:w}")
+@then("the syslog oracle receives {count:d} messages at its second address over {transport:w}")
+def step_check_second_address_count(context, count, transport):
+    """Counted at the IPv6 listener, and sent from an IPv6 address.
+
+    The address is what says the first was passed over: a listener that took
+    IPv4 as well would have the record from the first address the name has.
+    """
+    step_check_per_transport_count(context, count, f"{transport}_ipv6")
+    step_message_came_from_ipv6_address(context, f"{transport}_ipv6")
+
+
 @then("the message over {transport:w} came from an IPv6 address")
 def step_message_came_from_ipv6_address(context, transport):
     """The record crossed an IPv6 network, which its port alone does not say.
 
-    The syslog-ng collector's IPv6 listeners take an IPv4 sender too, and
-    report it as an IPv4 address mapped into IPv6. The record is kept as the
-    received message, so a step that reads the message reads this one.
+    A collector's IPv6 listener may take an IPv4 sender too. syslog-ng reports
+    that sender by its IPv4 address, and one written as an IPv4 address mapped
+    into IPv6 is turned away here as well. The record is kept as the received
+    message, so a step that reads the message reads this one.
     """
     path = per_transport_log(context, transport)
     baseline = context.lines_before_per_transport.get(transport, 0)
