@@ -19,6 +19,7 @@ static const char* lastNodename = NULL;
 static const char* lastServname = NULL;
 static int lastHintsFamily = 0;
 static int getAddrInfoReturn = 0;
+static int familyWithNoAddress = AF_UNSPEC;
 static int resultFamily = AF_INET;
 static ip4_addr_t resultIp;
 static u8_t resultIp6[16];
@@ -43,6 +44,7 @@ void LwipNetdbFake_Reset(void)
     lastServname = NULL;
     lastHintsFamily = 0;
     getAddrInfoReturn = 0;
+    familyWithNoAddress = AF_UNSPEC;
     resultFamily = AF_INET;
     ip4_addr_set_zero(&resultIp);
     (void) memset(resultIp6, 0, sizeof(resultIp6));
@@ -75,6 +77,11 @@ void LwipNetdbFake_SetResultFamily(int family)
 void LwipNetdbFake_SetReturn(int value)
 {
     getAddrInfoReturn = value;
+}
+
+void LwipNetdbFake_SetFamilyWithNoAddress(int family)
+{
+    familyWithNoAddress = family;
 }
 
 void LwipNetdbFake_SetNumericHostReturn(int value)
@@ -136,6 +143,10 @@ int lwip_getaddrinfo(const char* nodename, const char* servname, const struct ad
     lastHintsFamily = (hints != NULL) ? hints->ai_family : 0;
 
     int result = ((flags & AI_NUMERICHOST) != 0) ? numericHostReturn : getAddrInfoReturn;
+    if ((familyWithNoAddress != AF_UNSPEC) && (lastHintsFamily == familyWithNoAddress))
+    {
+        result = EAI_FAIL;
+    }
     if (result == 0)
     {
         (void) memset(&answerSockaddr, 0, sizeof(answerSockaddr));

@@ -29,6 +29,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * non-zero value is returned with no result, as upstream does. */
     void LwipNetdbFake_SetReturn(int value);
 
+    /* A family the name has no address in: a lookup asking for that family
+     * alone fails, as upstream fails one, and any other answers as before. */
+    void LwipNetdbFake_SetFamilyWithNoAddress(int family);
+
     /* The value a lookup asking for an address as written (AI_NUMERICHOST)
      * returns. Defaults to EAI_NONAME: the host is a name. */
     void LwipNetdbFake_SetNumericHostReturn(int value);
