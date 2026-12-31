@@ -12,7 +12,8 @@
  *    it as written. A name is then asked for only in a family the device has
  *    a preferred global address in; with one in both, or in neither, the
  *    order is Zephyr's.
- *  - The first answer in either family is taken, whole, so a scope an IPv6
+ *  - The answer at the position asked for is taken, among those in either
+ *    family and in the order Zephyr gives them, whole, so a scope an IPv6
  *    answer carries travels with it.
  *  - Answers that hold neither family, and a stack that serves neither, are
  *    reported. Every other failed lookup answers false with no report, and

@@ -52,13 +52,11 @@ static inline int ZephyrResolver_MapTransport(enum SolidSyslogTransport transpor
 static int ZephyrResolver_FamilyToAsk(void);
 static void ZephyrResolver_NoteIpv4Address(struct net_if* iface, void* context);
 static inline bool ZephyrResolver_IsFamilyRefusal(int lookup);
-static bool ZephyrResolver_StoreFirst(
-    const struct zsock_addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-);
+static const struct zsock_addrinfo* ZephyrResolver_HeldAt(const struct zsock_addrinfo* answers, uint8_t position);
 static const struct zsock_addrinfo* ZephyrResolver_FirstHeld(const struct zsock_addrinfo* answers);
 static inline bool ZephyrResolver_IsHeldFamily(int family);
+static size_t ZephyrResolver_CountHeld(const struct zsock_addrinfo* answers);
+static bool ZephyrResolver_Store(const struct zsock_addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result);
 static inline void ZephyrResolver_StoreIpv4(
     const struct zsock_addrinfo* answer,
     uint16_t port,
@@ -93,13 +91,12 @@ static bool ZephyrResolver_Resolve(
 )
 {
     (void) base;
-    (void) position;
     struct zsock_addrinfo* answers = NULL;
     bool resolved = false;
     int lookup = ZephyrResolver_LookUp(transport, host, &answers);
     if (lookup == ZEPHYR_GETADDRINFO_SUCCESS)
     {
-        resolved = ZephyrResolver_StoreFirst(answers, port, result);
+        resolved = ZephyrResolver_Store(ZephyrResolver_HeldAt(answers, position), port, result);
         /* Freed whether or not an answer was stored: it is the kernel heap's. */
         zsock_freeaddrinfo(answers);
     }
@@ -181,32 +178,23 @@ static inline bool ZephyrResolver_IsFamilyRefusal(int lookup)
     return (lookup == DNS_EAI_ADDRFAMILY) || (lookup == DNS_EAI_FAMILY);
 }
 
-/* The first answer the address can hold, in the order Zephyr gives. */
-static bool ZephyrResolver_StoreFirst(
-    const struct zsock_addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
-)
+/* The answer at a position among those the address can hold, in the order
+ * Zephyr gives and wrapping at the end. None where the lookup gave no such
+ * answer. */
+static const struct zsock_addrinfo* ZephyrResolver_HeldAt(const struct zsock_addrinfo* answers, uint8_t position)
 {
-    const struct zsock_addrinfo* answer = ZephyrResolver_FirstHeld(answers);
-    bool stored = (answer != NULL);
-    if (!stored)
+    const struct zsock_addrinfo* found = ZephyrResolver_FirstHeld(answers);
+    size_t heldCount = ZephyrResolver_CountHeld(answers);
+
+    if (heldCount > 0U)
     {
-        ZephyrResolver_Report(
-            SOLIDSYSLOG_SEVERITY_ERROR,
-            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-        );
+        for (size_t step = (size_t) position % heldCount; step > 0U; step--)
+        {
+            found = ZephyrResolver_FirstHeld(found->ai_next);
+        }
     }
-    else if (answer->ai_family == NET_AF_INET)
-    {
-        ZephyrResolver_StoreIpv4(answer, port, result);
-    }
-    else
-    {
-        ZephyrResolver_StoreIpv6(answer, port, result);
-    }
-    return stored;
+
+    return found;
 }
 
 static const struct zsock_addrinfo* ZephyrResolver_FirstHeld(const struct zsock_addrinfo* answers)
@@ -225,6 +213,45 @@ static const struct zsock_addrinfo* ZephyrResolver_FirstHeld(const struct zsock_
 static inline bool ZephyrResolver_IsHeldFamily(int family)
 {
     return (family == NET_AF_INET) || (family == NET_AF_INET6);
+}
+
+static size_t ZephyrResolver_CountHeld(const struct zsock_addrinfo* answers)
+{
+    size_t count = 0U;
+
+    for (const struct zsock_addrinfo* answer = ZephyrResolver_FirstHeld(answers); answer != NULL;
+         answer = ZephyrResolver_FirstHeld(answer->ai_next))
+    {
+        count++;
+    }
+
+    return count;
+}
+
+/* An answer the address can hold, or none where the lookup gave no such
+ * answer. */
+static bool ZephyrResolver_Store(const struct zsock_addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result)
+{
+    bool stored = (answer != NULL);
+
+    if (!stored)
+    {
+        ZephyrResolver_Report(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+        );
+    }
+    else if (answer->ai_family == NET_AF_INET)
+    {
+        ZephyrResolver_StoreIpv4(answer, port, result);
+    }
+    else
+    {
+        ZephyrResolver_StoreIpv6(answer, port, result);
+    }
+
+    return stored;
 }
 
 static inline void ZephyrResolver_StoreIpv4(

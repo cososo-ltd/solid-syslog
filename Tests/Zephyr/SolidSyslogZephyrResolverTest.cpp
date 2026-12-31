@@ -68,6 +68,12 @@ TEST_GROUP(SolidSyslogZephyrResolver)
         return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, result);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which answer was written resolves for that alone
+    bool ResolveAt(uint8_t position) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, position, result);
+    }
+
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     const struct net_sockaddr_in* Result() const
     {
@@ -270,6 +276,35 @@ TEST(SolidSyslogZephyrResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
     ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
+
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, TheSecondAnswerIsTakenAtPositionOne)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    ResolveAt(1U);
+
+    CHECK_IPV6_STORED(TEST_IPV6);
+}
+
+TEST(SolidSyslogZephyrResolver, APositionPastTheLastAnswerWrapsToTheFirst)
+{
+    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    ResolveAt(2U);
+
+    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+}
+
+TEST(SolidSyslogZephyrResolver, AHostWithOneAddressGivesItAtEveryPosition)
+{
+    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
+
+    ResolveAt(1U);
 
     CHECK_IPV6_STORED(TEST_IPV6);
 }
