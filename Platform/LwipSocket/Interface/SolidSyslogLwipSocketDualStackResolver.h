@@ -13,6 +13,10 @@
  *    device has an address in, an IPv6 link-local address or a loopback
  *    address not counting. With an address in both, or in neither, the stack
  *    is asked for either (AF_UNSPEC), and looks the name up as IPv4 first.
+ *  - A name the stack is asked for in either family has two positions. The
+ *    first is the stack's own answer; the second is the name's IPv6 address,
+ *    asked for alone (AF_INET6), and does not resolve where the name has
+ *    none. Every other host has its one address at every position.
  *  - The device's addresses are read under lwIP's core lock. Built with
  *    LWIP_TCPIP_CORE_LOCKING=0 they are not read, and the stack is always
  *    asked for either family.

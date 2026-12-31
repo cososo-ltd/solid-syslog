@@ -79,6 +79,12 @@ TEST_GROUP(SolidSyslogLwipSocketDualStackResolver)
         return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, result);
     }
 
+    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the name was asked for resolves for that alone
+    bool ResolveAt(uint8_t position, const char* host = TEST_HOST) const
+    {
+        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, host, TEST_PORT, position, result);
+    }
+
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
     struct sockaddr_in Ipv4Result() const
     {
@@ -157,6 +163,44 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyOnADev
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
     CHECK_NAME_ASKED_FOR_IN(AF_UNSPEC);
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, TheSecondAddressOfANameIsAskedForAsIpv6)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    ResolveAt(1U);
+
+    CHECK_NAME_ASKED_FOR_IN(AF_INET6);
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ThePositionPastTheSecondAddressIsTheFirstAgain)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
+
+    ResolveAt(2U);
+
+    CHECK_NAME_ASKED_FOR_IN(AF_UNSPEC);
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, ADeviceWithAnAddressInOneFamilyAsksForItAtEveryPosition)
+{
+    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
+
+    ResolveAt(1U);
+
+    CHECK_NAME_ASKED_FOR_IN(AF_INET);
+}
+
+TEST(SolidSyslogLwipSocketDualStackResolver, AnAddressGivenAsTheHostIsItselfAtEveryPosition)
+{
+    LwipNetdbFake_SetNumericHostReturn(0);
+
+    CHECK_TRUE(ResolveAt(1U, TEST_IPV4));
+
+    LONGS_EQUAL(1U, LwipNetdbFake_GetAddrInfoCallCount());
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, ALinkLocalAddressIsNotAnIpv6AddressToAskFor)
