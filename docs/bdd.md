@@ -69,6 +69,7 @@ fault-finding tips.
 | FreeRTOS (lwIP Raw API) on the NUCLEO-F767ZI | `behave` natively on the development machine, driving the board over its serial port and resetting it through its debug probe (`Bdd/Targets/Boards/NucleoF767zi/Run-NucleoF767ziBdd.ps1 -Target lwip`) | `otelcol-contrib` on the development machine, on UDP and TCP 5514 (`Bdd/otel/config.vxworks64.yaml`) |
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI | The same, with `-Target cmsis` | The same |
 | CMSIS-RTOS2 (lwIP Sockets API) on the NUCLEO-F767ZI, with its store on raw flash | The same, with `-Target cmsis-norflash` | The same |
+| Either lwIP target on the NUCLEO-F767ZI, dual-stack addressing | The same, with `-Target lwip-dualstack` or `-Target cmsis-dualstack`, running `ipv6_collector.feature` alone | `otelcol-contrib` on the development machine, with its IPv6 listeners on every interface (`Bdd/otel/config.yaml`) |
 | FreeRTOS (FreeRTOS-Plus-TCP) on the NUCLEO-F767ZI | The same, with `-Target plustcp` | The same |
 | Zephyr on the NUCLEO-F767ZI | The same, with `-Target zephyr` | `otelcol-contrib` on the development machine, on UDP and TCP 5514 and on the TLS ports (`Bdd/otel/config.yaml`, listening on every interface) |
 | Zephyr on the NUCLEO-F767ZI, with the logger its Kconfig wires | The same, with `-Target zephyr-logger`, and with `-Target zephyr-logger-flash` for the build with its store on a flash partition | The same |
@@ -197,7 +198,7 @@ etc.) without rewriting feature tags.
 | `@mtls` | Needs mutual TLS (client cert + key) |
 | `@buffered` | Needs a buffered wiring (CircularBuffer + service thread) beyond the single-task PassthroughBuffer path - a file-backed block store, a switching sender, a buffer to fill, or a record Service holds through an outage. Every target binary carries a buffered wiring; the one runner that excludes it is `behave-linux-passthrough`, which runs everything else over the passthrough wiring. TLS and mTLS do not carry `@buffered`, because the OTel oracle provides TLS receivers (Windows otelcol-contrib listens on 6514 / 6515 with `client_ca_file` for mTLS). |
 | `@passthrough` | Asserts what only the passthrough wiring does: a record the sender could not take is lost, and the logger's report of it lands once the sender recovers. Run on `behave-linux-passthrough` alone; every other runner excludes it. |
-| `@ipv6` | Needs a target that can reach a destination over IPv6, and a network between it and the oracle that has IPv6. Run on `behave-linux-dualstack`, `behave-freertos-lwip-dualstack`, `behave-cmsis-lwip-dualstack`, `behave-zephyr-dualstack` and `behave-zephyr-ipv6only`, and by the Windows job. `environment.py` skips it wherever `BDD_ADDRESSING` is not `dual-stack`, so a runner's tag filter need not name it; the QEMU runners' filters do, because they select scenarios by transport and would otherwise leave these out. |
+| `@ipv6` | Needs a target that can reach a destination over IPv6, and a network between it and the oracle that has IPv6. Run on `behave-linux-dualstack`, `behave-freertos-lwip-dualstack`, `behave-cmsis-lwip-dualstack`, `behave-zephyr-dualstack` and `behave-zephyr-ipv6only`, by the Windows job, and by the two dual-stack images' runs on the NUCLEO-F767ZI. `environment.py` skips it wherever `BDD_ADDRESSING` is not `dual-stack`, so a runner's tag filter need not name it; the QEMU runners' filters do, because they select scenarios by transport and would otherwise leave these out. |
 | `@dual_stack` | Needs a target that can reach a destination of either family: the scenario moves the device between an IPv4 collector and an IPv6 one, or sends to a name that has an address in each. Carried beside `@ipv6`, and excluded on `behave-zephyr-ipv6only`, whose target has no IPv4. |
 | `@store` | Needs file-backed `SolidSyslogBlockStore` capability in the target (write blocks to disk, replay across restart, threshold callbacks). Carried alongside `@tcp @buffered` on the store-and-forward / capacity / power-cycle / block-lifecycle features. Run on every target - Linux and Windows over `SolidSyslogPosixFile` / `SolidSyslogWindowsFile`, the QEMU targets over `SolidSyslogPlusFatFile` (FreeRTOS-Plus-TCP), `SolidSyslogFatFsFile` (lwIP Raw API), `SolidSyslogLittleFsFile` (CMSIS-RTOS2) and `SolidSyslogZephyrFsFile` (Zephyr), VxWorks 6.4 over `SolidSyslogVxWorks64File`, and the targets on the NUCLEO-F767ZI, on media the harness wipes before each of these scenarios: FreeRTOS (lwIP Raw API) over `SolidSyslogFatFsFile` and FreeRTOS (FreeRTOS-Plus-TCP) over `SolidSyslogPlusFatFile`, both on a MicroSD card, and CMSIS-RTOS2 over `SolidSyslogLittleFsFile` on a W25Q128 flash. The CMSIS-RTOS2 target is also built with its store directly on NOR flash, over `SolidSyslogNorFlashBlockDevice` and no file class: on the NUCLEO-F767ZI's W25Q128, and under QEMU on [a part the target simulates](#the-raw-flash-store-under-qemu). The Zephyr target keeps its store directly on NOR flash too, in the one image, over the same block device and `SolidSyslogZephyrNorFlash`: under QEMU on the flash Zephyr's semihosting driver keeps. |
 | `@host_store` | Needs the target's store on the host's filesystem, where a step can spoil the store's path before the target starts, or corrupt a stored record between runs. Run on Linux and Windows; excluded on the QEMU targets, VxWorks 6.4 and the NUCLEO-F767ZI, whose store media the harness cannot reach. |
@@ -261,6 +262,10 @@ On each:
 On the Zephyr image the store's scenarios and its 2,000 messages were run on
 each of its media, and the TLS and mutual-TLS scenarios pass.
 
+The two lwIP targets were also built for IPv4 and IPv6, and on each the
+scenarios that send to a collector at its IPv6 address pass, over UDP, TCP and
+TLS.
+
 On every image but the second CMSIS-RTOS2 one, with the network cable removed
 and replaced, the target reports the link down and up, and a message sent
 afterwards arrives. The second CMSIS-RTOS2 image has the network code of the
@@ -268,9 +273,9 @@ first, and the cable was not pulled on it.
 
 Not run on the board:
 
-- TLS, on any image but the Zephyr one. It is linked in each, and the images
-  built over the board's own code do not have its hardware random number
-  generator wired in.
+- TLS, on any image but the Zephyr one, beyond the one record sent over it to
+  an IPv6 collector. It is linked in each, and the images built over the
+  board's own code do not have its hardware random number generator wired in.
 - Loss of power during a write. The scenarios that stand in for a power cut
   shut the target down cleanly and reset it, and the media stay powered.
 - Flash or card wear over a product's life. The runs are minutes long, on one

@@ -120,6 +120,11 @@ Left unset, the addresses default to ones from the block RFC 5737 reserves for
 documentation, so the image CI uploads reaches nothing. A collector on another
 network is reached through the gateway.
 
+An image built for IPv4 and IPv6 also has a link-local IPv6 address, which its
+interface derives from the hardware address, and reaches a collector on the
+same link at that collector's link-local address. Neither depends on the
+network, so no cache variable sets them.
+
 The PHY negotiates its link and the target follows it. Each change of the link
 is a line on the console:
 
@@ -513,6 +518,10 @@ collector with `Bdd/otel/config.yaml`, which has a listener for each
 certificate the TLS scenarios use, and with `OTELCOL_LISTEN_HOST` set to
 `0.0.0.0` so that they listen on every interface.
 
+The run of an image built for IPv4 and IPv6 starts it with that configuration
+too, for its IPv6 listeners on ports 5516 and 6526, and sets
+`OTELCOL_IPV6_LISTEN_HOST` to `::` so that those listen on every interface.
+
 ## Running the BDD scenarios
 
 With the board attached by USB and cabled to the test network, from Windows
@@ -527,7 +536,7 @@ builds it in, writes it to the board, starts the collector and runs Behave.
 
 | Parameter | Meaning |
 |---|---|
-| `-Target` | Required. `lwip` for the FreeRTOS + lwIP Raw image, `cmsis` for CMSIS-RTOS2 + lwIP Sockets, `cmsis-norflash` for the same with its store on raw flash, `plustcp` for FreeRTOS-Plus-TCP, `zephyr` for Zephyr, `zephyr-logger` and `zephyr-logger-flash` for the Kconfig-wired logger with no store and with its store on raw flash |
+| `-Target` | Required. `lwip` for the FreeRTOS + lwIP Raw image, `cmsis` for CMSIS-RTOS2 + lwIP Sockets, `lwip-dualstack` and `cmsis-dualstack` for those two built for IPv4 and IPv6, `cmsis-norflash` for `cmsis` with its store on raw flash, `plustcp` for FreeRTOS-Plus-TCP, `zephyr` for Zephyr, `zephyr-logger` and `zephyr-logger-flash` for the Kconfig-wired logger with no store and with its store on raw flash |
 | `-Netmask`, `-Gateway` | The other two [network](#network) settings. Each of the four can be left in an environment variable, which the script's help names |
 | `-SerialPort` | The console's port, where it is not to be found by ST's USB vendor id |
 | `-SkipBuild` | Writes the image already built |
@@ -544,6 +553,13 @@ The logger images run what their builds run under QEMU, which their page names,
 less `@collector_unknown`: it names the collector by a name, and the board has
 no DNS server to look it up. The run sets the board's clock, so it runs the
 `@rtc` scenarios and not the `@no_rtc` ones. The script holds the tag filter.
+
+The two images built for IPv4 and IPv6 run `ipv6_collector.feature` and no
+other: a record sent to the collector at its IPv6 address over each transport,
+and a device moved between an IPv4 and an IPv6 collector. The script reads the
+address the board reaches this machine at over IPv6 from the interface that
+holds `-CollectorAddress`. The scenario that reaches a collector at its second
+address is not run, because it names the collector by a name.
 
 Behave drives the target as it does under QEMU, with two differences. The
 console is the ST-LINK's virtual COM port, and a scenario starts the target by
@@ -780,12 +796,19 @@ The images:
 | Image | Lane | Script argument | Store |
 |---|---|---|---|
 | FreeRTOS + lwIP Raw | `build-nucleo-freertos-lwipraw` | `-Target lwip` | FatFs on the MicroSD card |
+| FreeRTOS + lwIP Raw, IPv4 and IPv6 | `build-nucleo-freertos-lwipraw-dualstack` | `-Target lwip-dualstack` | The same |
 | CMSIS-RTOS2 + lwIP Sockets | `build-nucleo-cmsisrtos-lwipsocket` | `-Target cmsis` | LittleFS on the W25Q128 flash |
+| CMSIS-RTOS2 + lwIP Sockets, IPv4 and IPv6 | `build-nucleo-cmsisrtos-lwipsocket-dualstack` | `-Target cmsis-dualstack` | The same |
 | CMSIS-RTOS2 + lwIP Sockets, store on raw flash | `build-nucleo-cmsisrtos-lwipsocket-norflash` | `-Target cmsis-norflash` | The block store directly on the W25Q128 flash |
 | FreeRTOS-Plus-TCP | `build-nucleo-freertos-plustcp` | `-Target plustcp` | FreeRTOS-Plus-FAT on the MicroSD card |
 | Zephyr | `build-nucleo-zephyr` | `-Target zephyr` | FAT on the MicroSD card |
 | Zephyr, Kconfig-wired logger | `build-nucleo-zephyr` | `-Target zephyr-logger` | None |
 | Zephyr, Kconfig-wired logger, store on raw flash | `build-nucleo-zephyr` | `-Target zephyr-logger-flash` | The block store directly on the W25Q128 flash, its key in Zephyr's secure storage on the same part |
+
+The two images built for IPv4 and IPv6 are run through steps 1 to 4 and no
+further, in a release pull request too. Their scenarios are the ones that send
+over IPv6, and the `lwip` and `cmsis` images are the evidence for the rest of
+the list.
 
 The board is cabled to the test network, with a MicroSD card in its breakout
 and the flash breakout wired. Its ST-LINK has
