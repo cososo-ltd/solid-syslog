@@ -199,13 +199,15 @@ static inline void PosixDatagram_EnablePathMtuDiscovery(const struct SolidSyslog
 static size_t PosixDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogPosixDatagram* self = PosixDatagram_SelfFromBase(base);
-    size_t result = SolidSyslogUdpPayload_UnknownPath(self->IsIpv6);
+    /* Zero until connected: with no path there is no limit to report. */
+    size_t result = 0U;
     if (self->Connected)
     {
         int mtu = 0;
         socklen_t optlen = sizeof(mtu);
         int level = self->IsIpv6 ? IPPROTO_IPV6 : IPPROTO_IP;
         int option = self->IsIpv6 ? IPV6_MTU : IP_MTU;
+        result = SolidSyslogUdpPayload_UnknownPath(self->IsIpv6);
         if ((getsockopt(self->Fd, level, option, &mtu, &optlen) == 0) && (mtu > 0))
         {
             result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, self->IsIpv6);

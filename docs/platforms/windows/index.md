@@ -30,12 +30,16 @@ stream rather than replacing it.
 
 Once the socket is connected the datagram asks Winsock for the path MTU and
 reports what is left after the UDP header and the IP header of the
-destination's family. Until a send has given it a socket it reports 480 octets.
-That is the size RFC 5426 section 3.2 calls the safest assumption for IPv4, the
-smaller of the two families' figures, and the conservative answer the
-[Datagram](../../api/structSolidSyslogDatagram.md) contract asks for. Where
-Winsock does not answer for a connected socket it reports 480 octets on an IPv4
-path and 1180 on an IPv6 one, the same section's figure for IPv6.
+destination's family. Where Winsock does not answer for a connected socket it
+reports 480 octets on an IPv4 path and 1180 on an IPv6 one. Those are the sizes
+RFC 5426 section 3.2 calls the safest assumption for each family, and the
+conservative answer the [Datagram](../../api/structSolidSyslogDatagram.md)
+contract asks for.
+
+Until the socket is connected the datagram reports no limit. A send that fails
+before then, because the socket could not be taken or connected, is a failed
+send and nothing more: the record is kept whole and offered again on the next
+servicing pass.
 
 A send that exceeds the path is reported as oversize rather than as a failure, so
 the sender trims the record to the payload just reported - on a UTF-8 codepoint

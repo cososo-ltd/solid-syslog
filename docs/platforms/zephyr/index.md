@@ -498,13 +498,21 @@ config's payload-limit callback. Where you state none it answers the MTU
 Zephyr reports for the socket, less the IPv4 and UDP headers, and
 `SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT` where Zephyr reports none. The datagram
 connects its socket to the destination on the first send so that Zephyr can
-report one, and a connect Zephyr refuses leaves the tunable as the answer
-until a later send connects.
+report one. A connect Zephyr refuses does not stop the send, and is tried
+again on the next.
 
 Over IPv6 it answers the MTU Zephyr reports for the socket, less the IPv6 and
 UDP headers, and 1180 bytes where Zephyr reports none, which is the size RFC
 5426 section 3.2 gives as safe on any IPv6 path. The limit you state is an
 IPv4 payload, and a datagram sending over IPv6 does not read it.
+
+While the socket is not connected Zephyr has no MTU to report, and the
+datagram does not answer the tunable or the 1180 bytes in its place: it
+reports no limit. Unless you have stated one that applies, a send that fails
+then is a failed send and nothing more, and the record is kept whole and
+offered again on the next servicing pass. A send Zephyr refuses for size is
+the exception, so that the record can still be trimmed: for that one the
+datagram answers as it does for a connected socket Zephyr reports no MTU for.
 
 Zephyr reports the MTU of the interface it sends from. With `NET_IPV4_PMTU`,
 or `NET_IPV6_PMTU` for an IPv6 destination, it reports the path MTU it has

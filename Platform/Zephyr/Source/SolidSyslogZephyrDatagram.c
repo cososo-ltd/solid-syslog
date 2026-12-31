@@ -56,6 +56,7 @@ static inline bool ZephyrDatagram_IsRefusedForSize(int sendErrno);
 static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_StatedLimit(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDatagram* self);
+static inline bool ZephyrDatagram_MayFallBack(const struct SolidSyslogZephyrDatagram* self);
 static inline size_t ZephyrDatagram_Ipv6Limit(const struct SolidSyslogZephyrDatagram* self);
 
 void SolidSyslogZephyrDatagram_Initialise(
@@ -78,6 +79,7 @@ void SolidSyslogZephyrDatagram_Initialise(
     self->IsOpen = false;
     self->Connected = false;
     self->IsIpv6 = false;
+    self->LastSendRefusedForSize = false;
 }
 
 static inline struct SolidSyslogZephyrDatagram* ZephyrDatagram_SelfFromBase(struct SolidSyslogDatagram* base)
@@ -152,6 +154,7 @@ static enum SolidSyslogDatagramSendResult ZephyrDatagram_SendTo(
             /* Any other refusal: the result stays FAILED. */
         }
     }
+    self->LastSendRefusedForSize = (result == SOLIDSYSLOG_DATAGRAM_SEND_RESULT_OVERSIZE);
     return result;
 }
 
@@ -204,7 +207,8 @@ static size_t ZephyrDatagram_MaxPayload(struct SolidSyslogDatagram* base)
     return self->IsIpv6 ? ZephyrDatagram_Ipv6Limit(self) : ZephyrDatagram_Ipv4Limit(self);
 }
 
-/* What the config states, else what the stack reports, else the tunable. */
+/* What the config states, else what the stack reports, else the tunable
+ * where a fallback is due, else zero. */
 static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrDatagram* self)
 {
     size_t result = ZephyrDatagram_StatedLimit(self);
@@ -212,7 +216,7 @@ static inline size_t ZephyrDatagram_Ipv4Limit(const struct SolidSyslogZephyrData
     {
         result = ZephyrDatagram_StackLimit(self);
     }
-    if (result == 0U)
+    if ((result == 0U) && ZephyrDatagram_MayFallBack(self))
     {
         result = SolidSyslogUdpPayload_Stated(NULL, NULL);
     }
@@ -250,12 +254,21 @@ static inline size_t ZephyrDatagram_StackLimit(const struct SolidSyslogZephyrDat
     return result;
 }
 
-/* What the stack reports, else the size safe on any IPv6 path. The limit the
- * config states is an IPv4 payload, and is not applied to this family. */
+/* A fallback figure is for a connected socket the stack reports no MTU for,
+ * and for a send the stack refused for size. Short of either, a failed send
+ * says nothing of size, and zero leaves the record whole. */
+static inline bool ZephyrDatagram_MayFallBack(const struct SolidSyslogZephyrDatagram* self)
+{
+    return self->Connected || self->LastSendRefusedForSize;
+}
+
+/* What the stack reports, else the size safe on any IPv6 path where a
+ * fallback is due, else zero. The limit the config states is an IPv4 payload,
+ * and is not applied to this family. */
 static inline size_t ZephyrDatagram_Ipv6Limit(const struct SolidSyslogZephyrDatagram* self)
 {
     size_t result = ZephyrDatagram_StackLimit(self);
-    if (result == 0U)
+    if ((result == 0U) && ZephyrDatagram_MayFallBack(self))
     {
         result = SolidSyslogUdpPayload_UnknownPath(true);
     }
@@ -273,4 +286,5 @@ static void ZephyrDatagram_Close(struct SolidSyslogDatagram* base)
     self->IsOpen = false;
     self->Connected = false;
     self->IsIpv6 = false;
+    self->LastSendRefusedForSize = false;
 }
