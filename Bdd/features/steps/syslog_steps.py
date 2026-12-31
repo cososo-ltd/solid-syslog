@@ -1066,6 +1066,21 @@ def step_client_names_collector_by_ipv4_address(context):
     move_collector(context, collector_address(context, socket.AF_INET), IPV4_PORT, IPV4_TLS_PORT)
 
 
+def otel_collector_name_addresses():
+    """The loopback name's addresses, in the order the target is given them.
+
+    Asked as the Winsock resolver asks: first in the families the machine has
+    a global address in, then in every family where that finds nothing.
+    """
+    for flags in (socket.AI_ADDRCONFIG, 0):
+        try:
+            answers = socket.getaddrinfo(OTEL_COLLECTOR_NAME, None, type=socket.SOCK_STREAM, flags=flags)
+        except socket.gaierror:
+            continue
+        return [answer[4][0] for answer in answers]
+    return []
+
+
 @when("the client names a collector that answers only at its second address")
 def step_client_names_collector_answering_at_second_address(context):
     """A name with an address in each family, at listeners in the second alone.
@@ -1080,10 +1095,12 @@ def step_client_names_collector_answering_at_second_address(context):
     says so where it does not.
     """
     if context.oracle_format == "otel-jsonl":
-        answers = socket.getaddrinfo(OTEL_COLLECTOR_NAME, None, type=socket.SOCK_STREAM)
-        first = answers[0][4][0]
-        assert first == OTEL_COLLECTOR_ADDRESS[socket.AF_INET6], (
-            f"{OTEL_COLLECTOR_NAME} gives {first} first, so the collector answers at its first address"
+        addresses = otel_collector_name_addresses()
+        assert addresses[:1] == [OTEL_COLLECTOR_ADDRESS[socket.AF_INET6]], (
+            f"{OTEL_COLLECTOR_NAME} gives {addresses}, so the collector does not answer at its second address alone"
+        )
+        assert OTEL_COLLECTOR_ADDRESS[socket.AF_INET] in addresses[1:], (
+            f"{OTEL_COLLECTOR_NAME} gives {addresses}, with no second address for the collector to answer at"
         )
         move_collector(context, OTEL_COLLECTOR_NAME, IPV4_PORT, IPV4_TLS_PORT)
     else:
