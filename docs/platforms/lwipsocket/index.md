@@ -183,6 +183,12 @@ defeats that: a record over the stack's real limit is refused again once
 trimmed, and the sender discards it and reports the loss as
 `SOLIDSYSLOG_CAT_SENDER_RECORDS_LOST`.
 
+A send that fails for any other reason is retried trimmed as well where the
+record is above the limit the datagram answers, since a failure does not say
+whether size was its cause. The record is sent short where that second
+attempt succeeds, and kept whole for the next `SolidSyslog_Service` call where
+it does not.
+
 ## When it does not work
 
 Install a handler before you start, and expect several answers rather than
