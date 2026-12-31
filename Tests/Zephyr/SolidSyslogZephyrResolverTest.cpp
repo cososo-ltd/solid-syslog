@@ -397,11 +397,10 @@ TEST(SolidSyslogZephyrResolver, TwoIpv4AddressesAreToldApart)
     ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
     ZephyrSocketFake_AddLookupIpv4Answer(TEST_OTHER_IPV4);
     ResolveFirst();
-    ResolveNext();
 
     ResolveNext();
 
-    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
+    LONGS_EQUAL(net_htonl(TEST_OTHER_IPV4), Result()->sin_addr.s_addr);
 }
 
 TEST(SolidSyslogZephyrResolver, TwoIpv6AddressesAreToldApart)
@@ -409,11 +408,10 @@ TEST(SolidSyslogZephyrResolver, TwoIpv6AddressesAreToldApart)
     ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
     ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
     ResolveFirst();
-    ResolveNext();
 
     ResolveNext();
 
-    CHECK_IPV6_STORED(TEST_IPV6);
+    CHECK_IPV6_STORED(TEST_OTHER_IPV6);
 }
 
 TEST(SolidSyslogZephyrResolver, OneIpv6AddressInTwoZonesIsToldApart)
@@ -421,11 +419,10 @@ TEST(SolidSyslogZephyrResolver, OneIpv6AddressInTwoZonesIsToldApart)
     ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_SCOPE);
     ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_OTHER_SCOPE);
     ResolveFirst();
-    ResolveNext();
 
     ResolveNext();
 
-    LONGS_EQUAL(TEST_SCOPE, Result6()->sin6_scope_id);
+    LONGS_EQUAL(TEST_OTHER_SCOPE, Result6()->sin6_scope_id);
 }
 
 TEST(SolidSyslogZephyrResolver, TheSameAddressIsTheOneHeldWhereTheHostStillHasIt)

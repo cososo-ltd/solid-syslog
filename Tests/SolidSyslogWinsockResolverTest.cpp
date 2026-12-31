@@ -36,6 +36,7 @@ static const char* const TEST_SECOND_IPV6_ADDRESS = "2001:db8::2";
 static const char* const TEST_ZONED_IPV6_ADDRESS  = "fe80::1%3";
 static const unsigned    TEST_ZONE                = 3U;
 static const char* const TEST_SAME_IN_OTHER_ZONE  = "fe80::1%4";
+static const unsigned    TEST_OTHER_ZONE          = 4U;
 // clang-format on
 
 // clang-format off
@@ -405,8 +406,7 @@ TEST(SolidSyslogWinsockResolver, TwoIpv4AddressesAreToldApart)
     WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV4_ADDRESS);
     Resolve();
     ResolveNext();
-    ResolveNext();
-    STRCMP_EQUAL(TEST_IPV4_ADDRESS, ResultAsString());
+    STRCMP_EQUAL(TEST_SECOND_IPV4_ADDRESS, ResultAsString());
 }
 
 TEST(SolidSyslogWinsockResolver, TwoIpv6AddressesAreToldApart)
@@ -415,8 +415,7 @@ TEST(SolidSyslogWinsockResolver, TwoIpv6AddressesAreToldApart)
     WinsockFake_AddGetAddrInfoAnswer(TEST_SECOND_IPV6_ADDRESS);
     Resolve();
     ResolveNext();
-    ResolveNext();
-    STRCMP_EQUAL(TEST_IPV6_ADDRESS, ResultAsString());
+    STRCMP_EQUAL(TEST_SECOND_IPV6_ADDRESS, ResultAsString());
 }
 
 TEST(SolidSyslogWinsockResolver, OneIpv6AddressInTwoZonesIsToldApart)
@@ -425,8 +424,7 @@ TEST(SolidSyslogWinsockResolver, OneIpv6AddressInTwoZonesIsToldApart)
     WinsockFake_AddGetAddrInfoAnswer(TEST_SAME_IN_OTHER_ZONE);
     Resolve();
     ResolveNext();
-    ResolveNext();
-    LONGS_EQUAL(TEST_ZONE, Ipv6Result()->sin6_scope_id);
+    LONGS_EQUAL(TEST_OTHER_ZONE, Ipv6Result()->sin6_scope_id);
 }
 
 TEST(SolidSyslogWinsockResolver, TheSameAddressIsTheOneHeldWhereTheHostStillHasIt)
