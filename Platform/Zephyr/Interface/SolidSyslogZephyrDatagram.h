@@ -28,8 +28,8 @@
  *  - While the socket is not connected MaxPayload answers zero in place of
  *    the tunable or SolidSyslogUdpPayload_UnknownPath, so a send that fails
  *    then is not read as oversize. A send the stack refused for size is the
- *    exception: it is answered with that figure, connected or not, so the
- *    record has a size to be trimmed to.
+ *    exception: it is answered as on a connected socket the stack reports no
+ *    MTU for, so the record has a size to be trimmed to.
  *  - Close releases the socket, and Destroy closes one still open. A
  *    datagram opened again takes its socket in the family of the next
  *    destination it is handed. */

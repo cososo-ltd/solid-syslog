@@ -509,8 +509,8 @@ datagram does not answer the tunable or the 1180 bytes in its place: it
 reports no limit. Unless you have stated one that applies, a send that fails
 then is a failed send and nothing more, and the record is kept whole and
 offered again on the next servicing pass. A send Zephyr refuses for size is
-still trimmed, connected or not: for that one the datagram answers the tunable
-or the 1180 bytes.
+the exception, so that the record can still be trimmed: for that one the
+datagram answers as it does for a connected socket Zephyr reports no MTU for.
 
 Zephyr reports the MTU of the interface it sends from. With `NET_IPV4_PMTU`,
 or `NET_IPV6_PMTU` for an IPv6 destination, it reports the path MTU it has
