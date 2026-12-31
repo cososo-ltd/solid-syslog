@@ -124,7 +124,10 @@ first attempt is `IP_FRAG`'s decision rather than the adapter's, or
 `LWIP_IPV6_FRAG`'s over IPv6, which lwIP also defaults on. Only the
 outcome where lwIP reports that the send failed is recoverable: the sender then
 recognises a record that could not have fitted, trims it on a UTF-8 codepoint
-boundary and sends again.
+boundary and sends again. That is so whatever made the send fail: a record
+above that size refused for want of a route or of memory is trimmed too, and
+is sent short where the second attempt succeeds and kept whole for the
+next `SolidSyslog_Service` call where it does not.
 
 - **`IP_FRAG=1`**, lwIP's default: lwIP attempts to fragment the datagram and
   submits the fragments to your interface. Submission is reported as success, so
