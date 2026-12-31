@@ -25,6 +25,11 @@
  *    UDP headers, and SolidSyslogUdpPayload_UnknownPath where the stack
  *    reports none; the limit the config states is an IPv4 payload and is
  *    not applied. Before the first send it answers as for IPv4.
+ *  - While the socket is not connected MaxPayload answers zero in place of
+ *    the tunable or SolidSyslogUdpPayload_UnknownPath, so a send that fails
+ *    then is not read as oversize. A send the stack refused for size is the
+ *    exception: it is answered as on a connected socket the stack reports no
+ *    MTU for, so the record has a size to be trimmed to.
  *  - Close releases the socket, and Destroy closes one still open. A
  *    datagram opened again takes its socket in the family of the next
  *    destination it is handed. */
@@ -44,7 +49,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     {
         /** The payload limit in bytes; NULL, or an answer of zero, leaves the
          *  limit to the stack, and to the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
-         *  tunable where the stack reports none. */
+         *  tunable where the stack reports none for a connected socket. */
         SolidSyslogUdpPayloadLimitFunction GetPayloadLimit;
         void* PayloadLimitContext; /**< Passed back to GetPayloadLimit unchanged; NULL is fine. */
     };

@@ -76,9 +76,10 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  trim a record a send did not carry. Where the stack cannot discover a
      *  path MTU, this is the limit the integrator stated on the
      *  implementation's config, or the SOLIDSYSLOG_UDP_IPV4_PAYLOAD_LIMIT
-     *  tunable; where it can but has not yet, the implementation falls back to
-     *  SolidSyslogUdpPayload_UnknownPath for the destination's address
-     *  family. */
+     *  tunable. Where it can, this is zero until the implementation has a
+     *  path to report, and SolidSyslogUdpPayload_UnknownPath for the
+     *  destination's address family for a path the stack gives no figure
+     *  for. */
     size_t SolidSyslogDatagram_MaxPayload(struct SolidSyslogDatagram * datagram);
 
     /** Release the transport acquired by Open. Idempotent; safe on an unopened

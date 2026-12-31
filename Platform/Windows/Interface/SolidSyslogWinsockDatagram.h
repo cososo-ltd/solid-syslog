@@ -17,10 +17,10 @@
  *  datagram a sender reopens for a new destination takes a new one.
  *
  *  SendTo reports SENT, OVERSIZE (the datagram exceeds the path MTU,
- *  WSAEMSGSIZE), or FAILED. MaxPayload returns the unknown-path payload until
- *  connected - the IPv4 one, the smaller, while no SendTo has yet said which
- *  family the destination is - then tracks the discovered path MTU of the
- *  socket's family.
+ *  WSAEMSGSIZE), or FAILED. MaxPayload returns zero until connected, so a
+ *  send that fails before then is not read as oversize. It then tracks the
+ *  discovered path MTU of the socket's family, and returns the unknown-path
+ *  payload for that family where Winsock reports none.
  *
  *  The caller must invoke WSAStartup before use and WSACleanup on shutdown; the
  *  library does not manage the Winsock lifecycle. */

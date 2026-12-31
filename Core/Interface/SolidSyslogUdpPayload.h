@@ -22,7 +22,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  IPv6 minimum MTU 1280 - 40-byte IPv6 header - 8-byte UDP header
      *  (RFC 8200 section 5). This is the derived figure for that MTU; a Datagram
      *  whose stack reports a path MTU answers SolidSyslogUdpPayload_UnknownPath
-     *  until it has one. */
+     *  for a path the stack gives no figure for. */
     enum
     {
         SOLIDSYSLOG_UDP_IPV6_SAFE_PAYLOAD = 1232
@@ -35,8 +35,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** Largest message to send where the path MTU is not known: the size
      *  RFC 5426 section 3.2 calls the safest assumption for the family, 480 octets
      *  for IPv4 and 1180 for IPv6. A Datagram whose stack reports a path MTU
-     *  answers this from MaxPayload until it has one; one whose stack cannot
-     *  discover it answers SolidSyslogUdpPayload_Stated instead. */
+     *  answers this from MaxPayload for a path the stack gives no figure for;
+     *  one whose stack cannot discover it answers SolidSyslogUdpPayload_Stated
+     *  instead. */
     size_t SolidSyslogUdpPayload_UnknownPath(bool isIpv6);
 
     /** The IPv4 payload limit a Datagram answers where its stack cannot

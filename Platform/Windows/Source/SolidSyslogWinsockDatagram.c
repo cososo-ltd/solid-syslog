@@ -234,7 +234,8 @@ static inline void WinsockDatagram_EnablePathMtuDiscovery(const struct SolidSysl
 static size_t WinsockDatagram_MaxPayload(struct SolidSyslogDatagram* base)
 {
     struct SolidSyslogWinsockDatagram* self = WinsockDatagram_SelfFromBase(base);
-    size_t result = SolidSyslogUdpPayload_UnknownPath(self->IsIpv6);
+    /* Zero until connected: with no path there is no limit to report. */
+    size_t result = 0U;
     if (self->Connected)
     {
         int mtu = 0;
@@ -242,6 +243,7 @@ static size_t WinsockDatagram_MaxPayload(struct SolidSyslogDatagram* base)
         int level = self->IsIpv6 ? IPPROTO_IPV6 : IPPROTO_IP;
         int option = self->IsIpv6 ? IPV6_MTU : IP_MTU;
         int looked = Winsock_getsockopt(self->Fd, level, option, (char*) &mtu, &optlen);
+        result = SolidSyslogUdpPayload_UnknownPath(self->IsIpv6);
         if ((looked != SOCKET_ERROR) && (mtu > 0))
         {
             result = SolidSyslogUdpPayload_FromMtu((size_t) mtu, self->IsIpv6);
