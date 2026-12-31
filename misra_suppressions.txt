@@ -71,7 +71,7 @@ misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDatagram.c:104
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketDualStackDatagram.c:86
 misra-c2012-11.3:Platform/LwipSocket/Source/SolidSyslogLwipSocketTcpStream.c:181
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:89
-misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:328
+misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:387
 misra-c2012-11.3:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:182
 misra-c2012-11.3:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddress.c:21
 misra-c2012-11.3:Platform/PlusTcp/Source/SolidSyslogPlusTcpAddressPrivate.h:28
@@ -145,8 +145,8 @@ misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockDatagram.c:114
 misra-c2012-11.3:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:222
 misra-c2012-11.5:Core/Source/SolidSyslogUdpSender.c:318
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDatagram.c:98
-misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:273
-misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:333
+misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:332
+misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawDnsResolver.c:392
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawResolver.c:100
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:191
 misra-c2012-11.5:Platform/LwipRaw/Source/SolidSyslogLwipRawTcpStream.c:199
@@ -159,7 +159,7 @@ misra-c2012-11.5:Platform/WolfSsl/Source/SolidSyslogWolfSslStream.c:1082
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1010
 misra-c2012-11.5:Core/Source/SolidSyslog.c:1056
 misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrTlsPeerInspection_Callback.c:103
-misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrResolver.c:171
+misra-c2012-11.5:Platform/Zephyr/Source/SolidSyslogZephyrResolver.c:194
 
 # D.003 — Rule 5.7: repeating struct tags (no-typedef-struct convention)
 # See docs/misra-deviations.md#d003
@@ -263,7 +263,7 @@ misra-c2012-5.7:Platform/PlusTcp/Source/SolidSyslogPlusTcpTcpStream.c:45
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixDatagram.c:33
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixFile.c:29
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixHostname.c:14
-misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixResolver.c:34
+misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixResolver.c:35
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixSleep.c:11
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixSysUpTime.c:10
 misra-c2012-5.7:Platform/Posix/Source/SolidSyslogPosixTcpStream.c:53
@@ -277,7 +277,7 @@ misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsClock.c:25
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsFile.c:35
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsHostname.c:23
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWindowsSysUpTime.c:22
-misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWinsockResolver.c:59
+misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWinsockResolver.c:60
 misra-c2012-5.7:Platform/Windows/Source/SolidSyslogWinsockTcpStream.c:113
 
 # D.010 — Rule 20.10: # stringification in SOLIDSYSLOG_STATIC_ASSERT polyfill

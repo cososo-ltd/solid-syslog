@@ -57,6 +57,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * sixteen bytes as they go on the wire. */
     void ZephyrSocketFake_AddLookupIpv4Answer(uint32_t address);
     void ZephyrSocketFake_AddLookupIpv6Answer(const uint8_t* address, uint8_t scope);
+    /* Drops the answers added, for a test whose host answers differently the
+     * next time it is looked up. */
+    void ZephyrSocketFake_ForgetLookupAnswers(void);
 
     /* The value zsock_getaddrinfo returns. Default 0, a successful lookup; any
      * other value is returned with no answer, as Zephyr does. */

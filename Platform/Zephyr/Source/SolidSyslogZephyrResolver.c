@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/net_if.h>
@@ -53,13 +54,36 @@ static inline int ZephyrResolver_MapTransport(enum SolidSyslogTransport transpor
 static int ZephyrResolver_FamilyToAsk(void);
 static void ZephyrResolver_NoteIpv4Address(struct net_if* iface, void* context);
 static inline bool ZephyrResolver_IsFamilyRefusal(int lookup);
-static bool ZephyrResolver_StoreFirst(
+static const struct zsock_addrinfo* ZephyrResolver_Chosen(
     const struct zsock_addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven
 );
 static const struct zsock_addrinfo* ZephyrResolver_FirstHeld(const struct zsock_addrinfo* answers);
 static inline bool ZephyrResolver_IsHeldFamily(int family);
+static const struct zsock_addrinfo* ZephyrResolver_AnswerLastGiven(
+    const struct zsock_addrinfo* answers,
+    const struct SolidSyslogAddress* lastGiven
+);
+static bool ZephyrResolver_IsAddress(const struct zsock_addrinfo* answer, const struct SolidSyslogAddress* address);
+static inline bool ZephyrResolver_IsIpv4Address(
+    const struct zsock_addrinfo* answer,
+    const struct SolidSyslogAddress* address
+);
+static inline bool ZephyrResolver_IsIpv6Address(
+    const struct zsock_addrinfo* answer,
+    const struct SolidSyslogAddress* address
+);
+static const struct zsock_addrinfo* ZephyrResolver_AnswerAfter(
+    const struct zsock_addrinfo* answers,
+    const struct zsock_addrinfo* answer,
+    const struct SolidSyslogAddress* lastGiven
+);
+static const struct zsock_addrinfo* ZephyrResolver_FirstOther(
+    const struct zsock_addrinfo* answers,
+    const struct SolidSyslogAddress* address
+);
+static bool ZephyrResolver_Store(const struct zsock_addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result);
 static inline void ZephyrResolver_StoreIpv4(
     const struct zsock_addrinfo* answer,
     uint16_t port,
@@ -94,13 +118,12 @@ static bool ZephyrResolver_Resolve(
 )
 {
     (void) base;
-    (void) choice;
     struct zsock_addrinfo* answers = NULL;
     bool resolved = false;
     int lookup = ZephyrResolver_LookUp(transport, host, &answers);
     if (lookup == ZEPHYR_GETADDRINFO_SUCCESS)
     {
-        resolved = ZephyrResolver_StoreFirst(answers, port, result);
+        resolved = ZephyrResolver_Store(ZephyrResolver_Chosen(answers, choice, result), port, result);
         /* Freed whether or not an answer was stored: it is the kernel heap's. */
         zsock_freeaddrinfo(answers);
     }
@@ -182,32 +205,34 @@ static inline bool ZephyrResolver_IsFamilyRefusal(int lookup)
     return (lookup == DNS_EAI_ADDRFAMILY) || (lookup == DNS_EAI_FAMILY);
 }
 
-/* The first answer the address can hold, in the order Zephyr gives. */
-static bool ZephyrResolver_StoreFirst(
+/* The answer a choice asks for, among those the address can hold and in the
+ * order Zephyr gives them. None where the lookup gave no such answer. */
+static const struct zsock_addrinfo* ZephyrResolver_Chosen(
     const struct zsock_addrinfo* answers,
-    uint16_t port,
-    struct SolidSyslogAddress* result
+    enum SolidSyslogAddressChoice choice,
+    const struct SolidSyslogAddress* lastGiven
 )
 {
-    const struct zsock_addrinfo* answer = ZephyrResolver_FirstHeld(answers);
-    bool stored = (answer != NULL);
-    if (!stored)
+    const struct zsock_addrinfo* chosen = ZephyrResolver_FirstHeld(answers);
+    const struct zsock_addrinfo* same = NULL;
+    if (choice != SOLIDSYSLOG_ADDRESS_CHOICE_FIRST)
     {
-        ZephyrResolver_Report(
-            SOLIDSYSLOG_SEVERITY_ERROR,
-            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
-            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
-        );
+        same = ZephyrResolver_AnswerLastGiven(answers, lastGiven);
     }
-    else if (answer->ai_family == NET_AF_INET)
+    if (same == NULL)
     {
-        ZephyrResolver_StoreIpv4(answer, port, result);
+        /* The first: it was asked for, or the host no longer has the address
+         * last given. */
+    }
+    else if (choice == SOLIDSYSLOG_ADDRESS_CHOICE_NEXT)
+    {
+        chosen = ZephyrResolver_AnswerAfter(answers, same, lastGiven);
     }
     else
     {
-        ZephyrResolver_StoreIpv6(answer, port, result);
+        chosen = same;
     }
-    return stored;
+    return chosen;
 }
 
 static const struct zsock_addrinfo* ZephyrResolver_FirstHeld(const struct zsock_addrinfo* answers)
@@ -226,6 +251,124 @@ static const struct zsock_addrinfo* ZephyrResolver_FirstHeld(const struct zsock_
 static inline bool ZephyrResolver_IsHeldFamily(int family)
 {
     return (family == NET_AF_INET) || (family == NET_AF_INET6);
+}
+
+static const struct zsock_addrinfo* ZephyrResolver_AnswerLastGiven(
+    const struct zsock_addrinfo* answers,
+    const struct SolidSyslogAddress* lastGiven
+)
+{
+    const struct zsock_addrinfo* found = NULL;
+    for (const struct zsock_addrinfo* answer = ZephyrResolver_FirstHeld(answers); (answer != NULL) && (found == NULL);
+         answer = ZephyrResolver_FirstHeld(answer->ai_next))
+    {
+        if (ZephyrResolver_IsAddress(answer, lastGiven))
+        {
+            found = answer;
+        }
+    }
+    return found;
+}
+
+/* The port aside: it is the caller's, and the same in every answer. */
+static bool ZephyrResolver_IsAddress(const struct zsock_addrinfo* answer, const struct SolidSyslogAddress* address)
+{
+    bool same = (answer->ai_family == (int) SolidSyslogZephyrAddress_AsConstSockaddr(address)->sa_family);
+    if (!same)
+    {
+        /* Another family, or one the address cannot hold. */
+    }
+    else if (answer->ai_family == NET_AF_INET)
+    {
+        same = ZephyrResolver_IsIpv4Address(answer, address);
+    }
+    else
+    {
+        same = ZephyrResolver_IsIpv6Address(answer, address);
+    }
+    return same;
+}
+
+static inline bool ZephyrResolver_IsIpv4Address(
+    const struct zsock_addrinfo* answer,
+    const struct SolidSyslogAddress* address
+)
+{
+    struct net_sockaddr_in given;
+    (void) memcpy(&given, SolidSyslogZephyrAddress_AsConstSockaddrIn6(address), sizeof(given));
+    return net_sin(answer->ai_addr)->sin_addr.s_addr == given.sin_addr.s_addr;
+}
+
+static inline bool ZephyrResolver_IsIpv6Address(
+    const struct zsock_addrinfo* answer,
+    const struct SolidSyslogAddress* address
+)
+{
+    const struct net_sockaddr_in6* answered = net_sin6(answer->ai_addr);
+    const struct net_sockaddr_in6* given = SolidSyslogZephyrAddress_AsConstSockaddrIn6(address);
+    return (memcmp(&answered->sin6_addr, &given->sin6_addr, sizeof(answered->sin6_addr)) == 0) &&
+           (answered->sin6_scope_id == given->sin6_scope_id);
+}
+
+/* The first follows the last. An answer that repeats the address last given
+ * is passed over, and a host with no other address gives that one. */
+static const struct zsock_addrinfo* ZephyrResolver_AnswerAfter(
+    const struct zsock_addrinfo* answers,
+    const struct zsock_addrinfo* answer,
+    const struct SolidSyslogAddress* lastGiven
+)
+{
+    const struct zsock_addrinfo* next = ZephyrResolver_FirstOther(answer->ai_next, lastGiven);
+    if (next == NULL)
+    {
+        next = ZephyrResolver_FirstOther(answers, lastGiven);
+    }
+    if (next == NULL)
+    {
+        next = answer;
+    }
+    return next;
+}
+
+static const struct zsock_addrinfo* ZephyrResolver_FirstOther(
+    const struct zsock_addrinfo* answers,
+    const struct SolidSyslogAddress* address
+)
+{
+    const struct zsock_addrinfo* found = NULL;
+    for (const struct zsock_addrinfo* answer = ZephyrResolver_FirstHeld(answers); (answer != NULL) && (found == NULL);
+         answer = ZephyrResolver_FirstHeld(answer->ai_next))
+    {
+        if (!ZephyrResolver_IsAddress(answer, address))
+        {
+            found = answer;
+        }
+    }
+    return found;
+}
+
+/* An answer the address can hold, or none where the lookup gave no such
+ * answer. */
+static bool ZephyrResolver_Store(const struct zsock_addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result)
+{
+    bool stored = (answer != NULL);
+    if (!stored)
+    {
+        ZephyrResolver_Report(
+            SOLIDSYSLOG_SEVERITY_ERROR,
+            SOLIDSYSLOG_CAT_RESOLVER_RESOLVE_FAILED,
+            SOLIDSYSLOG_RESOLVER_ERROR_ADDRESS_FAMILY_UNSUPPORTED
+        );
+    }
+    else if (answer->ai_family == NET_AF_INET)
+    {
+        ZephyrResolver_StoreIpv4(answer, port, result);
+    }
+    else
+    {
+        ZephyrResolver_StoreIpv6(answer, port, result);
+    }
+    return stored;
 }
 
 static inline void ZephyrResolver_StoreIpv4(
