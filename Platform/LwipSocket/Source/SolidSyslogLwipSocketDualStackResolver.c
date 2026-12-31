@@ -27,6 +27,7 @@
 #include "SolidSyslogNullResolver.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 const struct SolidSyslogErrorSource SolidSyslogLwipSocketDualStackResolverErrorSource = {
@@ -46,17 +47,15 @@ static bool LwipSocketDualStackResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
-static bool LwipSocketDualStackResolver_LookUp(const char* host, uint8_t position, struct addrinfo** answer);
+static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer);
 static inline bool LwipSocketDualStackResolver_GetAddrInfo(
     const char* host,
     const struct addrinfo* hints,
     struct addrinfo** answer
 );
-static int LwipSocketDualStackResolver_FamilyAt(uint8_t position);
-static inline bool LwipSocketDualStackResolver_IsSecondAddress(uint8_t position);
 static int LwipSocketDualStackResolver_FamilyToAsk(void);
 #if LWIP_TCPIP_CORE_LOCKING
 static inline bool LwipSocketDualStackResolver_HasIpv4Address(const struct netif* netif);
@@ -80,17 +79,18 @@ void SolidSyslogLwipSocketDualStackResolver_Cleanup(struct SolidSyslogResolver* 
     *base = *SolidSyslogNullResolver_Get();
 }
 
-// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool LwipSocketDualStackResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) choice;
     /* lwIP's getaddrinfo does not act on ai_socktype, so the transport tells the
      * lookup nothing. The port is applied to the answer instead of being asked
      * for as a service name. */
@@ -101,7 +101,7 @@ static bool LwipSocketDualStackResolver_Resolve(
 
     /* A failed lookup may answer later, and is left to the sender's delivery
      * reporting. */
-    if (LwipSocketDualStackResolver_LookUp(host, position, &answer))
+    if (LwipSocketDualStackResolver_LookUp(host, &answer))
     {
         resolved = LwipSocketDualStackResolver_Store(answer, port, result);
         /* Freed on both paths: the answer comes out of a fixed pool, so a
@@ -116,7 +116,7 @@ static bool LwipSocketDualStackResolver_Resolve(
 
 /* An address is taken as written. A name gets the one answer the stack gives,
  * asked for only in a family the device has an address in. */
-static bool LwipSocketDualStackResolver_LookUp(const char* host, uint8_t position, struct addrinfo** answer)
+static bool LwipSocketDualStackResolver_LookUp(const char* host, struct addrinfo** answer)
 {
     struct addrinfo hints = {0};
     hints.ai_family = AF_UNSPEC;
@@ -126,7 +126,7 @@ static bool LwipSocketDualStackResolver_LookUp(const char* host, uint8_t positio
 
     if (!found)
     {
-        hints.ai_family = LwipSocketDualStackResolver_FamilyAt(position);
+        hints.ai_family = LwipSocketDualStackResolver_FamilyToAsk();
         hints.ai_flags = 0;
         found = LwipSocketDualStackResolver_GetAddrInfo(host, &hints, answer);
     }
@@ -141,29 +141,6 @@ static inline bool LwipSocketDualStackResolver_GetAddrInfo(
 )
 {
     return lwip_getaddrinfo(host, NULL, hints, answer) == GETADDRINFO_SUCCESS;
-}
-
-/* The stack gives a name one answer, and left to its own order the IPv4 one
- * where the name has both. The name's second address is therefore its IPv6
- * one, asked for by itself: asked for as a preference, the stack answers from
- * its cache with the IPv4 address it gave before. A name with no IPv6 address
- * does not resolve there, which the caller takes as the end of the list. */
-static int LwipSocketDualStackResolver_FamilyAt(uint8_t position)
-{
-    int family = LwipSocketDualStackResolver_FamilyToAsk();
-
-    if ((family == AF_UNSPEC) && LwipSocketDualStackResolver_IsSecondAddress(position))
-    {
-        family = AF_INET6;
-    }
-
-    return family;
-}
-
-/* Two addresses at most, so the positions alternate between them. */
-static inline bool LwipSocketDualStackResolver_IsSecondAddress(uint8_t position)
-{
-    return (position % 2U) != 0U;
 }
 
 #if LWIP_TCPIP_CORE_LOCKING

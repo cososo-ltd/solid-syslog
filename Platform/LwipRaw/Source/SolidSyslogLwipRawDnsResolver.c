@@ -22,6 +22,7 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 #include "SolidSyslogTunables.h"
 #include "lwip/dns.h"
@@ -53,7 +54,6 @@ struct LwipRawDnsResolverCall
     const char* Host;
     struct SolidSyslogLwipRawAddress* Destination;
     uint16_t Port;
-    uint8_t Position;
     err_t Err;
     bool Resolved;
 };
@@ -63,16 +63,15 @@ static bool LwipRawDnsResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 
 static inline struct SolidSyslogLwipRawDnsResolver* LwipRawDnsResolver_SelfFromBase(struct SolidSyslogResolver* base);
 static inline struct LwipRawDnsResolverCall* LwipRawDnsResolverCallFromContext(void* context);
 static void LwipRawDnsResolver_DoGetHostByName(void* context);
-static u8_t LwipRawDnsResolver_AddressTypeToAsk(uint8_t position);
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void);
 #if LWIP_IPV4 && LWIP_IPV6
-static inline bool LwipRawDnsResolver_IsSecondAddress(uint8_t position);
 static inline bool LwipRawDnsResolver_HasIpv4Address(const struct netif* netif);
 static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif);
 #endif
@@ -101,17 +100,18 @@ void SolidSyslogLwipRawDnsResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
-// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool LwipRawDnsResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) transport;
+    (void) choice;
     struct SolidSyslogLwipRawDnsResolver* self = LwipRawDnsResolver_SelfFromBase(base);
     struct SolidSyslogLwipRawAddress* destination = SolidSyslogLwipRawAddress_As(result);
     self->Done = false;
@@ -124,7 +124,6 @@ static bool LwipRawDnsResolver_Resolve(
         .Host = host,
         .Destination = destination,
         .Port = port,
-        .Position = position,
         .Err = ERR_OK,
         .Resolved = false,
     };
@@ -192,7 +191,7 @@ static void LwipRawDnsResolver_DoGetHostByName(void* context)
                 &self->ResolvedIp,
                 LwipRawDnsResolver_FoundCallback,
                 self,
-                LwipRawDnsResolver_AddressTypeToAsk(call->Position)
+                LwipRawDnsResolver_AddressTypeToAsk()
             );
         }
     }
@@ -202,13 +201,9 @@ static void LwipRawDnsResolver_DoGetHostByName(void* context)
 
 /* The one family the device has an address in. With an address in both, or in
  * neither, the order is the stack's own, LWIP_DNS_ADDRTYPE_DEFAULT: left
- * alone, IPv4 first. The stack gives a name one answer, so the name's second
- * address is then its IPv6 one, asked for by itself: asked for as a
- * preference, the stack answers from its cache with the address it gave
- * before. A name with no IPv6 address does not resolve there, which the
- * caller takes as the end of the list. Runs under the marshal hop, the
- * interface list being core state. */
-static u8_t LwipRawDnsResolver_AddressTypeToAsk(uint8_t position)
+ * alone, IPv4 first. Runs under the marshal hop, the interface list being core
+ * state. */
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
 {
     bool hasIpv4 = false;
     bool hasIpv6 = false;
@@ -232,22 +227,8 @@ static u8_t LwipRawDnsResolver_AddressTypeToAsk(uint8_t position)
     {
         type = hasIpv4 ? LWIP_DNS_ADDRTYPE_IPV4 : LWIP_DNS_ADDRTYPE_IPV6;
     }
-    else if (LwipRawDnsResolver_IsSecondAddress(position))
-    {
-        type = LWIP_DNS_ADDRTYPE_IPV6;
-    }
-    else
-    {
-        /* The stack's own order. Terminating else per MISRA 15.7. */
-    }
 
     return type;
-}
-
-/* Two addresses at most, so the positions alternate between them. */
-static inline bool LwipRawDnsResolver_IsSecondAddress(uint8_t position)
-{
-    return (position % 2U) != 0U;
 }
 
 static inline bool LwipRawDnsResolver_HasIpv4Address(const struct netif* netif)
@@ -276,10 +257,8 @@ static bool LwipRawDnsResolver_HasIpv6Address(const struct netif* netif)
 #else
 
 /* A stack built for one family has one to ask for. */
-static u8_t LwipRawDnsResolver_AddressTypeToAsk(uint8_t position)
+static u8_t LwipRawDnsResolver_AddressTypeToAsk(void)
 {
-    (void) position;
-
     return LWIP_DNS_ADDRTYPE_DEFAULT;
 }
 

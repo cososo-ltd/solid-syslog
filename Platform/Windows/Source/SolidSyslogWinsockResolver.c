@@ -13,6 +13,7 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 #include "SolidSyslogWinsockAddressPrivate.h"
 #include "SolidSyslogWinsockResolverErrors.h"
@@ -65,7 +66,7 @@ static bool WinsockResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 static inline bool WinsockResolver_NamesAHost(const char* host);
@@ -77,11 +78,13 @@ static bool WinsockResolver_GetAddrInfo(
     struct addrinfo** answers
 );
 static int WinsockResolver_MapTransport(enum SolidSyslogTransport transport);
-static const struct addrinfo* WinsockResolver_HeldAt(const struct addrinfo* answers, uint8_t position);
+static bool WinsockResolver_StoreFirst(
+    const struct addrinfo* answers,
+    uint16_t port,
+    struct SolidSyslogAddress* result
+);
 static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers);
 static inline bool WinsockResolver_IsHeldFamily(int family);
-static size_t WinsockResolver_CountHeld(const struct addrinfo* answers);
-static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result);
 static inline void WinsockResolver_StoreIpv4(
     const struct addrinfo* answer,
     uint16_t port,
@@ -105,24 +108,25 @@ void SolidSyslogWinsockResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
-// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool WinsockResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
+    (void) choice;
 
     struct addrinfo* answers = NULL;
     bool resolved = false;
 
     if (WinsockResolver_NamesAHost(host) && WinsockResolver_LookUp(transport, host, &answers))
     {
-        resolved = WinsockResolver_Store(WinsockResolver_HeldAt(answers, position), port, result);
+        resolved = WinsockResolver_StoreFirst(answers, port, result);
         Winsock_freeaddrinfo(answers);
     }
 
@@ -191,62 +195,10 @@ static int WinsockResolver_MapTransport(enum SolidSyslogTransport transport)
     return socktype;
 }
 
-/* The answer at a position among those the address can hold, in the order
- * the system gives and wrapping at the end. None where the lookup gave no
- * such answer. */
-static const struct addrinfo* WinsockResolver_HeldAt(const struct addrinfo* answers, uint8_t position)
+/* The first answer the address can hold, in the order the system gives. */
+static bool WinsockResolver_StoreFirst(const struct addrinfo* answers, uint16_t port, struct SolidSyslogAddress* result)
 {
-    const struct addrinfo* found = WinsockResolver_FirstHeld(answers);
-    size_t heldCount = WinsockResolver_CountHeld(answers);
-
-    if (heldCount > 0U)
-    {
-        for (size_t step = (size_t) position % heldCount; step > 0U; step--)
-        {
-            found = WinsockResolver_FirstHeld(found->ai_next);
-        }
-    }
-
-    return found;
-}
-
-static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers)
-{
-    const struct addrinfo* found = NULL;
-
-    for (const struct addrinfo* answer = answers; (answer != NULL) && (found == NULL); answer = answer->ai_next)
-    {
-        if (WinsockResolver_IsHeldFamily(answer->ai_family))
-        {
-            found = answer;
-        }
-    }
-
-    return found;
-}
-
-static inline bool WinsockResolver_IsHeldFamily(int family)
-{
-    return (family == AF_INET) || (family == AF_INET6);
-}
-
-static size_t WinsockResolver_CountHeld(const struct addrinfo* answers)
-{
-    size_t count = 0U;
-
-    for (const struct addrinfo* answer = WinsockResolver_FirstHeld(answers); answer != NULL;
-         answer = WinsockResolver_FirstHeld(answer->ai_next))
-    {
-        count++;
-    }
-
-    return count;
-}
-
-/* An answer the address can hold, or none where the lookup gave no such
- * answer. */
-static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, struct SolidSyslogAddress* result)
-{
+    const struct addrinfo* answer = WinsockResolver_FirstHeld(answers);
     bool stored = (answer != NULL);
 
     if (!stored)
@@ -267,6 +219,26 @@ static bool WinsockResolver_Store(const struct addrinfo* answer, uint16_t port, 
     }
 
     return stored;
+}
+
+static const struct addrinfo* WinsockResolver_FirstHeld(const struct addrinfo* answers)
+{
+    const struct addrinfo* found = NULL;
+
+    for (const struct addrinfo* answer = answers; (answer != NULL) && (found == NULL); answer = answer->ai_next)
+    {
+        if (WinsockResolver_IsHeldFamily(answer->ai_family))
+        {
+            found = answer;
+        }
+    }
+
+    return found;
+}
+
+static inline bool WinsockResolver_IsHeldFamily(int family)
+{
+    return (family == AF_INET) || (family == AF_INET6);
 }
 
 static inline void WinsockResolver_StoreIpv4(

@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogEndpoint.h"
 #include "SolidSyslogEndpointHostPrivate.h"
 #include "SolidSyslogError.h"
@@ -34,8 +35,7 @@ enum
     OCTET_COUNTING_SEPARATOR = 1,
     OCTET_COUNTING_NULL_TERMINATOR = 1,
     OCTET_COUNTING_PREFIX_CAPACITY =
-        UINT32_MAX_DECIMAL_DIGITS + OCTET_COUNTING_SEPARATOR + OCTET_COUNTING_NULL_TERMINATOR,
-    FIRST_ADDRESS = 0
+        UINT32_MAX_DECIMAL_DIGITS + OCTET_COUNTING_SEPARATOR + OCTET_COUNTING_NULL_TERMINATOR
 };
 
 static bool StreamSender_Send(struct SolidSyslogSender* base, const void* buffer, size_t size);
@@ -57,6 +57,7 @@ static inline bool StreamSender_Connected(const struct SolidSyslogStreamSender* 
 static bool StreamSender_Connect(struct SolidSyslogStreamSender* self);
 static bool StreamSender_ResolveDestination(struct SolidSyslogStreamSender* self, struct SolidSyslogAddress* addr);
 static inline bool StreamSender_OpenStream(struct SolidSyslogStreamSender* self, const struct SolidSyslogAddress* addr);
+static inline void StreamSender_StayAtThisAddress(struct SolidSyslogStreamSender* self);
 static inline void StreamSender_MoveToNextAddress(struct SolidSyslogStreamSender* self);
 static inline void StreamSender_CloseStream(struct SolidSyslogStreamSender* self);
 static bool StreamSender_TransmitFramed(struct SolidSyslogStreamSender* self, const void* buffer, size_t size);
@@ -87,7 +88,7 @@ void SolidSyslogStreamSender_Initialise(
     self->DeliveryHealthy = true;
     self->LastEndpointVersion = 0;
     self->LastStreamVersion = 0;
-    self->AddressPosition = (uint8_t) FIRST_ADDRESS;
+    self->AddressChoice = SOLIDSYSLOG_ADDRESS_CHOICE_FIRST;
 }
 
 void SolidSyslogStreamSender_Cleanup(struct SolidSyslogSender* base)
@@ -149,7 +150,7 @@ static inline bool StreamSender_ConfigurationMoved(
 
 static inline void StreamSender_StartFromFirstAddress(struct SolidSyslogStreamSender* self)
 {
-    self->AddressPosition = (uint8_t) FIRST_ADDRESS;
+    self->AddressChoice = SOLIDSYSLOG_ADDRESS_CHOICE_FIRST;
 }
 
 static inline bool StreamSender_EnsureConnected(struct SolidSyslogStreamSender* self)
@@ -170,14 +171,13 @@ static bool StreamSender_Connect(struct SolidSyslogStreamSender* self)
     {
         StreamSender_StartFromFirstAddress(self);
     }
-    else if (!StreamSender_OpenStream(self, addr))
+    else if (StreamSender_OpenStream(self, addr))
     {
-        StreamSender_MoveToNextAddress(self);
+        StreamSender_StayAtThisAddress(self);
     }
     else
     {
-        /* Open, and the position stays: a reconnect asks for this address
-         * first. Terminating else per MISRA 15.7. */
+        StreamSender_MoveToNextAddress(self);
     }
 
     return StreamSender_Connected(self);
@@ -198,7 +198,7 @@ static bool StreamSender_ResolveDestination(struct SolidSyslogStreamSender* self
         SOLIDSYSLOG_TRANSPORT_TCP,
         SolidSyslogFormatter_AsFormattedBuffer(hostFormatter),
         endpoint.Port,
-        self->AddressPosition,
+        self->AddressChoice,
         addr
     );
 }
@@ -209,12 +209,16 @@ static inline bool StreamSender_OpenStream(struct SolidSyslogStreamSender* self,
     return StreamSender_Connected(self);
 }
 
-/* One attempt each Send, so it is the next Send that reaches the next address.
- * The resolver wraps the position at the end of its own list, so where this
- * count wraps does not matter. */
+/* A reconnect asks for the address that opened, not for the host's first. */
+static inline void StreamSender_StayAtThisAddress(struct SolidSyslogStreamSender* self)
+{
+    self->AddressChoice = SOLIDSYSLOG_ADDRESS_CHOICE_SAME;
+}
+
+/* One attempt each Send, so it is the next Send that reaches the next address. */
 static inline void StreamSender_MoveToNextAddress(struct SolidSyslogStreamSender* self)
 {
-    self->AddressPosition = (uint8_t) (self->AddressPosition + 1U);
+    self->AddressChoice = SOLIDSYSLOG_ADDRESS_CHOICE_NEXT;
 }
 
 static void StreamSender_Disconnect(struct SolidSyslogSender* base)

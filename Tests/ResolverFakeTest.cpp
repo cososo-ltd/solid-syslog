@@ -17,36 +17,65 @@ TEST_GROUP(ResolverFake)
 
 TEST(ResolverFake, ResolvesWhateverItIsAsked)
 {
-    CHECK_TRUE(
-        SolidSyslogResolver_Resolve(ResolverFake_Get(), SOLIDSYSLOG_TRANSPORT_TCP, "any", 514, 0U, AddressFake_Get())
-    );
+    CHECK_TRUE(SolidSyslogResolver_Resolve(
+        ResolverFake_Get(),
+        SOLIDSYSLOG_TRANSPORT_TCP,
+        "any",
+        514,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        AddressFake_Get()
+    ));
 }
 
 TEST(ResolverFake, CountsResolves)
 {
-    SolidSyslogResolver_Resolve(ResolverFake_Get(), SOLIDSYSLOG_TRANSPORT_TCP, "any", 514, 0U, AddressFake_Get());
+    SolidSyslogResolver_Resolve(
+        ResolverFake_Get(),
+        SOLIDSYSLOG_TRANSPORT_TCP,
+        "any",
+        514,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        AddressFake_Get()
+    );
     LONGS_EQUAL(1, ResolverFake_ResolveCallCount());
 }
 
-TEST(ResolverFake, RemembersThePositionItWasLastAskedFor)
+TEST(ResolverFake, RemembersTheAddressItWasLastAskedFor)
 {
-    SolidSyslogResolver_Resolve(ResolverFake_Get(), SOLIDSYSLOG_TRANSPORT_TCP, "any", 514, 3U, AddressFake_Get());
-    LONGS_EQUAL(3, ResolverFake_LastPosition());
+    SolidSyslogResolver_Resolve(
+        ResolverFake_Get(),
+        SOLIDSYSLOG_TRANSPORT_TCP,
+        "any",
+        514,
+        SOLIDSYSLOG_ADDRESS_CHOICE_NEXT,
+        AddressFake_Get()
+    );
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT, ResolverFake_LastChoice());
 }
 
 TEST(ResolverFake, ResolvesNothingWhileToldToFail)
 {
     ResolverFake_SetFails(true);
-    CHECK_FALSE(
-        SolidSyslogResolver_Resolve(ResolverFake_Get(), SOLIDSYSLOG_TRANSPORT_TCP, "any", 514, 0U, AddressFake_Get())
-    );
+    CHECK_FALSE(SolidSyslogResolver_Resolve(
+        ResolverFake_Get(),
+        SOLIDSYSLOG_TRANSPORT_TCP,
+        "any",
+        514,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        AddressFake_Get()
+    ));
 }
 
 TEST(ResolverFake, ResetStopsItFailing)
 {
     ResolverFake_SetFails(true);
     ResolverFake_Reset();
-    CHECK_TRUE(
-        SolidSyslogResolver_Resolve(ResolverFake_Get(), SOLIDSYSLOG_TRANSPORT_TCP, "any", 514, 0U, AddressFake_Get())
-    );
+    CHECK_TRUE(SolidSyslogResolver_Resolve(
+        ResolverFake_Get(),
+        SOLIDSYSLOG_TRANSPORT_TCP,
+        "any",
+        514,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        AddressFake_Get()
+    ));
 }

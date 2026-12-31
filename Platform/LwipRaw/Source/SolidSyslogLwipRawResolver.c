@@ -15,6 +15,7 @@
 #include "SolidSyslogPrival.h"
 #include "SolidSyslogResolverCategories.h"
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 #include "lwip/ip_addr.h"
 
@@ -38,7 +39,7 @@ static bool LwipRawResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 static void LwipRawResolver_DoParse(void* context);
@@ -57,19 +58,19 @@ void SolidSyslogLwipRawResolver_Cleanup(struct SolidSyslogResolver* base)
     *base = *SolidSyslogNullResolver_Get();
 }
 
-// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 static bool LwipRawResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
     (void) base;
     (void) transport;
-    (void) position;
+    (void) choice;
     struct SolidSyslogLwipRawAddress* self = SolidSyslogLwipRawAddress_As(result);
     struct LwipRawResolverCall call = {.Host = host, .IsAddress = false};
     SolidSyslogLwipRaw_Marshal(LwipRawResolver_DoParse, &call);

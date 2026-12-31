@@ -65,13 +65,7 @@ TEST_GROUP(SolidSyslogZephyrResolver)
 
     bool Resolve(const char* host, uint16_t port, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, result);
-    }
-
-    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of which answer was written resolves for that alone
-    bool ResolveAt(uint8_t position) const
-    {
-        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, TEST_HOST, TEST_PORT, position, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -276,35 +270,6 @@ TEST(SolidSyslogZephyrResolver, TheFirstOfSeveralIpv6AnswersIsTaken)
     ZephyrSocketFake_AddLookupIpv6Answer(TEST_OTHER_IPV6, TEST_NO_SCOPE);
 
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
-
-    CHECK_IPV6_STORED(TEST_IPV6);
-}
-
-TEST(SolidSyslogZephyrResolver, TheSecondAnswerIsTakenAtPositionOne)
-{
-    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
-    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
-
-    ResolveAt(1U);
-
-    CHECK_IPV6_STORED(TEST_IPV6);
-}
-
-TEST(SolidSyslogZephyrResolver, APositionPastTheLastAnswerWrapsToTheFirst)
-{
-    ZephyrSocketFake_AddLookupIpv4Answer(TEST_IPV4_HOST_ORDER);
-    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
-
-    ResolveAt(2U);
-
-    LONGS_EQUAL(net_htonl(TEST_IPV4_HOST_ORDER), Result()->sin_addr.s_addr);
-}
-
-TEST(SolidSyslogZephyrResolver, AHostWithOneAddressGivesItAtEveryPosition)
-{
-    ZephyrSocketFake_AddLookupIpv6Answer(TEST_IPV6, TEST_NO_SCOPE);
-
-    ResolveAt(1U);
 
     CHECK_IPV6_STORED(TEST_IPV6);
 }
@@ -549,7 +514,14 @@ TEST(SolidSyslogZephyrResolverPool, ResolvingAfterDestroyIsASafeNoOp)
     SolidSyslogZephyrResolver_Destroy(stale);
     ZephyrSocketFake_Reset();
 
-    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, 0U, address);
+    bool resolved = SolidSyslogResolver_Resolve(
+        stale,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        TEST_HOST,
+        TEST_PORT,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        address
+    );
 
     CHECK_FALSE(resolved);
     LONGS_EQUAL(0U, ZephyrSocketFake_GetAddrInfoCallCount());

@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "SolidSyslogExternC.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 struct SolidSyslogAddress;
@@ -25,14 +26,16 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** Look @p host up and, on success, write the destination into @p result for
      *  a later Datagram or Stream to read. @p result is caller-owned storage (a
      *  platform SolidSyslogAddress from SolidSyslog{Posix,Winsock,PlusTcp,LwipRaw}
-     *  Address_Create); the resolver only fills it in, and only when it returns
-     *  true. A DNS-backed resolver may block for the lookup; a numeric-literal
-     *  resolver does not. Some resolvers pin a fixed destination and ignore
-     *  @p host and/or @p transport.
+     *  Address_Create); the resolver fills it in only when it returns true. A
+     *  DNS-backed resolver may block for the lookup; a numeric-literal resolver
+     *  does not. Some resolvers pin a fixed destination and ignore @p host
+     *  and/or @p transport.
      *
-     *  @p position chooses among the host's addresses: 0 is the first the
-     *  lookup gives, and a position past the last wraps to the first. A
-     *  resolver with one address to give answers with it at every position.
+     *  @p choice says which of the host's addresses is wanted: the first, or,
+     *  against the address @p result holds from the last Resolve that returned
+     *  true, that one again or the one after it. SolidSyslogAddressChoice.h
+     *  gives each. A resolver with one address to give answers with it
+     *  whatever the choice.
      *
      *  @retval false Not resolved; @p result is left untouched and the caller's
      *                unresolved-host path runs (the send is skipped and retried
@@ -42,7 +45,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         enum SolidSyslogTransport transport,
         const char* host,
         uint16_t port,
-        uint8_t position,
+        enum SolidSyslogAddressChoice choice,
         struct SolidSyslogAddress* result
     );
 

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogExternC.h"
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
@@ -17,7 +18,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     struct SolidSyslogResolver* ResolverFake_Get(void);
     void ResolverFake_Reset(void);
     int ResolverFake_ResolveCallCount(void);
-    uint8_t ResolverFake_LastPosition(void);
+    enum SolidSyslogAddressChoice ResolverFake_LastChoice(void);
     void ResolverFake_SetFails(bool value);
 
 SOLIDSYSLOG_EXTERN_C_END

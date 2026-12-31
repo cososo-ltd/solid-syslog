@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 #include "SolidSyslogExternC.h"
 
@@ -25,12 +26,14 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  Honouring @p transport and @p host is best-effort: a fixed-destination
      *  resolver may ignore either. A lookup that touches the network may block.
      *
-     *  @p position says which of the host's addresses is wanted, counting from
-     *  zero in the order the lookup gives them and wrapping at the end of the
-     *  list, so a host with two addresses gives its first again at position 2.
-     *  A caller that could not open the address it was given asks for the
-     *  next. A resolver with one address to give ignores it. Keep no position
-     *  in the resolver: one resolver may serve several senders. */
+     *  @p choice says which of the host's addresses is wanted. For any but the
+     *  first, @p result holds on entry the address this resolver last wrote
+     *  there, and what is wanted is that one again, or the one after it in the
+     *  order the lookup gives them. The first follows the last, so a host with
+     *  one address gives it whatever the choice. Either gives the host's first
+     *  address where the host no longer has the one held. A resolver with one
+     *  address to give ignores @p choice. Keep nothing in the resolver between
+     *  calls: one resolver may serve several senders. */
     struct SolidSyslogResolver
     {
         bool (*Resolve)(
@@ -38,7 +41,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
             enum SolidSyslogTransport transport,
             const char* host,
             uint16_t port,
-            uint8_t position,
+            enum SolidSyslogAddressChoice choice,
             struct SolidSyslogAddress* result
         );
     };

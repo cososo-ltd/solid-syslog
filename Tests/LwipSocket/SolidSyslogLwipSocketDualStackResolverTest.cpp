@@ -76,13 +76,7 @@ TEST_GROUP(SolidSyslogLwipSocketDualStackResolver)
 
     bool Resolve(const char* host, uint16_t port, enum SolidSyslogTransport transport = SOLIDSYSLOG_TRANSPORT_UDP) const
     {
-        return SolidSyslogResolver_Resolve(resolver, transport, host, port, 0U, result);
-    }
-
-    // NOLINTNEXTLINE(modernize-use-nodiscard) -- a test of how the name was asked for resolves for that alone
-    bool ResolveAt(uint8_t position, const char* host = TEST_HOST) const
-    {
-        return SolidSyslogResolver_Resolve(resolver, SOLIDSYSLOG_TRANSPORT_TCP, host, TEST_PORT, position, result);
+        return SolidSyslogResolver_Resolve(resolver, transport, host, port, SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, result);
     }
 
     // NOLINTNEXTLINE(modernize-use-nodiscard) -- used through accessor syntax in tests
@@ -163,44 +157,6 @@ TEST(SolidSyslogLwipSocketDualStackResolver, ANameIsAskedForInEitherFamilyOnADev
     CHECK_TRUE(Resolve(TEST_HOST, TEST_PORT));
 
     CHECK_NAME_ASKED_FOR_IN(AF_UNSPEC);
-}
-
-TEST(SolidSyslogLwipSocketDualStackResolver, TheSecondAddressOfANameIsAskedForAsIpv6)
-{
-    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
-    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
-
-    ResolveAt(1U);
-
-    CHECK_NAME_ASKED_FOR_IN(AF_INET6);
-}
-
-TEST(SolidSyslogLwipSocketDualStackResolver, ThePositionPastTheSecondAddressIsTheFirstAgain)
-{
-    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
-    LwipNetifFake_AddIpv6Interface(TEST_OWN_IPV6, IP6_ADDR_PREFERRED);
-
-    ResolveAt(2U);
-
-    CHECK_NAME_ASKED_FOR_IN(AF_UNSPEC);
-}
-
-TEST(SolidSyslogLwipSocketDualStackResolver, ADeviceWithAnAddressInOneFamilyAsksForItAtEveryPosition)
-{
-    LwipNetifFake_AddIpv4Interface(TEST_OWN_IPV4);
-
-    ResolveAt(1U);
-
-    CHECK_NAME_ASKED_FOR_IN(AF_INET);
-}
-
-TEST(SolidSyslogLwipSocketDualStackResolver, AnAddressGivenAsTheHostIsItselfAtEveryPosition)
-{
-    LwipNetdbFake_SetNumericHostReturn(0);
-
-    CHECK_TRUE(ResolveAt(1U, TEST_IPV4));
-
-    LONGS_EQUAL(1U, LwipNetdbFake_GetAddrInfoCallCount());
 }
 
 TEST(SolidSyslogLwipSocketDualStackResolver, ALinkLocalAddressIsNotAnIpv6AddressToAskFor)
@@ -515,7 +471,14 @@ TEST(SolidSyslogLwipSocketDualStackResolverPool, ResolvingAfterDestroyIsASafeNoO
     SolidSyslogLwipSocketDualStackResolver_Destroy(stale);
     LwipNetdbFake_Reset();
 
-    bool resolved = SolidSyslogResolver_Resolve(stale, SOLIDSYSLOG_TRANSPORT_UDP, TEST_HOST, TEST_PORT, 0U, address);
+    bool resolved = SolidSyslogResolver_Resolve(
+        stale,
+        SOLIDSYSLOG_TRANSPORT_UDP,
+        TEST_HOST,
+        TEST_PORT,
+        SOLIDSYSLOG_ADDRESS_CHOICE_FIRST,
+        address
+    );
 
     CHECK_FALSE(resolved);
     LONGS_EQUAL(0U, LwipNetdbFake_GetAddrInfoCallCount());

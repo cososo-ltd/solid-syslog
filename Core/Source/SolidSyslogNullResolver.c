@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "SolidSyslogResolverDefinition.h"
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogTransport.h"
 
 struct SolidSyslogAddress;
@@ -17,7 +18,7 @@ static bool NullResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 );
 
@@ -27,7 +28,7 @@ struct SolidSyslogResolver* SolidSyslogNullResolver_Get(void)
     return &instance;
 }
 
-// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and position are positional, distinct semantics
+// NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 /* Resolve returns false ("could not resolve") so callers' existing
  * unresolved-host error path runs naturally. In the pool-exhausted
  * fallback case the matching Sender is already on NullSender, so the
@@ -37,7 +38,7 @@ static bool NullResolver_Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
@@ -46,7 +47,7 @@ static bool NullResolver_Resolve(
     (void) host;
     (void) port;
     (void) result;
-    (void) position;
+    (void) choice;
     return false;
 }
 

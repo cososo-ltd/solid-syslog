@@ -3,10 +3,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "SolidSyslogAddressChoice.h"
 #include "SolidSyslogResolverDefinition.h"
 
 static int resolveCallCount;
-static uint8_t lastPosition;
+static enum SolidSyslogAddressChoice lastChoice;
 static bool fails;
 
 static bool Resolve(
@@ -14,7 +15,7 @@ static bool Resolve(
     enum SolidSyslogTransport transport,
     const char* host,
     uint16_t port,
-    uint8_t position,
+    enum SolidSyslogAddressChoice choice,
     struct SolidSyslogAddress* result
 )
 {
@@ -24,7 +25,7 @@ static bool Resolve(
     (void) port;
     (void) result;
     resolveCallCount++;
-    lastPosition = position;
+    lastChoice = choice;
     return !fails;
 }
 
@@ -37,7 +38,7 @@ struct SolidSyslogResolver* ResolverFake_Get(void)
 void ResolverFake_Reset(void)
 {
     resolveCallCount = 0;
-    lastPosition = 0;
+    lastChoice = SOLIDSYSLOG_ADDRESS_CHOICE_FIRST;
     fails = false;
 }
 
@@ -46,9 +47,9 @@ int ResolverFake_ResolveCallCount(void)
     return resolveCallCount;
 }
 
-uint8_t ResolverFake_LastPosition(void)
+enum SolidSyslogAddressChoice ResolverFake_LastChoice(void)
 {
-    return lastPosition;
+    return lastChoice;
 }
 
 void ResolverFake_SetFails(bool value)

@@ -151,13 +151,8 @@ the resolver changed.
 - **The device's addresses are read under lwIP's core lock.** On a stack built
   with `LWIP_TCPIP_CORE_LOCKING=0` they are not read, and lwIP is always asked
   for either family.
-- **Over TCP and TLS a collector that does not answer at one address is tried
-  at its IPv6 one.** lwIP's lookup answers with one address, so where lwIP was
-  asked for either family the send after a failed connection asks for the
-  name's IPv6 address alone, and the sender stays with the address that
-  answered. A name with no IPv6 address does not resolve then, and the send
-  after that starts again from the first. Over UDP the first address alone is
-  used.
+- **One address is tried, not each in turn.** lwIP's lookup answers with one
+  address.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
   and the scope then travels with the address; an earlier release takes the

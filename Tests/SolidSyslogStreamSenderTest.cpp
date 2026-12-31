@@ -1022,7 +1022,7 @@ TEST(SolidSyslogStreamSenderAddressWalk, TheSendAfterAFailedOpenAsksForTheNextAd
     StreamFake_SetOpenFails(stream, true);
     Send();
     Send();
-    LONGS_EQUAL(1, ResolverFake_LastPosition());
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_NEXT, ResolverFake_LastChoice());
 }
 
 TEST(SolidSyslogStreamSenderAddressWalk, ASenderCreatedInAUsedSlotStartsAtTheFirstAddress)
@@ -1032,7 +1032,7 @@ TEST(SolidSyslogStreamSenderAddressWalk, ASenderCreatedInAUsedSlotStartsAtTheFir
     SolidSyslogStreamSender_Destroy(sender);
     sender = SolidSyslogStreamSender_Create(&config);
     Send();
-    LONGS_EQUAL(0, ResolverFake_LastPosition());
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, ResolverFake_LastChoice());
 }
 
 TEST(SolidSyslogStreamSenderAddressWalk, AFailedResolveGoesBackToTheFirstAddress)
@@ -1043,7 +1043,7 @@ TEST(SolidSyslogStreamSenderAddressWalk, AFailedResolveGoesBackToTheFirstAddress
     Send();
     ResolverFake_SetFails(false);
     Send();
-    LONGS_EQUAL(0, ResolverFake_LastPosition());
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, ResolverFake_LastChoice());
 }
 
 TEST(SolidSyslogStreamSenderAddressWalk, AMovedEndpointGoesBackToTheFirstAddress)
@@ -1052,7 +1052,7 @@ TEST(SolidSyslogStreamSenderAddressWalk, AMovedEndpointGoesBackToTheFirstAddress
     Send();
     endpointVersion++;
     Send();
-    LONGS_EQUAL(0, ResolverFake_LastPosition());
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, ResolverFake_LastChoice());
 }
 
 TEST(SolidSyslogStreamSenderAddressWalk, AMovedStreamVersionGoesBackToTheFirstAddress)
@@ -1061,7 +1061,7 @@ TEST(SolidSyslogStreamSenderAddressWalk, AMovedStreamVersionGoesBackToTheFirstAd
     Send();
     StreamFake_SetVersion(stream, 1);
     Send();
-    LONGS_EQUAL(0, ResolverFake_LastPosition());
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_FIRST, ResolverFake_LastChoice());
 }
 
 TEST(SolidSyslogStreamSenderAddressWalk, AReconnectAsksAgainForTheAddressThatOpened)
@@ -1074,5 +1074,5 @@ TEST(SolidSyslogStreamSenderAddressWalk, AReconnectAsksAgainForTheAddressThatOpe
     Send();
     StreamFake_SetSendFails(stream, false);
     Send();
-    LONGS_EQUAL(1, ResolverFake_LastPosition());
+    LONGS_EQUAL(SOLIDSYSLOG_ADDRESS_CHOICE_SAME, ResolverFake_LastChoice());
 }

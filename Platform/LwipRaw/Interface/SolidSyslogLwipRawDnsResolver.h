@@ -32,11 +32,7 @@
  *  both, a name is asked for only in a family the device has an address in, an
  *  IPv6 link-local address or a loopback address not counting. With an address
  *  in both, or in neither, the order is the stack's LWIP_DNS_ADDRTYPE_DEFAULT:
- *  left at lwIP's default, IPv4 first. A name asked for in that order has two
- *  positions: the first is the stack's own answer, and the second is the
- *  name's IPv6 address, asked for alone (LWIP_DNS_ADDRTYPE_IPV6), which does
- *  not resolve where the name has none. Every other host has its one address
- *  at every position.
+ *  left at lwIP's default, IPv4 first.
  *
  *  An IPv6 literal that names its zone, "fe80::1%en0", carries the interface's
  *  index with it from lwIP 2.2.0. One whose zone names no interface the stack
