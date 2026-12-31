@@ -187,10 +187,10 @@ nothing changes.
 - **Over TCP and TLS a collector that does not answer at one address is tried
   at its address in the other family.** lwIP's lookup answers with one
   address, so where the order was lwIP's own the send after a failed
-  connection asks for the name's address in the other family alone, and the
-  sender stays with the address that answered. A name with no address in the
-  other family is looked up once more as it was the first time, and so is
-  tried at the same address again. Over UDP the first address alone is used.
+  connection asks for the name's address in the other family alone, and a
+  reconnect asks in the family that answered. A name with no address in the
+  other family is looked up once more as it was the first time. Over UDP the
+  first address alone is used.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
   and the scope then travels with the address; an earlier release takes the

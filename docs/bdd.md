@@ -289,8 +289,9 @@ The OTel config (`Bdd/otel/config.yaml`) has the same three IPv6 listeners as th
 one, at the same ports, on the IPv6 loopback address alone, writing
 `received_udp_ipv6.jsonl`, `received_tcp_ipv6.jsonl` and `received_tls_ipv6.jsonl`. Those
 receivers record each sender's address, which the parser gives as the same `SOURCE` field.
-Its other listeners are on `127.0.0.1` alone, and Windows gives `::1` first for `localhost`,
-so there `collector_second_address.feature` sends to that name at the ordinary ports.
+Its other listeners are on `127.0.0.1` alone, so there `collector_second_address.feature`
+sends to `localhost` at the ordinary ports. That relies on Windows giving `::1` first for
+the name, which the step checks before it sends.
 
 `parse_oracle_line` dispatches to the right parser; both produce the same flat field dict
 (`PRIORITY`, `TIMESTAMP`, `HOSTNAME`, `APP_NAME`, `PROCID`, `STRUCTURED_DATA`, ...) so the
