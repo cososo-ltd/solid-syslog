@@ -70,8 +70,8 @@ static bool LwipSocketResolver_Resolve(
     (void) transport;
 
     /* IPv4 only, which is what the sockaddr_in the IPv4 datagram sends to
-     * can carry. The stack narrows its own lookup on this where it is built for
-     * both families; the refusal below does not depend on it doing so. */
+     * can carry. The stack narrows its own lookup on this where it is built
+     * for both families; the refusal below does not depend on it doing so. */
     struct addrinfo hints = {0};
     hints.ai_family = AF_INET;
 

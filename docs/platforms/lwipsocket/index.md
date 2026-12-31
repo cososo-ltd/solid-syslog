@@ -124,8 +124,9 @@ the reason to reach for this pack on a build that can host it.
 A resolve that is not answered from the cache blocks the calling task while lwIP
 asks the network. The adapter adds no deadline of its own: lwIP gives up after
 `DNS_MAX_RETRIES` attempts paced by `DNS_TMR_INTERVAL` and fails the call, so the
-longest wait is the one your `lwipopts.h` describes. Under `NO_SYS=0` the tcpip
-thread runs the timer that enforces it.
+longest wait for a lookup is the one your `lwipopts.h` describes. Under
+`NO_SYS=0` the tcpip thread runs the timer that enforces it. The dual-stack
+resolver can make two lookups in one resolve.
 
 Do not call a resolve from the tcpip thread itself. The call waits for that
 thread to answer, so asking it from inside a callback lwIP invoked deadlocks.
@@ -155,9 +156,9 @@ the resolver changed.
   at its address in the other family.** lwIP's lookup answers with one
   address, so where lwIP was asked for either family the send after a failed
   connection asks for the name's address in the other family alone, and a
-  reconnect asks in the family that answered. A lookup in one family alone
-  that fails is made once more as it was the first time, so that resolve can
-  wait on the stack twice. Over UDP the first address alone is used.
+  reconnect asks in the family that answered. Where either lookup fails the
+  name is looked up once more as it was the first time. Over UDP the first
+  address alone is used.
 - **A link-local collector is named with its zone**, the lwIP interface it is
   reached through, as in `fe80::1%en0`. lwIP reads the zone from release 2.2.0,
   and the scope then travels with the address; an earlier release takes the

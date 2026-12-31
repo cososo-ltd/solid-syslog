@@ -147,7 +147,7 @@ and receive path under load.
 
 The DNS resolver bridges lwIP's asynchronous `dns_gethostbyname` to the
 synchronous resolve contract the same way the TCP stream bridges connect: a
-cache or hostlist hit returns immediately, and a query lwIP sends spins on your
+cache or hostlist hit returns immediately, and anything else spins on your
 thread - never lwIP's - sleeping via your `Sleep` until the answer arrives or
 the deadline passes. It needs `LWIP_DNS=1` and a `Sleep`; without one it falls
 back to the Null resolver.

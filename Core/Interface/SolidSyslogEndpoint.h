@@ -35,10 +35,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     typedef void (*SolidSyslogEndpointFunction)(struct SolidSyslogEndpoint* endpoint, void* context);
 
     /** Returns a monotonic version the user bumps on any change to host or port.
-     *  The sender polls this every Send, and where the version differs from the
-     *  last it acted on drops what it holds and pulls the endpoint again, so it
-     *  must be cheap and pure. The endpoint is pulled for every connection
-     *  attempt as well, whatever the version.
+     *  The sender polls this every Send and reconnects when the version differs
+     *  from the last it acted on, so it must be cheap and pure.
      *  @p context is EndpointContext, passed through unchanged. */
     typedef uint32_t (*SolidSyslogEndpointVersionFunction)(void* context);
 
