@@ -104,7 +104,8 @@ target's ELF.
   network gives a guest. Zephyr takes a second address from that prefix by
   itself, as the network advertises it, so the settings give the interface
   room for three. Where a scenario names the collector by an address,
-  `fec0::2` is the collector over IPv6; the others name it by name.
+  `fec0::2` is the collector over IPv6 and `10.0.2.2` over IPv4; the others
+  name it by name.
 - Zephyr's driver for the LAN9118 does not receive a full-size frame on this
   machine: it reads two bytes more than the stack's buffer holds, discards
   the frame, and receives nothing after it. QEMU's user-mode network sends

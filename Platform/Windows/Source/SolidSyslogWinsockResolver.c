@@ -167,13 +167,14 @@ static inline bool WinsockResolver_NamesAHost(const char* host)
 
 /* A literal is taken as written, by a lookup that is asked for nothing else.
  * A name is first looked up only in the families the device has a global
- * address in, so a device with no IPv4 address is not handed an IPv4 answer it
- * could never send to. A literal is kept from that filter because a loopback
- * address does not count towards it, and a destination given by address is the
- * integrator's choice, not the lookup's. For the same reason the filter
- * refuses every name on a device with no global address at all, so a name it
- * refuses is looked up once more without it: a collector on the device itself
- * is still found by name while the device is off the network. */
+ * address in, so a name with an address in both families is not answered with
+ * one the device could never send to. A literal is kept from that filter
+ * because a loopback address does not count towards it, and a destination
+ * given by address is the integrator's choice, not the lookup's. For the same
+ * reason the filter refuses every name on a device with no global address at
+ * all, so a name it refuses is looked up once more without it: a collector on
+ * the device itself is still found by name while the device is off the
+ * network. */
 static bool WinsockResolver_LookUp(enum SolidSyslogTransport transport, const char* host, struct addrinfo** answers)
 {
     bool found = WinsockResolver_GetAddrInfo(transport, host, AI_NUMERICHOST, answers);

@@ -12,11 +12,11 @@
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
 
-    /** Opaque resolved-destination handle, obtained from the Address_Create of
-     *  the platform pack that fills the network roles. A Resolver writes the
-     *  resolved address into it and a Datagram or Stream later reads it back
-     *  to send. The concrete layout is platform-specific and private to
-     *  that platform's sources. */
+    /** Opaque resolved-destination handle, obtained from the
+     *  SolidSyslog<Pack>Address_Create of the platform pack that fills the
+     *  network roles. A Resolver writes the resolved address into it and a
+     *  Datagram or Stream later reads it back to send. The concrete layout is
+     *  platform-specific and private to that platform's sources. */
     struct SolidSyslogAddress;
 
 SOLIDSYSLOG_EXTERN_C_END
