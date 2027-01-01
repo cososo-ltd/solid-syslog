@@ -34,14 +34,17 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  Report a failed Open once per run, not once per attempt. The sender
          *  retries on every servicing pass while the destination is down, and
          *  its own DELIVERY_FAILED already marks the edge, so a stream that
-         *  reports every attempt floods the handler with one fact. The first
-         *  failure in a run reports, with its detail and native code: that is
-         *  the diagnostic the sender's event does not carry. A repeat with the
-         *  same detail is silent, whatever its native code; a different detail
-         *  is new information and reports; an Open that succeeds re-arms it.
-         *  There is no restored event of the stream's own: the sender's
-         *  DELIVERY_RESTORED is that. Hold the latch per instance, zeroed when
-         *  the instance is created, so a reused pool slot starts armed.
+         *  reports every attempt floods the handler with one fact. A run is
+         *  every failed Open until one succeeds. A detail reports the first
+         *  time it is met in a run, with its native code: that is the
+         *  diagnostic the sender's event does not carry. Met again in the run
+         *  it is silent, whatever its native code and whatever was reported in
+         *  between: the sender tries each of the destination's addresses in
+         *  turn, and two that fail differently would otherwise report on
+         *  every attempt. An Open that succeeds ends the run. There is no
+         *  restored event of the stream's own: the sender's DELIVERY_RESTORED
+         *  is that. Keep the run per instance, empty when the instance is
+         *  created, so a reused pool slot starts a run of its own.
          *
          *  Refuse Open on a stream that is already open. Nothing in the library
          *  does it, so a second Open is a caller's fault rather than a
