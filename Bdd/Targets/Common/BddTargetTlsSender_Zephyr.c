@@ -58,6 +58,7 @@ static struct SolidSyslogAddress* address;
 static struct SolidSyslogSender* sender;
 
 static bool RedrawingStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static void RedrawingStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool RedrawingStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize RedrawingStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void RedrawingStream_Close(struct SolidSyslogStream* base);
@@ -73,6 +74,7 @@ static uint32_t DispatchEndpointVersion(void* context);
 
 static struct SolidSyslogStream redrawingStream = {
     .Open = RedrawingStream_Open,
+    .OpenAbandoned = RedrawingStream_OpenAbandoned,
     .Send = RedrawingStream_Send,
     .Read = RedrawingStream_Read,
     .Close = RedrawingStream_Close,
@@ -239,6 +241,12 @@ static void Register(sec_tag_t tag, enum tls_credential_type type, const char* p
     {
         (void) printf("[tls] credential %d under tag %d not registered: %d\n", (int) type, (int) tag, rc);
     }
+}
+
+static void RedrawingStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    (void) base;
+    SolidSyslogStream_OpenAbandoned(packStream);
 }
 
 static bool RedrawingStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
