@@ -62,6 +62,7 @@ static bool PosixTcpStream_TakeSocketAndConnect(
     struct SolidSyslogPosixTcpStream* self,
     const struct SolidSyslogAddress* addr
 );
+static void PosixTcpStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool PosixTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize PosixTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static SolidSyslogSsize PosixTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -120,6 +121,7 @@ void SolidSyslogPosixTcpStream_Initialise(
     static const struct SolidSyslogPosixTcpStream DefaultPosixTcpStream = {
         .Base =
             {.Open = PosixTcpStream_Open,
+             .OpenAbandoned = PosixTcpStream_OpenAbandoned,
              .Send = PosixTcpStream_Send,
              .Read = PosixTcpStream_Read,
              .Close = PosixTcpStream_Close,
@@ -534,6 +536,12 @@ static bool PosixTcpStream_ReadSocketError(int fd, int* code)
     int lookupErrno = (rc != 0) ? errno : 0;
     *code = (rc == 0) ? err : lookupErrno;
     return rc == 0;
+}
+
+static void PosixTcpStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogPosixTcpStream* self = PosixTcpStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
 }
 
 static bool PosixTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

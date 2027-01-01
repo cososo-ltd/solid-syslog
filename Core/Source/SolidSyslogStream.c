@@ -16,6 +16,11 @@ bool SolidSyslogStream_Open(struct SolidSyslogStream* stream, const struct Solid
     return stream->Open(stream, addr);
 }
 
+void SolidSyslogStream_OpenAbandoned(struct SolidSyslogStream* stream)
+{
+    stream->OpenAbandoned(stream);
+}
+
 bool SolidSyslogStream_Send(struct SolidSyslogStream* stream, const void* buffer, size_t size)
 {
     return stream->Send(stream, buffer, size);

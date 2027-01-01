@@ -591,6 +591,60 @@ TEST(SolidSyslogMbedTlsStream, OpenReportsTheSameHandshakeRejectionAgainAfterASe
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogMbedTlsStream, OpenDoesNotReportTheSameHandshakeRejectionAgainAfterASessionAbandonedAbove)
+{
+    FakeProfile_Value.ServerName = "syslog.example.com";
+    ReCreateHandleWithUpdatedConfig();
+    ArrangePersistentHandshakeError(MBEDTLS_ERR_SSL_BAD_INPUT_DATA);
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+    ArrangePersistentHandshakeError(0);
+    CHECK_TRUE(SolidSyslogStream_Open(handle, addr));
+    SolidSyslogStream_OpenAbandoned(handle);
+    SolidSyslogStream_Close(handle);
+    ArrangePersistentHandshakeError(MBEDTLS_ERR_SSL_BAD_INPUT_DATA);
+
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogMbedTlsStream, OpenTellsTheTransportItsOpenWasAbandonedWhenTheHandshakeFails)
+{
+    FakeProfile_Value.ServerName = "syslog.example.com";
+    ReCreateHandleWithUpdatedConfig();
+    ArrangePersistentHandshakeError(MBEDTLS_ERR_SSL_BAD_INPUT_DATA);
+
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogMbedTlsStream, OpenTellsATransportThatDidNotOpenNothing)
+{
+    StreamFake_SetOpenFails(transport, true);
+
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+
+    LONGS_EQUAL(0, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogMbedTlsStream, ASessionThatOpensAbandonsNothing)
+{
+    FakeProfile_Value.ServerName = "syslog.example.com";
+    ReCreateHandleWithUpdatedConfig();
+
+    CHECK_TRUE(SolidSyslogStream_Open(handle, addr));
+
+    LONGS_EQUAL(0, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogMbedTlsStream, AnOpenAbandonedAboveIsPassedToTheTransport)
+{
+    SolidSyslogStream_OpenAbandoned(handle);
+
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(transport));
+}
+
 TEST(SolidSyslogMbedTlsStream, OpenReportsARepeatedDefaultsFailureOnce)
 {
     MbedTlsFake_SetSslConfigDefaultsReturn(-1);

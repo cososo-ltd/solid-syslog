@@ -126,6 +126,7 @@ static bool WinsockTcpStream_TakeSocketAndConnect(
     struct SolidSyslogWinsockTcpStream* self,
     const struct SolidSyslogAddress* addr
 );
+static void WinsockTcpStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool WinsockTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize WinsockTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static SolidSyslogSsize WinsockTcpStream_Receive(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -187,6 +188,7 @@ void SolidSyslogWinsockTcpStream_Initialise(
     static const struct SolidSyslogWinsockTcpStream DefaultWinsockTcpStream = {
         .Base =
             {.Open = WinsockTcpStream_Open,
+             .OpenAbandoned = WinsockTcpStream_OpenAbandoned,
              .Send = WinsockTcpStream_Send,
              .Read = WinsockTcpStream_Read,
              .Close = WinsockTcpStream_Close,
@@ -605,6 +607,12 @@ static bool WinsockTcpStream_ReadSocketError(SOCKET fd, int* code)
     int lookupLastError = (rc == SOCKET_ERROR) ? WinsockTcpStream_WSAGetLastError() : 0;
     *code = (rc != SOCKET_ERROR) ? err : lookupLastError;
     return rc != SOCKET_ERROR;
+}
+
+static void WinsockTcpStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogWinsockTcpStream* self = WinsockTcpStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
 }
 
 static bool WinsockTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

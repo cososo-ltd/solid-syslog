@@ -69,6 +69,7 @@ struct LwipRawTcpStreamCall
 static uint32_t LwipRawTcpStream_NullConnectTimeoutGetter(void* context);
 
 static bool LwipRawTcpStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static void LwipRawTcpStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool LwipRawTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize LwipRawTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void LwipRawTcpStream_Close(struct SolidSyslogStream* base);
@@ -135,6 +136,7 @@ void SolidSyslogLwipRawTcpStream_Initialise(
     static const struct SolidSyslogLwipRawTcpStream DefaultLwipRawTcpStream = {
         .Base =
             {.Open = LwipRawTcpStream_Open,
+             .OpenAbandoned = LwipRawTcpStream_OpenAbandoned,
              .Send = LwipRawTcpStream_Send,
              .Read = LwipRawTcpStream_Read,
              .Close = LwipRawTcpStream_Close,
@@ -450,6 +452,12 @@ static void LwipRawTcpStream_DoAbort(void* context)
         tcp_abort(self->Pcb);
         self->Pcb = NULL;
     }
+}
+
+static void LwipRawTcpStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogLwipRawTcpStream* self = LwipRawTcpStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
 }
 
 static bool LwipRawTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

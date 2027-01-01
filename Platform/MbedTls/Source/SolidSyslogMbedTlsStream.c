@@ -112,6 +112,7 @@ static inline enum SolidSyslogTlsStreamErrors MbedTlsStream_InitDetail(
 static inline bool MbedTlsStream_IsAllocationFailure(int rc);
 static inline bool MbedTlsStream_IsHandshakeBudgetExhausted(uint32_t totalSleptMs, uint32_t budgetMs);
 static inline uint32_t MbedTlsStream_HandshakePollMs(uint32_t totalSleptMs, uint32_t budgetMs);
+static inline void MbedTlsStream_OpenAbandoned(struct SolidSyslogStream* base);
 static inline bool MbedTlsStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static bool MbedTlsStream_SessionIsStillOpen(struct SolidSyslogStream* base);
 static inline SolidSyslogSsize MbedTlsStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -127,6 +128,7 @@ void SolidSyslogMbedTlsStream_Initialise(
 {
     struct SolidSyslogMbedTlsStream* self = MbedTlsStream_SelfFromBase(base);
     self->Base.Open = MbedTlsStream_Open;
+    self->Base.OpenAbandoned = MbedTlsStream_OpenAbandoned;
     self->Base.Send = MbedTlsStream_Send;
     self->Base.Read = MbedTlsStream_Read;
     self->Base.Close = MbedTlsStream_Close;
@@ -286,7 +288,8 @@ static inline bool MbedTlsStream_Establish(struct SolidSyslogStream* base, const
     MbedTlsStream_PullProfile(self);
     self->RefusedVerdict = 0U;
     self->PinVerdict = SOLIDSYSLOG_TLS_AUTHORISATION_NO_MATCH;
-    bool ok = SolidSyslogStream_Open(self->Config.Transport, addr) && MbedTlsStream_ApplySslConfigDefaults(self);
+    bool transportOpened = SolidSyslogStream_Open(self->Config.Transport, addr);
+    bool ok = transportOpened && MbedTlsStream_ApplySslConfigDefaults(self);
     if (ok)
     {
         MbedTlsStream_ApplyTlsPolicy(self);
@@ -299,6 +302,11 @@ static inline bool MbedTlsStream_Establish(struct SolidSyslogStream* base, const
     {
         MbedTlsStream_InstallTransportCallbacks(self);
         ok = MbedTlsStream_PerformHandshake(self) && MbedTlsStream_PeerPassedVerification(self);
+    }
+    if (transportOpened && !ok)
+    {
+        /* Its Open came to nothing, so the transport's run goes on. */
+        SolidSyslogStream_OpenAbandoned(self->Config.Transport);
     }
     if (!ok)
     {
@@ -915,6 +923,14 @@ static int MbedTlsStream_BioRecv(void* ctx, unsigned char* buf, size_t len)
 /* TLS-level write failure means the session state is unrecoverable - close
  * so the StreamSender reconnect path runs on the next tick. Fail-fast is the
  * contract every TLS stream adapter honours. */
+/* The stream's own run carries on, and so does its transport's. */
+static inline void MbedTlsStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogMbedTlsStream* self = MbedTlsStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
+    SolidSyslogStream_OpenAbandoned(self->Config.Transport);
+}
+
 static inline bool MbedTlsStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
 {
     struct SolidSyslogMbedTlsStream* self = MbedTlsStream_SelfFromBase(base);

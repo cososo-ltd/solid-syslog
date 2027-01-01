@@ -43,6 +43,7 @@ static bool LwipSocketTcpStream_TakeSocketAndConnect(
     struct SolidSyslogLwipSocketTcpStream* self,
     const struct SolidSyslogAddress* addr
 );
+static void LwipSocketTcpStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool LwipSocketTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize LwipSocketTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static SolidSyslogSsize LwipSocketTcpStream_Receive(
@@ -103,6 +104,7 @@ void SolidSyslogLwipSocketTcpStream_Initialise(
 {
     struct SolidSyslogLwipSocketTcpStream* self = LwipSocketTcpStream_SelfFromBase(base);
     self->Base.Open = LwipSocketTcpStream_Open;
+    self->Base.OpenAbandoned = LwipSocketTcpStream_OpenAbandoned;
     self->Base.Send = LwipSocketTcpStream_Send;
     self->Base.Read = LwipSocketTcpStream_Read;
     self->Base.Close = LwipSocketTcpStream_Close;
@@ -322,6 +324,12 @@ static bool LwipSocketTcpStream_Connect(
         /* connected outright - nothing to report */
     }
     return connected;
+}
+
+static void LwipSocketTcpStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogLwipSocketTcpStream* self = LwipSocketTcpStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
 }
 
 static bool LwipSocketTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

@@ -31,6 +31,11 @@ TEST(SolidSyslogNullStream, ReadReturnsZeroForWouldBlock)
     LONGS_EQUAL(0, SolidSyslogStream_Read(stream, buffer, sizeof(buffer)));
 }
 
+TEST(SolidSyslogNullStream, AnOpenAbandonedDoesNotCrash)
+{
+    SolidSyslogStream_OpenAbandoned(stream);
+}
+
 TEST(SolidSyslogNullStream, CloseDoesNotCrash)
 {
     SolidSyslogStream_Close(stream);

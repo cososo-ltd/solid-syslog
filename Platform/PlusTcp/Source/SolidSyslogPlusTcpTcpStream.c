@@ -56,6 +56,7 @@ enum
 static uint32_t PlusTcpTcpStream_NullConnectTimeoutGetter(void* context);
 
 static bool PlusTcpTcpStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static void PlusTcpTcpStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool PlusTcpTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize PlusTcpTcpStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void PlusTcpTcpStream_Close(struct SolidSyslogStream* base);
@@ -112,6 +113,7 @@ void SolidSyslogPlusTcpTcpStream_Initialise(
     static const struct SolidSyslogPlusTcpTcpStream DefaultPlusTcpTcpStream = {
         .Base =
             {.Open = PlusTcpTcpStream_Open,
+             .OpenAbandoned = PlusTcpTcpStream_OpenAbandoned,
              .Send = PlusTcpTcpStream_Send,
              .Read = PlusTcpTcpStream_Read,
              .Close = PlusTcpTcpStream_Close,
@@ -368,6 +370,12 @@ static void PlusTcpTcpStream_SetSendTimeout(Socket_t socket, TickType_t ticks)
 static void PlusTcpTcpStream_SetRecvTimeout(Socket_t socket, TickType_t ticks)
 {
     (void) FreeRTOS_setsockopt(socket, SETSOCKOPT_LEVEL_DEFAULT, FREERTOS_SO_RCVTIMEO, &ticks, sizeof(ticks));
+}
+
+static void PlusTcpTcpStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogPlusTcpTcpStream* self = PlusTcpTcpStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
 }
 
 static bool PlusTcpTcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

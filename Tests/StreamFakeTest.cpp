@@ -41,6 +41,12 @@ TEST(StreamFake, OpenCapturesAddr)
     POINTERS_EQUAL(addr, StreamFake_LastOpenAddr(stream));
 }
 
+TEST(StreamFake, AnOpenAbandonedIsCounted)
+{
+    SolidSyslogStream_OpenAbandoned(stream);
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(stream));
+}
+
 TEST(StreamFake, SendIncrementsCount)
 {
     const char payload[] = "hi";

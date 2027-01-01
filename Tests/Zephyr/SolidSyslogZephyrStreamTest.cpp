@@ -476,6 +476,21 @@ TEST(SolidSyslogZephyrStream, TheSameRefusalIsReportedAgainAfterAConnectionInBet
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogZephyrStream, TheSameRefusalIsNotReportedAgainAfterAConnectionAbandonedAbove)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+    CHECK_FALSE(Open());
+    ZephyrSocketFake_SetConnectResult(0, 0);
+    CHECK_TRUE(Open());
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    ZephyrSocketFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogZephyrStream, CloseWithNothingOpenClosesNoDescriptor)
 {
     SolidSyslogStream_Close(stream);

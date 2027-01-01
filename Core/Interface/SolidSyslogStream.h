@@ -39,6 +39,13 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *                again to retry, or the stream was already open and still is. */
     bool SolidSyslogStream_Open(struct SolidSyslogStream * stream, const struct SolidSyslogAddress* addr);
 
+    /** Tell @p stream that the Open it answered true to came to nothing: what
+     *  it was opened for then failed. It is for a stream carried on another,
+     *  which makes the call on its transport when its own Open fails after the
+     *  transport's succeeded. The transport then reports a failed Open as
+     *  though the abandoned one had not succeeded. */
+    void SolidSyslogStream_OpenAbandoned(struct SolidSyslogStream * stream);
+
     /** All-or-nothing send of @p buffer[0..size), and bounded: a stream either
      *  does not wait, or waits for room to send no longer than a bound its own
      *  header states. A short write, a wait that outlasts that bound, or any

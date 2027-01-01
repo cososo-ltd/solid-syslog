@@ -423,6 +423,17 @@ TEST(SolidSyslogPosixTcpStream, OpenReportsTheSameRefusalAgainAfterAConnectionIn
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogPosixTcpStream, OpenDoesNotReportTheSameRefusalAgainAfterAConnectionAbandonedAbove)
+{
+    openAfterConnectFails(ECONNREFUSED);
+    CHECK_TRUE(SolidSyslogStream_Open(stream, addr));
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    openAgainAfterConnectFails(ECONNREFUSED);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogPosixTcpStream, OpenReportsConnectNotStartedWhenConnectFailsForALocalReason)
 {
     openAfterConnectFails(EINVAL);

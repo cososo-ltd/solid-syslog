@@ -13,6 +13,7 @@ struct StreamFake
 {
     struct SolidSyslogStream Base;
     int OpenCallCount;
+    int OpenAbandonedCallCount;
     const struct SolidSyslogAddress* LastOpenAddr;
     bool OpenFails;
     bool HandshakeRefused;
@@ -205,6 +206,12 @@ static SolidSyslogSsize Read(struct SolidSyslogStream* self, void* buffer, size_
     return fake->ReadReturn;
 }
 
+static void OpenAbandoned(struct SolidSyslogStream* self)
+{
+    struct StreamFake* fake = (struct StreamFake*) self;
+    fake->OpenAbandonedCallCount++;
+}
+
 static uint32_t Version(struct SolidSyslogStream* self)
 {
     struct StreamFake* fake = (struct StreamFake*) self;
@@ -224,6 +231,7 @@ struct SolidSyslogStream* StreamFake_Create(void)
 {
     struct StreamFake* fake = (struct StreamFake*) TestCalloc(sizeof(struct StreamFake));
     fake->Base.Open = Open;
+    fake->Base.OpenAbandoned = OpenAbandoned;
     fake->Base.Send = Send;
     fake->Base.Read = Read;
     fake->Base.Close = Close;
@@ -243,6 +251,11 @@ void StreamFake_Destroy(struct SolidSyslogStream* stream)
 int StreamFake_OpenCallCount(struct SolidSyslogStream* stream)
 {
     return ((struct StreamFake*) stream)->OpenCallCount;
+}
+
+int StreamFake_OpenAbandonedCallCount(struct SolidSyslogStream* stream)
+{
+    return ((struct StreamFake*) stream)->OpenAbandonedCallCount;
 }
 
 const struct SolidSyslogAddress* StreamFake_LastOpenAddr(struct SolidSyslogStream* stream)

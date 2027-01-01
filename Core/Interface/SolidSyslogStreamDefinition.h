@@ -56,6 +56,16 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
          *  SOLIDSYSLOG_BAD_ARGUMENT_SEVERITY, so the fault is seen rather than
          *  papered over. */
         bool (*Open)(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+        /** Called by whatever opened this stream when the Open it answered true
+         *  to came to nothing: what it was opened for then failed. Carry on the
+         *  run that Open ended, as though it had not succeeded, so a detail
+         *  already reported in the run stays reported. A stream carried on
+         *  another makes this call on it when its own Open fails after that
+         *  one opened; otherwise a connect that fails at one of the
+         *  destination's addresses is reported again each time the stream
+         *  above fails at another. Pass the call on to a stream this one is
+         *  carried on. A stream that reports no failed Open does nothing. */
+        void (*OpenAbandoned)(struct SolidSyslogStream* base);
         /** All-or-nothing. Never report a partial write as success - the record
          *  is gone from the caller's hands once you return true. If the whole
          *  buffer cannot go, close internally and return false; the caller

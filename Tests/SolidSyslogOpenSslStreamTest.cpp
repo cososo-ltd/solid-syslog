@@ -1188,6 +1188,62 @@ TEST(SolidSyslogOpenSslStream, OpenReportsTheSameHandshakeRejectionAgainAfterASe
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogOpenSslStream, OpenDoesNotReportTheSameHandshakeRejectionAgainAfterASessionAbandonedAbove)
+{
+    FakeProfile_Value.ServerName = "logs.example";
+    ReCreateStreamWithUpdatedConfig();
+    OpenSslFake_SetConnectFails(true);
+    OpenSslFake_SetGetErrorReturn(SSL_ERROR_SSL);
+    CHECK_FALSE(SolidSyslogStream_Open(stream, addr));
+    OpenSslFake_SetConnectFails(false);
+    CHECK_TRUE(SolidSyslogStream_Open(stream, addr));
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    OpenSslFake_SetConnectFails(true);
+
+    CHECK_FALSE(SolidSyslogStream_Open(stream, addr));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogOpenSslStream, OpenTellsTheTransportItsOpenWasAbandonedWhenTheHandshakeFails)
+{
+    FakeProfile_Value.ServerName = "logs.example";
+    ReCreateStreamWithUpdatedConfig();
+    OpenSslFake_SetConnectFails(true);
+    OpenSslFake_SetGetErrorReturn(SSL_ERROR_SSL);
+
+    CHECK_FALSE(SolidSyslogStream_Open(stream, addr));
+
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogOpenSslStream, OpenTellsATransportThatDidNotOpenNothing)
+{
+    StreamFake_SetOpenFails(transport, true);
+
+    CHECK_FALSE(SolidSyslogStream_Open(stream, addr));
+
+    LONGS_EQUAL(0, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogOpenSslStream, ASessionThatOpensAbandonsNothing)
+{
+    FakeProfile_Value.ServerName = "logs.example";
+    ReCreateStreamWithUpdatedConfig();
+
+    CHECK_TRUE(SolidSyslogStream_Open(stream, addr));
+
+    LONGS_EQUAL(0, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogOpenSslStream, AnOpenAbandonedAboveIsPassedToTheTransport)
+{
+    SolidSyslogStream_OpenAbandoned(stream);
+
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(transport));
+}
+
 TEST(SolidSyslogOpenSslStream, OpenReportsARepeatedContextFailureOnce)
 {
     OpenSslFake_SetCtxNewFails(true);

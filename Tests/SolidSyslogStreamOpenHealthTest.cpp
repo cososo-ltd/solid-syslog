@@ -131,6 +131,16 @@ TEST(SolidSyslogStreamOpenHealth, ASuccessfulOpenReArmsEveryDetailOfTheRun)
     CALLED_FAKE(ErrorHandlerFake_Handle, 4);
 }
 
+TEST(SolidSyslogStreamOpenHealth, AnOpenAbandonedAboveCarriesTheRunOn)
+{
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
+    SolidSyslogStreamOpenHealth_Opened(&health);
+    SolidSyslogStreamOpenHealth_Abandoned(&health);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogStreamOpenHealth, FirstFailureWithANativeCodeCarriesIt)
 {
     reportFailureWithErrno(TEST_DETAIL, TEST_ERRNO);

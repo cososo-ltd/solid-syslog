@@ -494,6 +494,22 @@ TEST(SolidSyslogLwipRawTcpStream, OpenReportsTheSameRefusalAgainAfterAConnection
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogLwipRawTcpStream, OpenDoesNotReportTheSameRefusalAgainAfterAConnectionAbandonedAbove)
+{
+    ErrorHandlerFake_Install(nullptr);
+    LwipTcpFake_SetConnectCallbackResult(ERR_RST);
+    SolidSyslogStream_Open(stream, address);
+    LwipTcpFake_SetConnectCallbackResult(ERR_OK);
+    CHECK_TRUE(SolidSyslogStream_Open(stream, address));
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    LwipTcpFake_SetConnectCallbackResult(ERR_RST);
+
+    SolidSyslogStream_Open(stream, address);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogLwipRawTcpStream, OpenReportsConnectTimedOutWhenNoAnswerArrivesWithinTheBudget)
 {
     ErrorHandlerFake_Install(nullptr);
