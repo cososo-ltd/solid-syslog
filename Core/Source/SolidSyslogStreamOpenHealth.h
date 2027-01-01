@@ -27,14 +27,17 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *     does not carry;
      *   - met again in the run it reports nothing, whatever its native code
      *     and whatever was reported in between;
-     *   - Opened, called when an Open succeeds, ends the run.
+     *   - Opened, called when an Open succeeds, ends the run;
+     *   - Abandoned, called when the stream's owner says that Open came to
+     *     nothing, carries on the run Opened ended.
      * One of these serves one detail enum: details are kept by number alone,
      * 0 to 31, and one outside that range reports every time.
      * There is no restored event: the sender's DELIVERY_RESTORED is that.
      */
     struct SolidSyslogStreamOpenHealth
     {
-        uint32_t Reported; /* One bit for each detail reported in the run. */
+        uint32_t Reported;           /* One bit for each detail reported in the run. */
+        uint32_t ReportedBeforeOpen; /* What Opened ended, for Abandoned to give back. */
     };
 
     void SolidSyslogStreamOpenHealth_ReportFailure(
@@ -55,6 +58,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     );
 
     void SolidSyslogStreamOpenHealth_Opened(struct SolidSyslogStreamOpenHealth * self);
+    void SolidSyslogStreamOpenHealth_Abandoned(struct SolidSyslogStreamOpenHealth * self);
 
 SOLIDSYSLOG_EXTERN_C_END
 

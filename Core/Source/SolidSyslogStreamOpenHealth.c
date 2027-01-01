@@ -87,5 +87,11 @@ void SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
 
 void SolidSyslogStreamOpenHealth_Opened(struct SolidSyslogStreamOpenHealth* self)
 {
+    self->ReportedBeforeOpen = self->Reported;
     self->Reported = 0U;
+}
+
+void SolidSyslogStreamOpenHealth_Abandoned(struct SolidSyslogStreamOpenHealth* self)
+{
+    self->Reported = self->ReportedBeforeOpen;
 }
