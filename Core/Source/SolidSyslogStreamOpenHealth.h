@@ -36,7 +36,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      */
     struct SolidSyslogStreamOpenHealth
     {
-        uint32_t Reported;           /* One bit for each detail reported in the run. */
+        uint32_t Reported; /* One bit for each detail reported in the run. */
         uint32_t ReportedBeforeOpen; /* What Opened ended, for Abandoned to give back. */
     };
 

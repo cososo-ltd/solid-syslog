@@ -332,11 +332,10 @@ static inline bool OpenSslStream_Establish(struct SolidSyslogStream* base, const
     self->NameObjection = X509_V_OK;
     self->PinVerdict = SOLIDSYSLOG_TLS_AUTHORISATION_NO_MATCH;
     bool transportOpened = SolidSyslogStream_Open(self->Config.Transport, addr);
-    bool ok = transportOpened && OpenSslStream_InitSslContext(self) &&
-              OpenSslStream_InstallCredentials(self) && OpenSslStream_InitSslSession(self) &&
-              OpenSslStream_AttachTransportBio(self) && OpenSslStream_ConfigureExpectedHostname(self) &&
-              OpenSslStream_PerformHandshake(self) && OpenSslStream_PeerPresentedACertificate(self) &&
-              OpenSslStream_NoNameObjectionIsOutstanding(self);
+    bool ok = transportOpened && OpenSslStream_InitSslContext(self) && OpenSslStream_InstallCredentials(self) &&
+              OpenSslStream_InitSslSession(self) && OpenSslStream_AttachTransportBio(self) &&
+              OpenSslStream_ConfigureExpectedHostname(self) && OpenSslStream_PerformHandshake(self) &&
+              OpenSslStream_PeerPresentedACertificate(self) && OpenSslStream_NoNameObjectionIsOutstanding(self);
     if (transportOpened && !ok)
     {
         /* Its Open came to nothing, so the transport's run goes on. */

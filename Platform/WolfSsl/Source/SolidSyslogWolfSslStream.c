@@ -332,10 +332,9 @@ static inline bool WolfSslStream_Establish(struct SolidSyslogStream* base, const
     self->RefusedChecks = 0U;
     self->PeerPinned = false;
     bool transportOpened = SolidSyslogStream_Open(self->Config.Transport, addr);
-    bool ok = transportOpened && WolfSslStream_BuildContext(self) &&
-              WolfSslStream_InstallCredentials(self) && WolfSslStream_CreateSession(self) &&
-              WolfSslStream_ApplyTlsPolicy(self) && WolfSslStream_ApplyCipherPolicy(self) &&
-              WolfSslStream_ConfigureExpectedPeerName(self);
+    bool ok = transportOpened && WolfSslStream_BuildContext(self) && WolfSslStream_InstallCredentials(self) &&
+              WolfSslStream_CreateSession(self) && WolfSslStream_ApplyTlsPolicy(self) &&
+              WolfSslStream_ApplyCipherPolicy(self) && WolfSslStream_ConfigureExpectedPeerName(self);
     if (ok)
     {
         WolfSslStream_InstallTransportCallbacks(self);
