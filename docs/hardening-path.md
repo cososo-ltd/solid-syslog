@@ -15,8 +15,8 @@ resources say to stop.
 Every code snippet and every figure below comes from a worked integration, published in
 full for this release:
 
-- [solid-syslog-example](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.6.0) - consumed with CMake.
-- [solid-syslog-example-make](https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/0.6.0) - the same integration, consumed with Make.
+- [solid-syslog-example](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.7.0) - consumed with CMake.
+- [solid-syslog-example-make](https://github.com/cososo-ltd/solid-syslog-example-make/tree/release/0.7.0) - the same integration, consumed with Make.
 
 The baseline is constructed to carry the third-party platform code a real-world device
 would already have - an RTOS, a network stack, and cryptography. A device that needs
@@ -43,8 +43,8 @@ repositories carry the exact figures, every stage's run report, the diff that pr
 each, and the reasoning behind it.
 
 Rounded stage by stage, the figures do not sum exactly to the cost of the whole path.
-Measured cumulatively against the same baseline, the path costs about 24.3 KB of flash and
-38.1 KB of RAM, most of the RAM being the second TLS session stage 13 opens. Take a
+Measured cumulatively against the same baseline, the path costs about 24.6 KB of flash and
+38.2 KB of RAM, most of the RAM being the second TLS session stage 13 opens. Take a
 stage's figure as the cost of that step and the example's own measurements as the cost of
 the path.
 
@@ -258,7 +258,7 @@ enough: it drops records silently, and anyone on the path can read them. Stage 8
 the first, stage 13 the second - treat UDP as a stepping stone to whichever your threat
 model needs.
 
-**Cost.** Flash ~4.2k, RAM ~1.7k, nearly all of it stack depth on the logging task.
+**Cost.** Flash ~4.4k, RAM ~1.7k, nearly all of it stack depth on the logging task.
 
 ## Stage 5: Name it and time it
 
@@ -400,7 +400,7 @@ what makes the delivery-failed and delivery-restored events from stage 2 meaning
 **When you need it.** If the device must know that delivery is failing - to raise an
 alarm, to fall back, to start storing. Over UDP it never finds out.
 
-**Cost.** Flash ~900 B, RAM ~210 B.
+**Cost.** Flash ~960 B, RAM ~220 B.
 
 > RFC 6587 is Historic, and the IESG recommends TLS (stage 13) over plain TCP for new
 > deployments. Plain TCP is here for collectors you do not control, and as the step
@@ -642,7 +642,7 @@ host with no site PKI behind it, and a fingerprint provisioned at commissioning 
 none - which is why this path pins first, and adds a CA chain only at stage 19, for sites
 that run one.
 
-**Cost.** Flash ~3.3k. RAM ~28k on the example device - but only ~730 B of that is the
+**Cost.** Flash ~3.4k. RAM ~28k on the example device - but only ~750 B of that is the
 library; the rest is a second concurrent TLS session: the Mbed TLS memory pool grows from
 32 to 53 KiB, and the service task's stack grows for the handshake.
 
@@ -742,7 +742,7 @@ device.
 certificate with an expiry date will be. The alternative is provisioning every device at
 the moment the collector switches.
 
-**Cost.** Flash ~660 B, RAM ~90 B, most of the RAM being the queue. Part of the flash
+**Cost.** Flash ~650 B, RAM ~90 B, most of the RAM being the queue. Part of the flash
 is the example's renewal sequence rather than the library.
 
 ## Stage 15: Protect what is at rest
@@ -772,7 +772,7 @@ and never stores one. See [at-rest cryptography](security/at-rest-cryptography.m
 **When you need it.** If an attacker could reach the medium - removable, unattended, or
 stealable - and stored records must be provably unaltered.
 
-**Cost.** Flash ~435 B, RAM ~25 B. **Upstream:** a crypto primitive, which your TLS
+**Cost.** Flash ~445 B, RAM ~25 B. **Upstream:** a crypto primitive, which your TLS
 library already provides and has already linked if you took stage 13. Reaching for
 at-rest protection *without* TLS is where this stage carries an upstream cost of its
 own.
