@@ -14,6 +14,7 @@
 struct SolidSyslogAddress;
 
 static bool NullStream_Open(struct SolidSyslogStream* base, const struct SolidSyslogAddress* addr);
+static void NullStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool NullStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize NullStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static void NullStream_Close(struct SolidSyslogStream* base);
@@ -23,6 +24,7 @@ struct SolidSyslogStream* SolidSyslogNullStream_Get(void)
 {
     static struct SolidSyslogStream instance = {
         .Open = NullStream_Open,
+        .OpenAbandoned = NullStream_OpenAbandoned,
         .Send = NullStream_Send,
         .Read = NullStream_Read,
         .Close = NullStream_Close,
@@ -36,6 +38,11 @@ static bool NullStream_Open(struct SolidSyslogStream* base, const struct SolidSy
     (void) base;
     (void) addr;
     return true;
+}
+
+static void NullStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    (void) base;
 }
 
 /* Send returns true so the StreamSender treats the message as delivered
