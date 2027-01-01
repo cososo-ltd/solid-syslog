@@ -432,6 +432,21 @@ TEST(SolidSyslogLwipSocketTcpStream, TheSameRefusalIsReportedAgainAfterAConnecti
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogLwipSocketTcpStream, TheSameRefusalIsNotReportedAgainAfterAConnectionAbandonedAbove)
+{
+    LwipSocketsFake_SetConnectResult(-1, ECONNREFUSED);
+    CHECK_FALSE(Open());
+    LwipSocketsFake_SetConnectResult(0, 0);
+    CHECK_TRUE(Open());
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    LwipSocketsFake_SetConnectResult(-1, ECONNREFUSED);
+
+    CHECK_FALSE(Open());
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogLwipSocketTcpStream, ADestinationThatRefusesImmediatelyIsReportedAsRefused)
 {
     LwipSocketsFake_SetConnectResult(-1, ECONNREFUSED);

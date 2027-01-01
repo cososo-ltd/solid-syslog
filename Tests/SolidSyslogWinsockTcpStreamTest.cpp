@@ -376,6 +376,18 @@ TEST(SolidSyslogWinsockTcpStream, OpenReportsTheSameRefusalAgainAfterAConnection
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogWinsockTcpStream, OpenDoesNotReportTheSameRefusalAgainAfterAConnectionAbandonedAbove)
+{
+    openAfterConnectFails(WSAECONNREFUSED);
+    WinsockFake_Reset(); /* the fake's refusal is sticky; the handler is not reset */
+    CHECK_TRUE(SolidSyslogStream_Open(stream, addr));
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    openAgainAfterConnectFails(WSAECONNREFUSED);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogWinsockTcpStream, OpenReportsConnectNotStartedWhenConnectFailsForALocalReason)
 {
     openAfterConnectFails(WSAEINVAL);

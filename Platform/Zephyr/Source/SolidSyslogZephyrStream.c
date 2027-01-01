@@ -117,6 +117,7 @@ static int ZephyrStream_TrySetOption(int fd, int level, int name, int value);
 static bool ZephyrStream_ApplyKeepalive(int fd);
 static bool ZephyrStream_ApplyKeepaliveTimings(int fd);
 static void ZephyrStream_ReportOptionRefused(void);
+static void ZephyrStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static SolidSyslogSsize ZephyrStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
 static SolidSyslogSsize ZephyrStream_Receive(struct SolidSyslogZephyrStream* self, void* buffer, size_t size);
@@ -132,6 +133,7 @@ void SolidSyslogZephyrStream_Initialise(
 {
     struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
     self->Base.Open = ZephyrStream_Open;
+    self->Base.OpenAbandoned = ZephyrStream_OpenAbandoned;
     self->Base.Send = ZephyrStream_Send;
     self->Base.Read = ZephyrStream_Read;
     self->Base.Close = ZephyrStream_Close;
@@ -793,6 +795,13 @@ static void ZephyrStream_ReportOptionRefused(void)
         SOLIDSYSLOG_CAT_STREAM_OPTION_REFUSED,
         SOLIDSYSLOG_TCP_STREAM_ERROR_SOCKET_OPTION_REFUSED
     );
+}
+
+static void ZephyrStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogZephyrStream* self = ZephyrStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->ConnectHealth);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->TlsHealth);
 }
 
 static bool ZephyrStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

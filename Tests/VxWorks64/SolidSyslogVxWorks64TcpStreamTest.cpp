@@ -300,6 +300,18 @@ TEST(SolidSyslogVxWorks64TcpStream, OpenReportsTheSameRefusalAgainAfterAConnecti
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogVxWorks64TcpStream, OpenDoesNotReportTheSameRefusalAgainAfterAConnectionAbandonedAbove)
+{
+    OpenAfterConnectFails(ECONNREFUSED);
+    VxWorks64NetFake_FailConnectWithErrno(0);
+    CHECK_TRUE(SolidSyslogStream_Open(stream, address));
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    OpenAgainAfterConnectFails(ECONNREFUSED);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogVxWorks64TcpStream, OpenReportsTheConnectNotStartedWhenItFailsForALocalReason)
 {
     OpenAfterConnectFails(ENETUNREACH);

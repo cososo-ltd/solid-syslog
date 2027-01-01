@@ -386,6 +386,21 @@ TEST(SolidSyslogZephyrStreamTls, TheSameAbandonedHandshakeIsReportedAgainAfterAS
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogZephyrStreamTls, AHandshakeFailureIsNotReportedAgainAfterASessionAbandonedAbove)
+{
+    ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
+    CHECK_FALSE(CreateAndOpen());
+    ZephyrSocketFake_SetConnectResult(0, 0);
+    CHECK_TRUE(SolidSyslogStream_Open(stream, address));
+    SolidSyslogStream_OpenAbandoned(stream);
+    SolidSyslogStream_Close(stream);
+    ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);
+
+    CHECK_FALSE(SolidSyslogStream_Open(stream, address));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
 TEST(SolidSyslogZephyrStreamTls, AStreamCreatedWhereOneFailedAHandshakeReportsItsOwn)
 {
     ZephyrSocketFake_SetConnectResult(-1, ECONNABORTED);

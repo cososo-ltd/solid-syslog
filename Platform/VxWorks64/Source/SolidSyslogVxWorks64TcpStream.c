@@ -52,6 +52,7 @@ static bool VxWorks64TcpStream_TakeSocketAndConnect(
     struct SolidSyslogVxWorks64TcpStream* self,
     const struct sockaddr_in* sin
 );
+static void VxWorks64TcpStream_OpenAbandoned(struct SolidSyslogStream* base);
 static bool VxWorks64TcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static inline bool VxWorks64TcpStream_FitsTheStack(size_t size);
 static bool VxWorks64TcpStream_PeerIsStillThere(const struct SolidSyslogVxWorks64TcpStream* self);
@@ -98,6 +99,7 @@ void SolidSyslogVxWorks64TcpStream_Initialise(
 {
     struct SolidSyslogVxWorks64TcpStream* self = VxWorks64TcpStream_SelfFromBase(base);
     self->Base.Open = VxWorks64TcpStream_Open;
+    self->Base.OpenAbandoned = VxWorks64TcpStream_OpenAbandoned;
     self->Base.Send = VxWorks64TcpStream_Send;
     self->Base.Read = VxWorks64TcpStream_Read;
     self->Base.Close = VxWorks64TcpStream_Close;
@@ -352,6 +354,12 @@ static void VxWorks64TcpStream_ReportOptionRefused(void)
         SOLIDSYSLOG_CAT_STREAM_OPTION_REFUSED,
         SOLIDSYSLOG_TCP_STREAM_ERROR_SOCKET_OPTION_REFUSED
     );
+}
+
+static void VxWorks64TcpStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogVxWorks64TcpStream* self = VxWorks64TcpStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
 }
 
 static bool VxWorks64TcpStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
