@@ -18,6 +18,16 @@
  * into, so the configure writes them - see Board.cmake. */
 #include "BddTargetBoardAddresses.h"
 
+/* The addresses a target built to reach either family takes over IPv6: the
+ * board's and the oracle's, each as the four 32-bit words of the address in
+ * host order. Both are from 2001:db8::/32, the prefix RFC 3849 reserves for
+ * documentation, and reach nothing. A run names the collector by the
+ * link-local address of the machine it runs on, and the board answers from
+ * the link-local address its interface derives from its hardware address, so
+ * neither depends on the network. */
+#define BDD_TARGET_BOARD_IPV6_WORDS 0x20010DB8UL, 0UL, 0UL, 0x2UL
+#define BDD_TARGET_BOARD_ORACLE_IPV6_WORDS 0x20010DB8UL, 0UL, 0UL, 0x1UL
+
 /* The core clock, which the kernel divides down to its tick: Board_Init brings
  * the part to 216 MHz. */
 #define BDD_TARGET_BOARD_CPU_CLOCK_HZ 216000000

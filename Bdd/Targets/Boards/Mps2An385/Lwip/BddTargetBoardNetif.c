@@ -18,7 +18,6 @@
 #include "smsc9220_eth_drv.h"
 
 #include "lwip/etharp.h"
-#include "lwip/ethip6.h"
 #include "lwip/pbuf.h"
 #include "lwip/stats.h"
 
@@ -86,9 +85,6 @@ err_t BddTargetBoardNetif_Init(struct netif* netif)
     netif->name[0] = BOARD_NETIF_NAME0;
     netif->name[1] = BOARD_NETIF_NAME1;
     netif->output = etharp_output;
-#if LWIP_IPV6
-    netif->output_ip6 = ethip6_output;
-#endif
     netif->linkoutput = BddTargetBoardNetif_LowLevelOutput;
 
     BddTargetBoardNetif_LowLevelInit(netif);

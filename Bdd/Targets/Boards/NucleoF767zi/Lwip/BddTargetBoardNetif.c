@@ -138,6 +138,16 @@ err_t BddTargetBoardNetif_Init(struct netif* netif)
         /* The HAL leaves the management clock divider at its reset value,
          * which at this core clock runs the bus faster than a PHY answers. */
         HAL_ETH_SetMDIOClockRange(&BddTargetBoardNetif_Ethernet);
+        /* An IPv6 neighbour asks for the board's hardware address at a
+         * multicast address, and the MAC drops multicast frames unless told
+         * otherwise. lwIP never names a group to it, so every multicast frame
+         * is passed and lwIP keeps those that are its own. Without this an
+         * IPv6 neighbour reaches the board only once the board has sent to
+         * it. */
+        ETH_MACFilterConfigTypeDef filter = {0};
+        (void) HAL_ETH_GetMACFilterConfig(&BddTargetBoardNetif_Ethernet, &filter);
+        filter.PassAllMulticast = ENABLE;
+        (void) HAL_ETH_SetMACFilterConfig(&BddTargetBoardNetif_Ethernet, &filter);
         (void) xTaskCreate(
             BddTargetBoardNetif_Task,
             "ethernet",

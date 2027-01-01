@@ -259,6 +259,16 @@ def prepare_nucleo_f767zi_board():
         return board.board_address_in(cache.read())
 
 
+def nucleo_f767zi_collector_address(family):
+    """The address the board reaches the collector at in one family: over IPv4
+    the one its image was built with, and over IPv6 the one the run names."""
+    board = _import_from_nucleo_f767zi_runner("nucleo_f767zi")
+    if family == socket.AF_INET6:
+        return board.collector_ipv6_address()
+    with open(os.path.join(board.build_directory(), "CMakeCache.txt"), encoding="utf-8") as cache:
+        return board.collector_address_in(cache.read())
+
+
 def wipe_nucleo_f767zi_disk():
     """Removes the filesystem from the board's disk before the next scenario.
     The disk is a card or a flash part and survives the reset that starts each

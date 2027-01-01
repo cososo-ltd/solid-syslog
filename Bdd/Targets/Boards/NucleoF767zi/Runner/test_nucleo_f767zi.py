@@ -492,6 +492,28 @@ class BoardAddressTest(unittest.TestCase):
             nucleo_f767zi.board_address_in("CMAKE_BUILD_TYPE:STRING=Debug\n")
 
 
+class CollectorAddressTest(unittest.TestCase):
+    def test_the_ipv4_address_is_the_one_the_image_was_configured_with(self):
+        cache = "SOLIDSYSLOG_BDD_BOARD_IP:STRING=192.0.2.2\nSOLIDSYSLOG_BDD_BOARD_ORACLE:STRING=192.0.2.1\n"
+
+        self.assertEqual("192.0.2.1", nucleo_f767zi.collector_address_in(cache))
+
+    def test_a_cache_with_no_collector_address_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "SOLIDSYSLOG_BDD_BOARD_ORACLE"):
+            nucleo_f767zi.collector_address_in("SOLIDSYSLOG_BDD_BOARD_IP:STRING=192.0.2.2\n")
+
+    def test_the_ipv6_address_is_the_one_the_run_names(self):
+        with unittest.mock.patch.dict(os.environ, {"NUCLEO_F767ZI_COLLECTOR_IPV6_ADDRESS": "fe80::1"}):
+            self.assertEqual("fe80::1", nucleo_f767zi.collector_ipv6_address())
+
+    def test_a_run_that_names_no_ipv6_address_is_refused(self):
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop("NUCLEO_F767ZI_COLLECTOR_IPV6_ADDRESS", None)
+
+            with self.assertRaisesRegex(RuntimeError, "NUCLEO_F767ZI_COLLECTOR_IPV6_ADDRESS"):
+                nucleo_f767zi.collector_ipv6_address()
+
+
 class HostnameTest(unittest.TestCase):
     CACHE = "SOLIDSYSLOG_BDD_BOARD_IP:STRING=192.0.2.2\n"
 

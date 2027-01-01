@@ -231,6 +231,14 @@
             }
         },
         {
+            "name": "nucleo-f767zi-lwip-dualstack",
+            "displayName": "FreeRTOS+lwIP cross BDD target with lwIP built for IPv4 and IPv6 (ARM Cortex-M7, NUCLEO-F767ZI)",
+            "inherits": "nucleo-f767zi-lwip",
+            "cacheVariables": {
+                "SOLIDSYSLOG_BDD_ADDRESSING": "DUAL_STACK"
+            }
+        },
+        {
             "name": "nucleo-f767zi-cmsis-lwip",
             "displayName": "CMSIS-RTOS2+lwIP cross BDD target (ARM Cortex-M7, NUCLEO-F767ZI)",
             "inherits": "nucleo-f767zi-lwip",
@@ -238,6 +246,14 @@
                 "SOLIDSYSLOG_BDD_TARGET": "CMSIS_LWIP",
                 "SOLIDSYSLOG_PLATFORMS": "CmsisRtos;LwipSocket;MbedTls;LittleFs;SpiNorFlash;StdAtomic",
                 "SOLIDSYSLOG_USER_TUNABLES_FILE": "${sourceDir}/Bdd/Targets/CmsisLwip/solidsyslog_user_tunables.h"
+            }
+        },
+        {
+            "name": "nucleo-f767zi-cmsis-lwip-dualstack",
+            "displayName": "CMSIS-RTOS2+lwIP cross BDD target wired to reach a collector over IPv4 or IPv6 (ARM Cortex-M7, NUCLEO-F767ZI)",
+            "inherits": "nucleo-f767zi-cmsis-lwip",
+            "cacheVariables": {
+                "SOLIDSYSLOG_BDD_ADDRESSING": "DUAL_STACK"
             }
         },
         {
@@ -295,7 +311,9 @@
         { "name": "cmsis-cross-lwip-dualstack", "configurePreset": "cmsis-cross-lwip-dualstack" },
         { "name": "cmsis-cross-lwip-norflash", "configurePreset": "cmsis-cross-lwip-norflash" },
         { "name": "nucleo-f767zi-lwip", "configurePreset": "nucleo-f767zi-lwip" },
+        { "name": "nucleo-f767zi-lwip-dualstack", "configurePreset": "nucleo-f767zi-lwip-dualstack" },
         { "name": "nucleo-f767zi-cmsis-lwip", "configurePreset": "nucleo-f767zi-cmsis-lwip" },
+        { "name": "nucleo-f767zi-cmsis-lwip-dualstack", "configurePreset": "nucleo-f767zi-cmsis-lwip-dualstack" },
         { "name": "nucleo-f767zi-cmsis-lwip-norflash", "configurePreset": "nucleo-f767zi-cmsis-lwip-norflash" },
         { "name": "nucleo-f767zi-plustcp", "configurePreset": "nucleo-f767zi-plustcp" },
         { "name": "nucleo-f767zi-bringup", "configurePreset": "nucleo-f767zi-bringup" }

@@ -39,8 +39,7 @@
  * 32-bit words of the address in host order. slirp gives the network the
  * prefix fec0::/64 and stands the QEMU host at ::2 in it. The board does not
  * configure itself from slirp's router advertisements, so its address is one
- * it is given, in that prefix. Only this board states these two: it is the one
- * board a dual-stack target is built for. */
+ * it is given, in that prefix. */
 #define BDD_TARGET_BOARD_IPV6_WORDS 0xFEC00000UL, 0UL, 0UL, 0x15UL
 #define BDD_TARGET_BOARD_ORACLE_IPV6_WORDS 0xFEC00000UL, 0UL, 0UL, 0x2UL
 

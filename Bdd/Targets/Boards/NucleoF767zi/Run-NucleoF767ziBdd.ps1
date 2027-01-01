@@ -6,8 +6,9 @@ the board.
 
 .DESCRIPTION
 -Target is mandatory and selects the image: lwip (FreeRTOS + lwIP Raw), cmsis
-(CMSIS-RTOS2 + lwIP Sockets), cmsis-norflash (the same, with its store
-directly on the flash), plustcp (FreeRTOS-Plus-TCP), zephyr (Zephyr),
+(CMSIS-RTOS2 + lwIP Sockets), lwip-dualstack and cmsis-dualstack (those two
+built for IPv4 and IPv6), cmsis-norflash (cmsis with its store directly on
+the flash), plustcp (FreeRTOS-Plus-TCP), zephyr (Zephyr),
 zephyr-logger (the logger the Zephyr pack creates from Kconfig) or
 zephyr-logger-flash (the same, with its store and its key directly on the
 flash, and mutual TLS). Everything below applies to all of them unless it
@@ -34,7 +35,9 @@ simulate an outage restarts it from the same config.
 Needs STM32CubeCLT, Python with Bdd/requirements.txt and pyserial installed,
 Bdd/otel/bin/otelcol-contrib.exe (Bdd/otel/Install-OtelCollector.ps1), and
 inbound UDP and TCP on the collector port allowed from the board's network.
-Nothing else may hold that port, and no other collector may be running,
+A run of lwip-dualstack or cmsis-dualstack also needs UDP and TCP on 5516 and
+TCP on 6526 allowed in, for the collector's IPv6 listeners.
+Nothing else may hold the collector port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
 The tag filter excludes TLS (@tls) for every image but the Zephyr ones. On
@@ -52,6 +55,14 @@ names another path: /lfs/STORE puts it on the flash. The board has a real-time c
 run sets before the first scenario, so the @rtc scenarios run and the @no_rtc
 scenarios do not. A scenario tagged @nucleof767ziwip is waiting on a capability
 the board does not have yet.
+
+lwip-dualstack and cmsis-dualstack run the scenarios of
+Bdd/features/ipv6_collector.feature and no others. One of them sends over TLS
+and carries no tag for the filter to exclude it by. The board reaches the
+collector over IPv6 at the link-local address of this machine's interface on
+the test network, which the run reads from the interface, so neither end is
+given an IPv6 address. Their collector is the one with the TLS listeners,
+whose IPv6 listeners the run puts on every interface.
 
 -SkipBuild reuses the image already built, and still flashes it.
 -Paths runs only the features given, in behave's syntax, under the same tag
@@ -71,6 +82,7 @@ Common target sends.
 .EXAMPLE
 .\Run-NucleoF767ziBdd.ps1 -Target lwip -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target cmsis -BoardAddress <board address> -CollectorAddress <this machine's address>
+.\Run-NucleoF767ziBdd.ps1 -Target lwip-dualstack -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target cmsis-norflash -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target plustcp -BoardAddress <board address> -CollectorAddress <this machine's address>
 .\Run-NucleoF767ziBdd.ps1 -Target zephyr -BoardAddress <board address> -CollectorAddress <this machine's address>
@@ -79,7 +91,8 @@ Common target sends.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('lwip', 'cmsis', 'cmsis-norflash', 'plustcp', 'zephyr', 'zephyr-logger', 'zephyr-logger-flash')]
+    [ValidateSet('lwip', 'lwip-dualstack', 'cmsis', 'cmsis-dualstack', 'cmsis-norflash', 'plustcp', 'zephyr', 'zephyr-logger',
+        'zephyr-logger-flash')]
     [string] $Target,
     [string] $BoardAddress = $env:NUCLEO_F767ZI_BOARD_ADDRESS,
     [string] $CollectorAddress = $env:NUCLEO_F767ZI_COLLECTOR_ADDRESS,
@@ -87,7 +100,7 @@ param(
     [string] $Gateway = $env:NUCLEO_F767ZI_GATEWAY,
     [string] $SerialPort = $env:NUCLEO_F767ZI_SERIAL_PORT,
     [switch] $SkipBuild,
-    [string[]] $Paths = @('Bdd/features'),
+    [string[]] $Paths = @(),
     [int] $SustainedRun = 0,
     [switch] $FileStore,
     [string] $FileStoreInterval = '',
@@ -112,6 +125,9 @@ $healthUri = 'http://127.0.0.1:13133/'
 # to keep up with on the medium it uses unless told otherwise. For the flash, docs/roles/flash-store-costs.md has what was
 # tried and what was not kept up with.
 #
+# An image built for IPv4 and IPv6 also names the feature it runs where a run
+# names none, which is the one that sends over IPv6.
+#
 # An image the repository's own CMake builds has a preset and a build target.
 # A Zephyr image is a Zephyr application, built by west for a board, with the
 # arguments its build adds.
@@ -119,9 +135,17 @@ $images = @{
     lwip  = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip'; BuildTarget = 'SolidSyslogBddTargetLwip'
         BuildDirectory = 'build/nucleo-f767zi-lwip'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
         Banner = 'FREERTOS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true }
+    'lwip-dualstack' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-lwip-dualstack'; BuildTarget = 'SolidSyslogBddTargetLwip'
+        BuildDirectory = 'build/nucleo-f767zi-lwip-dualstack'; Elf = 'Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf'
+        Banner = 'FREERTOS_LWIP'; Hostname = ''; With = '@ipv6'; Without = '@tls'; Collector = 'config.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true
+        Ipv6Feature = 'Bdd/features/ipv6_collector.feature' }
     cmsis = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
         Banner = 'CMSIS_LWIP'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.25'; SustainedRun = $true }
+    'cmsis-dualstack' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip-dualstack'; BuildTarget = 'SolidSyslogBddTargetCmsis'
+        BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip-dualstack'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
+        Banner = 'CMSIS_LWIP'; Hostname = ''; With = '@ipv6'; Without = '@tls'; Collector = 'config.yaml'; FileStoreInterval = '0.25'; SustainedRun = $true
+        Ipv6Feature = 'Bdd/features/ipv6_collector.feature' }
     'cmsis-norflash' = @{ Builder = 'cpputest-freertos-cross'; Preset = 'nucleo-f767zi-cmsis-lwip-norflash'; BuildTarget = 'SolidSyslogBddTargetCmsis'
         BuildDirectory = 'build/nucleo-f767zi-cmsis-lwip-norflash'; Elf = 'Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf'
         Banner = 'CMSIS_LWIP_NOR_FLASH'; Hostname = ''; With = '@udp or @tcp'; Without = '@tls'; Collector = 'config.vxworks64.yaml'; FileStoreInterval = '0.05'; SustainedRun = $true }
@@ -148,6 +172,11 @@ $buildTarget = $images[$Target].BuildTarget
 $buildDirectory = $images[$Target].BuildDirectory
 $image = "$buildDirectory/$($images[$Target].Elf)"
 $tags += " and ($($images[$Target].With)) and not ($($images[$Target].Without))"
+$dualStack = $images[$Target].ContainsKey('Ipv6Feature')
+if ($Paths.Count -eq 0)
+    {
+    $Paths = if ($dualStack) { @($images[$Target].Ipv6Feature) } else { @('Bdd/features') }
+    }
 # The tree's path inside the build container, which the CMake cache records.
 $mount = '/workspaces/solid-syslog'
 # Environment the run sets for the steps, restored when it ends. Left set,
@@ -155,7 +184,8 @@ $mount = '/workspaces/solid-syslog'
 # the serial port would override detection after the board has moved ports.
 $runEnvironment = @('BDD_TARGET', 'BDD_TARGET_HOSTNAME', 'NUCLEO_F767ZI_SERIAL_PORT', 'NUCLEO_F767ZI_BUILD_DIR', 'NUCLEO_F767ZI_IMAGE',
     'NUCLEO_F767ZI_STORE_PATH', 'NUCLEO_F767ZI_CONSOLE_RECORD', 'STM32_PROGRAMMER_CLI', 'ORACLE_FORMAT', 'RECEIVED_LOG',
-    'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_LISTEN_HOST', 'OTELCOL_TCP_PORTS')
+    'VXWORKS64_COLLECTOR_PORT', 'OTELCOL_CONFIG', 'OTELCOL_LISTEN_HOST', 'OTELCOL_TCP_PORTS', 'BDD_ADDRESSING',
+    'OTELCOL_IPV6_LISTEN_HOST', 'NUCLEO_F767ZI_COLLECTOR_IPV6_ADDRESS')
 
 # STM32CubeCLT's installer puts the programmer on PATH. A shell opened before
 # the install, or one that does not inherit the machine's PATH, needs the
@@ -185,6 +215,32 @@ function Find-SerialPort
         throw "Expected one ST-LINK virtual COM port and found $($found.Count); name the board's with -SerialPort."
         }
     $found[0]
+    }
+
+# The address the board reaches this machine at over IPv6: the link-local one
+# of the interface holding the address the image was built to reach the
+# collector at. Windows writes it with its own name for the interface after a
+# "%", which means nothing to the board.
+function Find-CollectorIpv6Address
+    {
+    $cache = Get-Content -Raw -LiteralPath "$buildDirectory/CMakeCache.txt"
+    if ($cache -notmatch '(?m)^SOLIDSYSLOG_BDD_BOARD_ORACLE:\w+=(\S+)')
+        {
+        throw "SOLIDSYSLOG_BDD_BOARD_ORACLE was not found in $buildDirectory/CMakeCache.txt"
+        }
+    $collectorAddress = $Matches[1]
+    $held = @(Get-NetIPAddress -IPAddress $collectorAddress -ErrorAction SilentlyContinue)
+    if ($held.Count -ne 1)
+        {
+        throw "The image reaches the collector at $collectorAddress, which is not an address of this machine."
+        }
+    $linkLocal = @(Get-NetIPAddress -InterfaceIndex $held[0].InterfaceIndex -AddressFamily IPv6 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -like 'fe80:*' })
+    if ($linkLocal.Count -eq 0)
+        {
+        throw "The interface holding $collectorAddress has no IPv6 link-local address, so the board cannot reach it over IPv6."
+        }
+    ($linkLocal[0].IPAddress -split '%')[0]
     }
 
 function Build-Image
@@ -350,6 +406,11 @@ try
     $env:OTELCOL_LISTEN_HOST = '0.0.0.0'
     $env:OTELCOL_CONFIG = "Bdd\otel\$($images[$Target].Collector)"
     $env:OTELCOL_TCP_PORTS = if ($images[$Target].Collector -eq 'config.yaml') { "$collectorPort,6514,6515" } else { "$collectorPort" }
+    # Empty for an image built for IPv4 alone, which removes each variable:
+    # the @ipv6 scenarios run only where the first says the lane has IPv6.
+    $env:BDD_ADDRESSING = if ($dualStack) { 'dual-stack' } else { '' }
+    $env:OTELCOL_IPV6_LISTEN_HOST = if ($dualStack) { '::' } else { '' }
+    $env:NUCLEO_F767ZI_COLLECTOR_IPV6_ADDRESS = if ($dualStack) { Find-CollectorIpv6Address } else { '' }
 
     New-Item -ItemType Directory -Force -Path 'Bdd\output' | Out-Null
     # A timestamped record of everything that crosses the serial port, and of

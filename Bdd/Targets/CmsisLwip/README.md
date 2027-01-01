@@ -113,8 +113,9 @@ core clock and the interrupt priority bits from the board.
 
 The `nucleo-f767zi-cmsis-lwip-norflash` preset builds
 [the raw flash build](#the-raw-flash-build) for the same board, with its store
-directly on the board's NOR flash.
+directly on the board's NOR flash. The `nucleo-f767zi-cmsis-lwip-dualstack`
+preset builds [the dual-stack build](#the-dual-stack-build) for it.
 
-CI builds both images and runs neither. The board's
+CI builds all three images and runs none. The board's
 [README](../Boards/NucleoF767zi/README.md) has the build, the run and the
 target checklist.

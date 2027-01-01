@@ -2753,6 +2753,121 @@ jobs:
           retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 7 }}
           compression-level: 0
 
+  # The FreeRTOS + lwIP Raw BDD target for the NUCLEO-F767ZI again, with lwIP
+  # built for IPv4 and IPv6: the image the checklist's IPv6 step runs. On the
+  # same terms as the lanes above.
+  build-nucleo-freertos-lwipraw-dualstack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:a593852ff8deb143e93cbeacda09f28100a28b99f009e27cb74ae405826bae80 # sha-fcb8828
+      options: --user root
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: '*'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure (ARM cross, Cortex-M7, lwIP, IPv4 and IPv6)
+        run: cmake --preset nucleo-f767zi-lwip-dualstack
+
+      - name: Cross-build the dual-stack FreeRTOS+lwIP BDD target for the NUCLEO-F767ZI
+        run: cmake --build --preset nucleo-f767zi-lwip-dualstack --target SolidSyslogBddTargetLwip
+
+      - name: Assert every file the build read came from its pinned tree
+        run: python3 scripts/check_build_provenance.py --build build/nucleo-f767zi-lwip-dualstack
+
+      - name: Assert the image's banner names the commit built
+        run: |
+          grep --text --quiet "BDD target on NUCLEO-F767ZI, image FREERTOS_LWIP, commit $(git rev-parse --short=10 HEAD)"             build/nucleo-f767zi-lwip-dualstack/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf
+
+      # The banner is the IPv4 image's, and so is everything else a build that
+      # dropped the preset's one cache variable would show. The symbols say
+      # the stack has IPv6 and the board's interface sends it.
+      - name: Assert the image carries IPv6
+        run: |
+          arm-none-eabi-nm build/nucleo-f767zi-lwip-dualstack/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf > /tmp/nucleo-dualstack-symbols.txt
+          for symbol in ip6_input ethip6_output; do
+            if ! grep --quiet " T $symbol\$" /tmp/nucleo-dualstack-symbols.txt; then
+              echo "::error::$symbol is not linked into the dual-stack FreeRTOS+lwIP image for the NUCLEO-F767ZI"
+              exit 1
+            fi
+          done
+          echo "OK: lwIP's IPv6 input and the interface's IPv6 output are both linked"
+
+      - name: Upload the NUCLEO-F767ZI dual-stack FreeRTOS+lwIP BDD target ELF
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: solid-syslog-nucleo-f767zi-freertos-lwip-dualstack
+          path: |
+            build/nucleo-f767zi-lwip-dualstack/Bdd/Targets/FreeRtosLwip/SolidSyslogBddTargetLwip.elf
+            build/nucleo-f767zi-lwip-dualstack/solidsyslog-versions.json
+          if-no-files-found: error
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 7 }}
+          compression-level: 0
+
+  # The CMSIS-RTOS2 + lwIP Sockets BDD target for the NUCLEO-F767ZI again,
+  # wired to reach a collector over IPv4 or IPv6, on the same terms.
+  build-nucleo-cmsisrtos-lwipsocket-dualstack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/cososo-ltd/cpputest-freertos-cross@sha256:a593852ff8deb143e93cbeacda09f28100a28b99f009e27cb74ae405826bae80 # sha-fcb8828
+      options: --user root
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: '*'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure (ARM cross, Cortex-M7, CMSIS-RTOS2, lwIP Sockets, IPv4 and IPv6)
+        run: cmake --preset nucleo-f767zi-cmsis-lwip-dualstack
+
+      - name: Cross-build the dual-stack CMSIS-RTOS2+lwIP BDD target for the NUCLEO-F767ZI
+        run: cmake --build --preset nucleo-f767zi-cmsis-lwip-dualstack --target SolidSyslogBddTargetCmsis
+
+      - name: Assert every file the build read came from its pinned tree
+        run: python3 scripts/check_build_provenance.py --build build/nucleo-f767zi-cmsis-lwip-dualstack
+
+      - name: Assert the image's banner names the commit built
+        run: |
+          grep --text --quiet "BDD target on NUCLEO-F767ZI, image CMSIS_LWIP, commit $(git rev-parse --short=10 HEAD)"             build/nucleo-f767zi-cmsis-lwip-dualstack/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
+
+      # The banner is the IPv4 image's, and so is everything else a build that
+      # dropped the preset's one cache variable would show. The symbols say
+      # the stack has IPv6 and the board's interface sends it.
+      - name: Assert the image carries IPv6
+        run: |
+          arm-none-eabi-nm build/nucleo-f767zi-cmsis-lwip-dualstack/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf > /tmp/nucleo-dualstack-symbols.txt
+          for symbol in ip6_input ethip6_output; do
+            if ! grep --quiet " T $symbol\$" /tmp/nucleo-dualstack-symbols.txt; then
+              echo "::error::$symbol is not linked into the dual-stack CMSIS-RTOS2+lwIP image for the NUCLEO-F767ZI"
+              exit 1
+            fi
+          done
+          echo "OK: lwIP's IPv6 input and the interface's IPv6 output are both linked"
+
+      - name: Upload the NUCLEO-F767ZI dual-stack CMSIS-RTOS2+lwIP BDD target ELF
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: solid-syslog-nucleo-f767zi-cmsis-lwip-dualstack
+          path: |
+            build/nucleo-f767zi-cmsis-lwip-dualstack/Bdd/Targets/CmsisLwip/SolidSyslogBddTargetCmsis.elf
+            build/nucleo-f767zi-cmsis-lwip-dualstack/solidsyslog-versions.json
+          if-no-files-found: error
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 7 }}
+          compression-level: 0
+
   # The FreeRTOS-Plus-TCP BDD target for the NUCLEO-F767ZI, built from the
   # code of build-freertos-plustcp-mbedtls-plusfat on the same terms as the
   # lanes above. The board's network interface is upstream's for the STM32
@@ -4130,7 +4245,7 @@ jobs:
 
   summary:
     if: always() && github.event_name == 'pull_request'
-    needs: [unit-linux-gcc, unit-linux-gcc-tunables, unit-linux-clang, unit-linux-gcc-release, build-c99, build-c89-headers, unit-linux-gcc-sanitize, unit-linux-clang-coverage, analyze-tidy, analyze-tidy-embedded, analyze-cppcheck, analyze-format, analyze-markdown, analyze-spdx, analyze-iwyu, tools-vxworks64-runner, tools-nucleo-f767zi-runner,bdd-linux-openssl-syslogng, bdd-linux-openssl-syslogng-passthrough, bdd-linux-openssl-syslogng-dualstack, build-linux-wolfssl, bdd-linux-wolfssl-syslogng, unit-windows-msvc, bdd-windows-openssl-otel, integration-linux-openssl, integration-linux-mbedtls, integration-linux-wolfssl, integration-linux-littlefs, integration-windows-openssl, build-freertos-plustcp-mbedtls-plusfat, bdd-freertos-plustcp-mbedtls-plusfat-syslogng, build-freertos-lwipraw-mbedtls-fatfs, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng, build-freertos-lwipraw-mbedtls-fatfs-dualstack, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng-dualstack, build-cmsisrtos-lwipsocket-mbedtls-littlefs, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-littlefs-dualstack, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack, build-cmsisrtos-lwipsocket-wolfssl-littlefs, bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-norflash, bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng, build-nucleo-bringup, build-nucleo-freertos-lwipraw, build-nucleo-cmsisrtos-lwipsocket, build-nucleo-cmsisrtos-lwipsocket-norflash, build-nucleo-freertos-plustcp, build-zephyr, bdd-zephyr-syslogng, bdd-zephyr-syslogng-dualstack, bdd-zephyr-syslogng-ipv6only, bdd-zephyr-norflash-syslogng, bdd-zephyr-logger-syslogng, bdd-zephyr-native-sim-syslogng, build-nucleo-zephyr, analyze-manifest, smoke-linux, smoke-freertos-lwipraw]
+    needs: [unit-linux-gcc, unit-linux-gcc-tunables, unit-linux-clang, unit-linux-gcc-release, build-c99, build-c89-headers, unit-linux-gcc-sanitize, unit-linux-clang-coverage, analyze-tidy, analyze-tidy-embedded, analyze-cppcheck, analyze-format, analyze-markdown, analyze-spdx, analyze-iwyu, tools-vxworks64-runner, tools-nucleo-f767zi-runner,bdd-linux-openssl-syslogng, bdd-linux-openssl-syslogng-passthrough, bdd-linux-openssl-syslogng-dualstack, build-linux-wolfssl, bdd-linux-wolfssl-syslogng, unit-windows-msvc, bdd-windows-openssl-otel, integration-linux-openssl, integration-linux-mbedtls, integration-linux-wolfssl, integration-linux-littlefs, integration-windows-openssl, build-freertos-plustcp-mbedtls-plusfat, bdd-freertos-plustcp-mbedtls-plusfat-syslogng, build-freertos-lwipraw-mbedtls-fatfs, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng, build-freertos-lwipraw-mbedtls-fatfs-dualstack, bdd-freertos-lwipraw-mbedtls-fatfs-syslogng-dualstack, build-cmsisrtos-lwipsocket-mbedtls-littlefs, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-littlefs-dualstack, bdd-cmsisrtos-lwipsocket-mbedtls-littlefs-syslogng-dualstack, build-cmsisrtos-lwipsocket-wolfssl-littlefs, bdd-cmsisrtos-lwipsocket-wolfssl-littlefs-syslogng, build-cmsisrtos-lwipsocket-mbedtls-norflash, bdd-cmsisrtos-lwipsocket-mbedtls-norflash-syslogng, build-nucleo-bringup, build-nucleo-freertos-lwipraw, build-nucleo-cmsisrtos-lwipsocket, build-nucleo-cmsisrtos-lwipsocket-norflash, build-nucleo-freertos-lwipraw-dualstack, build-nucleo-cmsisrtos-lwipsocket-dualstack, build-nucleo-freertos-plustcp, build-zephyr, bdd-zephyr-syslogng, bdd-zephyr-syslogng-dualstack, bdd-zephyr-syslogng-ipv6only, bdd-zephyr-norflash-syslogng, bdd-zephyr-logger-syslogng, bdd-zephyr-native-sim-syslogng, build-nucleo-zephyr, analyze-manifest, smoke-linux, smoke-freertos-lwipraw]
     runs-on: ubuntu-latest
     permissions:
       contents: read
