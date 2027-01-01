@@ -16,7 +16,8 @@ lookup through the `eResolutionLookupResult_t` names that release introduced.
 The pack is tested against V4.4.3.
 <!-- tested-against: V4.4.3 -->
 The resolver wraps `FreeRTOS_getaddrinfo`, so
-your `FreeRTOSIPConfig.h` needs `ipconfigUSE_DNS=1`.
+your `FreeRTOSIPConfig.h` needs `ipconfigUSE_DNS=1`. It asks for an IPv4
+address and nothing else, so a collector is reached over IPv4 alone.
 
 ## Security behaviour and obligations
 

@@ -380,7 +380,7 @@ static long PosixTcpStream_ResolveConnectTimeoutMicros(struct SolidSyslogPosixTc
 /* Non-blocking connect with bounded wait. connect() returns immediately:
  *   0           - connected (loopback success path).
  *   -1 EINPROGRESS - connect started; wait via select() up to
- *                    CONNECT_TIMEOUT_MICROSECONDS, then read SO_ERROR to
+ *                    timeoutMicros, then read SO_ERROR to
  *                    distinguish completed-success from deferred-failure.
  *   -1 other    - immediate fail-fast (refused, unreachable, etc.). */
 static bool PosixTcpStream_Connect(

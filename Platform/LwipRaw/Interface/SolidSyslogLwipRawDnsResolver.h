@@ -35,9 +35,10 @@
  *  left at lwIP's default, IPv4 first. lwIP answers a name with one address,
  *  so where the order is one of both families an address other than the first
  *  is asked for in one family alone: the family of the address last given to
- *  have that one again, the other family to have the next. A name lwIP finds
- *  no address for in that family is asked for once more in the stack's order,
- *  a second lookup, so a host with one address gives it whatever the choice.
+ *  have that one again, the other family to have the next. A lookup in one
+ *  family alone that fails is made once more in the stack's order, with a
+ *  deadline of its own, so a host with one address gives it whatever the
+ *  choice.
  *
  *  An IPv6 literal that names its zone, "fe80::1%en0", carries the interface's
  *  index with it from lwIP 2.2.0. One whose zone names no interface the stack

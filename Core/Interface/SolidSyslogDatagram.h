@@ -30,7 +30,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
         SOLIDSYSLOG_DATAGRAM_SEND_RESULT_FAILED /**< Not sent; keep the record and retry later. */
     };
 
-    /** Ready the transport for SendTo (acquire the socket). Failure leaves the
+    /** Ready the transport for SendTo. Failure leaves the
      *  datagram unopened; the sender retries on the next servicing pass. Open
      *  on a datagram that is already open is refused: it returns false, reports
      *  the misuse to the error handler, and the datagram stays open as it was. */
@@ -82,7 +82,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  for. */
     size_t SolidSyslogDatagram_MaxPayload(struct SolidSyslogDatagram * datagram);
 
-    /** Release the transport acquired by Open. Idempotent; safe on an unopened
+    /** Release the transport. Idempotent; safe on an unopened
      *  datagram. */
     void SolidSyslogDatagram_Close(struct SolidSyslogDatagram * datagram);
 

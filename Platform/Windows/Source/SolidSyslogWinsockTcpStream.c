@@ -423,7 +423,7 @@ static uint32_t WinsockTcpStream_ResolveConnectTimeoutMs(struct SolidSyslogWinso
  * WSAECONNREFUSED - slow enough that the BlockStore service thread's drain
  * rate during an outage is throttled to ~0.5 records/s, preventing the
  * discard policy from firing in BDD outage scenarios. The non-blocking path
- * bounds each connect attempt to CONNECT_TIMEOUT_MILLISECONDS; the socket
+ * bounds each connect attempt to connectTimeoutMs; the socket
  * stays non-blocking thereafter so WinsockTcpStream_Send/WinsockTcpStream_Read are also fail-fast. */
 static bool WinsockTcpStream_Connect(
     struct SolidSyslogWinsockTcpStream* self,

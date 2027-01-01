@@ -13,8 +13,10 @@
  *  given as the host is taken as written. A name is first looked up in the
  *  families the device has a global address in (AI_ADDRCONFIG); it costs a
  *  second getaddrinfo call, the first having found the host not to be an
- *  address. The requested transport selects the socktype hint. An IPv6 address
- *  may carry a zone, as a link-local destination must: "fe80::1%12".
+ *  address. A name that lookup does not find is looked up once more in both
+ *  families, a third call. The requested transport selects the socktype hint.
+ *  An IPv6 address may carry a zone, as a link-local destination must:
+ *  "fe80::1%12".
  *
  *  A failed lookup returns false, so the caller's unresolved-host error path
  *  runs. An empty host returns false without a lookup, which Winsock would

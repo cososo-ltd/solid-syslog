@@ -103,9 +103,9 @@ target's ELF.
   IPv4, with the static address `fec0::15` on the prefix QEMU's user-mode
   network gives a guest. Zephyr takes a second address from that prefix by
   itself, as the network advertises it, so the settings give the interface
-  room for three. The harness names the collector to it by address in
-  the scenarios tagged `@ipv6`, where `fec0::2` is the collector over IPv6,
-  and by name in the others.
+  room for three. Where a scenario names the collector by an address,
+  `fec0::2` is the collector over IPv6 and `10.0.2.2` over IPv4; the others
+  name it by name.
 - Zephyr's driver for the LAN9118 does not receive a full-size frame on this
   machine: it reads two bytes more than the stack's buffer holds, discards
   the frame, and receives nothing after it. QEMU's user-mode network sends

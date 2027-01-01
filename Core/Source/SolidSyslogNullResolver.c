@@ -30,9 +30,7 @@ struct SolidSyslogResolver* SolidSyslogNullResolver_Get(void)
 
 // NOLINTBEGIN(bugprone-easily-swappable-parameters) -- vtable signature: port and choice are positional, distinct semantics
 /* Resolve returns false ("could not resolve") so callers' existing
- * unresolved-host error path runs naturally. In the pool-exhausted
- * fallback case the matching Sender is already on NullSender, so the
- * send chain is broken end-to-end. */
+ * unresolved-host error path runs naturally. */
 static bool NullResolver_Resolve(
     struct SolidSyslogResolver* base,
     enum SolidSyslogTransport transport,

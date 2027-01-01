@@ -16,12 +16,12 @@
  *  - The stack answers a name with one address, so where it is asked for
  *    either family an address other than the first is asked for in one family
  *    alone: the family of the address last given to have that one again, the
- *    other family to have the next. A name with no address in that family is
- *    asked for once more in either, a second lookup, so a host with one
- *    address gives it whatever the choice.
+ *    other family to have the next. A lookup in one family alone that fails
+ *    is made once more in either, a second lookup that may block as long
+ *    again, so a host with one address gives it whatever the choice.
  *  - The device's addresses are read under lwIP's core lock. Built with
- *    LWIP_TCPIP_CORE_LOCKING=0 they are not read, and the stack is always
- *    asked for either family.
+ *    LWIP_TCPIP_CORE_LOCKING=0 they are not read, and a name is first asked
+ *    for in either family whatever addresses the device has.
  *  - An address given as the host is taken as written, in whichever family it
  *    is. An IPv6 address may carry a zone, as a link-local destination must:
  *    "fe80::1%en0", the zone being the name lwIP gives the interface. lwIP

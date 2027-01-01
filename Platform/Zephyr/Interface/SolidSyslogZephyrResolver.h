@@ -15,9 +15,9 @@
  *  - The answer asked for is taken, among those in either family and in the
  *    order Zephyr gives them, whole, so a scope an IPv6 answer carries travels
  *    with it.
- *  - Answers that hold neither family, and a stack that serves neither, are
- *    reported. Every other failed lookup answers false with no report, and
- *    leaves the address it was handed as it was.
+ *  - Answers that hold neither family, and a lookup Zephyr refuses for its
+ *    family, are reported. Every other failed lookup answers false with no
+ *    report, and leaves the address it was handed as it was.
  *  - A numeric host, IPv4 or IPv6, is resolved with no DNS server. A name
  *    needs CONFIG_DNS_RESOLVER where Zephyr's own resolver does the lookup.
  *  - The port is applied to the resolved address, so the caller's port rather

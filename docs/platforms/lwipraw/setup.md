@@ -203,5 +203,3 @@ says what each level is telling you.
   unparseable literal, an unknown name or a rejected query fails the resolve
   and reports no event; what you see is the delivery failure the sender raises
   once records stop getting through.
-- **A lookup refused for its address family raises `ERROR`.** The destination
-  cannot be served as asked, and retrying will not change that.
