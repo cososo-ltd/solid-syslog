@@ -403,6 +403,16 @@ TEST(SolidSyslogPosixTcpStream, OpenReportsADifferentFailureInTheSameRun)
     LONGS_EQUAL(SOLIDSYSLOG_TCP_STREAM_ERROR_CONNECT_NOT_STARTED, ErrorHandlerFake_LastDetail());
 }
 
+TEST(SolidSyslogPosixTcpStream, OpenReportsTwoFailuresThatTakeTurnsOnceEach)
+{
+    openAfterConnectFails(ECONNREFUSED);
+    openAgainAfterConnectFails(EINVAL);
+    openAgainAfterConnectFails(ECONNREFUSED);
+    openAgainAfterConnectFails(EINVAL);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
 TEST(SolidSyslogPosixTcpStream, OpenReportsTheSameRefusalAgainAfterAConnectionInBetween)
 {
     openAfterConnectFails(ECONNREFUSED);

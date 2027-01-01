@@ -137,7 +137,8 @@ void SolidSyslogZephyrStream_Initialise(
     self->Base.Close = ZephyrStream_Close;
     self->Base.Version = ZephyrStream_Version;
     self->Fd = ZEPHYR_STREAM_NO_SOCKET;
-    self->OpenHealth = (struct SolidSyslogStreamOpenHealth) {0};
+    self->ConnectHealth = (struct SolidSyslogStreamOpenHealth) {0};
+    self->TlsHealth = (struct SolidSyslogStreamOpenHealth) {0};
     self->Config.GetConnectTimeoutMs = ZephyrStream_NullConnectTimeoutGetter;
     self->Config.ConnectTimeoutContext = NULL;
     self->Config.Tls = NULL;
@@ -254,7 +255,8 @@ static bool ZephyrStream_TakeSocketAndConnect(
     }
     if (connected)
     {
-        SolidSyslogStreamOpenHealth_Opened(&self->OpenHealth);
+        SolidSyslogStreamOpenHealth_Opened(&self->ConnectHealth);
+        SolidSyslogStreamOpenHealth_Opened(&self->TlsHealth);
     }
     return connected;
 }
@@ -307,7 +309,7 @@ static void ZephyrStream_ReportConnectFailureWithErrno(
     if (nativeErrno != 0)
     {
         SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
-            &self->OpenHealth,
+            &self->ConnectHealth,
             &SolidSyslogZephyrStreamErrorSource,
             severity,
             SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
@@ -332,7 +334,7 @@ static void ZephyrStream_ReportConnectFailure(
 )
 {
     SolidSyslogStreamOpenHealth_ReportFailure(
-        &self->OpenHealth,
+        &self->ConnectHealth,
         &SolidSyslogZephyrStreamErrorSource,
         severity,
         SOLIDSYSLOG_CAT_STREAM_CONNECT_FAILED,
@@ -448,7 +450,7 @@ static void ZephyrStream_ReportTlsOpenFault(
 )
 {
     SolidSyslogStreamOpenHealth_ReportFailure(
-        &self->OpenHealth,
+        &self->TlsHealth,
         &SolidSyslogZephyrStreamTlsErrorSource,
         SOLIDSYSLOG_SEVERITY_ERROR,
         category,
@@ -518,7 +520,7 @@ static void ZephyrStream_ReportTlsOpenFailure(
 )
 {
     SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(
-        &self->OpenHealth,
+        &self->TlsHealth,
         &SolidSyslogZephyrStreamTlsErrorSource,
         severity,
         category,

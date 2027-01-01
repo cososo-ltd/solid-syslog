@@ -8,7 +8,6 @@
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogPrival.h"
 
-#include <stdbool.h>
 #include <stdint.h>
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
@@ -23,17 +22,19 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      * stream reporting every attempt floods the handler with the same fact. A
      * stream holds one of these, zero-initialised, and reports every failed
      * Open through it:
-     *   - the first failure in a run reports, with its severity, detail and
-     *     native code, which is the diagnostic the sender's edge does not carry;
-     *   - a repeat with the same detail reports nothing, whatever its native code;
-     *   - a different detail is new information and reports;
-     *   - Opened, called when an Open succeeds, re-arms it.
+     *   - a detail reports the first time it is met in a run, with its
+     *     severity and native code, which is the diagnostic the sender's edge
+     *     does not carry;
+     *   - met again in the run it reports nothing, whatever its native code
+     *     and whatever was reported in between;
+     *   - Opened, called when an Open succeeds, ends the run.
+     * One of these serves one detail enum: details are kept by number alone,
+     * 0 to 31, and one outside that range reports every time.
      * There is no restored event: the sender's DELIVERY_RESTORED is that.
      */
     struct SolidSyslogStreamOpenHealth
     {
-        bool Failing;
-        int32_t FailedDetail;
+        uint32_t Reported; /* One bit for each detail reported in the run. */
     };
 
     void SolidSyslogStreamOpenHealth_ReportFailure(

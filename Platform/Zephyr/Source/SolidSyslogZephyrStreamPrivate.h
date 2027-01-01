@@ -26,7 +26,10 @@ struct SolidSyslogZephyrStream
     const char* const * Fingerprints;
     size_t FingerprintCount;
     struct SolidSyslogZephyrTlsPeerInspection Inspection;
-    struct SolidSyslogStreamOpenHealth OpenHealth;
+    /* One for each detail enum an Open reports from, since a run is kept by
+     * detail alone. An Open that succeeds ends both. */
+    struct SolidSyslogStreamOpenHealth ConnectHealth;
+    struct SolidSyslogStreamOpenHealth TlsHealth;
 };
 
 /* Create, for a stream whose peer may be authorised by fingerprint. */
