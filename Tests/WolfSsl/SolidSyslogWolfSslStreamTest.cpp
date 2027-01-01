@@ -1060,6 +1060,53 @@ TEST(SolidSyslogWolfSslStream, OpenReportsTheSameHandshakeRejectionAgainAfterASe
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogWolfSslStream, OpenDoesNotReportTheSameHandshakeRejectionAgainAfterASessionAbandonedAbove)
+{
+    ArrangePersistentHandshakeError(FAKE_FATAL_ERROR);
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+    ArrangePersistentHandshakeError(0);
+    CHECK_TRUE(SolidSyslogStream_Open(handle, addr));
+    SolidSyslogStream_OpenAbandoned(handle);
+    SolidSyslogStream_Close(handle);
+    ArrangePersistentHandshakeError(FAKE_FATAL_ERROR);
+
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogWolfSslStream, OpenTellsTheTransportItsOpenWasAbandonedWhenTheHandshakeFails)
+{
+    ArrangePersistentHandshakeError(FAKE_FATAL_ERROR);
+
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogWolfSslStream, OpenTellsATransportThatDidNotOpenNothing)
+{
+    StreamFake_SetOpenFails(transport, true);
+
+    CHECK_FALSE(SolidSyslogStream_Open(handle, addr));
+
+    LONGS_EQUAL(0, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogWolfSslStream, ASessionThatOpensAbandonsNothing)
+{
+    CHECK_TRUE(SolidSyslogStream_Open(handle, addr));
+
+    LONGS_EQUAL(0, StreamFake_OpenAbandonedCallCount(transport));
+}
+
+TEST(SolidSyslogWolfSslStream, AnOpenAbandonedAboveIsPassedToTheTransport)
+{
+    SolidSyslogStream_OpenAbandoned(handle);
+
+    LONGS_EQUAL(1, StreamFake_OpenAbandonedCallCount(transport));
+}
+
 TEST(SolidSyslogWolfSslStream, OpenReportsARepeatedContextFailureOnce)
 {
     WolfSslTlsFake_SetCtxNewExReturnsNull(true);

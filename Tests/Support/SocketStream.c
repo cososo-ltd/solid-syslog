@@ -22,6 +22,7 @@ struct SocketStream
 };
 
 static bool SocketStream_Open(struct SolidSyslogStream* self, const struct SolidSyslogAddress* addr);
+static void SocketStream_OpenAbandoned(struct SolidSyslogStream* self);
 static bool SocketStream_Send(struct SolidSyslogStream* self, const void* buffer, size_t size);
 static SolidSyslogSsize SocketStream_Read(struct SolidSyslogStream* self, void* buffer, size_t size);
 static void SocketStream_Close(struct SolidSyslogStream* self);
@@ -32,6 +33,7 @@ struct SolidSyslogStream* SocketStream_Create(int fd)
 {
     struct SocketStream* stream = (struct SocketStream*) TestCalloc(sizeof(struct SocketStream));
     stream->Base.Open = SocketStream_Open;
+    stream->Base.OpenAbandoned = SocketStream_OpenAbandoned;
     stream->Base.Send = SocketStream_Send;
     stream->Base.Read = SocketStream_Read;
     stream->Base.Close = SocketStream_Close;
@@ -61,6 +63,12 @@ static bool SocketStream_Open(struct SolidSyslogStream* self, const struct Solid
     (void) self;
     (void) addr;
     return true;
+}
+
+/* Nothing is carried on this one and it reports no failed Open. */
+static void SocketStream_OpenAbandoned(struct SolidSyslogStream* self)
+{
+    (void) self;
 }
 
 static bool SocketStream_Send(struct SolidSyslogStream* self, const void* buffer, size_t size)

@@ -42,8 +42,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     /** Tell @p stream that the Open it answered true to came to nothing: what
      *  it was opened for then failed. It is for a stream carried on another,
      *  which makes the call on its transport when its own Open fails after the
-     *  transport's succeeded, before closing it. The transport then reports a
-     *  failed Open as though the abandoned one had not succeeded. */
+     *  transport's succeeded. The transport then reports a failed Open as
+     *  though the abandoned one had not succeeded. */
     void SolidSyslogStream_OpenAbandoned(struct SolidSyslogStream * stream);
 
     /** All-or-nothing send of @p buffer[0..size), and bounded: a stream either

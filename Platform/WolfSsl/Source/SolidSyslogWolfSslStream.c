@@ -148,6 +148,7 @@ static inline bool WolfSslStream_IsHandshakeBudgetExhausted(uint32_t totalSleptM
 static inline uint32_t WolfSslStream_HandshakePollMs(uint32_t totalSleptMs, uint32_t budgetMs);
 static inline enum SolidSyslogTlsStreamErrors WolfSslStream_RefusalDetail(const struct SolidSyslogWolfSslStream* self);
 static inline bool WolfSslStream_Failed(const struct SolidSyslogWolfSslStream* self, uint32_t check);
+static inline void WolfSslStream_OpenAbandoned(struct SolidSyslogStream* base);
 static inline bool WolfSslStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static bool WolfSslStream_SessionIsStillOpen(struct SolidSyslogStream* base);
 static inline SolidSyslogSsize WolfSslStream_Read(struct SolidSyslogStream* base, void* buffer, size_t size);
@@ -164,6 +165,7 @@ void SolidSyslogWolfSslStream_Initialise(
 {
     struct SolidSyslogWolfSslStream* self = WolfSslStream_SelfFromBase(base);
     self->Base.Open = WolfSslStream_Open;
+    self->Base.OpenAbandoned = WolfSslStream_OpenAbandoned;
     self->Base.Send = WolfSslStream_Send;
     self->Base.Read = WolfSslStream_Read;
     self->Base.Close = WolfSslStream_Close;
@@ -329,7 +331,8 @@ static inline bool WolfSslStream_Establish(struct SolidSyslogStream* base, const
     WolfSslStream_PullProfile(self);
     self->RefusedChecks = 0U;
     self->PeerPinned = false;
-    bool ok = SolidSyslogStream_Open(self->Config.Transport, addr) && WolfSslStream_BuildContext(self) &&
+    bool transportOpened = SolidSyslogStream_Open(self->Config.Transport, addr);
+    bool ok = transportOpened && WolfSslStream_BuildContext(self) &&
               WolfSslStream_InstallCredentials(self) && WolfSslStream_CreateSession(self) &&
               WolfSslStream_ApplyTlsPolicy(self) && WolfSslStream_ApplyCipherPolicy(self) &&
               WolfSslStream_ConfigureExpectedPeerName(self);
@@ -338,6 +341,11 @@ static inline bool WolfSslStream_Establish(struct SolidSyslogStream* base, const
         WolfSslStream_InstallTransportCallbacks(self);
         WolfSslStream_ApplyPeerVerificationPolicy(self);
         ok = WolfSslStream_PerformHandshake(self);
+    }
+    if (transportOpened && !ok)
+    {
+        /* Its Open came to nothing, so the transport's run goes on. */
+        SolidSyslogStream_OpenAbandoned(self->Config.Transport);
     }
     if (!ok)
     {
@@ -1007,6 +1015,14 @@ static inline bool WolfSslStream_Failed(const struct SolidSyslogWolfSslStream* s
 /* TLS-level write failure means the session state is unrecoverable - close
  * so the StreamSender reconnect path runs on the next tick. Fail-fast is the
  * contract every TLS stream adapter honours. */
+/* The stream's own run carries on, and so does its transport's. */
+static inline void WolfSslStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogWolfSslStream* self = WolfSslStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
+    SolidSyslogStream_OpenAbandoned(self->Config.Transport);
+}
+
 static inline bool WolfSslStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)
 {
     struct SolidSyslogWolfSslStream* self = WolfSslStream_SelfFromBase(base);

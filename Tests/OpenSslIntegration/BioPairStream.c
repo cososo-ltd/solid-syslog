@@ -27,6 +27,7 @@ struct BioPairStream
 };
 
 static bool Open(struct SolidSyslogStream* self, const struct SolidSyslogAddress* addr);
+static void OpenAbandoned(struct SolidSyslogStream* self);
 static bool Send(struct SolidSyslogStream* self, const void* buffer, size_t size);
 static SolidSyslogSsize Read(struct SolidSyslogStream* self, void* buffer, size_t size);
 static void Close(struct SolidSyslogStream* self);
@@ -36,6 +37,7 @@ struct SolidSyslogStream* BioPairStream_Create(BIO* bio)
 {
     struct BioPairStream* stream = (struct BioPairStream*) TestCalloc(sizeof(struct BioPairStream));
     stream->Base.Open = Open;
+    stream->Base.OpenAbandoned = OpenAbandoned;
     stream->Base.Send = Send;
     stream->Base.Read = Read;
     stream->Base.Close = Close;
@@ -62,6 +64,12 @@ static bool Open(struct SolidSyslogStream* self, const struct SolidSyslogAddress
     (void) addr;
     stream->Closed = false;
     return true;
+}
+
+/* It reports no failed Open, so it has no run to carry on. */
+static void OpenAbandoned(struct SolidSyslogStream* self)
+{
+    (void) self;
 }
 
 static bool Send(struct SolidSyslogStream* self, const void* buffer, size_t size)

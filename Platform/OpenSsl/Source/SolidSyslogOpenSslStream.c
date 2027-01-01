@@ -129,6 +129,7 @@ static inline void OpenSslStream_ReleaseBioMethod(struct SolidSyslogOpenSslStrea
 static inline void OpenSslStream_ReleaseHandshakeState(struct SolidSyslogOpenSslStream* self);
 static inline void OpenSslStream_ReleaseSsl(struct SolidSyslogOpenSslStream* self);
 static inline void OpenSslStream_ReleaseSslContext(struct SolidSyslogOpenSslStream* self);
+static inline void OpenSslStream_OpenAbandoned(struct SolidSyslogStream* base);
 static inline bool OpenSslStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size);
 static bool OpenSslStream_SessionIsStillOpen(struct SolidSyslogStream* base);
 static inline int OpenSslStream_TransportBioCreate(BIO* bio);
@@ -143,6 +144,7 @@ void SolidSyslogOpenSslStream_Initialise(
 {
     struct SolidSyslogOpenSslStream* self = OpenSslStream_SelfFromBase(base);
     self->Base.Open = OpenSslStream_Open;
+    self->Base.OpenAbandoned = OpenSslStream_OpenAbandoned;
     self->Base.Send = OpenSslStream_Send;
     self->Base.Read = OpenSslStream_Read;
     self->Base.Close = OpenSslStream_Close;
@@ -329,11 +331,17 @@ static inline bool OpenSslStream_Establish(struct SolidSyslogStream* base, const
     self->ValidityObjection = X509_V_OK;
     self->NameObjection = X509_V_OK;
     self->PinVerdict = SOLIDSYSLOG_TLS_AUTHORISATION_NO_MATCH;
-    bool ok = SolidSyslogStream_Open(self->Config.Transport, addr) && OpenSslStream_InitSslContext(self) &&
+    bool transportOpened = SolidSyslogStream_Open(self->Config.Transport, addr);
+    bool ok = transportOpened && OpenSslStream_InitSslContext(self) &&
               OpenSslStream_InstallCredentials(self) && OpenSslStream_InitSslSession(self) &&
               OpenSslStream_AttachTransportBio(self) && OpenSslStream_ConfigureExpectedHostname(self) &&
               OpenSslStream_PerformHandshake(self) && OpenSslStream_PeerPresentedACertificate(self) &&
               OpenSslStream_NoNameObjectionIsOutstanding(self);
+    if (transportOpened && !ok)
+    {
+        /* Its Open came to nothing, so the transport's run goes on. */
+        SolidSyslogStream_OpenAbandoned(self->Config.Transport);
+    }
     if (!ok)
     {
         OpenSslStream_Close(base);
@@ -1196,6 +1204,14 @@ static inline bool OpenSslStream_ChainTrustWasWaivedByPolicy(const struct SolidS
 static inline bool OpenSslStream_IsPeerNameMismatch(long verdict)
 {
     return (verdict == X509_V_ERR_HOSTNAME_MISMATCH) || (verdict == X509_V_ERR_IP_ADDRESS_MISMATCH);
+}
+
+/* The stream's own run carries on, and so does its transport's. */
+static inline void OpenSslStream_OpenAbandoned(struct SolidSyslogStream* base)
+{
+    struct SolidSyslogOpenSslStream* self = OpenSslStream_SelfFromBase(base);
+    SolidSyslogStreamOpenHealth_Abandoned(&self->OpenHealth);
+    SolidSyslogStream_OpenAbandoned(self->Config.Transport);
 }
 
 static inline bool OpenSslStream_Send(struct SolidSyslogStream* base, const void* buffer, size_t size)

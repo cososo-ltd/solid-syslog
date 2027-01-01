@@ -18,6 +18,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     struct SolidSyslogStream* StreamFake_Create(void);
     void StreamFake_Destroy(struct SolidSyslogStream * stream);
     int StreamFake_OpenCallCount(struct SolidSyslogStream * stream);
+    int StreamFake_OpenAbandonedCallCount(struct SolidSyslogStream * stream);
     const struct SolidSyslogAddress* StreamFake_LastOpenAddr(struct SolidSyslogStream * stream);
     int StreamFake_SendCallCount(struct SolidSyslogStream * stream);
     const void* StreamFake_LastSendBuf(struct SolidSyslogStream * stream);
