@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.7.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* a connect that fails at one address is reported once when the TLS stream fails at another ([#1500](https://github.com/cososo-ltd/solid-syslog/issues/1500))
+* S55.07 a stream sender tries a collector's next address after one fails ([#1493](https://github.com/cososo-ltd/solid-syslog/issues/1493))
+
+### Features
+
+* S55.01 a Linux device sends to a collector on an IPv6 network ([#1471](https://github.com/cososo-ltd/solid-syslog/issues/1471)) ([b67610b](https://github.com/cososo-ltd/solid-syslog/commit/b67610b7cdcafa1ffa06bba030fd9cc2d617973a))
+* S55.02 a Windows device sends to a collector on an IPv6 network ([#1474](https://github.com/cososo-ltd/solid-syslog/issues/1474)) ([443507e](https://github.com/cososo-ltd/solid-syslog/commit/443507e445396ceed34c7dc3d34864d27eb0ab49))
+* S55.03 an lwIP Raw device sends to a collector on an IPv6 network ([#1480](https://github.com/cososo-ltd/solid-syslog/issues/1480)) ([3dab912](https://github.com/cososo-ltd/solid-syslog/commit/3dab912beeb21907c514847d6d9984aacdb95014))
+* S55.04 an lwIP Sockets device sends to a collector on an IPv6 network ([#1475](https://github.com/cososo-ltd/solid-syslog/issues/1475)) ([88d5f77](https://github.com/cososo-ltd/solid-syslog/commit/88d5f77c53d08b78b1aadec388cdd77604d77fc2))
+* S55.05 a Zephyr device sends to an IPv6 collector ([#1481](https://github.com/cososo-ltd/solid-syslog/issues/1481)) ([b5c6970](https://github.com/cososo-ltd/solid-syslog/commit/b5c69702afafcc00ccf523e90f98d2d89aa918df))
+* S55.06 the POSIX resolver and datagram reach a collector of either family ([#1479](https://github.com/cososo-ltd/solid-syslog/issues/1479)) ([6791704](https://github.com/cososo-ltd/solid-syslog/commit/6791704075b5a92c121698b82607279198ff1b2d))
+* S55.07 a stream sender tries a collector's next address after one fails ([#1493](https://github.com/cososo-ltd/solid-syslog/issues/1493)) ([7621ed7](https://github.com/cososo-ltd/solid-syslog/commit/7621ed7d3e4c1f1d3da0e94c30ef9a14acbc5f99))
+* S55.08 the NUCLEO-F767ZI's lwIP images send to an IPv6 collector, and its checklist runs them ([#1497](https://github.com/cososo-ltd/solid-syslog/issues/1497)) ([85fc534](https://github.com/cososo-ltd/solid-syslog/commit/85fc534e894a901e09e966116590d72ae8f65f48))
+
+
+### Bug Fixes
+
+* a collector that fails differently at each address is reported once for each failure ([#1499](https://github.com/cososo-ltd/solid-syslog/issues/1499)) ([aa77112](https://github.com/cososo-ltd/solid-syslog/commit/aa77112b4475036d3fc2dc69eb9a413aa18d7a13))
+* a connect that fails at one address is reported once when the TLS stream fails at another ([#1500](https://github.com/cososo-ltd/solid-syslog/issues/1500)) ([e69c2a6](https://github.com/cososo-ltd/solid-syslog/commit/e69c2a6ffd491f330a0c27e1a78b605a8555ae2a))
+* a send that fails before a datagram has a path is not read as oversize ([#1490](https://github.com/cososo-ltd/solid-syslog/issues/1490)) ([497b36a](https://github.com/cososo-ltd/solid-syslog/commit/497b36a92f66e3f78ae3a5b80be4000181ed1823))
+
 ## [0.6.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 The 0.6.0 release adds
