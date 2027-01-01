@@ -1,5 +1,126 @@
 # Changelog
 
+## [0.7.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+The 0.7.0 release reaches a collector on an IPv6 network. The POSIX, Windows, lwIP
+Raw, lwIP Sockets and Zephyr packs send over UDP, TCP and TLS to a collector of either
+address family, named by its address or by a host name; the
+[platform index](https://github.com/cososo-ltd/solid-syslog/blob/v0.7.0/docs/platforms/index.md)
+links each pack's page, which says how its addresses are chosen. On lwIP Sockets that
+is a dual-stack resolver and datagram beside the IPv4 pair. Over TCP and TLS a
+collector that does not answer at one of its addresses is tried at its next.
+FreeRTOS-Plus-TCP and VxWorks 6.4 stay IPv4. No platform is added.
+
+Still 0.x: the label describes platform breadth and the absence of field
+integrations, not the maturity of the code. Two changes break source compatibility,
+each only for code that supplies a Resolver or a Stream of its own; they are under
+*Before you upgrade*.
+
+### Before you upgrade
+
+These break source compatibility with 0.6.0, each only for code that supplies the role
+itself. Code that wires the library's own classes builds unchanged.
+
+- **A Resolver of your own takes a new parameter.** `Resolve` has
+  `enum SolidSyslogAddressChoice choice` before `result`, from the new
+  `SolidSyslogAddressChoice.h`. A resolver with one address to give ignores it. Code
+  that calls `SolidSyslogResolver_Resolve` itself passes
+  `SOLIDSYSLOG_ADDRESS_CHOICE_FIRST` for what 0.6.0 gave. A resolver keeps nothing
+  between calls.
+- **A Stream of your own fills a new member.** `struct SolidSyslogStream` has
+  `OpenAbandoned` directly after `Open`, and it is required: the OpenSSL, Mbed TLS and
+  wolfSSL streams call it on their transport when their own `Open` fails after the
+  transport opened. A positional initialiser no longer builds; a designated one
+  builds and leaves the member NULL. A stream that reports no failed `Open` fills it
+  with a function that does nothing, and one carried on another stream passes the
+  call on.
+
+These build unchanged but behave differently:
+
+- **On POSIX and Windows a name is looked up in either address family**, where 0.6.0
+  asked for IPv4 alone, and the first answer is used first. Where the system gives `localhost` an address in each,
+  `::1` is commonly first: a relay listening on `127.0.0.1` alone then receives
+  nothing sent to that name over UDP, and over TCP or TLS is reached only after a
+  first connection that fails and is reported. Name it by its address for what 0.6.0
+  did.
+- **A stream sender tries a host's next address after a failed open**, and reconnects
+  first to the address that last opened. 0.6.0 used the first address alone, as UDP
+  still does.
+- **The POSIX, Windows and Zephyr datagrams take their socket at the first send, not
+  at `Open`.** A socket the system will not give is a failed send, tried again on the
+  next. Until the socket is connected `MaxPayload` answers zero, so a send that fails
+  before then keeps its record whole where 0.6.0 could trim it. A Datagram of your
+  own: the contract now asks for the same.
+- **A Stream of your own reports a failed `Open` once for each detail in a run**, a
+  run being every failed `Open` until one succeeds. 0.6.0's contract reported again
+  whenever the detail changed, which with two addresses that fail differently is
+  every attempt.
+- **lwIP Raw and Zephyr accept an IPv6 address**, where 0.6.0 refused one. The lwIP
+  Raw numeric resolver now runs under the marshal hop. On Zephyr `CONFIG_SOLIDSYSLOG_ZEPHYR_ADDRESS` depends on
+  `NET_IPV4 || NET_IPV6`, and the datagram's stated payload limit applies to an IPv4
+  destination alone.
+
+No floor is raised.
+
+One correction to the documentation: the lwIP pages said a record above the payload
+limit is trimmed when a send is refused for size. It is trimmed when a send fails for
+any reason, as it was in 0.6.0.
+
+### RFC compliance at this release
+
+| RFC | Total | Supported | Partial | Not Met | N/A |
+|---|---|---|---|---|---|
+| RFC 5424 | 40 | 33 | 0 | 0 | 7 |
+| RFC 5425 | 21 | 16 | 0 | 0 | 5 |
+| RFC 5426 | 16 | 7 | 0 | 0 | 9 |
+| RFC 6587 | 8 | 7 | 0 | 0 | 1 |
+
+No clause changed status since 0.6.0, and no row was added or removed.
+
+The maintainer's assessment, not a certification; each status assumes a conforming
+platform supplying the roles it needs. The full matrix:
+[`docs/rfc-compliance.md` at `v0.7.0`](https://github.com/cososo-ltd/solid-syslog/blob/v0.7.0/docs/rfc-compliance.md).
+
+### Known limitations
+
+No defect in the library is tracked at this release.
+
+The VxWorks 6.4 target checklist was not run for this release, its toolchain being
+unavailable. It last ran with the resolver's new parameter in place. The two fixes
+that followed, which change how that pack's TCP stream reports a failed `Open`, are
+built and unit-tested on the host and have not been built for the target.
+
+### Verifying this release
+
+Six assets are attached: the CycloneDX SBOM, the content-tree SHA-256 and the offline
+documentation bundle, each with a cosign signature bundle. Signing is keyless via
+GitHub OIDC; there is no personal key. The bundle carries the test report and
+coverage of the tagged commit. Commands:
+[`docs/security/release-verification.md` at `v0.7.0`](https://github.com/cososo-ltd/solid-syslog/blob/v0.7.0/docs/security/release-verification.md).
+
+### ⚠ BREAKING CHANGES
+
+* a connect that fails at one address is reported once when the TLS stream fails at another ([#1500](https://github.com/cososo-ltd/solid-syslog/issues/1500))
+* S55.07 a stream sender tries a collector's next address after one fails ([#1493](https://github.com/cososo-ltd/solid-syslog/issues/1493))
+
+### Features
+
+* S55.01 a Linux device sends to a collector on an IPv6 network ([#1471](https://github.com/cososo-ltd/solid-syslog/issues/1471)) ([b67610b](https://github.com/cososo-ltd/solid-syslog/commit/b67610b7cdcafa1ffa06bba030fd9cc2d617973a))
+* S55.02 a Windows device sends to a collector on an IPv6 network ([#1474](https://github.com/cososo-ltd/solid-syslog/issues/1474)) ([443507e](https://github.com/cososo-ltd/solid-syslog/commit/443507e445396ceed34c7dc3d34864d27eb0ab49))
+* S55.03 an lwIP Raw device sends to a collector on an IPv6 network ([#1480](https://github.com/cososo-ltd/solid-syslog/issues/1480)) ([3dab912](https://github.com/cososo-ltd/solid-syslog/commit/3dab912beeb21907c514847d6d9984aacdb95014))
+* S55.04 an lwIP Sockets device sends to a collector on an IPv6 network ([#1475](https://github.com/cososo-ltd/solid-syslog/issues/1475)) ([88d5f77](https://github.com/cososo-ltd/solid-syslog/commit/88d5f77c53d08b78b1aadec388cdd77604d77fc2))
+* S55.05 a Zephyr device sends to an IPv6 collector ([#1481](https://github.com/cososo-ltd/solid-syslog/issues/1481)) ([b5c6970](https://github.com/cososo-ltd/solid-syslog/commit/b5c69702afafcc00ccf523e90f98d2d89aa918df))
+* S55.06 the POSIX resolver and datagram reach a collector of either family ([#1479](https://github.com/cososo-ltd/solid-syslog/issues/1479)) ([6791704](https://github.com/cososo-ltd/solid-syslog/commit/6791704075b5a92c121698b82607279198ff1b2d))
+* S55.07 a stream sender tries a collector's next address after one fails ([#1493](https://github.com/cososo-ltd/solid-syslog/issues/1493)) ([7621ed7](https://github.com/cososo-ltd/solid-syslog/commit/7621ed7d3e4c1f1d3da0e94c30ef9a14acbc5f99))
+* S55.08 the NUCLEO-F767ZI's lwIP images send to an IPv6 collector, and its checklist runs them ([#1497](https://github.com/cososo-ltd/solid-syslog/issues/1497)) ([85fc534](https://github.com/cososo-ltd/solid-syslog/commit/85fc534e894a901e09e966116590d72ae8f65f48))
+
+
+### Bug Fixes
+
+* a collector that fails differently at each address is reported once for each failure ([#1499](https://github.com/cososo-ltd/solid-syslog/issues/1499)) ([aa77112](https://github.com/cososo-ltd/solid-syslog/commit/aa77112b4475036d3fc2dc69eb9a413aa18d7a13))
+* a connect that fails at one address is reported once when the TLS stream fails at another ([#1500](https://github.com/cososo-ltd/solid-syslog/issues/1500)) ([e69c2a6](https://github.com/cososo-ltd/solid-syslog/commit/e69c2a6ffd491f330a0c27e1a78b605a8555ae2a))
+* a send that fails before a datagram has a path is not read as oversize ([#1490](https://github.com/cososo-ltd/solid-syslog/issues/1490)) ([497b36a](https://github.com/cososo-ltd/solid-syslog/commit/497b36a92f66e3f78ae3a5b80be4000181ed1823))
+
 ## [0.6.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 The 0.6.0 release adds
