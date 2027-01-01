@@ -75,6 +75,15 @@ TEST(SolidSyslogStreamOpenHealth, ADifferentDetailIsReportedWithItsOwnSeverity)
     CHECK_ERROR_EVENT(SOLIDSYSLOG_SEVERITY_ERROR, &TestStreamSource, TEST_CATEGORY, OTHER_DETAIL);
 }
 
+TEST(SolidSyslogStreamOpenHealth, ADetailReportedEarlierInTheRunIsNotReportedAgainAfterAnother)
+{
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, OTHER_DETAIL);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
 TEST(SolidSyslogStreamOpenHealth, ASuccessfulOpenReArmsTheSameDetail)
 {
     reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);

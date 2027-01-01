@@ -8,7 +8,6 @@
 #include "SolidSyslogExternC.h"
 #include "SolidSyslogPrival.h"
 
-#include <stdbool.h>
 #include <stdint.h>
 
 SOLIDSYSLOG_EXTERN_C_BEGIN
@@ -32,8 +31,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      */
     struct SolidSyslogStreamOpenHealth
     {
-        bool Failing;
-        int32_t FailedDetail;
+        uint32_t Reported; /* One bit for each detail reported in the run. */
     };
 
     void SolidSyslogStreamOpenHealth_ReportFailure(
