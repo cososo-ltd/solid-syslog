@@ -28,6 +28,10 @@ _NEVER_QUIET_SECONDS = 30
 _BANNER_WAIT_SECONDS = 5
 # A boot reports its link within a few seconds of its banner.
 _LINK_WAIT_SECONDS = 10
+# A store kept directly on the flash is wiped by erasing each sector that is
+# written. That has taken 30 seconds, and a store written throughout takes
+# most of a minute.
+_WIPE_TIMEOUT_SECONDS = 120
 _RESET_ATTEMPTS = 3
 
 _BANNER_STARTS = b"SolidSyslog BDD target"
@@ -279,11 +283,12 @@ def name_the_store_path(console, timeout_seconds):
 # empty. The disk is a card or a flash part and survives a reset, so without
 # this a scenario would inherit the previous one's records. Raises if the
 # board refuses, which means the medium did not answer or did not accept the
-# change.
+# change. timeout_seconds is for naming the store path. The wipe has a limit
+# of its own.
 def wipe_the_disk(console, timeout_seconds):
     name_the_store_path(console, timeout_seconds)
     console.stdin.write("set store wipe\n")
-    answer = output_to_prompt(console, timeout_seconds)
+    answer = output_to_prompt(console, _WIPE_TIMEOUT_SECONDS)
     if "set: invalid" in answer:
         raise RuntimeError(f"The board did not wipe its disk: {answer!r}")
 
