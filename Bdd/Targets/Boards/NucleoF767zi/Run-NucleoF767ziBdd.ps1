@@ -35,7 +35,9 @@ simulate an outage restarts it from the same config.
 Needs STM32CubeCLT, Python with Bdd/requirements.txt and pyserial installed,
 Bdd/otel/bin/otelcol-contrib.exe (Bdd/otel/Install-OtelCollector.ps1), and
 inbound UDP and TCP on the collector port allowed from the board's network.
-Nothing else may hold that port, and no other collector may be running,
+A run of lwip-dualstack or cmsis-dualstack also needs UDP and TCP on 5516 and
+TCP on 6526 allowed in, for the collector's IPv6 listeners.
+Nothing else may hold the collector port, and no other collector may be running,
 because both would write Bdd/output/received.jsonl.
 
 The tag filter excludes TLS (@tls) for every image but the Zephyr ones. On
