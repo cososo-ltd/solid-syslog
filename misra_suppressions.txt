@@ -127,7 +127,7 @@ misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrHmacSha256Policy.c:68
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrMutex.c:32
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrNorFlash.c:84
 misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrSignalBuffer.c:45
-misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:176
+misra-c2012-11.3:Platform/Zephyr/Source/SolidSyslogZephyrStream.c:177
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixChannel.c:133
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixFile.c:75
 misra-c2012-11.3:Platform/Posix/Source/SolidSyslogPosixMutex.c:55
