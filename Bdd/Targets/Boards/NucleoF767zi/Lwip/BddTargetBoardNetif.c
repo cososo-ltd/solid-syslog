@@ -29,7 +29,6 @@
 #include "EthernetPhy.h"
 
 #include "lwip/etharp.h"
-#include "lwip/ethip6.h"
 #include "lwip/pbuf.h"
 #include "lwip/stats.h"
 #include "lwip/tcpip.h"
@@ -117,9 +116,6 @@ err_t BddTargetBoardNetif_Init(struct netif* netif)
     netif->name[0] = 'e';
     netif->name[1] = 'n';
     netif->output = etharp_output;
-#if LWIP_IPV6
-    netif->output_ip6 = ethip6_output;
-#endif
     netif->linkoutput = BddTargetBoardNetif_LowLevelOutput;
     netif->hwaddr_len = ETHARP_HWADDR_LEN;
     memcpy(netif->hwaddr, BddTargetBoardNetif_Mac, sizeof(BddTargetBoardNetif_Mac));
@@ -142,18 +138,16 @@ err_t BddTargetBoardNetif_Init(struct netif* netif)
         /* The HAL leaves the management clock divider at its reset value,
          * which at this core clock runs the bus faster than a PHY answers. */
         HAL_ETH_SetMDIOClockRange(&BddTargetBoardNetif_Ethernet);
-#if LWIP_IPV6
-        /* A neighbour asks for the board's hardware address at a multicast
-         * address, and the MAC drops multicast frames unless told otherwise.
-         * lwIP is built without MLD and so never names the group, so every
-         * multicast frame is passed and lwIP keeps those that are its own.
-         * Without this the board is reached only by a neighbour it has
-         * already sent to. */
+        /* An IPv6 neighbour asks for the board's hardware address at a
+         * multicast address, and the MAC drops multicast frames unless told
+         * otherwise. lwIP never names a group to it, so every multicast frame
+         * is passed and lwIP keeps those that are its own. Without this an
+         * IPv6 neighbour reaches the board only once the board has sent to
+         * it. */
         ETH_MACFilterConfigTypeDef filter = {0};
         (void) HAL_ETH_GetMACFilterConfig(&BddTargetBoardNetif_Ethernet, &filter);
         filter.PassAllMulticast = ENABLE;
         (void) HAL_ETH_SetMACFilterConfig(&BddTargetBoardNetif_Ethernet, &filter);
-#endif
         (void) xTaskCreate(
             BddTargetBoardNetif_Task,
             "ethernet",
