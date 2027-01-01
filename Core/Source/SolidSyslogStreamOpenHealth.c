@@ -9,7 +9,13 @@
 
 #include "SolidSyslogError.h"
 
+enum
+{
+    STREAM_OPEN_HEALTH_DETAILS_HELD = 32 /* One bit each in Reported. */
+};
+
 static inline bool StreamOpenHealth_Admit(struct SolidSyslogStreamOpenHealth* self, int32_t detail);
+static inline bool StreamOpenHealth_CanHold(int32_t detail);
 
 void SolidSyslogStreamOpenHealth_ReportFailure(
     struct SolidSyslogStreamOpenHealth* self,
@@ -27,13 +33,23 @@ void SolidSyslogStreamOpenHealth_ReportFailure(
 
 /* Whether this failure is news, recording it when it is. A detail is news
  * the first time in a run; the native code behind it may vary (a different
- * errno for the same refusal) without being news. */
+ * errno for the same refusal) without being news. A detail the run cannot
+ * hold is news every time, so that none is ever hidden. */
 static inline bool StreamOpenHealth_Admit(struct SolidSyslogStreamOpenHealth* self, int32_t detail)
 {
-    uint32_t mark = (uint32_t) 1U << (uint32_t) detail;
-    bool isNews = (self->Reported & mark) == 0U;
-    self->Reported |= mark;
+    bool isNews = true;
+    if (StreamOpenHealth_CanHold(detail))
+    {
+        uint32_t mark = (uint32_t) 1U << (uint32_t) detail;
+        isNews = (self->Reported & mark) == 0U;
+        self->Reported |= mark;
+    }
     return isNews;
+}
+
+static inline bool StreamOpenHealth_CanHold(int32_t detail)
+{
+    return (detail >= 0) && (detail < (int32_t) STREAM_OPEN_HEALTH_DETAILS_HELD);
 }
 
 void SolidSyslogStreamOpenHealth_ReportFailureWithNativeCode(

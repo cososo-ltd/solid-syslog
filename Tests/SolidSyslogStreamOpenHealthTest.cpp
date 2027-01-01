@@ -17,6 +17,9 @@ const struct SolidSyslogErrorSource TestStreamSource = {"TestStream", nullptr};
 constexpr uint16_t TEST_CATEGORY = 7;
 constexpr int32_t TEST_DETAIL = 3;
 constexpr int32_t OTHER_DETAIL = 4;
+constexpr int32_t LAST_DETAIL_THE_RUN_HOLDS = 31;
+constexpr int32_t FIRST_DETAIL_PAST_THE_RUN = 32;
+constexpr int32_t NEGATIVE_DETAIL = -1;
 constexpr int32_t TEST_ERRNO = 111;
 constexpr int32_t OTHER_ERRNO = 110;
 } // namespace
@@ -84,6 +87,30 @@ TEST(SolidSyslogStreamOpenHealth, ADetailReportedEarlierInTheRunIsNotReportedAga
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
 }
 
+TEST(SolidSyslogStreamOpenHealth, TheLastDetailTheRunCanHoldIsReportedOnce)
+{
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, LAST_DETAIL_THE_RUN_HOLDS);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, LAST_DETAIL_THE_RUN_HOLDS);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, ONCE);
+}
+
+TEST(SolidSyslogStreamOpenHealth, ADetailPastTheLastTheRunCanHoldIsReportedEveryTime)
+{
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, FIRST_DETAIL_PAST_THE_RUN);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, FIRST_DETAIL_PAST_THE_RUN);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
+TEST(SolidSyslogStreamOpenHealth, ANegativeDetailIsReportedEveryTime)
+{
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, NEGATIVE_DETAIL);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, NEGATIVE_DETAIL);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
 TEST(SolidSyslogStreamOpenHealth, ASuccessfulOpenReArmsTheSameDetail)
 {
     reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
@@ -91,6 +118,17 @@ TEST(SolidSyslogStreamOpenHealth, ASuccessfulOpenReArmsTheSameDetail)
     reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
 
     CALLED_FAKE(ErrorHandlerFake_Handle, TWICE);
+}
+
+TEST(SolidSyslogStreamOpenHealth, ASuccessfulOpenReArmsEveryDetailOfTheRun)
+{
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, OTHER_DETAIL);
+    SolidSyslogStreamOpenHealth_Opened(&health);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, TEST_DETAIL);
+    reportFailure(SOLIDSYSLOG_SEVERITY_WARNING, OTHER_DETAIL);
+
+    CALLED_FAKE(ErrorHandlerFake_Handle, 4);
 }
 
 TEST(SolidSyslogStreamOpenHealth, FirstFailureWithANativeCodeCarriesIt)
