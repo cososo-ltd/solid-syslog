@@ -177,6 +177,12 @@ class WipeTheDiskTest(unittest.TestCase):
 
         self.assertEqual(b"set store-path /lfs/STORE\nset store wipe\n", self.port.written)
 
+    def test_a_wipe_is_given_the_time_to_erase_a_full_store(self):
+        with unittest.mock.patch.object(nucleo_f767zi, "output_to_prompt", return_value="SolidSyslog> ") as waited:
+            nucleo_f767zi.wipe_the_disk(self.console, 5)
+
+        waited.assert_called_once_with(self.console, 120)
+
 
 class StorePathTest(unittest.TestCase):
     def setUp(self):
