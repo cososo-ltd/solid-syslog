@@ -17,6 +17,10 @@ provenance and keep the documentation for the version they pinned (per
   which a breaking change costs a major version.
 - release-please derives the version from the Conventional Commit types merged
   since the last release.
+- The step to `1.0.0` is stated and not derived: `release-as` in
+  `release-please-config.json` names it. While the line is there every release
+  is proposed as `1.0.0`, so a release needed sooner takes it out first, and it
+  comes out for good as soon as `1.0.0` is tagged.
 
 ### What is a breaking change
 
