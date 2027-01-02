@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.7.0...v1.0.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* S56.01 the logger's error source has a name of its own ([#1511](https://github.com/cososo-ltd/solid-syslog/issues/1511))
+
+### Bug Fixes
+
+* S56.01 the logger's error source has a name of its own ([#1511](https://github.com/cososo-ltd/solid-syslog/issues/1511)) ([a19bc83](https://github.com/cososo-ltd/solid-syslog/commit/a19bc83a47a57f2a5e49d4efb3c7fee7c2365a11))
+
 ## [0.7.0](https://github.com/cososo-ltd/solid-syslog/compare/v0.6.0...v0.7.0) (2027-01-01)
 
 The 0.7.0 release reaches a collector on an IPv6 network. The POSIX, Windows, lwIP
