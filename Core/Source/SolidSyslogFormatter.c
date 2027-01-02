@@ -266,9 +266,8 @@ static inline bool Formatter_IsOverlongFourByteEncoding(char lead, char continua
 /* NOLINTBEGIN(bugprone-easily-swappable-parameters) -- lead and continuation1 are byte values with distinct semantic roles, swap would not even compile a different result given the lead's value constraint */
 static inline bool Formatter_IsAboveUnicodeMaxEncoding(char lead, char continuation1)
 {
-    unsigned char uLead = (unsigned char) lead;
-    bool f4WithCont1Above8F = (uLead == 0xF4U) && (((unsigned char) continuation1 & 0xF0U) != 0x80U);
-    bool f5OrHigherLead = uLead >= 0xF5U;
+    bool f4WithCont1Above8F = ((unsigned char) lead == 0xF4U) && (((unsigned char) continuation1 & 0xF0U) != 0x80U);
+    bool f5OrHigherLead = (unsigned char) lead >= 0xF5U;
     return f4WithCont1Above8F || f5OrHigherLead;
 }
 

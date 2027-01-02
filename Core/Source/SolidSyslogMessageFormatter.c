@@ -310,9 +310,8 @@ static inline void MessageFormatter_FormatMsg(struct SolidSyslogFormatter* forma
  * so the wire frame contains exactly one. */
 static inline const char* MessageFormatter_SkipLeadingBom(const char* msg)
 {
-    const unsigned char* bytes = (const unsigned char*) msg;
     const char* result = msg;
-    if ((bytes[0] == 0xEFU) && (bytes[1] == 0xBBU) && (bytes[2] == 0xBFU))
+    if (((unsigned char) msg[0] == 0xEFU) && ((unsigned char) msg[1] == 0xBBU) && ((unsigned char) msg[2] == 0xBFU))
     {
         result = &msg[3];
     }
@@ -429,8 +428,7 @@ static inline struct SolidSyslogRequestText MessageFormatter_SkipLeadingBomInTex
 
 static inline bool MessageFormatter_TextStartsWithBom(const struct SolidSyslogRequestText* text)
 {
-    const unsigned char* bytes = (const unsigned char*) text->Bytes;
-
-    return (bytes != NULL) && (text->Length >= (size_t) SOLIDSYSLOG_BOM_SIZE) && (bytes[0] == 0xEFU) &&
-           (bytes[1] == 0xBBU) && (bytes[2] == 0xBFU);
+    return (text->Bytes != NULL) && (text->Length >= (size_t) SOLIDSYSLOG_BOM_SIZE) &&
+           ((unsigned char) text->Bytes[0] == 0xEFU) && ((unsigned char) text->Bytes[1] == 0xBBU) &&
+           ((unsigned char) text->Bytes[2] == 0xBFU);
 }

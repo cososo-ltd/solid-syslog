@@ -183,9 +183,9 @@ misra-c2012-11.8:Core/Source/SolidSyslog.c:185
 misra-c2012-11.8:Core/Source/SolidSyslog.c:186
 misra-c2012-11.8:Core/Source/SolidSyslog.c:187
 misra-c2012-11.8:Core/Source/SolidSyslog.c:188
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:104
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:111
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:120
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:107
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:114
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:123
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:65
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:97
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:227
