@@ -183,9 +183,9 @@ misra-c2012-11.8:Core/Source/SolidSyslog.c:185
 misra-c2012-11.8:Core/Source/SolidSyslog.c:186
 misra-c2012-11.8:Core/Source/SolidSyslog.c:187
 misra-c2012-11.8:Core/Source/SolidSyslog.c:188
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:104
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:111
-misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:120
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:107
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:114
+misra-c2012-11.8:Core/Source/SolidSyslogMessageFormatter.c:123
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:65
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:97
 misra-c2012-11.8:Core/Source/SolidSyslogBlockStoreStatic.c:227
@@ -229,7 +229,6 @@ misra-c2012-5.7:Core/Interface/SolidSyslogTransport.h:15
 misra-c2012-5.7:Core/Interface/SolidSyslogUdpPayload.h:27
 misra-c2012-5.7:Core/Source/SolidSyslogBlockSequence.c:20
 misra-c2012-5.7:Core/Source/SolidSyslogCircularBuffer.c:29
-misra-c2012-5.7:Core/Source/SolidSyslogCrc16.c:16
 misra-c2012-5.7:Core/Source/SolidSyslogCrc16Policy.c:14
 misra-c2012-5.7:Core/Source/SolidSyslogFileBlockDevice.c:30
 misra-c2012-5.7:Core/Source/SolidSyslogFormatter.h:18
