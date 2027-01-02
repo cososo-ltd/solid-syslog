@@ -12,16 +12,12 @@
 
 #include "SolidSyslogCrc16.h"
 
-enum
-{
-    CRC16_CCITT_INIT = 0xFFFFU,
-    CRC16_CCITT_POLY = 0x1021U,
-    MSB_MASK = 0x8000U
-};
-
 uint16_t SolidSyslogCrc16_Compute(const uint8_t* data, uint16_t length)
 {
-    uint16_t crc = CRC16_CCITT_INIT;
+    const uint16_t initialValue = 0xFFFFU;
+    const uint16_t polynomial = 0x1021U;
+    const uint16_t mostSignificantBit = 0x8000U;
+    uint16_t crc = initialValue;
 
     for (uint16_t i = 0U; i < length; i++)
     {
@@ -29,9 +25,9 @@ uint16_t SolidSyslogCrc16_Compute(const uint8_t* data, uint16_t length)
 
         for (uint_fast8_t bit = 0U; bit < 8U; bit++)
         {
-            if ((crc & MSB_MASK) != 0U)
+            if ((crc & mostSignificantBit) != 0U)
             {
-                crc = (uint16_t) ((crc << 1) ^ CRC16_CCITT_POLY);
+                crc = (uint16_t) ((crc << 1) ^ polynomial);
             }
             else
             {

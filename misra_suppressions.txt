@@ -229,7 +229,6 @@ misra-c2012-5.7:Core/Interface/SolidSyslogTransport.h:15
 misra-c2012-5.7:Core/Interface/SolidSyslogUdpPayload.h:27
 misra-c2012-5.7:Core/Source/SolidSyslogBlockSequence.c:20
 misra-c2012-5.7:Core/Source/SolidSyslogCircularBuffer.c:29
-misra-c2012-5.7:Core/Source/SolidSyslogCrc16.c:16
 misra-c2012-5.7:Core/Source/SolidSyslogCrc16Policy.c:14
 misra-c2012-5.7:Core/Source/SolidSyslogFileBlockDevice.c:30
 misra-c2012-5.7:Core/Source/SolidSyslogFormatter.h:18
