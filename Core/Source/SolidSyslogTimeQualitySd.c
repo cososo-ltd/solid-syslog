@@ -65,7 +65,7 @@ static void TimeQualitySd_Format(struct SolidSyslogStructuredData* base, struct 
  * supplied by a callback reporting an unsynced clock is dropped rather than emitted. */
 static inline bool TimeQualitySd_EmitsSyncAccuracy(const struct SolidSyslogTimeQuality* quality)
 {
-    return quality->IsSynced && (quality->SyncAccuracyMicroseconds != SOLIDSYSLOG_SYNC_ACCURACY_OMIT);
+    return quality->IsSynced && (quality->SyncAccuracyMicroseconds != (uint32_t) SOLIDSYSLOG_SYNC_ACCURACY_OMIT);
 }
 
 static inline struct SolidSyslogTimeQualitySd* TimeQualitySd_SelfFromBase(struct SolidSyslogStructuredData* base)

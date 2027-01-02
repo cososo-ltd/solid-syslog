@@ -19,8 +19,8 @@ uint32_t SolidSyslogPosix_GetSysUpTime(void)
 
     if (clock_gettime(CLOCK_BOOTTIME, &now) == 0)
     {
-        uint64_t hundredths =
-            ((uint64_t) (now.tv_sec) * HUNDREDTHS_PER_SECOND) + ((uint64_t) (now.tv_nsec) / NANOSECONDS_PER_HUNDREDTH);
+        uint64_t hundredths = ((uint64_t) (now.tv_sec) * (uint64_t) HUNDREDTHS_PER_SECOND) +
+                              ((uint64_t) (now.tv_nsec) / (uint64_t) NANOSECONDS_PER_HUNDREDTH);
         result = (uint32_t) hundredths;
     }
 

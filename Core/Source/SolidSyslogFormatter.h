@@ -26,8 +26,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
    the rule; the Core/Interface directory-wide disable no longer covers it. Matches
    the SolidSyslogMacros.h idiom. */
 #define SOLIDSYSLOG_FORMATTER_STORAGE_SIZE(bufferSize) \
-    (SOLIDSYSLOG_FORMATTER_OVERHEAD +                  \
-     (((bufferSize) + sizeof(SolidSyslogFormatterStorage) - 1U) / sizeof(SolidSyslogFormatterStorage)))
+    ((size_t) SOLIDSYSLOG_FORMATTER_OVERHEAD +         \
+     (((size_t) (bufferSize) + sizeof(SolidSyslogFormatterStorage) - 1U) / sizeof(SolidSyslogFormatterStorage)))
 
     /* NOLINTEND(cppcoreguidelines-macro-usage) */
 

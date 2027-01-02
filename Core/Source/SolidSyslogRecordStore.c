@@ -17,24 +17,23 @@ struct SolidSyslogBlockDevice;
 enum
 {
     MAGIC_SIZE = 2,
-    MAGIC_BYTE_0 = 0xA5,
-    MAGIC_BYTE_1 = 0x5A,
     RECORD_LENGTH_SIZE = 2,
     /* The policy authenticates magic|length as the cleartext header (an AEAD
      * policy never encrypts it) and message as the body. */
     CONTENT_HEADER_SIZE = MAGIC_SIZE + RECORD_LENGTH_SIZE,
-    SENT_FLAG_SIZE = 1,
-    /* Not 0xFF, so that a record ends on a programmed byte and a flash device
-     * can find the end of a block's data by looking for one. A release before
-     * 0.5.0 wrote 0xFF, which still reads as unsent: only the two values below
-     * mark a record finished with. Clearing this to SENT passes through no
-     * value that reads as DISCARDED. */
-    SENT_FLAG_UNSENT = 0xF0,
-    SENT_FLAG_SENT = 0x00,
-    /* Written by releases before 0.4.0 for a record the policy rejected, and
-     * still read as finished with. Nothing writes it now. */
-    SENT_FLAG_DISCARDED = 0x0F
+    SENT_FLAG_SIZE = 1
 };
+
+static const uint8_t MAGIC_BYTE_0 = 0xA5U;
+static const uint8_t MAGIC_BYTE_1 = 0x5AU;
+
+/* Not 0xFF, so that a record ends on a programmed byte and a flash device
+ * can find the end of a block's data by looking for one. A release before
+ * 0.5.0 wrote 0xFF, which still reads as unsent: only SENT and the value
+ * RecordStore_FlagMarksSentOrDiscarded names mark a record finished with.
+ * Clearing this to SENT passes through no value that reads as either. */
+static const uint8_t SENT_FLAG_UNSENT = 0xF0U;
+static const uint8_t SENT_FLAG_SENT = 0x00U;
 
 /* Each record in the buffer is laid out as
  *   [ magic | length | message | trailer | sentFlag ]
@@ -81,12 +80,12 @@ static inline uint8_t* RecordStore_ContentAddress(struct SolidSyslogRecordStore*
 
 static inline uint16_t RecordStore_ContentSize(size_t dataSize)
 {
-    return (uint16_t) (MAGIC_SIZE + RECORD_LENGTH_SIZE + dataSize);
+    return (uint16_t) ((size_t) MAGIC_SIZE + (size_t) RECORD_LENGTH_SIZE + dataSize);
 }
 
 static inline size_t RecordStore_TrailerOffset(size_t recordStart, uint16_t dataLength)
 {
-    return recordStart + MAGIC_SIZE + RECORD_LENGTH_SIZE + dataLength;
+    return recordStart + (size_t) MAGIC_SIZE + (size_t) RECORD_LENGTH_SIZE + dataLength;
 }
 
 static inline size_t RecordStore_SentFlagOffset(
@@ -119,8 +118,8 @@ void SolidSyslogRecordStore_Cleanup(struct SolidSyslogRecordStore* recordStore)
 
 size_t SolidSyslogRecordStore_RecordSize(const struct SolidSyslogRecordStore* recordStore, uint16_t dataLength)
 {
-    return (size_t) MAGIC_SIZE + RECORD_LENGTH_SIZE + dataLength + recordStore->SecurityPolicy->TrailerSize +
-           SENT_FLAG_SIZE;
+    return (size_t) MAGIC_SIZE + (size_t) RECORD_LENGTH_SIZE + dataLength + recordStore->SecurityPolicy->TrailerSize +
+           (size_t) SENT_FLAG_SIZE;
 }
 
 static inline bool RecordStore_AssembleRecord(
@@ -303,7 +302,7 @@ static enum SolidSyslogRecordStoreReadResult RecordStore_ReadAndValidateRecord(
         result = RecordStore_ReadSpan(
             blockDevice,
             blockIndex,
-            offset + CONTENT_HEADER_SIZE,
+            offset + (size_t) CONTENT_HEADER_SIZE,
             RecordStore_MessageAddress(recordStore),
             *length,
             dataSize
@@ -317,7 +316,7 @@ static enum SolidSyslogRecordStoreReadResult RecordStore_ReadAndValidateRecord(
             blockIndex,
             RecordStore_TrailerOffset(offset, *length),
             RecordStore_TrailerAddress(recordStore, *length),
-            recordStore->SecurityPolicy->TrailerSize + SENT_FLAG_SIZE,
+            recordStore->SecurityPolicy->TrailerSize + (size_t) SENT_FLAG_SIZE,
             dataSize
         );
     }
@@ -344,7 +343,11 @@ static inline bool RecordStore_FlagReadsFinishedWith(struct SolidSyslogRecordSto
  * the record is sent again rather than lost. */
 static inline bool RecordStore_FlagMarksSentOrDiscarded(uint8_t flag)
 {
-    return (flag == SENT_FLAG_SENT) || (flag == SENT_FLAG_DISCARDED);
+    /* Written by releases before 0.4.0 for a record the policy rejected, and
+     * still read as finished with. Nothing writes it now. */
+    const uint8_t discarded = 0x0FU;
+
+    return (flag == SENT_FLAG_SENT) || (flag == discarded);
 }
 
 /* The header, and that the record it describes lies whole within the data. */
@@ -562,7 +565,7 @@ enum SolidSyslogRecordStoreMarkResult SolidSyslogRecordStore_MarkLastReadAsSent(
 
         if (RecordStore_WriteSentFlag(recordStore, blockDevice))
         {
-            *nextCursor = recordStore->LastSentFlagOffset + SENT_FLAG_SIZE;
+            *nextCursor = recordStore->LastSentFlagOffset + (size_t) SENT_FLAG_SIZE;
             recordStore->HasReadRecord = false;
             result = SOLIDSYSLOG_RECORD_STORE_MARK_SUCCEEDED;
         }
@@ -589,7 +592,7 @@ static inline bool RecordStore_WriteSentFlag(
 size_t SolidSyslogRecordStore_StepPastLastRead(struct SolidSyslogRecordStore* recordStore)
 {
     recordStore->HasReadRecord = false;
-    return recordStore->LastSentFlagOffset + SENT_FLAG_SIZE;
+    return recordStore->LastSentFlagOffset + (size_t) SENT_FLAG_SIZE;
 }
 
 void SolidSyslogRecordStore_ForgetLastRead(struct SolidSyslogRecordStore* recordStore)

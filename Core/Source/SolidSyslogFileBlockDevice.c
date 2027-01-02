@@ -29,7 +29,7 @@ static const char FILE_EXTENSION[] = ".log";
 enum
 {
     SEQUENCE_DIGITS = 2U,
-    FILENAME_SUFFIX = SEQUENCE_DIGITS + sizeof(FILE_EXTENSION) - 1U,
+    FILENAME_SUFFIX = (size_t) SEQUENCE_DIGITS + sizeof(FILE_EXTENSION) - 1U,
     MAX_PREFIX_LENGTH = (size_t) SOLIDSYSLOG_MAX_PATH_SIZE - (size_t) FILENAME_SUFFIX - 1U,
     /* Two-digit on-disk sequence - only indices 00 to 99 can be represented
      * uniquely. Without the guard below, a wide blockIndex would be narrowed
