@@ -47,7 +47,8 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
      *  SOLIDSYSLOG_MAX_MESSAGE_SIZE payload plus its length prefix). Smaller
      *  messages pack tighter, so this is a capacity floor, not an exact fit. */
 #define SOLIDSYSLOG_CIRCULAR_BUFFER_RING_BYTES(maxMessages) \
-    ((maxMessages) * (SOLIDSYSLOG_MAX_MESSAGE_SIZE + SOLIDSYSLOG_CIRCULAR_BUFFER_HEADER_BYTES))
+    ((size_t) (maxMessages) *                               \
+     ((size_t) SOLIDSYSLOG_MAX_MESSAGE_SIZE + (size_t) SOLIDSYSLOG_CIRCULAR_BUFFER_HEADER_BYTES))
 
     /** In-memory ring Buffer: Log enqueues, Service drains, decoupling the two.
      *  The caller supplies the backing @p ring (@p ringBytes wide, sized via
