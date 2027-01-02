@@ -119,7 +119,7 @@ static inline size_t SdValue_ExpectedLength(char lead)
  * truth for escaping ('"', '\\', ']') and per-byte ill-formed substitution. */
 static inline void SdValue_EmitUnit(struct SolidSyslogSdValue* value, const char* bytes, size_t count)
 {
-    char unit[SDVALUE_MAX_CODEPOINT_BYTES + 1U];
+    char unit[(size_t) SDVALUE_MAX_CODEPOINT_BYTES + 1U];
     for (size_t i = 0U; i < count; i++)
     {
         unit[i] = bytes[i];

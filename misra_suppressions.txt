@@ -41,7 +41,7 @@ misra-c2012-11.3:Core/Source/SolidSyslogBlockStore.c:94
 misra-c2012-11.3:Core/Source/SolidSyslogCircularBuffer.c:190
 misra-c2012-11.3:Core/Source/SolidSyslogEventSd.c:61
 misra-c2012-11.3:Core/Source/SolidSyslogFileBlockDevice.c:115
-misra-c2012-11.3:Core/Source/SolidSyslogFormatter.c:89
+misra-c2012-11.3:Core/Source/SolidSyslogFormatter.c:90
 misra-c2012-11.3:Core/Source/SolidSyslogMetaSd.c:64
 misra-c2012-11.3:Core/Source/SolidSyslogNorFlashBlockDevice.c:125
 misra-c2012-11.3:Core/Source/SolidSyslogOriginSd.c:64

@@ -29,7 +29,7 @@ static inline size_t UdpPayload_ExpectedSequenceLength(uint8_t startByte);
 
 size_t SolidSyslogUdpPayload_FromMtu(size_t mtu, bool isIpv6)
 {
-    size_t overhead = (isIpv6 ? IPV6_HEADER_BYTES : IPV4_HEADER_BYTES) + UDP_HEADER_BYTES;
+    size_t overhead = (isIpv6 ? (size_t) IPV6_HEADER_BYTES : (size_t) IPV4_HEADER_BYTES) + (size_t) UDP_HEADER_BYTES;
     size_t payload = 0U;
     if (mtu > overhead)
     {

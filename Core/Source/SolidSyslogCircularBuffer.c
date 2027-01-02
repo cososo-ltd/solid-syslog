@@ -214,8 +214,8 @@ static inline size_t CircularBuffer_PeekRecordSize(const struct SolidSyslogCircu
 static inline void CircularBuffer_LoadRecord(struct SolidSyslogCircularBuffer* self, void* data, size_t* bytesRead)
 {
     size_t recordSize = CircularBuffer_PeekRecordSize(self);
-    (void) memcpy(data, &self->Ring[self->Head + HEADER_BYTES], recordSize);
-    self->Head += HEADER_BYTES + recordSize;
+    (void) memcpy(data, &self->Ring[self->Head + (size_t) HEADER_BYTES], recordSize);
+    self->Head += (size_t) HEADER_BYTES + recordSize;
     *bytesRead = recordSize;
 }
 
@@ -254,7 +254,7 @@ static enum SolidSyslogCircularBufferRunStarted CircularBuffer_StoreApplyingPoli
     {
         CircularBuffer_ResetToStart(self);
     }
-    size_t recordBytes = HEADER_BYTES + size;
+    size_t recordBytes = (size_t) HEADER_BYTES + size;
     bool evicted = false;
     if (!CircularBuffer_RecordFits(self, recordBytes) && CircularBuffer_PolicyEvictsFor(self, recordBytes, policy))
     {
@@ -307,7 +307,7 @@ static inline void CircularBuffer_DropHead(struct SolidSyslogCircularBuffer* sel
     {
         CircularBuffer_ConsumeWrapMarker(self);
     }
-    self->Head += HEADER_BYTES + CircularBuffer_PeekRecordSize(self);
+    self->Head += (size_t) HEADER_BYTES + CircularBuffer_PeekRecordSize(self);
     if (CircularBuffer_IsEmpty(self))
     {
         CircularBuffer_ResetToStart(self);
@@ -324,7 +324,7 @@ static inline enum SolidSyslogCircularBufferRunStarted CircularBuffer_KeepRecord
 )
 {
     enum SolidSyslogCircularBufferRunStarted started = RUN_STARTED_NONE;
-    if (!CircularBuffer_RecordFitsAtTail(self, HEADER_BYTES + size))
+    if (!CircularBuffer_RecordFitsAtTail(self, (size_t) HEADER_BYTES + size))
     {
         CircularBuffer_WrapTail(self);
     }
@@ -444,6 +444,6 @@ static inline void CircularBuffer_StoreRecord(struct SolidSyslogCircularBuffer* 
 {
     self->Ring[self->Tail] = (uint8_t) (size & 0xFFU);
     self->Ring[self->Tail + 1U] = (uint8_t) ((size >> 8U) & 0xFFU);
-    (void) memcpy(&self->Ring[self->Tail + HEADER_BYTES], data, size);
-    self->Tail += HEADER_BYTES + size;
+    (void) memcpy(&self->Ring[self->Tail + (size_t) HEADER_BYTES], data, size);
+    self->Tail += (size_t) HEADER_BYTES + size;
 }

@@ -17,7 +17,8 @@ struct SolidSyslogFormatter
 };
 
 SOLIDSYSLOG_STATIC_ASSERT(
-    sizeof(struct SolidSyslogFormatter) == (SOLIDSYSLOG_FORMATTER_OVERHEAD * sizeof(SolidSyslogFormatterStorage)),
+    sizeof(struct SolidSyslogFormatter) ==
+        ((size_t) SOLIDSYSLOG_FORMATTER_OVERHEAD * sizeof(SolidSyslogFormatterStorage)),
     "SOLIDSYSLOG_FORMATTER_OVERHEAD does not match struct layout"
 );
 
@@ -291,7 +292,7 @@ void SolidSyslogFormatter_BoundedBytes(struct SolidSyslogFormatter* formatter, c
 
     while ((position < length) && (source[position] != '\0'))
     {
-        char window[FORMATTER_UTF8_MAX_CODEPOINT_LENGTH + 1U] = {0};
+        char window[(size_t) FORMATTER_UTF8_MAX_CODEPOINT_LENGTH + 1U] = {0};
         Formatter_CopyIntoWindow(window, &source[position], length - position);
         size_t codepointLength = Formatter_Utf8CodepointLength(window);
 

@@ -80,12 +80,12 @@ static inline uint8_t* RecordStore_ContentAddress(struct SolidSyslogRecordStore*
 
 static inline uint16_t RecordStore_ContentSize(size_t dataSize)
 {
-    return (uint16_t) (MAGIC_SIZE + RECORD_LENGTH_SIZE + dataSize);
+    return (uint16_t) ((size_t) MAGIC_SIZE + (size_t) RECORD_LENGTH_SIZE + dataSize);
 }
 
 static inline size_t RecordStore_TrailerOffset(size_t recordStart, uint16_t dataLength)
 {
-    return recordStart + MAGIC_SIZE + RECORD_LENGTH_SIZE + dataLength;
+    return recordStart + (size_t) MAGIC_SIZE + (size_t) RECORD_LENGTH_SIZE + dataLength;
 }
 
 static inline size_t RecordStore_SentFlagOffset(
@@ -118,8 +118,8 @@ void SolidSyslogRecordStore_Cleanup(struct SolidSyslogRecordStore* recordStore)
 
 size_t SolidSyslogRecordStore_RecordSize(const struct SolidSyslogRecordStore* recordStore, uint16_t dataLength)
 {
-    return (size_t) MAGIC_SIZE + RECORD_LENGTH_SIZE + dataLength + recordStore->SecurityPolicy->TrailerSize +
-           SENT_FLAG_SIZE;
+    return (size_t) MAGIC_SIZE + (size_t) RECORD_LENGTH_SIZE + dataLength + recordStore->SecurityPolicy->TrailerSize +
+           (size_t) SENT_FLAG_SIZE;
 }
 
 static inline bool RecordStore_AssembleRecord(
@@ -302,7 +302,7 @@ static enum SolidSyslogRecordStoreReadResult RecordStore_ReadAndValidateRecord(
         result = RecordStore_ReadSpan(
             blockDevice,
             blockIndex,
-            offset + CONTENT_HEADER_SIZE,
+            offset + (size_t) CONTENT_HEADER_SIZE,
             RecordStore_MessageAddress(recordStore),
             *length,
             dataSize
@@ -316,7 +316,7 @@ static enum SolidSyslogRecordStoreReadResult RecordStore_ReadAndValidateRecord(
             blockIndex,
             RecordStore_TrailerOffset(offset, *length),
             RecordStore_TrailerAddress(recordStore, *length),
-            recordStore->SecurityPolicy->TrailerSize + SENT_FLAG_SIZE,
+            recordStore->SecurityPolicy->TrailerSize + (size_t) SENT_FLAG_SIZE,
             dataSize
         );
     }
@@ -565,7 +565,7 @@ enum SolidSyslogRecordStoreMarkResult SolidSyslogRecordStore_MarkLastReadAsSent(
 
         if (RecordStore_WriteSentFlag(recordStore, blockDevice))
         {
-            *nextCursor = recordStore->LastSentFlagOffset + SENT_FLAG_SIZE;
+            *nextCursor = recordStore->LastSentFlagOffset + (size_t) SENT_FLAG_SIZE;
             recordStore->HasReadRecord = false;
             result = SOLIDSYSLOG_RECORD_STORE_MARK_SUCCEEDED;
         }
@@ -592,7 +592,7 @@ static inline bool RecordStore_WriteSentFlag(
 size_t SolidSyslogRecordStore_StepPastLastRead(struct SolidSyslogRecordStore* recordStore)
 {
     recordStore->HasReadRecord = false;
-    return recordStore->LastSentFlagOffset + SENT_FLAG_SIZE;
+    return recordStore->LastSentFlagOffset + (size_t) SENT_FLAG_SIZE;
 }
 
 void SolidSyslogRecordStore_ForgetLastRead(struct SolidSyslogRecordStore* recordStore)
