@@ -35,7 +35,7 @@
 #include "SolidSyslogTimestamp.h"
 #include "SolidSyslogTunables.h"
 
-const struct SolidSyslogErrorSource SolidSyslogErrorSource = {"SolidSyslog", SolidSyslogErrors_Name};
+const struct SolidSyslogErrorSource SolidSyslogLoggerErrorSource = {"SolidSyslog", SolidSyslogErrors_Name};
 
 struct SolidSyslogBuffer;
 struct SolidSyslogHeaderField;

@@ -355,7 +355,7 @@ static int HeldRecordDropReports()
     int count = 0;
     for (int index = 0; index < ErrorHandlerFake_HandleCallCount(); index++)
     {
-        if (ErrorHandlerFake_SourceAt(index) == &SolidSyslogErrorSource)
+        if (ErrorHandlerFake_SourceAt(index) == &SolidSyslogLoggerErrorSource)
         {
             count++;
         }
@@ -453,7 +453,7 @@ TEST(SolidSyslogServiceHeldRecordBufferFull, UnderOldestDroppingTheHeldRecordIsR
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BUFFER_RECORDS_LOST,
         SOLIDSYSLOG_ERROR_HELD_RECORD_DROPPED
     );
@@ -532,7 +532,7 @@ TEST(SolidSyslogServiceHeldRecordBufferFull, AHaltOnAFullBufferIsRaisedAsAnEvent
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_LOGGER_HALTED,
         SOLIDSYSLOG_ERROR_HALTED_BUFFER_FULL
     );
@@ -718,7 +718,7 @@ TEST(SolidSyslogServiceHaltOrdering, AHaltOnTheStoresRefusalIsRaisedAsAnEvent)
 
     CHECK_ERROR_EVENT(
         SOLIDSYSLOG_SEVERITY_ERROR,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_LOGGER_HALTED,
         SOLIDSYSLOG_ERROR_HALTED_STORE_REFUSED
     );

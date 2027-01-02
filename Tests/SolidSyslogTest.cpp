@@ -797,7 +797,7 @@ TEST(SolidSyslog, LogAfterDestroyAndRecreateWithNullFunctionsProducesNilvalues)
 
 TEST(SolidSyslog, TheErrorSourceNamesItsDetailsThroughErrors)
 {
-    CHECK(SolidSyslogErrors_Name == SolidSyslogErrorSource.DetailName);
+    CHECK(SolidSyslogErrors_Name == SolidSyslogLoggerErrorSource.DetailName);
 }
 
 // clang-format off
@@ -1141,7 +1141,7 @@ TEST(SolidSyslogLifecycle, ServiceWithNullHandleReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_ARGUMENT,
         SOLIDSYSLOG_ERROR_SERVICE_NULL_HANDLE
     );
@@ -1155,7 +1155,7 @@ TEST(SolidSyslogLifecycle, LogWithNullHandleReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_ARGUMENT,
         SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
     );
@@ -1171,7 +1171,7 @@ TEST(SolidSyslogLifecycle, LogWithNullMessageReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_ARGUMENT,
         SOLIDSYSLOG_ERROR_LOG_NULL_MESSAGE
     );
@@ -1187,7 +1187,7 @@ TEST(SolidSyslogLifecycle, LogWithSdNullArrayAndNonZeroCountReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_ARGUMENT,
         SOLIDSYSLOG_ERROR_LOG_INCONSISTENT_SD
     );
@@ -1201,7 +1201,7 @@ TEST(SolidSyslogLifecycle, CreateWithNullConfigReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_ERROR_CREATE_NULL_CONFIG
     );
@@ -1217,7 +1217,7 @@ TEST(SolidSyslogLifecycle, CreateWithNullBufferReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_ERROR_CREATE_NULL_BUFFER
     );
@@ -1233,7 +1233,7 @@ TEST(SolidSyslogLifecycle, CreateWithNullSenderReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_ERROR_CREATE_NULL_SENDER
     );
@@ -1249,7 +1249,7 @@ TEST(SolidSyslogLifecycle, CreateWithNullStoreReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_ERROR_CREATE_NULL_STORE
     );
@@ -1266,7 +1266,7 @@ TEST(SolidSyslogLifecycle, CreateWithNullSdArrayAndNonZeroCountReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_CONFIG,
         SOLIDSYSLOG_ERROR_CREATE_INCONSISTENT_SD
     );
@@ -1296,7 +1296,7 @@ TEST(SolidSyslogLifecycle, DestroyWithUnknownHandleReportsWarning)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_ERROR_UNKNOWN_DESTROY
     );
@@ -1310,7 +1310,7 @@ TEST(SolidSyslogLifecycle, DestroyWithNullHandleReportsWarning)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_ERROR_UNKNOWN_DESTROY
     );

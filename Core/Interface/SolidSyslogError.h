@@ -69,7 +69,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     typedef const char* (*SolidSyslogErrorDetailNameFunction)(int32_t detail);
 
     /** The identity of an error-emitting class. There is one extern instance per
-     *  class (e.g. SolidSyslogErrorSource); a handler recognises the emitter by
+     *  class (e.g. SolidSyslogLoggerErrorSource); a handler recognises the emitter by
      *  matching Source against that instance's address, not by reading Name. */
     struct SolidSyslogErrorSource
     {

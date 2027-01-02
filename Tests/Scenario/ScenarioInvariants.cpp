@@ -513,7 +513,7 @@ std::string QuietPassesGoQuiet(const ScenarioState& state)
 
 bool IsHeldRecordDrop(const ScenarioEvent& event)
 {
-    return (event.Source == &SolidSyslogErrorSource) && (event.Detail == SOLIDSYSLOG_ERROR_HELD_RECORD_DROPPED);
+    return (event.Source == &SolidSyslogLoggerErrorSource) && (event.Detail == SOLIDSYSLOG_ERROR_HELD_RECORD_DROPPED);
 }
 
 /* Whether a record reached the sender from pass @p from up to, but not
