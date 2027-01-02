@@ -15,7 +15,7 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
 
     struct SolidSyslogErrorSource;
 
-    /** Detail codes for events whose Source is SolidSyslogErrorSource (the
+    /** Detail codes for events whose Source is SolidSyslogLoggerErrorSource (the
      *  SolidSyslog singleton). A handler reads these off event->Detail after
      *  matching event->Source; the members name their own fault. */
     enum SolidSyslogErrors
@@ -54,9 +54,9 @@ SOLIDSYSLOG_EXTERN_C_BEGIN
     const char* SolidSyslogErrors_Name(int32_t detail);
 
     /** The identity for events raised by the SolidSyslog singleton. A handler
-     *  matches by address (event->Source == &SolidSyslogErrorSource), then reads
+     *  matches by address (event->Source == &SolidSyslogLoggerErrorSource), then reads
      *  event->Detail as an enum SolidSyslogErrors. */
-    extern const struct SolidSyslogErrorSource SolidSyslogErrorSource;
+    extern const struct SolidSyslogErrorSource SolidSyslogLoggerErrorSource;
 
 SOLIDSYSLOG_EXTERN_C_END
 

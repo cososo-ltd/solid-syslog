@@ -102,7 +102,7 @@ void SolidSyslog_Cleanup(struct SolidSyslog* self);
 
 static inline void SolidSyslog_Report(enum SolidSyslogSeverity severity, uint16_t category, enum SolidSyslogErrors code)
 {
-    SolidSyslog_Error(severity, &SolidSyslogErrorSource, category, (int32_t) code);
+    SolidSyslog_Error(severity, &SolidSyslogLoggerErrorSource, category, (int32_t) code);
 }
 
 #endif /* SOLIDSYSLOGPRIVATE_H */

@@ -197,7 +197,7 @@ TEST(SolidSyslogZephyrChannel, ARequestForASlotBeyondThePoolReachesNoLogger)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_BAD_ARGUMENT,
         SOLIDSYSLOG_ERROR_LOG_NULL_HANDLE
     );

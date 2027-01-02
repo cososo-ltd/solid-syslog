@@ -79,7 +79,7 @@ TEST(SolidSyslogPool, ExhaustedCreateReportsError)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_CRITICAL,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_POOL_EXHAUSTED,
         SOLIDSYSLOG_ERROR_POOL_EXHAUSTED
     );
@@ -153,7 +153,7 @@ TEST(SolidSyslogPool, DestroyOfUnknownHandleReportsWarning)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_ERROR_UNKNOWN_DESTROY
     );
@@ -170,7 +170,7 @@ TEST(SolidSyslogPool, DestroyOfStaleHandleReportsWarning)
 
     CHECK_ERROR_REPORTED_ONCE(
         SOLIDSYSLOG_SEVERITY_WARNING,
-        &SolidSyslogErrorSource,
+        &SolidSyslogLoggerErrorSource,
         SOLIDSYSLOG_CAT_UNKNOWN_DESTROY,
         SOLIDSYSLOG_ERROR_UNKNOWN_DESTROY
     );

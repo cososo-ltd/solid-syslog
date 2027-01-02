@@ -137,7 +137,10 @@ itself.
 An exported object takes `SolidSyslog<Class><Name>`, the same shape as an
 exported type. `SolidSyslogUdpSenderErrorSource` is the form;
 `SolidSyslogUdpSender_ErrorSource` is not, because the underscore would
-announce a function.
+announce a function. The logger's own error source is
+`SolidSyslogLoggerErrorSource`: with no class name in it, the object would
+take the name of the `SolidSyslogErrorSource` tag it is declared with
+(rule 5.7).
 
 **Applies to:** any identifier declared in a header under `Core/Interface/`
 or `Platform/*/Interface/`, plus any identifier with external linkage
