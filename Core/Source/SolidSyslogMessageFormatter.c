@@ -32,7 +32,10 @@ static inline uint8_t MessageFormatter_MakePrival(
     enum SolidSyslogFacility requestedFacility,
     enum SolidSyslogSeverity requestedSeverity
 );
-static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(uint8_t facility, uint8_t severity);
+static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(
+    enum SolidSyslogFacility facility,
+    enum SolidSyslogSeverity severity
+);
 static inline bool MessageFormatter_PrivalComponentsAreValid(
     enum SolidSyslogFacility facility,
     enum SolidSyslogSeverity severity
@@ -159,15 +162,18 @@ static inline uint8_t MessageFormatter_MakePrival(
 
     if (MessageFormatter_PrivalComponentsAreValid(requestedFacility, requestedSeverity))
     {
-        prival = MessageFormatter_CombineFacilityAndSeverity((uint8_t) requestedFacility, (uint8_t) requestedSeverity);
+        prival = MessageFormatter_CombineFacilityAndSeverity(requestedFacility, requestedSeverity);
     }
 
     return prival;
 }
 
-static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(uint8_t facility, uint8_t severity)
+static inline uint8_t MessageFormatter_CombineFacilityAndSeverity(
+    enum SolidSyslogFacility facility,
+    enum SolidSyslogSeverity severity
+)
 {
-    return (uint8_t) ((facility * UINT8_C(8)) + severity);
+    return (uint8_t) (((uint8_t) facility * 8U) + (uint8_t) severity);
 }
 
 static inline bool MessageFormatter_PrivalComponentsAreValid(
