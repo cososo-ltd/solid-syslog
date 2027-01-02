@@ -16,8 +16,8 @@ enum
 void SolidSyslogPosix_Sleep(uint32_t milliseconds)
 {
     struct timespec ts = {
-        .tv_sec = (time_t) (milliseconds / (uint32_t) MILLISECONDS_PER_SECOND),
-        .tv_nsec = (long) (milliseconds % (uint32_t) MILLISECONDS_PER_SECOND) * NANOSECONDS_PER_MILLISECOND
+        .tv_sec = (time_t) (milliseconds / MILLISECONDS_PER_SECOND),
+        .tv_nsec = (long) (milliseconds % MILLISECONDS_PER_SECOND) * NANOSECONDS_PER_MILLISECOND
     };
     (void) nanosleep(&ts, NULL);
 }
